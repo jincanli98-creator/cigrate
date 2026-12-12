@@ -72,6 +72,11 @@ struct Tuning: Codable, Equatable, Sendable {
     /// 烟灰攒到多长自己掉。
     var ashMax: Double = 62
 
+    // MARK: 爆珠（原型里还没有）
+
+    /// 滤嘴里有没有爆珠。有的话按一下滤嘴把它捏破，之后的烟带薄荷色；不捏就是普通的烟。
+    var capsule: Bool = true
+
     // MARK: 打火机和火苗
 
     /// 火苗高度。
@@ -128,6 +133,7 @@ struct Tuning: Codable, Equatable, Sendable {
         emberDecay = try values.decodeIfPresent(Double.self, forKey: .emberDecay) ?? emberDecay
         inhaleMax = try values.decodeIfPresent(Double.self, forKey: .inhaleMax) ?? inhaleMax
         ashMax = try values.decodeIfPresent(Double.self, forKey: .ashMax) ?? ashMax
+        capsule = try values.decodeIfPresent(Bool.self, forKey: .capsule) ?? capsule
         flameHeight = try values.decodeIfPresent(Double.self, forKey: .flameHeight) ?? flameHeight
         flameWidth = try values.decodeIfPresent(Double.self, forKey: .flameWidth) ?? flameWidth
         flameFlicker = try values.decodeIfPresent(Double.self, forKey: .flameFlicker) ?? flameFlicker

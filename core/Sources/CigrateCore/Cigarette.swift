@@ -19,6 +19,8 @@ struct Cigarette: Equatable, Sendable {
     let tobaccoLength: Double
     let filterLength: Double
     let width: Double
+    /// 滤嘴里有没有爆珠。
+    let hasCapsule: Bool
 
     /// 烧掉了多长：0 是新的一根，快到 tobaccoLength 就烧到滤嘴了。
     private(set) var burn = 0.0
@@ -29,12 +31,15 @@ struct Cigarette: Equatable, Sendable {
     private(set) var isLit = false
     /// 被火苗烤了多少，0...1，到 1 就点着（原型里的 lightProg）。
     private(set) var lightProgress = 0.0
+    /// 爆珠捏破了。
+    private(set) var isCapsulePopped = false
 
     /// 照配方拿一根新的。
     init(tuning: Tuning = Tuning()) {
         tobaccoLength = tuning.tobaccoLength
         filterLength = tuning.filterLength
         width = tuning.cigaretteWidth
+        hasCapsule = tuning.capsule
     }
 
     /// 整根有多长（原型里的 CL）。
@@ -48,6 +53,16 @@ struct Cigarette: Equatable, Sendable {
 
     /// 烧到滤嘴了。
     var isBurnedOut: Bool { burn >= tobaccoLength - 1.5 }
+
+    /// 爆珠在滤嘴的正中间：离滤嘴底多远。
+    var capsuleCenter: Double { filterLength * 0.5 }
+
+    /// 捏破爆珠。一根只能捏一次，没有爆珠的捏不了；捏破了返回 true。点没点着都能捏。
+    mutating func popCapsule() -> Bool {
+        guard hasCapsule, !isCapsulePopped else { return false }
+        isCapsulePopped = true
+        return true
+    }
 
     /// 没点着的时候：烟头在火苗里就一点点烤红，火苗拿开了又慢慢凉下去。烤够了返回 true，该点着了。
     mutating func heat(seconds: Double, inFlame: Bool, tuning: Tuning) -> Bool {

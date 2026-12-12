@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 「抽一根」：打开打火机、搓着火、把火苗凑到烟头上 → 按住屏幕吸、松开吐 → 弹灰、吐烟圈 → 掐灭（或者烧完）
-/// → 问一句「现在还想抽吗」→ 记一次忍住了。
+/// → 问一句「现在还想抽吗」→ 记一次忍住了。滤嘴里有爆珠的，按一下滤嘴捏破，之后的烟带薄荷色。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
 /// 这里只管把它们接到屏幕上：每帧算一步、把手指和按钮变成动作、放震动、最后记一笔。
@@ -75,6 +75,7 @@ struct RitualView: View {
                     painter.drawEmberLight(context)
                     painter.drawCigarette(context)
                     painter.drawEmberHalo(context)
+                    painter.drawCapsulePop(context)
                     painter.drawLighter(context)
                     painter.drawFlame(context)
                     painter.drawSparks(context)
@@ -218,6 +219,10 @@ struct RitualView: View {
         }
         if scene.isExhaling { return tr("慢慢吐气") }
         if scene.puffs == 0 { return tr("按住屏幕吸气，松开吐气") }
+        // 头几口提醒一下有爆珠；不想捏的，过几口就不提了
+        if scene.cigarette.hasCapsule, !scene.cigarette.isCapsulePopped, scene.puffs <= 3 {
+            return tr("按一下滤嘴，捏破爆珠")
+        }
         return nil
     }
 
@@ -396,8 +401,8 @@ struct RitualView: View {
     }
 
     /// 云端录视频没人按：先用打火机点着（搓到打着为止，再把火苗拖到烟头下面），
-    /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰。
-    /// step：0 还在打火，1 正拖着打火机，2 点着了，3 吐过烟圈了，4 弹过烟灰了。
+    /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰，抽到第 12 秒捏破爆珠。
+    /// step：0 还在打火，1 正拖着打火机，2 点着了，3 吐过烟圈了，4 弹过烟灰了，5 捏过爆珠了。
     private static func demo(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
         if scene.phase == .ready {
             light(&scene, step: &step, tuning: tuning)
@@ -422,6 +427,9 @@ struct RitualView: View {
         } else if step == 3, time >= 7.6 {
             scene.dropAsh()
             step = 4
+        } else if step == 4, time >= 12 {
+            scene.popCapsule()
+            step = 5
         }
     }
 

@@ -5,11 +5,12 @@ import Testing
 struct TuningTests {
     @Test func missingAndExtraKeysAreFine() throws {
         // 原型导出的参数没有尺寸；以后原型多了这边还没有的参数，也不能读不出来
-        let json = #"{"wispRate": 80, "flameHeight": 70, "somethingNew": 1}"#
+        let json = #"{"wispRate": 80, "flameHeight": 70, "capsule": false, "somethingNew": 1}"#
         let tuning = try JSONDecoder().decode(Tuning.self, from: Data(json.utf8))
         var expected = Tuning()
         expected.wispRate = 80
         expected.flameHeight = 70
+        expected.capsule = false
         #expect(tuning == expected)
     }
 

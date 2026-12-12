@@ -4,7 +4,7 @@ import UIKit
 /// 调参面板，只有测试版有（设置 → 测试版）。
 /// 手感要在真机上反复试，每改一个数就等一次云端编译太慢：这里拖滑块，回「抽一根」马上能试，
 /// 试好了点「复制数值」发给开发，写进 Tuning 的默认值（原型里的默认值也跟着改）。
-/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；打火机那一组等打火机搬过来再加。
+/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；爆珠那一组原型里还没有。
 struct TuningView: View {
     @Environment(Store.self) private var store
     @State private var copied = false
@@ -44,6 +44,10 @@ struct TuningView: View {
                 slider(tr("烟灰自己掉的长度"), \.ashMax, 20...140)
             }
 
+            Section(tr("爆珠")) {
+                toggle(tr("滤嘴里有爆珠"), \.capsule)
+            }
+
             Section(tr("打火机和火苗")) {
                 slider(tr("火苗高度"), \.flameHeight, 30...120)
                 slider(tr("火苗宽度"), \.flameWidth, 8...30)
@@ -70,6 +74,18 @@ struct TuningView: View {
             }
         }
         .navigationTitle(tr("调参面板"))
+    }
+
+    /// 开关：改了以后从下一根烟开始算。
+    private func toggle(_ title: String, _ keyPath: WritableKeyPath<Tuning, Bool> & Sendable) -> some View {
+        let value = Binding(get: { store.tuning[keyPath: keyPath] },
+                            set: { newValue in
+                                var tuning = store.tuning
+                                tuning[keyPath: keyPath] = newValue
+                                store.setTuning(tuning)
+                                copied = false
+                            })
+        return Toggle(title, isOn: value)
     }
 
     private func slider(_ title: String, _ keyPath: WritableKeyPath<Tuning, Double> & Sendable,

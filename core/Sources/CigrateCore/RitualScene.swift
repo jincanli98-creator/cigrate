@@ -15,6 +15,7 @@ struct Stage: Equatable, Sendable {
 ///
 /// 照抄浏览器原型（prototype/proto.js）的状态 S、动作（setLid、strike、igniteCig、startInhale、endInhale、
 /// dropAsh、blowRing、finish、reset）、手指的处理（ptr）和 update，改的时候两边一起改。
+/// 爆珠（popCapsule、mint、capsuleFlash）是先在这边做的，原型里还没有。
 /// 这里只算数，不碰界面：画在 App 里的 ScenePainter，震动由界面拿 takeEvents() 的结果去放。
 struct RitualScene: Sendable {
     enum Phase: Sendable {
@@ -39,6 +40,8 @@ struct RitualScene: Sendable {
     enum Event: Sendable {
         case lidOpen, lidClose, wheel, ignite
         case cigLit, inhale, full, exhale, ash, ashFall, ring, stub
+        /// 捏破爆珠（原型里还没有）。
+        case capsule
     }
 
     /// 这一根吸了几口、用了多久。
@@ -49,6 +52,8 @@ struct RitualScene: Sendable {
 
     /// 烟的倾角（原型里的 CA）：滤嘴在右下，烟头朝左上。
     static let angle = -32 * Double.pi / 180
+    /// 手指离爆珠多近算按在它上面（滤嘴长 78、粗 27，差不多盖住整个滤嘴）。
+    static let capsuleReach = 26.0
 
     /// 屏幕多大。按钮的下沿挪了，打火机跟着挪（烟的位置本来就是照它算的）。
     var stage = Stage() {
@@ -75,6 +80,10 @@ struct RitualScene: Sendable {
     private(set) var inhaleIsFull = false
     /// 吸气进度圈显示了多少，0...1（原型里的 I.ui）。
     private(set) var inhaleRing = 0.0
+    /// 烟雾现在带多少薄荷色，0...1：捏破爆珠以后慢慢变过去，换一根新的又慢慢变回来。
+    private(set) var mint = 0.0
+    /// 捏破爆珠的那一下，1 很快回到 0（画那一圈散开的光用）。
+    private(set) var capsuleFlash = 0.0
     /// 结束以后才有。
     private(set) var endStats: Stats?
     private(set) var smoke = Smoke()
@@ -148,6 +157,8 @@ struct RitualScene: Sendable {
         if phase == .smoking || phase == .ending || touch != nil || lighter.isBusy { return true }
         // 没点着的烟头被烤红了，还在凉下去
         if phase == .ready, cigarette.lightProgress > 0 || cigarette.glow > 0 { return true }
+        // 刚捏破爆珠，那一圈光还没散完；或者烟的颜色还在变
+        if capsuleFlash > 0.01 || abs(mint - (cigarette.isCapsulePopped ? 1 : 0)) > 0.01 { return true }
         return !smoke.isEmpty || kick > 0.001 || inhaleRing > 0.02
     }
 
@@ -182,6 +193,11 @@ struct RitualScene: Sendable {
         point(0, -cigarette.remainingLength)
     }
 
+    /// 爆珠在哪：滤嘴的正中间。
+    var capsulePosition: Vec {
+        point(0, -cigarette.capsuleCenter)
+    }
+
     /// 打火机平时待的地方（原型里的 REST，机身上沿的中点）。盖子往左翻开，左边要留够地方。
     var lighterRest: Vec {
         RitualScene.restingPlace(on: stage)
@@ -193,16 +209,23 @@ struct RitualScene: Sendable {
 
     // MARK: - 手指
 
-    /// 手指按下去。按在火轮上是搓火，按在打火机上是开合盖子或者拖它，按在别处是吸气。
+    /// 手指按下去。按在火轮上是搓火，按在打火机上是开合盖子或者拖它，
+    /// 按在滤嘴上是捏破爆珠（只有第一下，捏破以后跟别处一样），按在别处是吸气。
     mutating func touchBegan(at p: Vec) {
         guard touch == nil, phase != .done, phase != .ending else { return }
         let dx = p.x - lighter.x, dy = p.y - lighter.y
         let wheelX: Double = dx - 17, wheelY: Double = dy + 44
+        let capsule = capsulePosition
+        let capsuleX: Double = p.x - capsule.x, capsuleY: Double = p.y - capsule.y
         if lighter.open > 0.6, (wheelX * wheelX + wheelY * wheelY).squareRoot() < 24 {
             touch = Touch(mode: .wheel, start: p, anchor: p.y)
         } else if dx > -48, dx < 48, dy > -62, dy < Lighter.bodyHeight + 8 {
             touch = Touch(mode: .lighter, start: p, offset: Vec(x: dx, y: dy))
             lighter.isGoingHome = false
+        } else if cigarette.hasCapsule, !cigarette.isCapsulePopped,
+                  (capsuleX * capsuleX + capsuleY * capsuleY).squareRoot() < Self.capsuleReach {
+            // 只是按一下，不记成按着的手指：这一下不吸气
+            popCapsule()
         } else if phase == .smoking {
             touch = Touch(mode: .inhale, start: p)
             startInhale()
@@ -300,6 +323,13 @@ struct RitualScene: Sendable {
             smoke.addPuff(x: x, y: y, vx: vx, vy: vy, life: 2.4, s0: 8, s1: 70, a: 0.12, buoy: 26,
                           tuning: tuning, random: &random)
         }
+    }
+
+    /// 捏破滤嘴里的爆珠：清脆的一下，之后的烟带薄荷色。一根只能捏一次；没点着也能捏。
+    mutating func popCapsule() {
+        guard phase == .ready || phase == .smoking, cigarette.popCapsule() else { return }
+        capsuleFlash = 1
+        events.append(.capsule)
     }
 
     /// 开始吸一口。
@@ -445,6 +475,10 @@ struct RitualScene: Sendable {
         }
         kick *= exp(-9 * dt)
         boost *= exp(-dt / 0.9)
+        capsuleFlash *= exp(-7 * dt)
+        // 烟的颜色不是一下子变的：捏破以后一秒多变成薄荷色，换了新的一根又慢慢变回去
+        let mintTarget: Double = cigarette.isCapsulePopped ? 1 : 0
+        mint = Noise.lerp(mint, mintTarget, 1 - exp(-dt / 0.6))
         let ease: Double = 1 - exp(-10 * dt)
         inhaleRing = Noise.lerp(inhaleRing, isInhaling ? 1 : 0, ease)
 

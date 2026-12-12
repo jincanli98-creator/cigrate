@@ -69,6 +69,23 @@
         }
       }
     },
+    "一天里什么时候想抽" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When cravings hit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一天里什么时候想抽"
+          }
+        }
+      }
+    },
     "一次打着的概率" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -154,6 +171,23 @@
         }
       }
     },
+    "以前一天抽 %@ 根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cigarettes a day before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前一天抽 %@ 根"
+          }
+        }
+      }
+    },
     "你没有真的抽" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -184,6 +218,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停留时间（秒）"
+          }
+        }
+      }
+    },
+    "再多记几次，就能看出什么时候最容易想抽" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few more and you'll see when cravings hit hardest"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再多记几次，就能看出什么时候最容易想抽"
           }
         }
       }
@@ -426,19 +477,19 @@
         }
       }
     },
-    "天数从今天重新数，忍住的次数和省下的钱都还在。" : {
+    "天数从今天重新数，别的记录都还在。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your smoke-free days restart today. Your resisted count and money saved stay."
+            "value" : "Your smoke-free days restart today. Everything else stays."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天数从今天重新数，忍住的次数和省下的钱都还在。"
+            "value" : "天数从今天重新数，别的记录都还在。"
           }
         }
       }
@@ -732,6 +783,23 @@
         }
       }
     },
+    "按一下滤嘴，捏破爆珠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the filter to pop the capsule"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下滤嘴，捏破爆珠"
+          }
+        }
+      }
+    },
     "按住屏幕吸气，松开吐气" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -834,6 +902,23 @@
         }
       }
     },
+    "最容易想抽的时候" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak craving time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最容易想抽的时候"
+          }
+        }
+      }
+    },
     "横向风" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -847,6 +932,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "横向风"
+          }
+        }
+      }
+    },
+    "比以前少抽的烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cigarettes not smoked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比以前少抽的烟"
           }
         }
       }
@@ -915,6 +1017,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浓度"
+          }
+        }
+      }
+    },
+    "滤嘴里有爆珠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capsule in the filter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滤嘴里有爆珠"
           }
         }
       }
@@ -1055,6 +1174,23 @@
         }
       }
     },
+    "爆珠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capsule"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爆珠"
+          }
+        }
+      }
+    },
     "版本" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1136,6 +1272,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "省下的钱"
+          }
+        }
+      }
+    },
+    "省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money saved follows your old habit: the cigarettes you would have smoked, minus the real ones you logged."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"
           }
         }
       }

@@ -7,21 +7,26 @@ import SwiftUI
 /// 烟雾的三种贴图直接做成烟的颜色：原型是全部画完以后统一染色，这里省掉那一步，结果一样，
 /// 画的时候只改透明度。每张还有一份暖色的：火星和火苗附近的烟是被映暖的，离得越近暖色的那份掺得越多
 /// （原型是画完以后在火星周围整块染一遍；那种混合方式在 iOS 的画布上会让染过和没染过的地方亮度对不上，露出一条直边）。
+/// 再有一份薄荷色的：捏破爆珠以后，烟本来的颜色换成这一份（原型里还没有爆珠）。
 struct SceneTextures: @unchecked Sendable {
     static let shared = SceneTextures()
 
-    /// 同一张烟雾贴图的两种颜色。
+    /// 同一张烟雾贴图的几种颜色。
     struct Tinted {
         /// 烟本来的颜色。
         let cool: Image
         /// 被火映暖的颜色。
         let warm: Image
+        /// 捏破爆珠以后的薄荷色。
+        let mint: Image
     }
 
     /// 烟的颜色（原型里的 #cfd7e4）。
     private static let smoke = (red: 207.0, green: 215.0, blue: 228.0)
     /// 被火星、火苗映暖的烟（原型里染上去的 rgb(255,150,70)）。
     private static let ember = (red: 255.0, green: 150.0, blue: 70.0)
+    /// 捏破爆珠以后的烟：带一点冰蓝的薄荷绿。
+    private static let menthol = (red: 150.0, green: 234.0, blue: 224.0)
 
     /// 柔边圆点（原型里的 SOFT），烟圈用。
     let soft: Tinted
@@ -75,10 +80,11 @@ struct SceneTextures: @unchecked Sendable {
         return 0
     }
 
-    /// 一张正方形的图，每个像素的透明度由 alpha 给；烟的颜色和暖色各做一份。
+    /// 一张正方形的图，每个像素的透明度由 alpha 给；烟的颜色、暖色、薄荷色各做一份。
     private static func smokeImage(size: Int, alpha: (Int, Int) -> Double) -> Tinted {
         var cool = [UInt8](repeating: 0, count: size * size * 4)
         var warm = cool
+        var mint = cool
         for y in 0..<size {
             for x in 0..<size {
                 let a = Noise.clamp(alpha(x, y), 0, 1)
@@ -92,9 +98,14 @@ struct SceneTextures: @unchecked Sendable {
                 warm[index + 1] = byte(ember.green * a)
                 warm[index + 2] = byte(ember.blue * a)
                 warm[index + 3] = byte(255 * a)
+                mint[index] = byte(menthol.red * a)
+                mint[index + 1] = byte(menthol.green * a)
+                mint[index + 2] = byte(menthol.blue * a)
+                mint[index + 3] = byte(255 * a)
             }
         }
-        return Tinted(cool: image(cool, width: size, height: size), warm: image(warm, width: size, height: size))
+        return Tinted(cool: image(cool, width: size, height: size), warm: image(warm, width: size, height: size),
+                      mint: image(mint, width: size, height: size))
     }
 
     private static func ashImage() -> Image {

@@ -50,6 +50,23 @@ struct ScenePainter: Sendable {
         ])
     }
 
+    /// 爆珠捏破的那一下：从滤嘴上散开的一圈薄荷色的光。画在烟的上面。
+    func drawCapsulePop(_ context: GraphicsContext) {
+        let flash = scene.capsuleFlash
+        guard flash > 0.01 else { return }
+        let center = scene.capsulePosition
+        let spread: Double = 1 - flash
+        drawGlow(context, at: center, radius: 24 + 22 * spread, blend: .plusLighter, stops: [
+            stop(0, rgba(150, 240, 225, 0.55 * flash)), stop(1, rgba(150, 240, 225, 0)),
+        ])
+        var c = context
+        c.blendMode = .plusLighter
+        let radius: Double = 8 + 30 * spread
+        let thickness: Double = 1 + 2.5 * flash
+        c.stroke(circle(center.x, center.y, radius), with: .color(rgba(176, 246, 234, 0.9 * flash)),
+                 lineWidth: thickness)
+    }
+
     /// 一根烟：滤嘴、烟纸、烧焦的一圈、火星、烟灰。
     func drawCigarette(_ context: GraphicsContext) {
         let cigarette = scene.cigarette
@@ -79,6 +96,21 @@ struct ScenePainter: Sendable {
         c.fill(tip, with: .tiledImage(textures.cork))
         c.fill(rect(-half, -filter, width, 2.4), with: .color(Color(hex: 0xF3D992)))
         c.fill(rect(-half, -filter + 5.2, width, 1.1), with: .color(rgba(243, 217, 146, 0.75)))
+
+        if cigarette.hasCapsule {
+            // 滤嘴正中的爆珠（原型里还没有）：没捏破是一颗薄荷色的珠子，捏破了只剩一个淡淡的圈
+            let beadY: Double = -cigarette.capsuleCenter
+            if !cigarette.isCapsulePopped {
+                let bead = Gradient(stops: [
+                    stop(0, rgba(222, 255, 248, 0.95)), stop(0.55, rgba(120, 224, 206, 0.92)),
+                    stop(1, rgba(64, 168, 158, 0.9)),
+                ])
+                c.fill(circle(0, beadY, 5), with: .radialGradient(
+                    bead, center: point(-1.5, beadY - 1.5), startRadius: 0, endRadius: 6.5))
+            }
+            let ringAlpha: Double = cigarette.isCapsulePopped ? 0.4 : 0.9
+            c.stroke(circle(0, beadY, 5.6), with: .color(rgba(92, 200, 186, ringAlpha)), lineWidth: 1)
+        }
 
         // 烟纸：点着以后（或者正在被火烤）靠烟头的那条边是不整齐的
         let scorch = max(cigarette.isLit ? 1.0 : 0.0, cigarette.lightProgress)
@@ -455,34 +487,55 @@ struct ScenePainter: Sendable {
         var layer = context
         let scale = CGAffineTransform(scaleX: unit, y: unit)
         let heat = self.heat
+        // 薄荷色掺多少。两头取整：平时每个烟点只画一张图，只有正在变色的那一两秒要画两张
+        let level = scene.mint
+        let mint: Double = level < 0.02 ? 0 : (level > 0.98 ? 1 : level)
         layer.transform = scale
-        drawWisps(&layer, pixelsPerUnit: pixelsPerUnit, heat: heat)
+        drawWisps(&layer, pixelsPerUnit: pixelsPerUnit, heat: heat, mint: mint)
         layer.transform = scale
-        drawRings(&layer, heat: heat)
-        drawPuffs(&layer, scale: scale, heat: heat)
+        drawRings(&layer, heat: heat, mint: mint)
+        drawPuffs(&layer, scale: scale, heat: heat, mint: mint)
     }
 
-    /// 画一个烟点：image 是它的两种颜色，warmth 是暖色掺多少。调用的地方先把位置（transform）定好。
-    private func stamp(_ layer: inout GraphicsContext, cool: GraphicsContext.ResolvedImage,
-                       warm: GraphicsContext.ResolvedImage, in frame: CGRect, alpha: Double, warmth: Double) {
-        if warmth < 0.02 {
-            layer.opacity = alpha
-            layer.draw(cool, in: frame)
-            return
+    /// 一张烟雾贴图的几种颜色，已经准备好可以画了。
+    private struct Tints {
+        let cool: GraphicsContext.ResolvedImage
+        let warm: GraphicsContext.ResolvedImage
+        let mint: GraphicsContext.ResolvedImage
+    }
+
+    private func tints(_ image: SceneTextures.Tinted, in layer: GraphicsContext) -> Tints {
+        Tints(cool: layer.resolve(image.cool), warm: layer.resolve(image.warm), mint: layer.resolve(image.mint))
+    }
+
+    /// 画一个烟点：warmth 是被火映暖的那一份占多少，剩下的那一份是烟本来的颜色，
+    /// 捏破爆珠以后换成薄荷色（mint 是换了多少）。调用的地方先把位置（transform）定好。
+    private func stamp(_ layer: inout GraphicsContext, _ image: Tints, in frame: CGRect,
+                       alpha: Double, warmth: Double, mint: Double) {
+        let hot: Double = warmth < 0.02 ? 0 : warmth
+        if hot < 0.98 {
+            let rest: Double = alpha * (1 - hot)
+            if mint < 1 {
+                layer.opacity = rest * (1 - mint)
+                layer.draw(image.cool, in: frame)
+            }
+            if mint > 0 {
+                layer.opacity = rest * mint
+                layer.draw(image.mint, in: frame)
+            }
         }
-        if warmth < 0.98 {
-            layer.opacity = alpha * (1 - warmth)
-            layer.draw(cool, in: frame)
+        if hot > 0 {
+            layer.opacity = alpha * hot
+            layer.draw(image.warm, in: frame)
         }
-        layer.opacity = alpha * warmth
-        layer.draw(warm, in: frame)
     }
 
     /// 细烟：沿着一条会摆动的曲线密密地盖柔和的小圆点，连起来就是一缕烟。
     /// 每个点左右偏多少，由它冒出来那一刻的噪声决定，升得越高偏得越多，所以波纹是跟着烟一起往上走的。
-    private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double, heat: Heat) {
-        let images = textures.wisps.map {
-            (pixels: $0.pixels, cool: layer.resolve($0.image.cool), warm: layer.resolve($0.image.warm))
+    private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double, heat: Heat, mint: Double) {
+        var images: [(pixels: Double, tints: Tints)] = []
+        for level in textures.wisps {
+            images.append((pixels: level.pixels, tints: tints(level.image, in: layer)))
         }
         guard let largest = images.last else { return }
         let frequency = tuning.wispSwayFreq
@@ -516,16 +569,16 @@ struct ScenePainter: Sendable {
                 // 挑一份不比画出来小的贴图
                 let drawn: Double = full * pixelsPerUnit
                 let image = images.first { $0.pixels >= drawn } ?? largest
-                stamp(&layer, cool: image.cool, warm: image.warm, in: box(x - full / 2, p.y - full / 2, full, full),
-                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y))
+                stamp(&layer, image.tints, in: box(x - full / 2, p.y - full / 2, full, full),
+                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y), mint: mint)
             }
         }
     }
 
     /// 烟圈：一圈小烟团，压扁成椭圆，越飘越大越散。
-    private func drawRings(_ layer: inout GraphicsContext, heat: Heat) {
+    private func drawRings(_ layer: inout GraphicsContext, heat: Heat, mint: Double) {
         guard !scene.smoke.rings.isEmpty else { return }
-        let cool = layer.resolve(textures.soft.cool), warm = layer.resolve(textures.soft.warm)
+        let soft = tints(textures.soft, in: layer)
         let count = 72
         for ring in scene.smoke.rings {
             let u = ring.age / ring.life
@@ -542,16 +595,19 @@ struct ScenePainter: Sendable {
                 let y: Double = ring.y + sin(angle) * ring.r * 0.36 * wobble
                 // 靠下的那半圈（离嘴近）浓一点
                 let lit: Double = 0.72 + 0.28 * sin(angle)
-                stamp(&layer, cool: cool, warm: warm, in: box(x - size / 2, y - size / 2, size, size),
-                      alpha: 0.3 * fade * lit, warmth: heat.warmth(x, y))
+                stamp(&layer, soft, in: box(x - size / 2, y - size / 2, size, size),
+                      alpha: 0.3 * fade * lit, warmth: heat.warmth(x, y), mint: mint)
             }
         }
     }
 
     /// 吐出来的烟团：一张云团贴图，慢慢转、慢慢变大变淡。
-    private func drawPuffs(_ layer: inout GraphicsContext, scale: CGAffineTransform, heat: Heat) {
+    private func drawPuffs(_ layer: inout GraphicsContext, scale: CGAffineTransform, heat: Heat, mint: Double) {
         guard !scene.smoke.puffs.isEmpty else { return }
-        let images = textures.clouds.map { (cool: layer.resolve($0.cool), warm: layer.resolve($0.warm)) }
+        var images: [Tints] = []
+        for cloud in textures.clouds {
+            images.append(tints(cloud, in: layer))
+        }
         for p in scene.smoke.puffs {
             let u = p.age / p.life
             let grown: Double = 1 - pow(1 - u, 2.2)
@@ -561,8 +617,8 @@ struct ScenePainter: Sendable {
             if alpha < 0.003 { continue }
             let image = images[p.sprite % images.count]
             layer.transform = scale.translatedBy(x: p.x, y: p.y).rotated(by: p.rot)
-            stamp(&layer, cool: image.cool, warm: image.warm, in: box(-size / 2, -size / 2, size, size),
-                  alpha: min(1, alpha), warmth: heat.warmth(p.x, p.y))
+            stamp(&layer, image, in: box(-size / 2, -size / 2, size, size),
+                  alpha: min(1, alpha), warmth: heat.warmth(p.x, p.y), mint: mint)
         }
     }
 

@@ -18,6 +18,7 @@ enum Haptics {
         case .ashFall: impact(.soft)            // 烟灰自己掉
         case .ring: impact(.light)              // 吐烟圈
         case .stub: impact(.rigid)              // 掐灭，或者烧到头了
+        case .capsule: impact(.rigid)           // 捏破爆珠：清脆的一下
         }
     }
 

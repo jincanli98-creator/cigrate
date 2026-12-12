@@ -191,4 +191,85 @@ struct RitualSceneTests {
         #expect(scene.smoke.isEmpty)
         #expect(!scene.needsAnimation)
     }
+
+    // MARK: - 爆珠
+
+    @Test func tappingTheFilterPopsTheCapsule() {
+        var scene = RitualScene(tuning: tuning, seed: 10)
+        #expect(scene.cigarette.hasCapsule)
+        // 没点着也能捏
+        scene.touchBegan(at: scene.capsulePosition)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.cigarette.isCapsulePopped)
+        #expect(scene.takeEvents() == [.capsule])
+        #expect(scene.capsuleFlash == 1)
+        #expect(scene.needsAnimation)
+
+        // 一根只能捏一次
+        scene.touchBegan(at: scene.capsulePosition)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.takeEvents().isEmpty)
+
+        // 烟慢慢变成薄荷色，变完画面就可以停下来
+        run(&scene, seconds: 4, tuning: tuning)
+        #expect(scene.mint > 0.99)
+        #expect(scene.capsuleFlash < 0.01)
+        #expect(!scene.needsAnimation)
+    }
+
+    @Test func afterThePopTheFilterInhalesLikeAnywhereElse() {
+        var scene = RitualScene(tuning: tuning, seed: 11)
+        scene.ignite(tuning: tuning)
+        _ = scene.takeEvents()
+        // 抽着的时候第一下按在滤嘴上：捏破爆珠，这一下不吸气
+        scene.touchBegan(at: scene.capsulePosition)
+        #expect(scene.cigarette.isCapsulePopped)
+        #expect(!scene.isInhaling)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.takeEvents() == [.capsule])
+        // 再按就是吸气
+        scene.touchBegan(at: scene.capsulePosition)
+        #expect(scene.isInhaling)
+        scene.touchEnded(tuning: tuning)
+    }
+
+    @Test func touchingAwayFromTheFilterDoesNotPop() {
+        var scene = RitualScene(tuning: tuning, seed: 12)
+        scene.ignite(tuning: tuning)
+        let capsule = scene.capsulePosition
+        scene.touchBegan(at: Vec(x: capsule.x, y: capsule.y - RitualScene.capsuleReach - 4))
+        #expect(!scene.cigarette.isCapsulePopped)
+        #expect(scene.isInhaling)
+    }
+
+    @Test func aPlainCigaretteHasNoCapsule() {
+        var plain = tuning
+        plain.capsule = false
+        var scene = RitualScene(tuning: plain, seed: 13)
+        #expect(!scene.cigarette.hasCapsule)
+        scene.ignite(tuning: plain)
+        _ = scene.takeEvents()
+        scene.touchBegan(at: scene.capsulePosition)
+        #expect(scene.isInhaling)
+        scene.popCapsule()
+        #expect(!scene.cigarette.isCapsulePopped)
+        run(&scene, seconds: 1, tuning: plain)
+        #expect(scene.mint == 0)
+    }
+
+    @Test func aNewCigaretteHasAFreshCapsule() {
+        var scene = RitualScene(tuning: tuning, seed: 14)
+        scene.ignite(tuning: tuning)
+        scene.popCapsule()
+        run(&scene, seconds: 4, tuning: tuning)
+        #expect(scene.mint > 0.99)
+
+        // 掐灭以后换一根新的：爆珠又是好的，烟的颜色慢慢变回去
+        scene.finish(.stub, tuning: tuning)
+        run(&scene, seconds: 2, tuning: tuning)
+        scene.reset(tuning: tuning)
+        #expect(!scene.cigarette.isCapsulePopped)
+        run(&scene, seconds: 4, tuning: tuning)
+        #expect(scene.mint < 0.01)
+    }
 }

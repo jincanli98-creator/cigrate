@@ -9,7 +9,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(tr("抽烟习惯")) {
+                Section {
+                    Stepper(tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)), value: perDay, in: 1...99)
                     Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
                     HStack {
                         Text(tr("一包多少钱"))
@@ -19,6 +20,10 @@ struct SettingsView: View {
                             .multilineTextAlignment(.trailing)
                             .frame(width: 100)
                     }
+                } header: {
+                    Text(tr("抽烟习惯"))
+                } footer: {
+                    Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
                 }
 
                 Section {
@@ -51,6 +56,15 @@ struct SettingsView: View {
                 isTestBuild = await BuildInfo.isTestBuild()
             }
         }
+    }
+
+    private var perDay: Binding<Int> {
+        Binding(get: { store.journal.profile.perDay },
+                set: { newValue in
+                    var profile = store.journal.profile
+                    profile.cigarettesPerDay = newValue
+                    store.updateProfile(profile)
+                })
     }
 
     private var packSize: Binding<Int> {
