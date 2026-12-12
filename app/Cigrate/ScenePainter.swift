@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 画「抽一根」的画面。照抄原型（prototype/proto.js「画」一节）的 buildBG、render、drawCig、drawLighter、
 /// drawFlame、drawSparks、renderSmoke、drawDebris，颜色和数字都是原型里的，改的时候两边一起改。
+/// 原型只有一款烟、一个打火机；这里照配方里的外观画（CigaretteLook、LighterLook），默认的外观就是原型那一款。
 ///
 /// 坐标是原型画面里的（宽 390）：调用的地方先把画布缩放好（烟雾那一层自己缩放）。
 /// 只读 RitualScene 的数，不改它。
@@ -84,18 +85,46 @@ struct ScenePainter: Sendable {
         let shake: Double = 0.05 * scene.kick * sin(scene.time * 42)
         c.rotate(by: .radians(RitualScene.angle + shake))
 
-        // 滤嘴：底下两个角是圆的
+        let look = cigarette.look
+        let paperColor = Color(hex: look.paper)
+
+        // 滤嘴（雪茄是手拿的那一头）：底下两个角是圆的，雪茄的头圆得多
+        let corner: Double = look.filter == .absent ? min(half * 0.85, 18) : 3
         var tip = Path()
         tip.move(to: point(-half, -filter))
         tip.addLine(to: point(half, -filter))
-        tip.addLine(to: point(half, -3))
-        tip.addQuadCurve(to: point(half - 3, 0), control: point(half, 0))
-        tip.addLine(to: point(3 - half, 0))
-        tip.addQuadCurve(to: point(-half, -3), control: point(-half, 0))
+        tip.addLine(to: point(half, -corner))
+        tip.addQuadCurve(to: point(half - corner, 0), control: point(half, 0))
+        tip.addLine(to: point(corner - half, 0))
+        tip.addQuadCurve(to: point(-half, -corner), control: point(-half, 0))
         tip.closeSubpath()
-        c.fill(tip, with: .tiledImage(textures.cork))
-        c.fill(rect(-half, -filter, width, 2.4), with: .color(Color(hex: 0xF3D992)))
-        c.fill(rect(-half, -filter + 5.2, width, 1.1), with: .color(rgba(243, 217, 146, 0.75)))
+        switch look.filter {
+        case .cork:
+            c.fill(tip, with: .tiledImage(textures.cork))
+            c.fill(rect(-half, -filter, width, 2.4), with: .color(Color(hex: 0xF3D992)))
+            c.fill(rect(-half, -filter + 5.2, width, 1.1), with: .color(rgba(243, 217, 146, 0.75)))
+        case .white:
+            // 白滤嘴：接缝处两道细金线，纸上一排排透气的小点
+            c.fill(tip, with: .color(Color(hex: 0xF1EEE6)))
+            c.fill(rect(-half, -filter, width, 1.8), with: .color(Color(hex: 0xD9B866)))
+            c.fill(rect(-half, -filter + 4.2, width, 0.9), with: .color(rgba(217, 184, 102, 0.65)))
+            var dots = Path()
+            var dotY: Double = -filter + 12
+            var shifted = false
+            while dotY < -8 {
+                var dotX: Double = -half + (shifted ? 5.5 : 3)
+                while dotX < half - 3 {
+                    dots.addEllipse(in: box(dotX, dotY, 1.1, 1.1))
+                    dotX += 5
+                }
+                dotY += 6
+                shifted.toggle()
+            }
+            c.fill(dots, with: .color(rgba(120, 108, 92, 0.2)))
+        case .absent:
+            c.fill(tip, with: .color(paperColor))
+            drawLeaf(c, in: tip, from: -filter, to: 0, half: half)
+        }
 
         if cigarette.hasCapsule {
             // 滤嘴正中的爆珠（原型里还没有）：没捏破是一颗薄荷色的珠子，捏破了只剩一个淡淡的圈
@@ -124,18 +153,33 @@ struct ScenePainter: Sendable {
         }
         paper.addLine(to: point(half, -filter))
         paper.closeSubpath()
-        c.fill(paper, with: .color(Color(hex: 0xF5F2EA)))
+        c.fill(paper, with: .color(paperColor))
 
         var onPaper = c
         onPaper.clip(to: paper)
-        var lines = Path()
-        var lineY: Double = -filter - 3
-        while lineY > burnLine - 4 {
-            lines.move(to: point(-half, lineY))
-            lines.addLine(to: point(half, lineY))
-            lineY -= 3.1
+        if look.isLeaf {
+            drawLeaf(c, in: paper, from: burnLine - 6, to: -filter, half: half)
+        } else {
+            // 烟纸上细细的横纹
+            var lines = Path()
+            var lineY: Double = -filter - 3
+            while lineY > burnLine - 4 {
+                lines.move(to: point(-half, lineY))
+                lines.addLine(to: point(half, lineY))
+                lineY -= 3.1
+            }
+            onPaper.stroke(lines, with: .color(rgba(110, 100, 85, 0.08)), lineWidth: 0.6)
         }
-        onPaper.stroke(lines, with: .color(rgba(110, 100, 85, 0.08)), lineWidth: 0.6)
+        if let ring = look.band {
+            // 标环：套在手拿的那一头上的一圈纸，上下两道金边，中间一个圆章
+            let ringTop: Double = -filter + 8
+            let gold = Color(hex: 0xE2C36B)
+            c.fill(rect(-half, ringTop, width, 26), with: .color(Color(hex: ring)))
+            c.fill(rect(-half, ringTop, width, 2.2), with: .color(gold))
+            c.fill(rect(-half, ringTop + 23.8, width, 2.2), with: .color(gold))
+            c.fill(circle(0, ringTop + 13, 7.5), with: .color(gold))
+            c.fill(circle(0, ringTop + 13, 5), with: .color(Color(hex: ring)))
+        }
         if scorch > 0 {
             // 烧焦的一圈，和火星映在纸上的光
             onPaper.fill(rect(-half, burnLine - 4, width, 24), with: vertical(burnLine - 3, burnLine + 18, [
@@ -167,6 +211,33 @@ struct ScenePainter: Sendable {
 
         // 整根烟的圆柱明暗
         c.fill(rect(-half, burnLine + 2.5, width, cigarette.remainingLength - 2.5), with: shade)
+    }
+
+    /// 茄衣：一层斑驳，加上一圈压一圈缠上去的斜接缝。c 在烟自己的坐标里，只画在 shape 里面；
+    /// from、to 是这一段在烟上的起止（-y 朝烟头）。
+    private func drawLeaf(_ c: GraphicsContext, in shape: Path, from: Double, to: Double, half: Double) {
+        var leaf = c
+        leaf.clip(to: shape)
+        // 斑驳：借烟灰那张灰色的纹理，淡淡地压暗一层
+        var mottle = leaf
+        mottle.opacity = 0.22
+        mottle.blendMode = .multiply
+        mottle.fill(rect(-half, from, half * 2, to - from), with: .tiledImage(textures.ash))
+        // 接缝的位置是定在烟上的，烧短了也不动
+        var seams = Path()
+        var veins = Path()
+        var seamY: Double = half
+        while seamY > from - half * 2 {
+            seams.move(to: point(-half, seamY))
+            seams.addLine(to: point(half, seamY - half * 1.1))
+            veins.move(to: point(-half, seamY - 15))
+            veins.addLine(to: point(half, seamY - 15 - half * 1.1))
+            veins.move(to: point(-half, seamY - 31))
+            veins.addLine(to: point(half, seamY - 31 - half * 1.1))
+            seamY -= 46
+        }
+        leaf.stroke(veins, with: .color(rgba(34, 18, 8, 0.14)), lineWidth: 0.7)
+        leaf.stroke(seams, with: .color(rgba(28, 14, 6, 0.5)), lineWidth: 1.1)
     }
 
     /// 点着以后烟头上的火星和烟灰。c 已经挪到烟自己的坐标里了。
@@ -281,6 +352,15 @@ struct ScenePainter: Sendable {
         let width = Lighter.bodyWidth, height = Lighter.bodyHeight, lid = Lighter.lidHeight
         let half = width / 2
         let warm = lighter.flame
+        // 外壳的颜色照配方里的外观；盖子比机身暗一点点（原型里两组颜色就差这么多）
+        let look = tuning.lighterLook
+        let metal = look.metal.count == 6 ? look.metal : LighterLook().metal
+        let places: [Double] = [0, 0.12, 0.3, 0.52, 0.76, 1]
+        var bodyStops: [Gradient.Stop] = [], lidStops: [Gradient.Stop] = []
+        for index in 0..<6 {
+            bodyStops.append(stop(places[index], Color(hex: metal[index])))
+            lidStops.append(stop(places[index], tone(metal[index], by: -6)))
+        }
 
         var c = context
         c.translateBy(x: lighter.x, y: lighter.y)
@@ -329,10 +409,8 @@ struct ScenePainter: Sendable {
 
         // 机身：拉丝的金属，上亮下暗
         let body = rounded(-half, 0, width, height, top: 2, bottom: 8)
-        c.fill(body, with: horizontal(-half, half, [
-            stop(0, Color(hex: 0x5C5E63)), stop(0.12, Color(hex: 0xB9BBC0)), stop(0.3, Color(hex: 0xECEDEE)),
-            stop(0.52, Color(hex: 0xA4A6AB)), stop(0.76, Color(hex: 0xD5D6D9)), stop(1, Color(hex: 0x5E6065)),
-        ]))
+        c.fill(body, with: horizontal(-half, half, bodyStops))
+        drawPattern(c, look: look, in: body, isLid: false, half: half)
         c.fill(body, with: vertical(0, height, [stop(0, rgba(255, 255, 255, 0.10)), stop(1, rgba(0, 0, 0, 0.34))]))
         var rim = Path()
         rim.move(to: point(-half + 2, 1))
@@ -344,10 +422,11 @@ struct ScenePainter: Sendable {
         top.translateBy(x: -half, y: 0)
         top.rotate(by: .radians(-lighter.open * 1.98))
         let cover = rounded(0, -lid, width, lid, top: 8, bottom: 2)
-        top.fill(cover, with: horizontal(0, width, [
-            stop(0, Color(hex: 0x56585D)), stop(0.12, Color(hex: 0xB3B5BA)), stop(0.3, Color(hex: 0xE6E7E9)),
-            stop(0.52, Color(hex: 0x9EA0A5)), stop(0.76, Color(hex: 0xCFD0D4)), stop(1, Color(hex: 0x585A5F)),
-        ]))
+        top.fill(cover, with: horizontal(0, width, lidStops))
+        // 花纹用机身的那套坐标（原点在机身上沿的中点），合上盖子以后是连着的
+        var face = top
+        face.translateBy(x: half, y: 0)
+        drawPattern(face, look: look, in: rounded(-half, -lid, width, lid, top: 8, bottom: 2), isLid: true, half: half)
         top.fill(cover, with: vertical(-lid, 0, [stop(0, rgba(255, 255, 255, 0.16)), stop(1, rgba(0, 0, 0, 0.12))]))
         var seam = Path()
         seam.move(to: point(1, -0.5))
@@ -355,7 +434,67 @@ struct ScenePainter: Sendable {
         top.stroke(seam, with: .color(rgba(0, 0, 0, 0.4)), lineWidth: 1)
 
         // 铰链
-        c.fill(rounded(-half - 2.5, -7, 5, 14, top: 2, bottom: 2), with: .color(Color(hex: 0x4B4D52)))
+        c.fill(rounded(-half - 2.5, -7, 5, 14, top: 2, bottom: 2), with: .color(tone(metal[0], by: -17)))
+    }
+
+    /// 刻在外壳上的花纹。c 的原点在机身上沿的中点；只画在 shape 里面（机身，或者盖子）。
+    private func drawPattern(_ c: GraphicsContext, look: LighterLook, in shape: Path, isLid: Bool, half: Double) {
+        guard look.pattern != .plain else { return }
+        var face = c
+        face.clip(to: shape)
+        let ink = Color(hex: look.ink)
+        // 机身在原点下面，盖子在上面；线画得比外壳长一点，反正出不了 shape
+        let from: Double = -Lighter.lidHeight - 4, to: Double = Lighter.bodyHeight + 4
+        switch look.pattern {
+        case .plain:
+            break
+        case .stripes:
+            var lines = Path()
+            var lineX: Double = -half + 4.5
+            while lineX < half - 2 {
+                lines.move(to: point(lineX, from))
+                lines.addLine(to: point(lineX, to))
+                lineX += 5
+            }
+            // 每条线右边带一道亮边，看着像刻进去的
+            var bright = face
+            bright.translateBy(x: 1, y: 0)
+            bright.stroke(lines, with: .color(rgba(255, 255, 255, 0.22)), lineWidth: 0.7)
+            face.stroke(lines, with: .color(ink.opacity(0.6)), lineWidth: 1)
+        case .diamonds:
+            // 两组斜线交出菱形格
+            var lines = Path()
+            let slope = 1.6
+            var cut: Double = from - slope * half
+            while cut < to + slope * half {
+                lines.move(to: point(-half, cut - slope * half))
+                lines.addLine(to: point(half, cut + slope * half))
+                lines.move(to: point(-half, cut + slope * half))
+                lines.addLine(to: point(half, cut - slope * half))
+                cut += 24
+            }
+            face.stroke(lines, with: .color(ink.opacity(0.85)), lineWidth: 0.8)
+        case .flame:
+            // 只刻在机身正中，盖子上没有
+            if isLid { return }
+            var flame = Path()
+            flame.move(to: point(0, 24))
+            flame.addCurve(to: point(15, 63), control1: point(4, 39), control2: point(17, 45))
+            flame.addCurve(to: point(0, 84), control1: point(14, 76), control2: point(8, 84))
+            flame.addCurve(to: point(-15, 63), control1: point(-8, 84), control2: point(-14, 76))
+            flame.addCurve(to: point(0, 24), control1: point(-17, 47), control2: point(-2, 43))
+            flame.closeSubpath()
+            flame.move(to: point(1, 49))
+            flame.addCurve(to: point(7, 68), control1: point(3, 57), control2: point(8, 60))
+            flame.addCurve(to: point(0, 78), control1: point(6, 74), control2: point(3, 78))
+            flame.addCurve(to: point(-6, 68), control1: point(-3, 78), control2: point(-6, 74))
+            flame.addCurve(to: point(1, 49), control1: point(-7, 61), control2: point(0, 58))
+            flame.closeSubpath()
+            var bright = face
+            bright.translateBy(x: 0.8, y: 0.8)
+            bright.stroke(flame, with: .color(rgba(255, 255, 255, 0.4)), lineWidth: 0.9)
+            face.stroke(flame, with: .color(ink.opacity(0.9)), lineWidth: 1.5)
+        }
     }
 
     /// 火苗：一团光晕，外焰，里面一层更亮的内焰。高矮粗细一直在抖，拖动的时候往后倒。
@@ -684,6 +823,12 @@ struct ScenePainter: Sendable {
     private func rgba(_ red: Double, _ green: Double, _ blue: Double, _ alpha: Double = 1) -> Color {
         Color(.sRGB, red: Noise.clamp(red / 255, 0, 1), green: Noise.clamp(green / 255, 0, 1),
               blue: Noise.clamp(blue / 255, 0, 1), opacity: Noise.clamp(alpha, 0, 1))
+    }
+
+    /// 0xRRGGBB 的颜色，每个分量加上 amount（0...255 的刻度，负的是调暗）。
+    private func tone(_ hex: UInt32, by amount: Double) -> Color {
+        rgba(Double((hex >> 16) & 0xFF) + amount, Double((hex >> 8) & 0xFF) + amount,
+             Double(hex & 0xFF) + amount)
     }
 
     private func point(_ x: Double, _ y: Double) -> CGPoint {

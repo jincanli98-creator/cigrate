@@ -62,12 +62,20 @@ jobs:
         run: |
           set -x
           for lang in zh-Hans en; do
-            for screen in ritual asking stats settings; do
+            for screen in ritual picker asking stats settings; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"
               xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
             done
+          done
+          # 各种款式各一张（只截中文的）：哪种烟、打火机用哪个外壳，当启动参数传进去（见 AppInfo.swift 的 AppSettings）
+          for style in "slim brass" "wide black" "cigar blackDiamonds" "regular chromeFlame" "slim burgundy" "wide midnight" "cigar brassStripes"; do
+            set -- $style
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -cigaretteKind "$1" -lighterSkin "$2" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/style-$1-$2.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
 
       # 「抽一根」自己演示一遍：打开打火机、搓着火、把火苗凑到烟头上，再一口一口吸。
@@ -86,6 +94,14 @@ jobs:
           limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
           for i in $(seq -w 1 30); do
             limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$i.png" || true
+            sleep 0.5
+          done
+          limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+
+          # 雪茄也演示一小段：点着、头几口（打开的盖子上的花纹也在这里看）
+          limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -cigaretteKind cigar -lighterSkin blackDiamonds -AppleLanguages "(zh-Hans)"
+          for i in $(seq -w 1 8); do
+            limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/cigar-$i.png" || true
             sleep 0.5
           done
           limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true

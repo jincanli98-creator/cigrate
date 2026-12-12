@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 「抽一根」：打开打火机、搓着火、把火苗凑到烟头上 → 按住屏幕吸、松开吐 → 弹灰、吐烟圈 → 掐灭（或者烧完）
 /// → 问一句「现在还想抽吗」→ 记一次忍住了。滤嘴里有爆珠的，按一下滤嘴捏破，之后的烟带薄荷色。
+/// 烟可以拖着挪地方；没点着的时候右上角能换款式（LoadoutPanel）。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
 /// 这里只管把它们接到屏幕上：每帧算一步、把手指和按钮变成动作、放震动、最后记一笔。
@@ -24,6 +25,10 @@ struct RitualView: View {
     @GestureState private var isPressing = false
     /// 这一次按下去已经告诉过 RitualScene 了。
     @State private var isTouching = false
+    /// 选款的面板开着。
+    @State private var showsPicker = false
+    /// 存下来的烟的位置，跟 RitualScene 里的不一样了就再存一次。
+    @State private var savedPlace = Vec(x: 0, y: 0)
 
     var body: some View {
         GeometryReader { proxy in
@@ -45,6 +50,17 @@ struct RitualView: View {
             .onAppear {
                 prepare(stage: stage)
             }
+            .onChange(of: store.loadout) { _, _ in
+                // 换了款式：手上这一根还没点的话，马上换成新的
+                if scene.phase == .ready {
+                    scene.reset(tuning: store.recipe)
+                }
+            }
+            .onChange(of: scene.phase) { _, phase in
+                if phase != .ready {
+                    showsPicker = false
+                }
+            }
         }
     }
 
@@ -64,7 +80,7 @@ struct RitualView: View {
         // 云端演示没有手指，全靠每一帧的 demo 往下走，所以一直刷新。
         let isIdle = !scene.needsAnimation && PreviewScreen.requested != .smoking
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
-            let painter = ScenePainter(scene: staged(stage), tuning: store.tuning)
+            let painter = ScenePainter(scene: staged(stage), tuning: store.recipe)
             let shrink = RitualView.smokeShrink
             let pixels = Double(displayScale)
             ZStack {
@@ -125,7 +141,12 @@ struct RitualView: View {
     /// 手指抬起来了。多调几次没关系。
     private func release() {
         isTouching = false
-        scene.touchEnded(tuning: store.tuning)
+        scene.touchEnded(tuning: store.recipe)
+        // 烟被拖到了新地方：记下来，下次打开还在那（云端截图时不记）
+        if scene.place != savedPlace, PreviewScreen.requested == nil {
+            savedPlace = scene.place
+            Store.saveCigarettePlace(scene.place)
+        }
     }
 
     /// 手指按下去或者挪了：换成原型画面的坐标交给 RitualScene。
@@ -133,12 +154,14 @@ struct RitualView: View {
         let unit = max(Double(full.width), 1) / Stage.width
         if !isTouching {
             isTouching = true
+            // 碰了画面就把选款的面板收起来
+            showsPicker = false
             scene.stage = stage
             let start = value.startLocation
             scene.touchBegan(at: Vec(x: Double(start.x) / unit, y: Double(start.y) / unit))
         }
         let now = value.location
-        scene.touchMoved(to: Vec(x: Double(now.x) / unit, y: Double(now.y) / unit), tuning: store.tuning)
+        scene.touchMoved(to: Vec(x: Double(now.x) / unit, y: Double(now.y) / unit), tuning: store.recipe)
     }
 
     /// 画的时候用的那一份：带上现在的屏幕大小。
@@ -153,15 +176,26 @@ struct RitualView: View {
     private var hud: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 28) {
-                if scene.cigarette.isLit {
-                    stat(RitualView.clock(scene.smokingSeconds), tr("用时"))
-                    stat(String(scene.puffs), tr("口"))
-                } else {
-                    stat(String(store.journal.resistedCount(on: .now)), tr("今天忍住的次数"))
+                Group {
+                    if scene.cigarette.isLit {
+                        stat(RitualView.clock(scene.smokingSeconds), tr("用时"))
+                        stat(String(scene.puffs), tr("口"))
+                    } else {
+                        stat(String(store.journal.resistedCount(on: .now)), tr("今天忍住的次数"))
+                    }
                 }
+                .allowsHitTesting(false)
                 Spacer(minLength: 0)
+                if scene.phase == .ready {
+                    pickerButton
+                }
             }
-            .allowsHitTesting(false)
+
+            if showsPicker, scene.phase == .ready {
+                LoadoutPanel()
+                    .padding(.top, 12)
+                    .transition(.opacity)
+            }
 
             Spacer(minLength: 0)
 
@@ -186,6 +220,23 @@ struct RitualView: View {
         .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, RitualView.controlsBottom)
+    }
+
+    /// 右上角的按钮：打开、收起选款的面板。只在还没点着的时候有。
+    private var pickerButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showsPicker.toggle()
+            }
+        } label: {
+            Image(systemName: showsPicker ? "xmark" : "square.grid.2x2")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(inkColor)
+                .frame(width: 44, height: 44)
+                .background(Color(hex: 0x160F0A).opacity(0.55), in: Circle())
+                .overlay(Circle().stroke(amberColor.opacity(0.45), lineWidth: 1))
+        }
+        .accessibilityLabel(tr("换一款"))
     }
 
     private func stat(_ value: String, _ caption: String) -> some View {
@@ -232,7 +283,7 @@ struct RitualView: View {
         case .ready where voiceOver:
             // 打火机要看着屏幕拖，开着旁白用不了，换成一个按钮直接点着
             Button(tr("点火")) {
-                scene.ignite(tuning: store.tuning)
+                scene.ignite(tuning: store.recipe)
             }
             .buttonStyle(StageButtonStyle(kind: .primary))
         case .ready, .smoking, .ending:
@@ -246,7 +297,7 @@ struct RitualView: View {
                 }
                 .buttonStyle(StageButtonStyle())
                 Button(tr("掐灭")) {
-                    scene.finish(.stub, tuning: store.tuning)
+                    scene.finish(.stub, tuning: store.recipe)
                 }
                 .buttonStyle(StageButtonStyle(kind: .quiet))
             }
@@ -344,7 +395,7 @@ struct RitualView: View {
         let seconds = min(now.timeIntervalSince(previous), 0.05)
         guard seconds > 0 else { return }
 
-        let tuning = store.tuning
+        let tuning = store.recipe
         var next = scene
         next.stage = stage
         if PreviewScreen.requested == .smoking {
@@ -361,21 +412,28 @@ struct RitualView: View {
     /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
     private func record(_ craving: Craving?) {
         store.addVirtualSmoke(craving: craving)
-        scene.reset(tuning: store.tuning)
+        scene.reset(tuning: store.recipe)
     }
 
     /// 画面出现时：没点着的那一根照现在的配方换一根（调参面板里可能刚改过）。
     /// 云端截图、录视频的话直接摆到要看的那一步（见 AppInfo.swift 的 PreviewScreen）。
     private func prepare(stage: Stage) {
-        let tuning = store.tuning
+        let tuning = store.recipe
         scene.stage = stage
         if scene.phase == .ready {
             scene.reset(tuning: tuning)
         }
         guard !didPrepare else { return }
         didPrepare = true
+        if PreviewScreen.requested == nil {
+            // 上次把烟拖到哪了，还摆在那
+            savedPlace = Store.savedCigarettePlace()
+            scene.placeCigarette(savedPlace)
+        }
 
         switch PreviewScreen.requested {
+        case .picker:
+            showsPicker = true
         case .smoking:
             // 录视频：从打开打火机开始演示，后面每一帧由 demo 接着做
             scene.setLid(open: true)

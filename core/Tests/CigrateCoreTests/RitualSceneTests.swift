@@ -221,11 +221,12 @@ struct RitualSceneTests {
         var scene = RitualScene(tuning: tuning, seed: 11)
         scene.ignite(tuning: tuning)
         _ = scene.takeEvents()
-        // 抽着的时候第一下按在滤嘴上：捏破爆珠，这一下不吸气
+        // 抽着的时候按一下滤嘴上的爆珠：松手的时候捏破，这一下不吸气
         scene.touchBegan(at: scene.capsulePosition)
-        #expect(scene.cigarette.isCapsulePopped)
         #expect(!scene.isInhaling)
+        #expect(!scene.cigarette.isCapsulePopped)
         scene.touchEnded(tuning: tuning)
+        #expect(scene.cigarette.isCapsulePopped)
         #expect(scene.takeEvents() == [.capsule])
         // 再按就是吸气
         scene.touchBegan(at: scene.capsulePosition)
@@ -271,5 +272,101 @@ struct RitualSceneTests {
         #expect(!scene.cigarette.isCapsulePopped)
         run(&scene, seconds: 4, tuning: tuning)
         #expect(scene.mint < 0.01)
+    }
+
+    // MARK: - 拖着烟挪位置
+
+    @Test func theCigaretteCanBeDraggedBeforeLighting() {
+        var scene = RitualScene(tuning: tuning, seed: 20)
+        let before = scene.base
+        // 抓着烟纸的中段往左上拖
+        let grab = scene.point(0, -150)
+        scene.touchBegan(at: grab)
+        scene.touchMoved(to: Vec(x: grab.x - 40, y: grab.y - 60), tuning: tuning)
+        scene.touchEnded(tuning: tuning)
+        #expect(abs(scene.base.x - (before.x - 40)) < 1e-9)
+        #expect(abs(scene.base.y - (before.y - 60)) < 1e-9)
+        #expect(abs(scene.place.x + 40) < 1e-9)
+        #expect(abs(scene.place.y + 60) < 1e-9)
+        #expect(scene.takeEvents().isEmpty)
+        #expect(!scene.cigarette.isCapsulePopped)
+
+        // 换一根新的还在那；也可以直接摆回去
+        scene.reset(tuning: tuning)
+        #expect(abs(scene.base.x - (before.x - 40)) < 1e-9)
+        scene.placeCigarette(Vec(x: 0, y: 0))
+        #expect(scene.base == before)
+    }
+
+    @Test func theCigaretteStaysOnScreen() {
+        var scene = RitualScene(tuning: tuning, seed: 21)
+        let grab = scene.point(0, -150)
+        scene.touchBegan(at: grab)
+        scene.touchMoved(to: Vec(x: -900, y: -900), tuning: tuning)
+        // 烟头还在画面里，没顶到上面的数字
+        #expect(scene.tipPosition.x >= 10)
+        #expect(scene.tipPosition.y >= 90)
+        scene.touchMoved(to: Vec(x: 900, y: 9000), tuning: tuning)
+        // 滤嘴也没出右边、没压住按钮
+        #expect(scene.base.x <= Stage.width - 20)
+        #expect(scene.base.y <= scene.stage.floor - 80)
+        scene.touchEnded(tuning: tuning)
+    }
+
+    @Test func draggingByTheFilterDoesNotPopTheCapsule() {
+        var scene = RitualScene(tuning: tuning, seed: 22)
+        let before = scene.base
+        let grab = scene.capsulePosition
+        scene.touchBegan(at: grab)
+        scene.touchMoved(to: Vec(x: grab.x - 20, y: grab.y - 20), tuning: tuning)
+        scene.touchEnded(tuning: tuning)
+        #expect(!scene.cigarette.isCapsulePopped)
+        #expect(abs(scene.base.x - (before.x - 20)) < 1e-9)
+        #expect(scene.takeEvents().isEmpty)
+    }
+
+    @Test func aQuickDragWhileSmokingMovesTheCigaretteWithoutAPuff() {
+        var scene = RitualScene(tuning: tuning, seed: 23)
+        scene.ignite(tuning: tuning)
+        let before = scene.base
+        let grab = scene.point(0, -120)
+        scene.touchBegan(at: grab)
+        #expect(scene.isInhaling)
+        run(&scene, seconds: 0.1, tuning: tuning)
+        scene.touchMoved(to: Vec(x: grab.x - 30, y: grab.y), tuning: tuning)
+        #expect(!scene.isInhaling)
+        scene.touchMoved(to: Vec(x: grab.x - 50, y: grab.y - 10), tuning: tuning)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.puffs == 0)
+        #expect(!scene.isExhaling)
+        #expect(abs(scene.base.x - (before.x - 50)) < 1e-9)
+        #expect(abs(scene.base.y - (before.y - 10)) < 1e-9)
+    }
+
+    @Test func holdingStillThenMovingIsStillAnInhale() {
+        var scene = RitualScene(tuning: tuning, seed: 24)
+        scene.ignite(tuning: tuning)
+        let before = scene.base
+        let grab = scene.point(0, -120)
+        scene.touchBegan(at: grab)
+        run(&scene, seconds: 0.6, tuning: tuning)
+        scene.touchMoved(to: Vec(x: grab.x - 30, y: grab.y), tuning: tuning)
+        #expect(scene.isInhaling)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.puffs == 1)
+        #expect(scene.base == before)
+    }
+
+    @Test func draggingTheCigaretteLeavesTheLighterAlone() {
+        var scene = RitualScene(tuning: tuning, seed: 25)
+        let rest = scene.lighterRest
+        let grab = scene.point(0, -150)
+        scene.touchBegan(at: grab)
+        scene.touchMoved(to: Vec(x: grab.x - 40, y: grab.y - 40), tuning: tuning)
+        run(&scene, seconds: 0.5, tuning: tuning)
+        scene.touchEnded(tuning: tuning)
+        #expect(scene.lighter.x == rest.x)
+        #expect(scene.lighter.y == rest.y)
+        #expect(!scene.lighter.wantsOpen)
     }
 }

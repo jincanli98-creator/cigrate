@@ -7,6 +7,14 @@ enum AppSettings {
     static let language = "appLanguage"
     /// 调参面板改过的手感参数（Tuning 的 JSON）。没改过就没有这个键。
     static let tuning = "tuning"
+    /// 选的哪种烟（CigaretteKind 的 rawValue）、要不要爆珠、打火机的外壳（LighterSkin 的 rawValue）。
+    /// 没选过就没有这些键，用默认的那一套。云端截图时也可以当启动参数传，比如「-cigaretteKind cigar」。
+    static let cigaretteKind = "cigaretteKind"
+    static let capsule = "capsule"
+    static let lighterSkin = "lighterSkin"
+    /// 烟被拖到哪了：离原来的位置差多少（原型画面的单位）。
+    static let cigarettePlaceX = "cigarettePlaceX"
+    static let cigarettePlaceY = "cigarettePlaceY"
 }
 
 /// 比如「0.1 (12)」。
@@ -38,6 +46,8 @@ enum PreviewScreen: String {
     case ritual
     /// 「抽一根」，自己演示一遍：用打火机点着，再一口一口吸。云端隔一秒截一张图、录视频，看动起来的样子。
     case smoking
+    /// 「抽一根」，还没点着，选款的面板开着。
+    case picker
     /// 「抽一根」，停在「现在还想抽吗」。
     case asking
     /// 「记录」。

@@ -21,6 +21,8 @@ struct Cigarette: Equatable, Sendable {
     let width: Double
     /// 滤嘴里有没有爆珠。
     let hasCapsule: Bool
+    /// 外观。
+    let look: CigaretteLook
 
     /// 烧掉了多长：0 是新的一根，快到 tobaccoLength 就烧到滤嘴了。
     private(set) var burn = 0.0
@@ -40,6 +42,7 @@ struct Cigarette: Equatable, Sendable {
         filterLength = tuning.filterLength
         width = tuning.cigaretteWidth
         hasCapsule = tuning.capsule
+        look = tuning.look
     }
 
     /// 整根有多长（原型里的 CL）。

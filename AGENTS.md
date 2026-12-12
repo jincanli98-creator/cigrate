@@ -18,9 +18,12 @@
   （早先是忍住一次算一根，一天点三十根虚拟烟，省的钱比原来抽的还多）。
 - 记录页有一张「一天里什么时候想抽」的图：每次点虚拟烟是在几点。攒够 10 次才说哪个钟点最容易想抽。
 - 爆珠：按一下滤嘴捏破，震一下，之后的烟带薄荷色；不捏就是普通的烟。配方里的 `capsule` 是开关。
+- 能选款式：没点着的时候点右上角，选烟（普通、细支、粗支、雪茄）、要不要爆珠、打火机的外壳（八种）。
+  选了马上换，下次打开还是这一套。现在都是免费的。
+- 烟可以拖着挪地方（按住就拖；抽着的时候按住不动是吸气），位置记着。
 - 每次抽完问一句「现在还想抽吗」。回答攒下来，用来看模拟抽烟到底有没有用。
 
-放到第二版：锁屏小组件、手表、很多款香烟和打火机加内购（StoreKit 2 一次性买断，不放广告）、
+放到第二版：锁屏小组件、手表、更多款式加内购（StoreKit 2 一次性买断，不放广告）、火柴、
 「此刻多少人也在忍」（要后端）。
 
 以后还想加的动作（都只能在真机上试）：点火的时候闪一下（屏幕，或者背面的闪光灯）；
@@ -34,22 +37,23 @@
 - **声音**：「抽一根」的画面已经照原型搬完了（打火机、火苗、烟、火星、细烟、吐烟、烟圈、掉烟灰、口数和用时），
   声音还没有。原型里的声音是合成的，正式版要换成录音（开盖、合盖、搓火轮、点着、吸、吐、弹灰，
   还有捏破爆珠的那一声）。
-- **手感只在模拟器里看过**：轻点开盖、搓火轮、拖着火苗点烟、按住吸气，这些手势云端只能用代码模拟，
-  没有真的手指按过；震动也是。传了 TestFlight 要挨个试一遍。
-- **真机上的帧率**：烟雾每一帧要画上千个半透明的点，现在只在云端模拟器里看过。传了 TestFlight 先看这个；
-  不流畅的话只用换烟雾那一层的画法（`RitualView` 里单独的一张画布，按一半分辨率画的 SwiftUI Canvas）。
+- **用户第一次在真机上试（2026-12-12，版本 0.1 (2)）的反馈**：整体「太 Demo」。具体是没有声音、震动太弱、
+  烟和打火机看着假、记录页不好看。烟雾最浓的时候也流畅，帧率不用担心了
+  （万一别的机型不流畅，只用换烟雾那一层的画法：`RitualView` 里单独的一张画布，按一半分辨率画的 SwiftUI Canvas）。
+  还没做的：声音、更强的震动（Core Haptics）、记录页重做、火柴、烟和打火机画得更真。
 
 ## 目录
 
 - `prototype/`：浏览器动效原型（Canvas 2D 加粒子，不用着色器）。手感先在这里调，再照着写 Swift。
   运行：`python -m http.server 8765 --bind 127.0.0.1 --directory prototype`，打开 http://127.0.0.1:8765 。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面：
-  `Tuning`（一款烟的配方：尺寸和手感参数）、`Cigarette`（一根烟烧到哪了）、`Lighter`（打火机）、
+  `Tuning`（一款烟的配方：尺寸、外观和手感参数）、`Catalog`（能选的几种烟和打火机外壳）、
+  `Cigarette`（一根烟烧到哪了）、`Lighter`（打火机）、
   `Smoke`（烟雾和碎屑的粒子）、`RitualScene`（「抽一根」整个画面的状态：每帧算一步，手指按在哪也归它分）、
   `Noise`（原型里的噪声函数）、`Journal`（记录和统计）。有测试。
   源码直接编进 App，不走 SPM。
-- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`），
-  `StatsView` 记录，`SettingsView` 设置，`TuningView` 调参面板（只有测试版有）。
+- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`，
+  选款的面板是 `LoadoutPanel`），`StatsView` 记录，`SettingsView` 设置，`TuningView` 调参面板（只有测试版有）。
 
 ## 编译
 
@@ -61,6 +65,7 @@
   弹灰，演示的脚本在 `RitualView.demo`），隔一秒截一张，图在附件 `app-preview` 里；再录开头十几秒的视频，
   单独放在 `app-preview-video`（视频很大，一秒一两兆，别录长）。看界面先看这个。
   新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
+  各种款式也各截一张（`style-烟-外壳`）：哪种烟、哪个外壳是当启动参数传的（`-cigaretteKind cigar -lighterSkin brass`）。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
   仓库密钥 `ASC_KEY_P8` 是从网页粘贴的，格式容易走样（第一次就漏了开头结尾两行），
   所以先由 `.github/scripts/write_api_key.py` 整理成标准的 .p8 再给 Xcode。
@@ -86,10 +91,14 @@
   整块染一遍，Swift 是每个烟点按远近掺一份暖色的贴图；细烟的贴图 Swift 做了大小几份，画多大挑多大的。
   爆珠是先在 Swift 这边做的，**原型里还没有**（`Tuning.capsule`、`RitualScene.popCapsule`、震动点位 `capsule`、
   `ScenePainter.drawCapsulePop`、薄荷色的烟雾贴图）：原型补上以前，这一块以 Swift 为准。
-- **一款烟、一个打火机是一份数据**：以后要出很多款。款式之间的差别（外观、烧得快慢、烟雾、声音）
-  都放进数值里，现在的 `Tuning` 就是一款的配方；不要在画面代码里按款式写分支。
-  尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）已经在配方里了（原型里还是写死的 TL、FL、CW）；
-  颜色还写在 `ScenePainter` 里，打火机的尺寸还写在 `Lighter` 里，出第二款的时候挪进配方。
+  款式（`Catalog`、`Tuning.look`、`Tuning.lighterLook`）和拖着烟挪地方（`RitualScene.place`）也是，原型里只有一款、位置固定。
+- **一款烟、一个打火机是一份数据**：款式之间的差别（外观、烧得快慢、烟雾、声音）都放进数值里，
+  `Tuning` 就是一款的配方；不要在画面代码里按款式的名字写分支（画法只看配方里的外观：滤嘴是哪种、是不是茄衣、
+  有没有标环、外壳什么颜色什么花纹）。
+  能选的几种在 `Catalog.swift`：`CigaretteKind.apply` 是在调参面板那份数值上改几处（尺寸直接换，手感乘倍数，
+  所以调参面板里调过的手感每一种都跟着变）；`LighterSkin.look` 是外壳的颜色和花纹；
+  `Loadout`（选的这一套）`.recipe(from:)` 出来的就是「抽一根」用的配方（`Store.recipe`）。加一款就在这里加一项。
+  尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）和外观在配方里；打火机的尺寸还写在 `Lighter` 里。
 - 开着旁白（VoiceOver）没法拖打火机，这时候底下换成一个「点火」按钮直接点着。
 - **调参面板**：手感参数都放进 `Tuning`，在 `TuningView` 里加滑块。真机上试好了用「复制数值」导出来，
   再写回默认值。

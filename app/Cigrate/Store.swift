@@ -8,6 +8,8 @@ final class Store {
     private(set) var journal: Journal
     /// 手感参数。只有测试版的调参面板会改；没改过就是 Tuning 的默认值。
     private(set) var tuning: Tuning
+    /// 选的这一套：哪种烟、要不要爆珠、打火机的外壳。存在 UserDefaults 里。
+    private(set) var loadout: Loadout
     /// 上一次存盘出的错（没出错是 nil），测试版的设置里会显示。
     private(set) var saveError: String?
 
@@ -21,6 +23,7 @@ final class Store {
     init(fileURL: URL?) {
         self.fileURL = fileURL
         tuning = Store.savedTuning() ?? Tuning()
+        loadout = Store.savedLoadout()
         guard let fileURL, let data = try? Data(contentsOf: fileURL) else {
             journal = Journal(startDate: .now)
             return
@@ -89,6 +92,50 @@ final class Store {
         guard let data = UserDefaults.standard.data(forKey: AppSettings.tuning) else { return nil }
         // 参数加过、删过以后旧的那份读不出来，就当没改过
         return try? decoder().decode(Tuning.self, from: data)
+    }
+
+    // MARK: - 选的款式
+
+    /// 现在这一套的配方：调参面板的那份数值套上选的款式。「抽一根」用的是这一份。
+    var recipe: Tuning {
+        loadout.recipe(from: tuning)
+    }
+
+    func setLoadout(_ loadout: Loadout) {
+        guard loadout != self.loadout else { return }
+        self.loadout = loadout
+        let defaults = UserDefaults.standard
+        defaults.set(loadout.kind.rawValue, forKey: AppSettings.cigaretteKind)
+        defaults.set(loadout.capsule, forKey: AppSettings.capsule)
+        defaults.set(loadout.skin.rawValue, forKey: AppSettings.lighterSkin)
+    }
+
+    private static func savedLoadout() -> Loadout {
+        let defaults = UserDefaults.standard
+        var loadout = Loadout()
+        if let kind = CigaretteKind(rawValue: defaults.string(forKey: AppSettings.cigaretteKind) ?? "") {
+            loadout.kind = kind
+        }
+        if defaults.object(forKey: AppSettings.capsule) != nil {
+            loadout.capsule = defaults.bool(forKey: AppSettings.capsule)
+        }
+        if let skin = LighterSkin(rawValue: defaults.string(forKey: AppSettings.lighterSkin) ?? "") {
+            loadout.skin = skin
+        }
+        return loadout
+    }
+
+    /// 烟被拖到哪了（离原来的位置差多少），下次打开还在那。没拖过是 (0, 0)。
+    static func savedCigarettePlace() -> Vec {
+        let defaults = UserDefaults.standard
+        return Vec(x: defaults.double(forKey: AppSettings.cigarettePlaceX),
+                   y: defaults.double(forKey: AppSettings.cigarettePlaceY))
+    }
+
+    static func saveCigarettePlace(_ place: Vec) {
+        let defaults = UserDefaults.standard
+        defaults.set(place.x, forKey: AppSettings.cigarettePlaceX)
+        defaults.set(place.y, forKey: AppSettings.cigarettePlaceY)
     }
 
     // MARK: - JSON

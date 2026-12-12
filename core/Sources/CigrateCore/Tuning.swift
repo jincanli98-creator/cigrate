@@ -1,6 +1,7 @@
 import Foundation
 
-/// 一款烟（加上点它的打火机）的配方：尺寸，加上全部手感参数。以后出别的款式，就是另一份这样的数值。
+/// 一款烟（加上点它的打火机）的配方：尺寸、外观，加上全部手感参数。别的款式就是另一份这样的数值
+/// （能选的几种在 Catalog.swift 里：在这一份上改几处）。
 ///
 /// 手感参数的名字、单位、默认值跟浏览器原型（prototype/proto.js 里的 SCHEMA / P）一一对应：
 /// 原型里调好的数值抄到这里当默认值；测试版的调参面板改的也是这一份，「复制数值」出来的 JSON 键名和原型一样。
@@ -72,6 +73,13 @@ struct Tuning: Codable, Equatable, Sendable {
     /// 烟灰攒到多长自己掉。
     var ashMax: Double = 62
 
+    // MARK: 外观（原型里只有一款，颜色是写死在画法里的）
+
+    /// 烟的外观：烟纸、滤嘴的样子。
+    var look = CigaretteLook()
+    /// 打火机外壳的样子。
+    var lighterLook = LighterLook()
+
     // MARK: 爆珠（原型里还没有）
 
     /// 滤嘴里有没有爆珠。有的话按一下滤嘴把它捏破，之后的烟带薄荷色；不捏就是普通的烟。
@@ -133,6 +141,9 @@ struct Tuning: Codable, Equatable, Sendable {
         emberDecay = try values.decodeIfPresent(Double.self, forKey: .emberDecay) ?? emberDecay
         inhaleMax = try values.decodeIfPresent(Double.self, forKey: .inhaleMax) ?? inhaleMax
         ashMax = try values.decodeIfPresent(Double.self, forKey: .ashMax) ?? ashMax
+        // 外观读不懂（以后改了样子）就用默认的，别让整份参数都读不出来
+        look = (try? values.decodeIfPresent(CigaretteLook.self, forKey: .look)) ?? look
+        lighterLook = (try? values.decodeIfPresent(LighterLook.self, forKey: .lighterLook)) ?? lighterLook
         capsule = try values.decodeIfPresent(Bool.self, forKey: .capsule) ?? capsule
         flameHeight = try values.decodeIfPresent(Double.self, forKey: .flameHeight) ?? flameHeight
         flameWidth = try values.decodeIfPresent(Double.self, forKey: .flameWidth) ?? flameWidth

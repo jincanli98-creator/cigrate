@@ -15,7 +15,7 @@ struct Stage: Equatable, Sendable {
 ///
 /// 照抄浏览器原型（prototype/proto.js）的状态 S、动作（setLid、strike、igniteCig、startInhale、endInhale、
 /// dropAsh、blowRing、finish、reset）、手指的处理（ptr）和 update，改的时候两边一起改。
-/// 爆珠（popCapsule、mint、capsuleFlash）是先在这边做的，原型里还没有。
+/// 爆珠（popCapsule、mint、capsuleFlash）和拖着烟挪位置（place）是先在这边做的，原型里还没有。
 /// 这里只算数，不碰界面：画在 App 里的 ScenePainter，震动由界面拿 takeEvents() 的结果去放。
 struct RitualScene: Sendable {
     enum Phase: Sendable {
@@ -84,6 +84,8 @@ struct RitualScene: Sendable {
     private(set) var mint = 0.0
     /// 捏破爆珠的那一下，1 很快回到 0（画那一圈散开的光用）。
     private(set) var capsuleFlash = 0.0
+    /// 烟被拖到哪了：离原来的位置差多少。换一根新的也还在这。
+    private(set) var place = Vec(x: 0, y: 0)
     /// 结束以后才有。
     private(set) var endStats: Stats?
     private(set) var smoke = Smoke()
@@ -104,20 +106,26 @@ struct RitualScene: Sendable {
             case wheel
             /// 按在打火机上：不动就是开盖、合盖，动了就是拖着走。
             case lighter
-            /// 按在别处：吸气。
+            /// 按在烟上：动了就是拖着烟挪地方；没动、按的又是没捏破的爆珠，松手时捏破。
+            case cigarette
+            /// 吸气。抽着的时候按在哪都是吸气；按在烟上、还没吸够一口就拖走的，改成挪烟。
             case inhale
         }
 
         var mode: Mode
         /// 按下去的位置。
         var start: Vec
-        /// 按下去的位置离打火机的位置差多少，拖的时候保持不变。
+        /// 按下去的位置离打火机（或者滤嘴底）差多少，拖的时候保持不变。
         var offset = Vec(x: 0, y: 0)
         var isDragging = false
         /// 搓火轮：从哪开始算往下搓了多远。
         var anchor = 0.0
         /// 这一次按下去已经搓出过火星了。
         var struck = false
+        /// 按下去的地方在烟上。
+        var onCigarette = false
+        /// 按下去的地方是没捏破的爆珠。
+        var onCapsule = false
     }
 
     /// 正在吐的一口烟：一共要喷 total 团，已经喷了 done 团。
@@ -170,9 +178,57 @@ struct RitualScene: Sendable {
 
     // MARK: - 位置
 
-    /// 滤嘴底端在哪（原型里的 CB）。掐灭的时候往下按一点。
+    /// 滤嘴底端在哪（原型里的 CB，加上被拖到别处的那一段）。掐灭的时候往下按一点。
     var base: Vec {
-        Vec(x: Stage.width - 94, y: stage.floor - 110 + sink * 10)
+        let home = Self.home(on: stage)
+        let spot = confined(Vec(x: home.x + place.x, y: home.y + place.y))
+        return Vec(x: spot.x, y: spot.y + sink * 10)
+    }
+
+    /// 没拖过的时候滤嘴底端在哪（原型里的 CB）。
+    private static func home(on stage: Stage) -> Vec {
+        Vec(x: Stage.width - 94, y: stage.floor - 110)
+    }
+
+    /// 滤嘴底端能待的范围：整根烟（按没烧的时候那么长算）都留在画面里，上面不压住数字，下面不压住按钮。
+    private func confined(_ spot: Vec) -> Vec {
+        let reachX: Double = -sin(Self.angle) * cigarette.length
+        let reachY: Double = cos(Self.angle) * cigarette.length
+        let left: Double = reachX + 14, right: Double = max(left, Stage.width - 22)
+        let top: Double = reachY + 96, bottom: Double = max(top, stage.floor - 84)
+        return Vec(x: Noise.clamp(spot.x, left, right), y: Noise.clamp(spot.y, top, bottom))
+    }
+
+    /// 把烟摆到上次拖到的地方（offset 是离原来的位置差多少）。
+    mutating func placeCigarette(_ offset: Vec) {
+        place = offset
+    }
+
+    /// 把滤嘴底端挪到 spot（出了范围就停在边上）。
+    private mutating func moveCigarette(to spot: Vec) {
+        let home = Self.home(on: stage)
+        let inside = confined(spot)
+        place = Vec(x: inside.x - home.x, y: inside.y - home.y)
+    }
+
+    /// p 是不是按在烟上（烟身两边各放宽一点，手指好按）。
+    private func isOnCigarette(_ p: Vec) -> Bool {
+        let from = base
+        let whole: Double = cigarette.remainingLength + Cigarette.emberHeight + cigarette.ashLength
+        let to = point(0, -whole)
+        return Self.distance(from: p, toSegment: from, to) < cigarette.width / 2 + 10
+    }
+
+    /// 点 p 到线段 a–b 有多远。
+    private static func distance(from p: Vec, toSegment a: Vec, _ b: Vec) -> Double {
+        let abX: Double = b.x - a.x, abY: Double = b.y - a.y
+        let lengthSquared: Double = abX * abX + abY * abY
+        var along = 0.0
+        if lengthSquared > 0 {
+            along = Noise.clamp(((p.x - a.x) * abX + (p.y - a.y) * abY) / lengthSquared, 0, 1)
+        }
+        let dx: Double = p.x - (a.x + abX * along), dy: Double = p.y - (a.y + abY * along)
+        return (dx * dx + dy * dy).squareRoot()
     }
 
     /// 烟自己的坐标（x 横着穿过烟身，-y 朝烟头）换成画面上的位置（原型里的 c2w）。
@@ -209,23 +265,31 @@ struct RitualScene: Sendable {
 
     // MARK: - 手指
 
-    /// 手指按下去。按在火轮上是搓火，按在打火机上是开合盖子或者拖它，
-    /// 按在滤嘴上是捏破爆珠（只有第一下，捏破以后跟别处一样），按在别处是吸气。
+    /// 手指按下去。按在火轮上是搓火，按在打火机上是开合盖子或者拖它；
+    /// 按在烟上可以拖着它挪地方，按一下没捏破的爆珠是捏破它；抽着的时候按在哪都是吸气。
     mutating func touchBegan(at p: Vec) {
         guard touch == nil, phase != .done, phase != .ending else { return }
         let dx = p.x - lighter.x, dy = p.y - lighter.y
         let wheelX: Double = dx - 17, wheelY: Double = dy + 44
         let capsule = capsulePosition
         let capsuleX: Double = p.x - capsule.x, capsuleY: Double = p.y - capsule.y
+        let onCapsule = cigarette.hasCapsule && !cigarette.isCapsulePopped
+            && (capsuleX * capsuleX + capsuleY * capsuleY).squareRoot() < Self.capsuleReach
         if lighter.open > 0.6, (wheelX * wheelX + wheelY * wheelY).squareRoot() < 24 {
             touch = Touch(mode: .wheel, start: p, anchor: p.y)
         } else if dx > -48, dx < 48, dy > -62, dy < Lighter.bodyHeight + 8 {
             touch = Touch(mode: .lighter, start: p, offset: Vec(x: dx, y: dy))
             lighter.isGoingHome = false
-        } else if cigarette.hasCapsule, !cigarette.isCapsulePopped,
-                  (capsuleX * capsuleX + capsuleY * capsuleY).squareRoot() < Self.capsuleReach {
-            // 只是按一下，不记成按着的手指：这一下不吸气
-            popCapsule()
+        } else if onCapsule || isOnCigarette(p) {
+            let origin = base
+            let grab = Vec(x: p.x - origin.x, y: p.y - origin.y)
+            if phase == .smoking, !onCapsule {
+                // 抽着的时候按在烟上：先当吸气；还没吸够一口就拖走，才改成挪烟（见 touchMoved）
+                touch = Touch(mode: .inhale, start: p, offset: grab, onCigarette: true)
+                startInhale()
+            } else {
+                touch = Touch(mode: .cigarette, start: p, offset: grab, onCigarette: true, onCapsule: onCapsule)
+            }
         } else if phase == .smoking {
             touch = Touch(mode: .inhale, start: p)
             startInhale()
@@ -254,8 +318,23 @@ struct RitualScene: Sendable {
                 lighter.x = Noise.clamp(p.x - current.offset.x, 118, Stage.width - 44)
                 lighter.y = Noise.clamp(p.y - current.offset.y, 150, stage.floor - 106)
             }
+        case .cigarette:
+            let movedX: Double = p.x - current.start.x, movedY: Double = p.y - current.start.y
+            if !current.isDragging, (movedX * movedX + movedY * movedY).squareRoot() > 6 {
+                current.isDragging = true
+            }
+            if current.isDragging {
+                moveCigarette(to: Vec(x: p.x - current.offset.x, y: p.y - current.offset.y))
+            }
         case .inhale:
-            break
+            // 按在烟上、还没吸够一口（0.3 秒）就拖走：这一下不算吸，改成挪烟。按住不动再挪的还是吸气
+            let movedX: Double = p.x - current.start.x, movedY: Double = p.y - current.start.y
+            if current.onCigarette, inhaleSeconds < 0.3, (movedX * movedX + movedY * movedY).squareRoot() > 8 {
+                isInhaling = false
+                current.mode = .cigarette
+                current.isDragging = true
+                moveCigarette(to: Vec(x: p.x - current.offset.x, y: p.y - current.offset.y))
+            }
         }
         touch = current
     }
@@ -273,6 +352,10 @@ struct RitualScene: Sendable {
         case .lighter:
             if !current.isDragging {
                 setLid(open: !lighter.wantsOpen)
+            }
+        case .cigarette:
+            if !current.isDragging, current.onCapsule {
+                popCapsule()
             }
         case .inhale:
             endInhale(tuning: tuning)
@@ -434,7 +517,8 @@ struct RitualScene: Sendable {
         guard dt > 0 else { return }
         time += dt
 
-        lighter.update(seconds: dt, rest: lighterRest, held: touch?.isDragging ?? false)
+        let holdingLighter = touch.map { $0.mode == .lighter && $0.isDragging } ?? false
+        lighter.update(seconds: dt, rest: lighterRest, held: holdingLighter)
         // 用火苗点烟：烟头要在火苗上半段里烤够时间；火苗拿开了又凉下去
         if phase == .ready {
             let inFlame = lighter.heats(tipPosition, tuning: tuning)

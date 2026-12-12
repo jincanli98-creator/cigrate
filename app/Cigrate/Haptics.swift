@@ -22,6 +22,11 @@ enum Haptics {
         }
     }
 
+    /// 选款面板里换了一样东西。
+    static func select() {
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: CGFloat = 1) {
         UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity)
     }
