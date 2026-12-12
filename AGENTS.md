@@ -24,9 +24,8 @@
 
 ## 还没定的
 
-- **bundle ID 还没在苹果后台注册**：现在写的是 `com.notacig.app`（`app/gen_project.py` 里的 `BUNDLE_ID`），
-  能不能注册、App Store 上的名字有没有被占，要在 App Store Connect 建 App 的时候才知道。建好以后 bundle ID 不能改。
-  商标没查过。
+- **商标没查过**。App 已经在 App Store Connect 建好了（名称 NotACig，bundle ID `com.notacig.app`，
+  对应 `app/gen_project.py` 里的 `BUNDLE_ID`，**不能再改**）。第一个 TestFlight 版本 0.1 (2) 是 2026-12-12 传的。
 - **图标**：`Assets.xcassets/AppIcon.appiconset/icon.png` 是占位的。
 - **声音**：「抽一根」的画面已经照原型搬完了（打火机、火苗、烟、火星、细烟、吐烟、烟圈、掉烟灰、口数和用时），
   声音还没有。原型里的声音是合成的，正式版要换成录音。
@@ -58,6 +57,8 @@
   单独放在 `app-preview-video`（视频很大，一秒一两兆，别录长）。看界面先看这个。
   新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
+  仓库密钥 `ASC_KEY_P8` 是从网页粘贴的，格式容易走样（第一次就漏了开头结尾两行），
+  所以先由 `.github/scripts/write_api_key.py` 整理成标准的 .p8 再给 Xcode。
 
 每个流程都设了 `timeout-minutes`：云端的模拟器偶尔会卡住不动（平时十来分钟的预览卡过四十多分钟），
 不设的话会空跑到 6 小时。新加流程也要设。
