@@ -1,5 +1,5 @@
 # 没有 Mac 看不到 App 跑起来的样子：这里在云端 Mac 的模拟器里把每个画面截成图，
-# 再让「抽一根」自己演示一遍、隔一秒截一张，作为附件 app-preview 上传；同时录的视频在附件 app-preview-video 里。
+# 再让「抽一根」自己演示一遍、隔一秒截一张，作为附件 app-preview 上传；另外录的开头十几秒视频在附件 app-preview-video 里。
 # 改了界面以后先看这些，再决定要不要传 TestFlight。
 # App 带「-previewScreen 名字」启动时直接打开那个画面、用示例数据（见 app/Cigrate/AppInfo.swift 的 PreviewScreen）。
 # 震动、麦克风、甩手机在模拟器里没有，只能真机试。

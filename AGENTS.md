@@ -50,9 +50,9 @@
 - `core-test.yml`：跑 `core/` 的测试。
 - `app-build.yml`：检查文字、检查工程文件是不是最新的，然后不签名编译。
 - `app-preview.yml`：在云端模拟器里把每个画面截成图；再让「抽一根」自己演示一遍（用打火机点着、吸、吐烟圈、
-  弹灰，演示的脚本在 `RitualView.demo`），隔一秒截一张。图在附件 `app-preview` 里，同时录的视频很大，
-  单独放在 `app-preview-video`。看界面先看这个。新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，
-  流程文件的循环里也加上。
+  弹灰，演示的脚本在 `RitualView.demo`），隔一秒截一张，图在附件 `app-preview` 里；再录开头十几秒的视频，
+  单独放在 `app-preview-video`（视频很大，一秒一两兆，别录长）。看界面先看这个。
+  新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
 
 `project.pbxproj` 由 `app/gen_project.py` 生成（文件列表、版本号、bundle ID、最低系统都在脚本里）。
@@ -67,6 +67,8 @@
   跟原型「画」那一节一样。改一边要改另一边。长度的单位是原型画面里的像素（原型画面宽 390，等于 iPhone 上的点）。
   原型的画面是 390 × 844、按钮在最底下；手机高矮不一、按钮在标签栏上面，所以 Swift 里的位置都按
   `Stage`（屏幕多高、按钮的下沿在哪）来算，默认值就是原型的画面。
+  有两处做法跟原型不一样、看起来一样（原因写在 `SceneTextures` 里）：火星和火苗附近的烟带暖光，原型是画完以后
+  整块染一遍，Swift 是每个烟点按远近掺一份暖色的贴图；细烟的贴图 Swift 做了大小几份，画多大挑多大的。
 - **一款烟、一个打火机是一份数据**：以后要出很多款。款式之间的差别（外观、烧得快慢、烟雾、声音）
   都放进数值里，现在的 `Tuning` 就是一款的配方；不要在画面代码里按款式写分支。
   尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）已经在配方里了（原型里还是写死的 TL、FL、CW）；
