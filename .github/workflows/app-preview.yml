@@ -92,15 +92,15 @@ jobs:
           limited() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           mkdir -p "$RUNNER_TEMP/preview/frames" "$RUNNER_TEMP/video"
           limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
-          for i in $(seq -w 1 30); do
+          for i in $(seq -w 1 24); do
             limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$i.png" || true
             sleep 0.5
           done
           limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
-          # 雪茄也演示一小段：点着、头几口（打开的盖子上的花纹也在这里看）
+          # 雪茄也演示一段：点着、头几口（打开的盖子上的花纹也在这里看；雪茄的烟最浓，烟雾画得对不对也看这里）
           limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -cigaretteKind cigar -lighterSkin blackDiamonds -AppleLanguages "(zh-Hans)"
-          for i in $(seq -w 1 8); do
+          for i in $(seq -w 1 14); do
             limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/cigar-$i.png" || true
             sleep 0.5
           done

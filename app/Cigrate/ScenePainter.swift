@@ -209,8 +209,16 @@ struct ScenePainter: Sendable {
             }
         }
 
-        // 整根烟的圆柱明暗
-        c.fill(rect(-half, burnLine + 2.5, width, cigarette.remainingLength - 2.5), with: shade)
+        // 整根烟的圆柱明暗：照着烟的轮廓盖（底下两个角是圆的，雪茄圆得多，按方的盖会多出两块暗角）
+        var outline = Path()
+        outline.move(to: point(-half, burnLine + 2.5))
+        outline.addLine(to: point(half, burnLine + 2.5))
+        outline.addLine(to: point(half, -corner))
+        outline.addQuadCurve(to: point(half - corner, 0), control: point(half, 0))
+        outline.addLine(to: point(corner - half, 0))
+        outline.addQuadCurve(to: point(-half, -corner), control: point(-half, 0))
+        outline.closeSubpath()
+        c.fill(outline, with: shade)
     }
 
     /// 茄衣：一层斑驳，加上一圈压一圈缠上去的斜接缝。c 在烟自己的坐标里，只画在 shape 里面；
