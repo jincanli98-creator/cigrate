@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 「抽一根」：点火 → 按住屏幕吸、松开吐 → 弹灰、吐烟圈 → 掐灭（或者烧完）→ 问一句「现在还想抽吗」→ 记一次忍住了。
+/// 「抽一根」：打开打火机、搓着火、把火苗凑到烟头上 → 按住屏幕吸、松开吐 → 弹灰、吐烟圈 → 掐灭（或者烧完）
+/// → 问一句「现在还想抽吗」→ 记一次忍住了。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
 /// 这里只管把它们接到屏幕上：每帧算一步、把手指和按钮变成动作、放震动、最后记一笔。
-/// 原型里的打火机还没搬过来，点火先是一个按钮。
 struct RitualView: View {
     /// 底下那一排按钮离安全区底边多远。烟的位置跟着按钮定（见 Stage.floor）。
     private static let controlsBottom: CGFloat = 12
@@ -14,12 +14,16 @@ struct RitualView: View {
 
     @Environment(Store.self) private var store
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var scene = RitualScene()
     @State private var lastTick: Date?
     @State private var didPrepare = false
     /// 云端录视频时自动演示到第几步了。
     @State private var demoStep = 0
+    /// 手指按着屏幕。松开或者被系统打断都会自己变回 false。
     @GestureState private var isPressing = false
+    /// 这一次按下去已经告诉过 RitualScene 了。
+    @State private var isTouching = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -53,7 +57,8 @@ struct RitualView: View {
 
     // MARK: - 画面
 
-    /// 三层画布：背景和烟、烟雾、掉下来的烟灰。点着以后每一帧往前算一步；按住就是在吸。
+    /// 三层画布：背景、烟和打火机，烟雾，掉下来的烟灰。有东西在动的时候每一帧往前算一步。
+    /// 手指按在哪、怎么动，交给 RitualScene 去分是搓火轮、拖打火机还是吸气。
     private func layers(full: CGSize, stage: Stage) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !scene.needsAnimation)) { timeline in
             let painter = ScenePainter(scene: staged(stage), tuning: store.tuning)
@@ -67,6 +72,9 @@ struct RitualView: View {
                     painter.drawEmberLight(context)
                     painter.drawCigarette(context)
                     painter.drawEmberHalo(context)
+                    painter.drawLighter(context)
+                    painter.drawFlame(context)
+                    painter.drawSparks(context)
                 }
                 Color.clear.overlay(alignment: .topLeading) {
                     Canvas { context, size in
@@ -94,16 +102,39 @@ struct RitualView: View {
                 .updating($isPressing) { _, pressing, _ in
                     pressing = true
                 }
+                .onChanged { value in
+                    touch(value, stage: stage, full: full)
+                }
+                .onEnded { _ in
+                    release()
+                }
         )
         .onChange(of: isPressing) { _, pressing in
-            // 没在抽的时候 RitualScene 自己不理
-            if pressing {
-                scene.startInhale()
-            } else {
-                scene.endInhale(tuning: store.tuning)
+            // 被系统打断的时候不会有 onEnded，只有这里知道
+            if !pressing {
+                release()
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// 手指抬起来了。多调几次没关系。
+    private func release() {
+        isTouching = false
+        scene.touchEnded(tuning: store.tuning)
+    }
+
+    /// 手指按下去或者挪了：换成原型画面的坐标交给 RitualScene。
+    private func touch(_ value: DragGesture.Value, stage: Stage, full: CGSize) {
+        let unit = max(Double(full.width), 1) / Stage.width
+        if !isTouching {
+            isTouching = true
+            scene.stage = stage
+            let start = value.startLocation
+            scene.touchBegan(at: Vec(x: Double(start.x) / unit, y: Double(start.y) / unit))
+        }
+        let now = value.location
+        scene.touchMoved(to: Vec(x: Double(now.x) / unit, y: Double(now.y) / unit), tuning: store.tuning)
     }
 
     /// 画的时候用的那一份：带上现在的屏幕大小。
@@ -168,6 +199,15 @@ struct RitualView: View {
 
     /// 按钮上面的那一行提示。
     private var hint: String? {
+        if scene.phase == .ready {
+            // 开着旁白的时候底下是「点火」按钮，不用教怎么用打火机
+            if voiceOver { return nil }
+            if !scene.lighter.wantsOpen { return tr("轻点打火机，打开盖子") }
+            if !scene.lighter.isLit {
+                return scene.justMissed ? tr("没打着，再搓一下") : tr("在火轮上往下搓")
+            }
+            return scene.cigarette.lightProgress > 0.05 ? tr("再烤一会儿") : tr("把火苗拖到烟头下面")
+        }
         guard scene.phase == .smoking else { return nil }
         if scene.isInhaling {
             if scene.inhaleIsFull { return tr("吸满了，松开") }
@@ -181,12 +221,13 @@ struct RitualView: View {
     @ViewBuilder
     private var controls: some View {
         switch scene.phase {
-        case .ready:
+        case .ready where voiceOver:
+            // 打火机要看着屏幕拖，开着旁白用不了，换成一个按钮直接点着
             Button(tr("点火")) {
                 scene.ignite(tuning: store.tuning)
             }
             .buttonStyle(StageButtonStyle(kind: .primary))
-        case .smoking, .ending:
+        case .ready, .smoking, .ending:
             HStack(spacing: 10) {
                 Button(tr("弹灰")) {
                     scene.dropAsh()
@@ -319,6 +360,7 @@ struct RitualView: View {
     /// 云端截图、录视频的话直接摆到要看的那一步（见 AppInfo.swift 的 PreviewScreen）。
     private func prepare(stage: Stage) {
         let tuning = store.tuning
+        scene.stage = stage
         if scene.phase == .ready {
             scene.reset(tuning: tuning)
         }
@@ -327,7 +369,8 @@ struct RitualView: View {
 
         switch PreviewScreen.requested {
         case .smoking:
-            scene.ignite(tuning: tuning)
+            // 录视频：从打开打火机开始演示，后面每一帧由 demo 接着做
+            scene.setLid(open: true)
         case .asking:
             // 先自己抽上十几秒再掐灭，停在问「现在还想抽吗」的地方
             var next = scene
@@ -349,8 +392,19 @@ struct RitualView: View {
         }
     }
 
-    /// 云端录视频没人按：照固定的节奏自己抽。每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰。
+    /// 云端录视频没人按：先用打火机点着（搓到打着为止，再把火苗拖到烟头下面），
+    /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰。
+    /// step：0 还在打火，1 正拖着打火机，2 点着了，3 吐过烟圈了，4 弹过烟灰了。
     private static func demo(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
+        if scene.phase == .ready {
+            light(&scene, step: &step, tuning: tuning)
+            return
+        }
+        if step < 2 {
+            // 点着了：松手
+            scene.touchEnded(tuning: tuning)
+            step = 2
+        }
         let time = scene.smokingSeconds
         let beat = time.truncatingRemainder(dividingBy: 4)
         let shouldInhale = beat >= 1 && beat < 3
@@ -359,13 +413,40 @@ struct RitualView: View {
         } else if !shouldInhale, scene.isInhaling {
             scene.endInhale(tuning: tuning)
         }
-        if step == 0, time >= 4.3 {
+        if step == 2, time >= 4.3 {
             scene.blowRing()
-            step = 1
-        } else if step == 1, time >= 7.6 {
+            step = 3
+        } else if step == 3, time >= 7.6 {
             scene.dropAsh()
-            step = 2
+            step = 4
         }
+    }
+
+    /// 演示的前一半：用打火机把烟点着。走的是跟手指一样的那几个入口。
+    private static func light(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
+        let lighter = scene.lighter
+        if !lighter.isLit {
+            // 盖子开了以后，上一把火星灭了就再搓一下，直到打着
+            if lighter.canStrike, lighter.sparks.isEmpty, scene.time > 0.7 {
+                scene.strike(tuning: tuning)
+            }
+            return
+        }
+        guard lighter.flame > 0.9 else { return }
+        // 火苗的根在打火机位置的左上 (−6, −56)，要让烟头落在火苗的半腰
+        let tip = scene.tipPosition
+        let dx: Double = tip.x + 6 - lighter.x
+        let dy: Double = tip.y + 56 + tuning.flameHeight * 0.5 - lighter.y
+        let distance = (dx * dx + dy * dy).squareRoot()
+        // 抓着机身：第一下要挪过 6 才算拖，后面每一帧挪一小段
+        let grab = Vec(x: lighter.x, y: lighter.y + 40)
+        let reach: Double = step == 0 ? 7 : 4
+        let share: Double = min(1, reach / max(distance, 0.001))
+        if step == 0 {
+            scene.touchBegan(at: grab)
+            step = 1
+        }
+        scene.touchMoved(to: Vec(x: grab.x + dx * share, y: grab.y + dy * share), tuning: tuning)
     }
 }
 

@@ -1,12 +1,10 @@
 import Foundation
 
-/// 一款烟的配方：尺寸，加上全部手感参数。以后出别的款式，就是另一份这样的数值。
+/// 一款烟（加上点它的打火机）的配方：尺寸，加上全部手感参数。以后出别的款式，就是另一份这样的数值。
 ///
 /// 手感参数的名字、单位、默认值跟浏览器原型（prototype/proto.js 里的 SCHEMA / P）一一对应：
 /// 原型里调好的数值抄到这里当默认值；测试版的调参面板改的也是这一份，「复制数值」出来的 JSON 键名和原型一样。
 /// 改名字、改单位要两边一起改。长度的单位是原型画面里的像素（原型画面宽 390，等于 iPhone 上的点）。
-///
-/// 原型里「打火机和火苗」那一组还没搬过来，等打火机照原型重写时再加，名字照抄。
 struct Tuning: Codable, Equatable, Sendable {
     // MARK: 这款烟的尺寸（原型里是写死的 TL、FL、CW，不在调参面板里）
 
@@ -74,6 +72,21 @@ struct Tuning: Codable, Equatable, Sendable {
     /// 烟灰攒到多长自己掉。
     var ashMax: Double = 62
 
+    // MARK: 打火机和火苗
+
+    /// 火苗高度。
+    var flameHeight: Double = 62
+    /// 火苗宽度。
+    var flameWidth: Double = 15
+    /// 抖动幅度。
+    var flameFlicker: Double = 0.16
+    /// 拖动时歪斜：打火机挪得快，火苗往后倒多少。
+    var flameLean: Double = 0.6
+    /// 一次打着的概率，0...1。
+    var igniteChance: Double = 0.7
+    /// 点着烟要烤多久（秒）。
+    var lightTime: Double = 0.9
+
     // MARK: 环境
 
     /// 横向风，正的往右吹。
@@ -84,7 +97,7 @@ struct Tuning: Codable, Equatable, Sendable {
     init() {}
 
     /// 少了的键用默认值，多出来的键不管：以后加了参数，调参面板存过的那份还读得出来；
-    /// 原型「导出参数」的 JSON 也能直接读（它没有尺寸，多一组打火机的参数）。
+    /// 原型「导出参数」的 JSON 也能直接读（它没有尺寸）。
     init(from decoder: Decoder) throws {
         self.init()
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,6 +128,12 @@ struct Tuning: Codable, Equatable, Sendable {
         emberDecay = try values.decodeIfPresent(Double.self, forKey: .emberDecay) ?? emberDecay
         inhaleMax = try values.decodeIfPresent(Double.self, forKey: .inhaleMax) ?? inhaleMax
         ashMax = try values.decodeIfPresent(Double.self, forKey: .ashMax) ?? ashMax
+        flameHeight = try values.decodeIfPresent(Double.self, forKey: .flameHeight) ?? flameHeight
+        flameWidth = try values.decodeIfPresent(Double.self, forKey: .flameWidth) ?? flameWidth
+        flameFlicker = try values.decodeIfPresent(Double.self, forKey: .flameFlicker) ?? flameFlicker
+        flameLean = try values.decodeIfPresent(Double.self, forKey: .flameLean) ?? flameLean
+        igniteChance = try values.decodeIfPresent(Double.self, forKey: .igniteChance) ?? igniteChance
+        lightTime = try values.decodeIfPresent(Double.self, forKey: .lightTime) ?? lightTime
         wind = try values.decodeIfPresent(Double.self, forKey: .wind) ?? wind
         timeScale = try values.decodeIfPresent(Double.self, forKey: .timeScale) ?? timeScale
     }

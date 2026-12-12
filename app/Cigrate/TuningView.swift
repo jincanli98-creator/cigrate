@@ -44,6 +44,15 @@ struct TuningView: View {
                 slider(tr("烟灰自己掉的长度"), \.ashMax, 20...140)
             }
 
+            Section(tr("打火机和火苗")) {
+                slider(tr("火苗高度"), \.flameHeight, 30...120)
+                slider(tr("火苗宽度"), \.flameWidth, 8...30)
+                slider(tr("抖动幅度"), \.flameFlicker, 0...0.6)
+                slider(tr("拖动时歪斜"), \.flameLean, 0...1.5)
+                slider(tr("一次打着的概率"), \.igniteChance, 0.2...1)
+                slider(tr("点着烟要烤多久（秒）"), \.lightTime, 0.2...3)
+            }
+
             Section(tr("环境")) {
                 slider(tr("横向风"), \.wind, -60...60)
                 slider(tr("燃烧快进倍数"), \.timeScale, 1...20)

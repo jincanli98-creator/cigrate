@@ -11,10 +11,10 @@ struct Stage: Equatable, Sendable {
     var floor = 800.0
 }
 
-/// 「抽一根」整个画面的状态：烟烧到哪了、在不在吸、烟雾和碎屑。每一帧 update 一次。
+/// 「抽一根」整个画面的状态：打火机、烟烧到哪了、在不在吸、烟雾和碎屑。每一帧 update 一次。
 ///
-/// 照抄浏览器原型（prototype/proto.js）的状态 S、动作（igniteCig、startInhale、endInhale、dropAsh、
-/// blowRing、finish、reset）和 update，改的时候两边一起改。原型里的打火机还没搬过来，点火先是一个按钮。
+/// 照抄浏览器原型（prototype/proto.js）的状态 S、动作（setLid、strike、igniteCig、startInhale、endInhale、
+/// dropAsh、blowRing、finish、reset）、手指的处理（ptr）和 update，改的时候两边一起改。
 /// 这里只算数，不碰界面：画在 App 里的 ScenePainter，震动由界面拿 takeEvents() 的结果去放。
 struct RitualScene: Sendable {
     enum Phase: Sendable {
@@ -37,6 +37,7 @@ struct RitualScene: Sendable {
 
     /// 该震一下的时刻，名字跟原型的震动点位（HAP）一样。
     enum Event: Sendable {
+        case lidOpen, lidClose, wheel, ignite
         case cigLit, inhale, full, exhale, ash, ashFall, ring, stub
     }
 
@@ -49,11 +50,17 @@ struct RitualScene: Sendable {
     /// 烟的倾角（原型里的 CA）：滤嘴在右下，烟头朝左上。
     static let angle = -32 * Double.pi / 180
 
-    var stage = Stage()
+    /// 屏幕多大。按钮的下沿挪了，打火机跟着挪（烟的位置本来就是照它算的）。
+    var stage = Stage() {
+        didSet {
+            lighter.y += stage.floor - oldValue.floor
+        }
+    }
 
     private(set) var time = 0.0
     private(set) var phase = Phase.ready
     private(set) var cigarette: Cigarette
+    private(set) var lighter: Lighter
     /// 吸了几口。
     private(set) var puffs = 0
     /// 弹烟灰时抖的那一下，1 慢慢回到 0。
@@ -79,6 +86,30 @@ struct RitualScene: Sendable {
     private var endKind = EndKind.stub
     private var events: [Event] = []
     private var random: SeededRandom
+    private var touch: Touch?
+
+    /// 按在屏幕上的那根手指在干什么（原型里的 ptr）。
+    private struct Touch: Sendable {
+        enum Mode: Sendable {
+            /// 在搓火轮。
+            case wheel
+            /// 按在打火机上：不动就是开盖、合盖，动了就是拖着走。
+            case lighter
+            /// 按在别处：吸气。
+            case inhale
+        }
+
+        var mode: Mode
+        /// 按下去的位置。
+        var start: Vec
+        /// 按下去的位置离打火机的位置差多少，拖的时候保持不变。
+        var offset = Vec(x: 0, y: 0)
+        var isDragging = false
+        /// 搓火轮：从哪开始算往下搓了多远。
+        var anchor = 0.0
+        /// 这一次按下去已经搓出过火星了。
+        var struck = false
+    }
 
     /// 正在吐的一口烟：一共要喷 total 团，已经喷了 done 团。
     private struct Exhale: Sendable {
@@ -90,6 +121,7 @@ struct RitualScene: Sendable {
 
     init(tuning: Tuning = Tuning(), seed: UInt64 = UInt64.random(in: 0...UInt64.max)) {
         cigarette = Cigarette(tuning: tuning)
+        lighter = Lighter(at: RitualScene.restingPlace(on: Stage()))
         random = SeededRandom(seed: seed)
     }
 
@@ -106,9 +138,17 @@ struct RitualScene: Sendable {
         exhale != nil || time - exhaleStart < 0.4
     }
 
+    /// 刚才那一下没打着（提示「再搓一下」用）。
+    var justMissed: Bool {
+        time - lighter.failTime < 1.2
+    }
+
     /// 画面上还有东西在动。没有的话可以停下来不刷新。
     var needsAnimation: Bool {
-        phase == .smoking || phase == .ending || !smoke.isEmpty || kick > 0.001 || inhaleRing > 0.02
+        if phase == .smoking || phase == .ending || touch != nil || lighter.isBusy { return true }
+        // 没点着的烟头被烤红了，还在凉下去
+        if phase == .ready, cigarette.lightProgress > 0 || cigarette.glow > 0 { return true }
+        return !smoke.isEmpty || kick > 0.001 || inhaleRing > 0.02
     }
 
     /// 取走攒下来的震动时刻。
@@ -137,9 +177,114 @@ struct RitualScene: Sendable {
         return point(0, -along)
     }
 
+    /// 烟头的端面在哪（火苗要凑到这里）。
+    var tipPosition: Vec {
+        point(0, -cigarette.remainingLength)
+    }
+
+    /// 打火机平时待的地方（原型里的 REST，机身上沿的中点）。盖子往左翻开，左边要留够地方。
+    var lighterRest: Vec {
+        RitualScene.restingPlace(on: stage)
+    }
+
+    private static func restingPlace(on stage: Stage) -> Vec {
+        Vec(x: 124, y: stage.floor - 200)
+    }
+
+    // MARK: - 手指
+
+    /// 手指按下去。按在火轮上是搓火，按在打火机上是开合盖子或者拖它，按在别处是吸气。
+    mutating func touchBegan(at p: Vec) {
+        guard touch == nil, phase != .done, phase != .ending else { return }
+        let dx = p.x - lighter.x, dy = p.y - lighter.y
+        let wheelX: Double = dx - 17, wheelY: Double = dy + 44
+        if lighter.open > 0.6, (wheelX * wheelX + wheelY * wheelY).squareRoot() < 24 {
+            touch = Touch(mode: .wheel, start: p, anchor: p.y)
+        } else if dx > -48, dx < 48, dy > -62, dy < Lighter.bodyHeight + 8 {
+            touch = Touch(mode: .lighter, start: p, offset: Vec(x: dx, y: dy))
+            lighter.isGoingHome = false
+        } else if phase == .smoking {
+            touch = Touch(mode: .inhale, start: p)
+            startInhale()
+        }
+    }
+
+    /// 手指挪了。
+    mutating func touchMoved(to p: Vec, tuning: Tuning) {
+        guard var current = touch else { return }
+        switch current.mode {
+        case .wheel:
+            // 往下搓过一小段就打一次火；可以连着搓
+            if p.y - current.anchor > 9 {
+                strike(tuning: tuning)
+                current.struck = true
+                current.anchor = p.y + 6
+            } else if p.y < current.anchor {
+                current.anchor = p.y
+            }
+        case .lighter:
+            let movedX: Double = p.x - current.start.x, movedY: Double = p.y - current.start.y
+            if !current.isDragging, (movedX * movedX + movedY * movedY).squareRoot() > 6 {
+                current.isDragging = true
+            }
+            if current.isDragging {
+                lighter.x = Noise.clamp(p.x - current.offset.x, 118, Stage.width - 44)
+                lighter.y = Noise.clamp(p.y - current.offset.y, 150, stage.floor - 106)
+            }
+        case .inhale:
+            break
+        }
+        touch = current
+    }
+
+    /// 手指抬起来（或者被系统打断）。
+    mutating func touchEnded(tuning: Tuning) {
+        guard let current = touch else { return }
+        touch = nil
+        switch current.mode {
+        case .wheel:
+            // 只点了一下火轮也算搓一次
+            if !current.struck {
+                strike(tuning: tuning)
+            }
+        case .lighter:
+            if !current.isDragging {
+                setLid(open: !lighter.wantsOpen)
+            }
+        case .inhale:
+            endInhale(tuning: tuning)
+        }
+    }
+
     // MARK: - 动作
 
-    /// 点着。火头亮一下，冒几团小烟。
+    /// 开盖或者合盖。合上火就灭了；烟已经点着的话，打火机自己回到原来的地方。
+    mutating func setLid(open: Bool) {
+        guard lighter.setLid(open: open) else { return }
+        if open {
+            events.append(.lidOpen)
+        } else {
+            events.append(.lidClose)
+            if cigarette.isLit {
+                lighter.isGoingHome = true
+            }
+        }
+    }
+
+    /// 搓一下火轮。盖子没开搓不了；有一定的概率打不着。
+    mutating func strike(tuning: Tuning) {
+        switch lighter.strike(now: time, tuning: tuning, random: &random) {
+        case .blocked:
+            break
+        case .sparked:
+            events.append(.wheel)
+        case .caught:
+            events.append(.wheel)
+            events.append(.ignite)
+        }
+    }
+
+    /// 点着（火苗烤够了；或者不用打火机直接点，原型里的「跳过点火」）。火头亮一下，冒几团小烟。
     mutating func ignite(tuning: Tuning) {
         guard phase == .ready else { return }
         cigarette.ignite()
@@ -164,6 +309,11 @@ struct RitualScene: Sendable {
         inhaleSeconds = 0
         inhaleIsFull = false
         exhale = nil
+        // 开始抽了，打火机自己合上、回去
+        if lighter.wantsOpen {
+            setLid(open: false)
+            lighter.isGoingHome = true
+        }
         events.append(.inhale)
     }
 
@@ -231,10 +381,13 @@ struct RitualScene: Sendable {
         events.append(.stub)
     }
 
-    /// 照配方换一根新的。还飘着的烟留着，自己慢慢散。
+    /// 照配方换一根新的，打火机合上、回到原来的地方。还飘着的烟留着，自己慢慢散。
     mutating func reset(tuning: Tuning) {
         isInhaling = false
         exhale = nil
+        setLid(open: false)
+        lighter.putOut()
+        lighter.isGoingHome = true
         cigarette = Cigarette(tuning: tuning)
         puffs = 0
         kick = 0
@@ -250,6 +403,15 @@ struct RitualScene: Sendable {
     mutating func update(seconds dt: Double, tuning: Tuning) {
         guard dt > 0 else { return }
         time += dt
+
+        lighter.update(seconds: dt, rest: lighterRest, held: touch?.isDragging ?? false)
+        // 用火苗点烟：烟头要在火苗上半段里烤够时间；火苗拿开了又凉下去
+        if phase == .ready {
+            let inFlame = lighter.heats(tipPosition, tuning: tuning)
+            if cigarette.heat(seconds: dt, inFlame: inFlame, tuning: tuning) {
+                ignite(tuning: tuning)
+            }
+        }
 
         switch phase {
         case .smoking:

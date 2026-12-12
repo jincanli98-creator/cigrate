@@ -6,6 +6,10 @@ import UIKit
 enum Haptics {
     static func play(_ event: RitualScene.Event) {
         switch event {
+        case .lidOpen: impact(.rigid)           // 开盖
+        case .lidClose: impact(.heavy)          // 合盖
+        case .wheel: impact(.light, 0.7)        // 搓火轮
+        case .ignite: impact(.medium)           // 打着火
         case .cigLit: impact(.heavy)            // 烟点着
         case .inhale: impact(.soft, 0.6)        // 开始吸
         case .full: impact(.medium)             // 吸满

@@ -12,8 +12,11 @@
 - 「忍住一根」打卡、没抽真烟的天数、省了多少钱。抽了真烟只记一笔，别的记录不清零。
 - 每次抽完问一句「现在还想抽吗」。回答攒下来，用来看模拟抽烟到底有没有用。
 
-放到第二版：锁屏小组件、手表、更多打火机皮肤和内购（StoreKit 2 一次性买断，不放广告）、
+放到第二版：锁屏小组件、手表、很多款香烟和打火机加内购（StoreKit 2 一次性买断，不放广告）、
 「此刻多少人也在忍」（要后端）。
+
+以后还想加的动作（都只能在真机上试）：点火的时候闪一下（屏幕，或者背面的闪光灯）；
+甩两下手机开盖并点着，模仿翻盖打火机。甩手机要按当时的状态分：没点着是开盖点火，抽的时候是弹灰。
 
 ## 还没定的
 
@@ -21,18 +24,24 @@
   `Info.plist` 和 `InfoPlist.xcstrings` 里的 `CFBundleDisplayName`）。bundle ID 在 App Store Connect 建好 App
   以后不能改，建之前要定下来。
 - **图标**：`Assets.xcassets/AppIcon.appiconset/icon.png` 是占位的。
-- **「抽一根」的画面**：`RitualView.swift` 里的 `CigaretteCanvas` 是占位的色块，「点火」只是一个按钮。
-  等 `prototype/` 里的动效定了，照着重写画面和打火机；流程、记录、参数不用动。
+- **声音**：「抽一根」的画面已经照原型搬完了（打火机、火苗、烟、火星、细烟、吐烟、烟圈、掉烟灰、口数和用时），
+  声音还没有。原型里的声音是合成的，正式版要换成录音。
+- **手感只在模拟器里看过**：轻点开盖、搓火轮、拖着火苗点烟、按住吸气，这些手势云端只能用代码模拟，
+  没有真的手指按过；震动也是。传了 TestFlight 要挨个试一遍。
+- **真机上的帧率**：烟雾每一帧要画上千个半透明的点，现在只在云端模拟器里看过。传了 TestFlight 先看这个；
+  不流畅的话只用换烟雾那一层的画法（`RitualView` 里单独的一张画布，按一半分辨率画的 SwiftUI Canvas）。
 
 ## 目录
 
 - `prototype/`：浏览器动效原型（Canvas 2D 加粒子，不用着色器）。手感先在这里调，再照着写 Swift。
   运行：`python -m http.server 8765 --bind 127.0.0.1 --directory prototype`，打开 http://127.0.0.1:8765 。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面：
-  `Tuning`（手感参数）、`Cigarette`（一根烟烧到哪了）、`Journal`（记录和统计）。有测试。
+  `Tuning`（一款烟的配方：尺寸和手感参数）、`Cigarette`（一根烟烧到哪了）、`Lighter`（打火机）、
+  `Smoke`（烟雾和碎屑的粒子）、`RitualScene`（「抽一根」整个画面的状态：每帧算一步，手指按在哪也归它分）、
+  `Noise`（原型里的噪声函数）、`Journal`（记录和统计）。有测试。
   源码直接编进 App，不走 SPM。
-- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根，`StatsView` 记录，`SettingsView` 设置，
-  `TuningView` 调参面板（只有测试版有）。
+- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`），
+  `StatsView` 记录，`SettingsView` 设置，`TuningView` 调参面板（只有测试版有）。
 
 ## 编译
 
@@ -40,8 +49,10 @@
 
 - `core-test.yml`：跑 `core/` 的测试。
 - `app-build.yml`：检查文字、检查工程文件是不是最新的，然后不签名编译。
-- `app-preview.yml`：在云端模拟器里把每个画面截成图，再录一小段「抽一根」的视频，作为附件上传。
-  看界面先看这个。新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
+- `app-preview.yml`：在云端模拟器里把每个画面截成图；再让「抽一根」自己演示一遍（用打火机点着、吸、吐烟圈、
+  弹灰，演示的脚本在 `RitualView.demo`），隔一秒截一张。图在附件 `app-preview` 里，同时录的视频很大，
+  单独放在 `app-preview-video`。看界面先看这个。新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，
+  流程文件的循环里也加上。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
 
 `project.pbxproj` 由 `app/gen_project.py` 生成（文件列表、版本号、bundle ID、最低系统都在脚本里）。
@@ -51,9 +62,16 @@
 
 ## 写代码
 
-- **原型和 Swift 一一对应**：`Tuning` 的参数名、单位、默认值跟 `prototype/proto.js` 里的 `P` 一样，
-  `Cigarette.step` 的算法跟原型的 `update` 一样。改一边要改另一边。长度的单位是原型画面里的像素
-  （原型画面宽 390，等于 iPhone 上的点）。
+- **原型和 Swift 一一对应**：`Tuning` 的参数名、单位、默认值跟 `prototype/proto.js` 里的 `P` 一样；
+  `RitualScene`、`Smoke`、`Cigarette` 的算法跟原型的 `update` 和各个动作一样；`ScenePainter` 的画法、颜色
+  跟原型「画」那一节一样。改一边要改另一边。长度的单位是原型画面里的像素（原型画面宽 390，等于 iPhone 上的点）。
+  原型的画面是 390 × 844、按钮在最底下；手机高矮不一、按钮在标签栏上面，所以 Swift 里的位置都按
+  `Stage`（屏幕多高、按钮的下沿在哪）来算，默认值就是原型的画面。
+- **一款烟、一个打火机是一份数据**：以后要出很多款。款式之间的差别（外观、烧得快慢、烟雾、声音）
+  都放进数值里，现在的 `Tuning` 就是一款的配方；不要在画面代码里按款式写分支。
+  尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）已经在配方里了（原型里还是写死的 TL、FL、CW）；
+  颜色还写在 `ScenePainter` 里，打火机的尺寸还写在 `Lighter` 里，出第二款的时候挪进配方。
+- 开着旁白（VoiceOver）没法拖打火机，这时候底下换成一个「点火」按钮直接点着。
 - **调参面板**：手感参数都放进 `Tuning`，在 `TuningView` 里加滑块。真机上试好了用「复制数值」导出来，
   再写回默认值。
 - Swift 6 严格并发：界面和 `Store` 都在主线程（`@MainActor`）；`core/` 里都是值类型，标 `Sendable`。

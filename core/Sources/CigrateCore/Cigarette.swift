@@ -27,7 +27,7 @@ struct Cigarette: Equatable, Sendable {
     /// 火头的亮度。没点着是 0；点着以后在 Tuning 的 emberIdle 和 emberInhale 之间变。
     private(set) var glow = 0.0
     private(set) var isLit = false
-    /// 被火苗烤了多少，0...1，到 1 就点着（原型里的 lightProg）。打火机搬过来以前只有 0 和 1。
+    /// 被火苗烤了多少，0...1，到 1 就点着（原型里的 lightProg）。
     private(set) var lightProgress = 0.0
 
     /// 照配方拿一根新的。
@@ -48,6 +48,19 @@ struct Cigarette: Equatable, Sendable {
 
     /// 烧到滤嘴了。
     var isBurnedOut: Bool { burn >= tobaccoLength - 1.5 }
+
+    /// 没点着的时候：烟头在火苗里就一点点烤红，火苗拿开了又慢慢凉下去。烤够了返回 true，该点着了。
+    mutating func heat(seconds: Double, inFlame: Bool, tuning: Tuning) -> Bool {
+        guard !isLit, seconds > 0 else { return false }
+        if inFlame {
+            lightProgress += seconds / max(tuning.lightTime, 0.001)
+            glow = max(glow, lightProgress * 0.5)
+            return lightProgress >= 1
+        }
+        lightProgress = max(0, lightProgress - seconds * 0.6)
+        glow = max(0, glow - seconds)
+        return false
+    }
 
     /// 点着：火头先亮一下。
     mutating func ignite() {

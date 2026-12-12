@@ -1,5 +1,6 @@
 # 没有 Mac 看不到 App 跑起来的样子：这里在云端 Mac 的模拟器里把每个画面截成图，
-# 再录一小段「抽一根」的视频，作为附件 app-preview 上传。改了界面以后先看这些，再决定要不要传 TestFlight。
+# 再让「抽一根」自己演示一遍、隔一秒截一张，作为附件 app-preview 上传；同时录的视频在附件 app-preview-video 里。
+# 改了界面以后先看这些，再决定要不要传 TestFlight。
 # App 带「-previewScreen 名字」启动时直接打开那个画面、用示例数据（见 app/Cigrate/AppInfo.swift 的 PreviewScreen）。
 # 震动、麦克风、甩手机在模拟器里没有，只能真机试。
 name: app-preview
@@ -64,21 +65,43 @@ jobs:
             done
           done
 
-      # 「抽一根」自动点着、自己一口一口吸，录 12 秒。录不成不算整个流程失败，截图照样上传
-      - name: Short video of the ritual
+      # 「抽一根」自己演示一遍：打开打火机、搓着火、把火苗凑到烟头上，再一口一口吸。
+      # 隔一秒左右截一张图（frames/ 里按顺序编号），同时录一段视频。
+      # 截不成、录不成不算整个流程失败，前面的截图照样上传。
+      - name: The ritual, frame by frame
         continue-on-error: true
         run: |
           set -x
+          mkdir -p "$RUNNER_TEMP/preview/frames" "$RUNNER_TEMP/video"
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
-          xcrun simctl io "$SIM_UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/preview/smoking.mp4" &
+          xcrun simctl io "$SIM_UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/video/smoking.mp4" &
           recorder=$!
-          sleep 12
+          for i in $(seq -w 1 24); do
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$i.png" || true
+            sleep 0.7
+          done
           kill -INT "$recorder"
           wait "$recorder" || true
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
-          ls -la "$RUNNER_TEMP/preview"
 
-      - name: Upload screenshots, video and log
+      # PNG 一张两三兆，换成 JPEG 再上传（演示的那一串再缩小一半），下载快得多
+      - name: Shrink the pictures
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/preview"
+          for f in *.png; do
+            if [ -f "$f" ]; then
+              sips -s format jpeg -s formatOptions 85 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+            fi
+          done
+          for f in frames/*.png; do
+            if [ -f "$f" ]; then
+              sips -Z 1311 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+            fi
+          done
+          ls -la . frames || true
+
+      - name: Upload screenshots and log
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -86,3 +109,13 @@ jobs:
           path: |
             ${{ runner.temp }}/preview
             build.log
+
+      # 视频有几十兆，单独放一个附件：平时看截图就够了，要看动起来的样子再下这个
+      - name: Upload the video
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-preview-video
+          path: ${{ runner.temp }}/video
+          if-no-files-found: ignore

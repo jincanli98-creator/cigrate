@@ -15,7 +15,9 @@ struct SceneTextures: @unchecked Sendable {
     /// 柔边圆点（原型里的 SOFT），烟圈用。
     let soft: Image
     /// 细烟上的一个点（WISP）：中间一个亮芯，外面一圈淡淡的柔边。
-    let wisp: Image
+    /// 同一张图做了从小到大几份：刚冒出来的点画出来只有十来个像素，拿大图缩那么多倍会缩花，
+    /// 一缕烟看着像一串珠子；画多大就挑差不多大的那一份。
+    let wisps: [(pixels: Double, image: Image)]
     /// 吐出来的烟团（CLOUDS），四张不一样的。
     let clouds: [Image]
     /// 烟灰的纹理（ASH_TEX），平铺着用。
@@ -27,11 +29,15 @@ struct SceneTextures: @unchecked Sendable {
         soft = Self.smokeImage(size: 64) { x, y in
             Self.softDot(hypot(Double(x) + 0.5 - 32, Double(y) + 0.5 - 32) / 32)
         }
-        wisp = Self.smokeImage(size: 128) { x, y in
-            let distance = hypot(Double(x) + 0.5 - 64, Double(y) + 0.5 - 64)
-            let halo = 0.3 * Self.softDot(distance / 64)
-            let core = Self.softDot(distance / (128 / 2.1 / 2))
-            return core + halo * (1 - core)
+        wisps = [16, 32, 64, 128].map { size in
+            let half = Double(size) / 2
+            let image = Self.smokeImage(size: size) { x, y in
+                let r = hypot(Double(x) + 0.5 - half, Double(y) + 0.5 - half) / half
+                let halo = 0.3 * Self.softDot(r)
+                let core = Self.softDot(r * 2.1)
+                return core + halo * (1 - core)
+            }
+            return (pixels: Double(size), image: image)
         }
         clouds = (0..<Smoke.cloudSprites).map { index in
             let s = Double(index)

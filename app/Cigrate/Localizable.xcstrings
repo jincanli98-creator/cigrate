@@ -69,6 +69,23 @@
         }
       }
     },
+    "一次打着的概率" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chance to catch on one strike"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次打着的概率"
+          }
+        }
+      }
+    },
     "上升速度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -167,6 +184,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停留时间（秒）"
+          }
+        }
+      }
+    },
+    "再烤一会儿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold it there a little longer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再烤一会儿"
           }
         }
       }
@@ -358,6 +392,23 @@
         }
       }
     },
+    "在火轮上往下搓" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down on the wheel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在火轮上往下搓"
+          }
+        }
+      }
+    },
     "复制数值" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -545,6 +596,23 @@
         }
       }
     },
+    "打火机和火苗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighter and flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打火机和火苗"
+          }
+        }
+      }
+    },
     "扩散角度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -558,6 +626,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扩散角度"
+          }
+        }
+      }
+    },
+    "把火苗拖到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the flame under the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把火苗拖到烟头下面"
+          }
+        }
+      }
+    },
+    "抖动幅度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flicker"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抖动幅度"
           }
         }
       }
@@ -609,6 +711,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽烟习惯"
+          }
+        }
+      }
+    },
+    "拖动时歪斜" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lean when dragged"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动时歪斜"
           }
         }
       }
@@ -732,6 +851,23 @@
         }
       }
     },
+    "没打着，再搓一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No flame. Strike again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没打着，再搓一下"
+          }
+        }
+      }
+    },
     "没抽真烟的天数" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -783,6 +919,40 @@
         }
       }
     },
+    "火苗宽度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame width"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火苗宽度"
+          }
+        }
+      }
+    },
+    "火苗高度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame height"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火苗高度"
+          }
+        }
+      }
+    },
     "点火" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -796,6 +966,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点火"
+          }
+        }
+      }
+    },
+    "点着烟要烤多久（秒）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time to light the cigarette (s)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点着烟要烤多久（秒）"
           }
         }
       }
@@ -1153,6 +1340,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳过"
+          }
+        }
+      }
+    },
+    "轻点打火机，打开盖子" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the lighter to open it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点打火机，打开盖子"
           }
         }
       }
