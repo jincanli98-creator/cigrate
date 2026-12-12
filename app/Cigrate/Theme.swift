@@ -1,16 +1,18 @@
 import SwiftUI
 
 /// 界面的颜色和几个常用部件。整个 App 只有深色（Info.plist 里也写死了）：烟和火在黑底上才好看。
-/// 现在是占位的配色，正式的视觉等动效原型定了再细调。
+/// 颜色都偏暖，跟「抽一根」的画面是一个色系：近黑的深棕底，烟纸一样的米白字，火头的橙红和琥珀色。
 enum Theme {
-    static let background = Color(hex: 0x0E0E10)
+    static let background = Color(hex: 0x0D0A08)
     /// 卡片、按钮的底。
-    static let card = Color(hex: 0x1B1B1F)
-    static let line = Color(hex: 0x303036)
-    static let text = Color(hex: 0xF2F0EA)
-    static let secondary = Color(hex: 0x9A978F)
+    static let card = Color(hex: 0x1A140F)
+    static let line = Color(hex: 0x372B21)
+    static let text = Color(hex: 0xF1E8D8)
+    static let secondary = Color(hex: 0xA5998B)
     /// 火头的橙红色，也是强调色。
     static let ember = Color(hex: 0xFF6A2B)
+    /// 琥珀色：比火头柔一点，记录页的数字、图表用。
+    static let amber = Color(hex: 0xE8A654)
 }
 
 extension Color {
@@ -47,8 +49,11 @@ struct OutlineButtonStyle: ButtonStyle {
 }
 
 extension View {
-    /// 深色圆角卡片。
+    /// 深色圆角卡片：边上一道很细的光，上亮下暗。
     func card() -> some View {
-        background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+        let edge = LinearGradient(colors: [Color.white.opacity(0.13), Color.white.opacity(0.02)],
+                                  startPoint: .top, endPoint: .bottom)
+        return background(Theme.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(edge, lineWidth: 1))
     }
 }

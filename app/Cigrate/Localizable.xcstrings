@@ -120,6 +120,23 @@
         }
       }
     },
+    "下一个目标（天）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next goal (days)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个目标（天）"
+          }
+        }
+      }
+    },
     "不吸时烧完一根（秒）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -817,6 +834,23 @@
         }
       }
     },
+    "抽了真烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real cigarette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽了真烟"
+          }
+        }
+      }
+    },
     "抽完虚拟烟后没那么想抽了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1051,6 +1085,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最容易想抽的时候"
+          }
+        }
+      }
+    },
+    "最近五周" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last five weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近五周"
           }
         }
       }

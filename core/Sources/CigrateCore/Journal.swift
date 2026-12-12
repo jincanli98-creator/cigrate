@@ -125,4 +125,74 @@ extension Journal {
         guard !answers.isEmpty else { return nil }
         return Double(answers.filter { $0 != .same }.count) / Double(answers.count)
     }
+
+    /// 「现在还想抽吗」每种回答各有几次，顺序是不想了、好一点了、还是想。跳过没答的不算。
+    var cravingCounts: [Int] {
+        Craving.allCases.map { answer in
+            virtualSmokes.filter { $0.craving == answer }.count
+        }
+    }
+
+    /// 最近 days 天里每天的情况，从早到晚排，最后一个是今天。
+    func recentDays(_ days: Int, now: Date, calendar: Calendar = .current) -> [DayRecord] {
+        guard days > 0 else { return [] }
+        let today = calendar.startOfDay(for: now)
+        let first = calendar.startOfDay(for: startDate)
+        var records: [DayRecord] = []
+        for index in 0..<days {
+            // 那一天离今天几天
+            let ago = days - 1 - index
+            let day = calendar.date(byAdding: .day, value: -ago, to: today) ?? today
+            records.append(DayRecord(isTracked: day >= first))
+        }
+        for smoke in virtualSmokes {
+            if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
+                records[index].resisted += 1
+            }
+        }
+        for smoke in realSmokes {
+            if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
+                records[index].realSmokes += 1
+            }
+        }
+        return records
+    }
+
+    /// date 落在最近 days 天的第几格（最后一格是今天）；不在这些天里是 nil。
+    private static func slot(of date: Date, days: Int, today: Date, calendar: Calendar) -> Int? {
+        let ago = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? -1
+        guard ago >= 0, ago < days else { return nil }
+        return days - 1 - ago
+    }
+
+    /// 没抽真烟的天数要过的几道坎。
+    static let milestones = [1, 3, 7, 14, 30, 60, 90, 180, 365]
+
+    /// 没抽真烟的天数，下一个目标是几天、离它还差多远（0...1，上一个目标算 0）。
+    /// 最后一个目标也过了以后，一年一年往上加。
+    func milestone(now: Date, calendar: Calendar = .current) -> (goal: Int, progress: Double) {
+        let days = smokeFreeDays(now: now, calendar: calendar)
+        var previous = 0
+        var goal: Int = Self.milestones.first(where: { $0 > days }) ?? 0
+        if goal == 0 {
+            // 过了一年：下一个整年
+            let years = days / 365
+            previous = years * 365
+            goal = (years + 1) * 365
+        } else if let index = Self.milestones.firstIndex(of: goal), index > 0 {
+            previous = Self.milestones[index - 1]
+        }
+        let span = max(1, goal - previous)
+        return (goal, Double(days - previous) / Double(span))
+    }
+}
+
+/// 一天的情况（记录页的日历格用）。
+struct DayRecord: Equatable, Sendable {
+    /// 这一天在开始戒以后（之前的日子没有记录，画成空的）。
+    var isTracked: Bool
+    /// 忍住了几次。
+    var resisted = 0
+    /// 抽了几根真烟。
+    var realSmokes = 0
 }

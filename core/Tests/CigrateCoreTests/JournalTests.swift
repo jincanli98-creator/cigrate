@@ -144,4 +144,57 @@ struct JournalTests {
         let loaded = try JSONDecoder().decode(Journal.self, from: data)
         #expect(loaded == journal)
     }
+
+    // MARK: - 记录页的日历格、回答分布、下一个目标
+
+    @Test func recentDaysLineUpWithTheCalendar() {
+        var journal = Journal(startDate: date(12, 8))
+        journal.virtualSmokes = [
+            VirtualSmoke(date: date(12, 8, 9)), VirtualSmoke(date: date(12, 10, 23)),
+            VirtualSmoke(date: date(12, 10, 1)), VirtualSmoke(date: date(11, 1)),
+        ]
+        journal.realSmokes = [RealSmoke(date: date(12, 9, 8))]
+        // 12 月 6 日到 10 日：开始戒是 8 日，前两天没有记录
+        let days = journal.recentDays(5, now: date(12, 10, 23), calendar: calendar)
+        #expect(days.map(\.isTracked) == [false, false, true, true, true])
+        #expect(days.map(\.resisted) == [0, 0, 1, 0, 2])
+        #expect(days.map(\.realSmokes) == [0, 0, 0, 1, 0])
+        #expect(journal.recentDays(0, now: date(12, 10), calendar: calendar).isEmpty)
+    }
+
+    @Test func cravingCountsFollowTheOrderOfTheAnswers() {
+        var journal = Journal(startDate: date(12, 1))
+        let answers: [Craving?] = [.same, .gone, .same, nil, .less, .gone, .same]
+        journal.virtualSmokes = answers.map { VirtualSmoke(date: date(12, 1), craving: $0) }
+        // 不想了、好一点了、还是想
+        #expect(journal.cravingCounts == [2, 1, 3])
+        #expect(Journal(startDate: date(12, 1)).cravingCounts == [0, 0, 0])
+    }
+
+    @Test func theNextMilestoneMovesUp() {
+        var journal = Journal(startDate: date(1, 1))
+        // 当天：目标是 1 天，还没开始走
+        var next = journal.milestone(now: date(1, 1, 20), calendar: calendar)
+        #expect(next.goal == 1)
+        #expect(next.progress == 0)
+        // 5 天：在 3 天和 7 天中间
+        next = journal.milestone(now: date(1, 6), calendar: calendar)
+        #expect(next.goal == 7)
+        #expect(abs(next.progress - 0.5) < 1e-9)
+        // 正好 7 天：目标换成 14 天
+        next = journal.milestone(now: date(1, 8), calendar: calendar)
+        #expect(next.goal == 14)
+        #expect(next.progress == 0)
+        // 抽了真烟：重新数
+        journal.realSmokes = [RealSmoke(date: date(1, 7))]
+        next = journal.milestone(now: date(1, 8), calendar: calendar)
+        #expect(next.goal == 3)
+        #expect(next.progress == 0)
+        // 过了一年：一年一年往上加
+        journal.realSmokes = []
+        let later = calendar.date(byAdding: .day, value: 400, to: date(1, 1))!
+        next = journal.milestone(now: later, calendar: calendar)
+        #expect(next.goal == 730)
+        #expect(abs(next.progress - 35.0 / 365) < 1e-9)
+    }
 }
