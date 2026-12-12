@@ -10,14 +10,17 @@ struct StatsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
+                    // fixedSize：一排两格一样高（英文的说明有的一行、有的两行）
                     HStack(spacing: 12) {
                         StatCard(title: tr("没抽真烟的天数"), value: String(journal.smokeFreeDays(now: .now)))
                         StatCard(title: tr("今天忍住的次数"), value: String(journal.resistedCount(on: .now)))
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 12) {
                         StatCard(title: tr("一共忍住的次数"), value: String(journal.resistedCount))
                         StatCard(title: tr("省下的钱"), value: money(journal.moneySaved))
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     if let rate = journal.reliefRate {
                         // 「现在还想抽吗」攒下来的回答：模拟抽烟到底有没有用，看这个数
                         StatCard(title: tr("抽完虚拟烟后没那么想抽了"),
@@ -57,17 +60,19 @@ private struct StatCard: View {
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
+            // 说明行数不一样时，数字都贴着底对齐
+            Spacer(minLength: 8)
             Text(value)
                 .font(.system(size: 32, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.text)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(16)
         .card()
     }

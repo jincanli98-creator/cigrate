@@ -33,7 +33,7 @@
   // [键, 中文名, 最小, 最大, 步长, 默认]
   const SCHEMA = [
     ['细烟（烟头自己冒的烟）', [
-      ['wispRate', '发射密度', 20, 160, 1, 80],
+      ['wispRate', '发射密度', 20, 160, 1, 50],
       ['wispRise', '上升速度', 20, 160, 1, 78],
       ['wispLife', '停留时间（秒）', 1.5, 9, 0.1, 6],
       ['wispWidth0', '起始粗细', 0.5, 6, 0.1, 1.6],
@@ -43,13 +43,13 @@
       ['wispSwayFreq', '摆动快慢', 0.2, 3, 0.05, 0.9],
     ]],
     ['吐出的烟', [
-      ['puffCount', '烟量', 10, 160, 1, 64],
+      ['puffCount', '烟量', 10, 160, 1, 44],
       ['puffSpeed', '喷出速度', 100, 1200, 10, 780],
       ['puffSpread', '扩散角度', 0.05, 1.2, 0.01, 0.44],
       ['puffLife', '停留时间（秒）', 1.5, 9, 0.1, 5.2],
       ['puffSize0', '起始大小', 8, 80, 1, 30],
       ['puffSize1', '散开后大小', 60, 400, 2, 240],
-      ['puffAlpha', '浓度', 0.03, 0.6, 0.01, 0.2],
+      ['puffAlpha', '浓度', 0.03, 0.6, 0.01, 0.26],
       ['puffDrag', '空气阻力', 0.3, 4, 0.05, 1.1],
       ['turbulence', '翻卷强度', 0, 120, 1, 34],
     ]],
@@ -75,7 +75,7 @@
       ['timeScale', '燃烧快进倍数', 1, 20, 1, 1],
     ]],
   ];
-  const STORE = 'cig-proto-params-v3';
+  const STORE = 'cig-proto-params-v5';
   const P = {};
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { saved = {}; }
@@ -86,7 +86,7 @@
   const SM = mkCanvas(2, 2), sctx = SM.getContext('2d');   // 烟雾单独画在半分辨率的画布上，再叠回去
   const BG = mkCanvas(2, 2);
   let K = 1;                                               // 逻辑坐标 → 画布像素
-  const SMK = 0.75;                                        // 烟雾画布相对主画布的分辨率
+  const SMK = 0.6;                                        // 烟雾画布相对主画布的分辨率
 
   // 预先生成的贴图
   const SOFT = (() => {
@@ -95,6 +95,12 @@
     r.addColorStop(0.48, 'rgba(255,255,255,.28)'); r.addColorStop(0.74, 'rgba(255,255,255,.08)');
     r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+  })();
+  const WISP = (() => {                                    // 细烟用：中间一个亮芯，外面一圈淡淡的柔边，合成一张贴图，每个点只画一次
+    const n = 128, c = mkCanvas(n, n), g = c.getContext('2d');
+    g.globalAlpha = 0.3; g.drawImage(SOFT, 0, 0, n, n);
+    const m = n / 2.1; g.globalAlpha = 1; g.drawImage(SOFT, (n - m) / 2, (n - m) / 2, m, m);
+    return c;
   })();
   const CLOUDS = [0, 1, 2, 3].map((s) => {
     const n = 128, c = mkCanvas(n, n), g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
@@ -220,7 +226,8 @@
   const hapEls = {};
   function haptic(name) {
     const h = HAP[name]; if (!h) return;
-    try { if (navigator.vibrate) navigator.vibrate(h[1]); } catch (e) { /* 不支持就算了 */ }
+    // 浏览器只允许在用户点过页面以后震动；iPhone 的浏览器不支持，要等真机上用 Core Haptics
+    try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(h[1]); } catch (e) { /* 不支持就算了 */ }
     const el = hapEls[name]; if (el) { el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 60); }
   }
 
@@ -633,9 +640,10 @@
         const size = Math.max(3.2 / k2, lerp(P.wispWidth0, P.wispWidth1, Math.pow(u, 2)) * 2);
         const a = p.w * P.wispAlpha * (p.v / P.wispRate) / size * 3.4 * Math.min(1, p.age / 0.1) * Math.pow(1 - u, 1.2) * Math.min(1, Math.pow(7 / size, 0.35));
         if (a < 0.003) continue;
-        const x = p.x0 + p.dr + dx, halo = size * 2.1;
-        c.globalAlpha = a > 1 ? 1 : a; c.drawImage(SOFT, x - size / 2, p.y - size / 2, size, size);              // 亮芯
-        c.globalAlpha = a * 0.3; c.drawImage(SOFT, x - halo / 2, p.y - halo / 2, halo, halo);                  // 柔边
+        // 散开以后的点又大又淡，隔几个画一个就够了，看不出差别，能省掉大部分绘制
+        const skip = size > 44 ? 4 : size > 20 ? 2 : 1; if (i % skip) continue;
+        const x = p.x0 + p.dr + dx, full = size * 2.1, aa = a * skip;
+        c.globalAlpha = aa > 1 ? 1 : aa; c.drawImage(WISP, x - full / 2, p.y - full / 2, full, full);
       }
     }
     // 烟圈：一圈小烟团，压扁成椭圆，越飘越大越散
@@ -851,11 +859,13 @@
 
   // ---------- 主循环 ----------
   let last = performance.now(), paused = false;
+  const fps = { n: 0, t0: last };
   function frame(now) {
     let dt = (now - last) / 1000; last = now;
     if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.001;
     if (!paused) { S.t += dt; update(dt); }
     render();
+    fps.n++; if (now - fps.t0 > 500) { $('fps').textContent = Math.round(fps.n * 1000 / (now - fps.t0)); fps.n = 0; fps.t0 = now; }
     requestAnimationFrame(frame);
   }
 
@@ -863,5 +873,5 @@
   requestAnimationFrame(frame);
 
   // 调试用：在控制台里可以直接改状态
-  window.proto = { S, P, strike, setLid, igniteCig, skipLighting, startInhale, endInhale, dropAsh, blowRing, finish, reset, pause(v) { paused = v; }, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { S.t += 1 / 60; update(1 / 60); } render(); } };
+  window.proto = { S, P, strike, setLid, igniteCig, skipLighting, startInhale, endInhale, dropAsh, blowRing, finish, reset, pause(v) { paused = v; }, render, renderSmoke, wisps, puffs, rings, counts: () => ({ wisps: wisps[0].length * 3, puffs: puffs.length, rings: rings.length }), step(sec) { for (let t = 0; t < sec; t += 1 / 60) { S.t += 1 / 60; update(1 / 60); } render(); } };
 })();

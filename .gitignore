@@ -21,3 +21,6 @@ __pycache__/
 
 # Claude Code 的本机设置
 .claude/settings.local.json
+
+# 从云端下载下来看的截图和视频
+/preview/
