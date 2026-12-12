@@ -1,0 +1,23 @@
+# 签名用的密钥、证书：只放在 GitHub 的 Secrets 里，不进仓库
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+
+# Python
+__pycache__/
+
+# macOS
+.DS_Store
+
+# 参考用的视频素材不进仓库
+*.mp4
+*.mov
+
+# Claude Code 的本机设置
+.claude/settings.local.json

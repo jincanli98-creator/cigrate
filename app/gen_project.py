@@ -1,0 +1,381 @@
+"""生成 app/Cigrate.xcodeproj（手写格式，跟「一滑长图」的一样）。加删文件、改版本号、改 bundle ID 都改这里，然后运行：
+python3 app/gen_project.py
+不要手改 project.pbxproj。云端编译（app-build.yml）会检查生成的结果和仓库里的是不是一样。
+"""
+import os
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+proj_dir = os.path.join(root, "app", "Cigrate.xcodeproj")
+
+# 版本号。build 号由云端打包时填（等于 GitHub 的 run 号）。
+VERSION = "0.1"
+# 名字和 bundle ID 还是暂定的。bundle ID 在 App Store Connect 建好 App 以后就不能改了，建之前定下来。
+BUNDLE_ID = "com.cigrate.app"
+# 最低支持的系统。用到的都是 iOS 17 就有的东西（@Observable、Canvas、TimelineView）。
+DEPLOYMENT_TARGET = "17.0"
+# 界面语言。要加语言见 Cigrate/Language.swift 开头的说明。
+LANGUAGES = ["en", "zh-Hans"]
+
+APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Store.swift",
+             "RootView.swift", "RitualView.swift", "StatsView.swift", "SettingsView.swift", "TuningView.swift"]
+# 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
+CORE_FILES = ["Tuning.swift", "Cigarette.swift", "Journal.swift"]
+# 界面文字和 Info.plist 里给用户看的文字
+CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
+
+counter = [0]
+
+
+def new_id():
+    counter[0] += 1
+    return f"C1{counter[0]:022X}"
+
+
+ids = {}
+for key in ["project", "app_target",
+            "app_sources", "app_frameworks", "app_resources",
+            "group_main", "group_products", "group_app", "group_core",
+            "list_project", "list_app",
+            "cfg_project_debug", "cfg_project_release", "cfg_app_debug", "cfg_app_release",
+            "ref_app_product", "ref_assets", "ref_app_plist", "build_assets"]:
+    ids[key] = new_id()
+ref = {name: new_id() for name in APP_FILES + CORE_FILES}
+build = {name: new_id() for name in APP_FILES + CORE_FILES}
+catalog_ref = {name: new_id() for name in CATALOGS}
+catalog_build = {name: new_id() for name in CATALOGS}
+
+L = []
+w = L.append
+w("// !$*UTF8*$!")
+w("{")
+w("\tarchiveVersion = 1;")
+w("\tclasses = {\n\t};")
+w("\tobjectVersion = 56;")
+w("\tobjects = {")
+w("")
+w("/* Begin PBXBuildFile section */")
+for name in APP_FILES + CORE_FILES:
+    w(f"\t\t{build[name]} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref[name]} /* {name} */; }};")
+w(f"\t\t{ids['build_assets']} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_assets']} /* Assets.xcassets */; }};")
+for name in CATALOGS:
+    w(f"\t\t{catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
+w("/* End PBXBuildFile section */")
+w("")
+w("/* Begin PBXFileReference section */")
+for name in APP_FILES + CORE_FILES:
+    w(f'\t\t{ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {name}; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_assets"]} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; }};')
+for name in CATALOGS:
+    w(f'\t\t{catalog_ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {name}; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_app_plist"]} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_app_product"]} /* Cigrate.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cigrate.app; sourceTree = BUILT_PRODUCTS_DIR; }};')
+w("/* End PBXFileReference section */")
+w("")
+w("/* Begin PBXFrameworksBuildPhase section */")
+w(f"\t\t{ids['app_frameworks']} /* Frameworks */ = {{")
+w("\t\t\tisa = PBXFrameworksBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w("\t\t\tfiles = (\n\t\t\t);")
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
+w("/* End PBXFrameworksBuildPhase section */")
+w("")
+w("/* Begin PBXGroup section */")
+w(f"\t\t{ids['group_main']} = {{")
+w("\t\t\tisa = PBXGroup;")
+w("\t\t\tchildren = (")
+w(f"\t\t\t\t{ids['group_app']} /* Cigrate */,")
+w(f"\t\t\t\t{ids['group_core']} /* CigrateCore */,")
+w(f"\t\t\t\t{ids['group_products']} /* Products */,")
+w("\t\t\t);")
+w('\t\t\tsourceTree = "<group>";')
+w("\t\t};")
+w(f"\t\t{ids['group_products']} /* Products */ = {{")
+w("\t\t\tisa = PBXGroup;")
+w("\t\t\tchildren = (")
+w(f"\t\t\t\t{ids['ref_app_product']} /* Cigrate.app */,")
+w("\t\t\t);")
+w("\t\t\tname = Products;")
+w('\t\t\tsourceTree = "<group>";')
+w("\t\t};")
+w(f"\t\t{ids['group_app']} /* Cigrate */ = {{")
+w("\t\t\tisa = PBXGroup;")
+w("\t\t\tchildren = (")
+for name in APP_FILES:
+    w(f"\t\t\t\t{ref[name]} /* {name} */,")
+w(f"\t\t\t\t{ids['ref_assets']} /* Assets.xcassets */,")
+for name in CATALOGS:
+    w(f"\t\t\t\t{catalog_ref[name]} /* {name} */,")
+w(f"\t\t\t\t{ids['ref_app_plist']} /* Info.plist */,")
+w("\t\t\t);")
+w("\t\t\tpath = Cigrate;")
+w('\t\t\tsourceTree = "<group>";')
+w("\t\t};")
+w(f"\t\t{ids['group_core']} /* CigrateCore */ = {{")
+w("\t\t\tisa = PBXGroup;")
+w("\t\t\tchildren = (")
+for name in CORE_FILES:
+    w(f"\t\t\t\t{ref[name]} /* {name} */,")
+w("\t\t\t);")
+w("\t\t\tname = CigrateCore;")
+w("\t\t\tpath = ../core/Sources/CigrateCore;")
+w('\t\t\tsourceTree = "<group>";')
+w("\t\t};")
+w("/* End PBXGroup section */")
+w("")
+w("/* Begin PBXNativeTarget section */")
+w(f"\t\t{ids['app_target']} /* Cigrate */ = {{")
+w("\t\t\tisa = PBXNativeTarget;")
+w(f'\t\t\tbuildConfigurationList = {ids["list_app"]} /* Build configuration list for PBXNativeTarget "Cigrate" */;')
+w("\t\t\tbuildPhases = (")
+w(f"\t\t\t\t{ids['app_sources']} /* Sources */,")
+w(f"\t\t\t\t{ids['app_frameworks']} /* Frameworks */,")
+w(f"\t\t\t\t{ids['app_resources']} /* Resources */,")
+w("\t\t\t);")
+w("\t\t\tbuildRules = (\n\t\t\t);")
+w("\t\t\tdependencies = (\n\t\t\t);")
+w("\t\t\tname = Cigrate;")
+w("\t\t\tproductName = Cigrate;")
+w(f"\t\t\tproductReference = {ids['ref_app_product']} /* Cigrate.app */;")
+w('\t\t\tproductType = "com.apple.product-type.application";')
+w("\t\t};")
+w("/* End PBXNativeTarget section */")
+w("")
+w("/* Begin PBXProject section */")
+w(f"\t\t{ids['project']} /* Project object */ = {{")
+w("\t\t\tisa = PBXProject;")
+w("\t\t\tattributes = {")
+w("\t\t\t\tBuildIndependentTargetsInParallel = 1;")
+w("\t\t\t\tLastSwiftUpdateCheck = 1600;")
+w("\t\t\t\tLastUpgradeCheck = 1600;")
+w("\t\t\t\tTargetAttributes = {")
+w(f"\t\t\t\t\t{ids['app_target']} = {{")
+w("\t\t\t\t\t\tCreatedOnToolsVersion = 16.0;")
+w("\t\t\t\t\t};")
+w("\t\t\t\t};")
+w("\t\t\t};")
+w(f'\t\t\tbuildConfigurationList = {ids["list_project"]} /* Build configuration list for PBXProject "Cigrate" */;')
+w('\t\t\tcompatibilityVersion = "Xcode 14.0";')
+# 开发语言是英文：系统语言不在 LANGUAGES 里时，界面显示英文
+w("\t\t\tdevelopmentRegion = en;")
+w("\t\t\thasScannedForEncodings = 0;")
+w("\t\t\tknownRegions = (")
+for language in LANGUAGES:
+    w(f'\t\t\t\t"{language}",' if "-" in language else f"\t\t\t\t{language},")
+w("\t\t\t\tBase,")
+w("\t\t\t);")
+w(f"\t\t\tmainGroup = {ids['group_main']};")
+w(f"\t\t\tproductRefGroup = {ids['group_products']} /* Products */;")
+w('\t\t\tprojectDirPath = "";')
+w('\t\t\tprojectRoot = "";')
+w("\t\t\ttargets = (")
+w(f"\t\t\t\t{ids['app_target']} /* Cigrate */,")
+w("\t\t\t);")
+w("\t\t};")
+w("/* End PBXProject section */")
+w("")
+w("/* Begin PBXResourcesBuildPhase section */")
+w(f"\t\t{ids['app_resources']} /* Resources */ = {{")
+w("\t\t\tisa = PBXResourcesBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w("\t\t\tfiles = (")
+w(f"\t\t\t\t{ids['build_assets']} /* Assets.xcassets in Resources */,")
+for name in CATALOGS:
+    w(f"\t\t\t\t{catalog_build[name]} /* {name} in Resources */,")
+w("\t\t\t);")
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
+w("/* End PBXResourcesBuildPhase section */")
+w("")
+w("/* Begin PBXSourcesBuildPhase section */")
+w(f"\t\t{ids['app_sources']} /* Sources */ = {{")
+w("\t\t\tisa = PBXSourcesBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w("\t\t\tfiles = (")
+for name in APP_FILES + CORE_FILES:
+    w(f"\t\t\t\t{build[name]} /* {name} in Sources */,")
+w("\t\t\t);")
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
+w("/* End PBXSourcesBuildPhase section */")
+w("")
+
+
+def settings_block(cfg_id, name, settings):
+    w(f"\t\t{cfg_id} /* {name} */ = {{")
+    w("\t\t\tisa = XCBuildConfiguration;")
+    w("\t\t\tbuildSettings = {")
+    for k, v in settings:
+        if isinstance(v, list):
+            w(f"\t\t\t\t{k} = (")
+            for item in v:
+                w(f"\t\t\t\t\t{item},")
+            w("\t\t\t\t);")
+        else:
+            w(f"\t\t\t\t{k} = {v};")
+    w("\t\t\t};")
+    w(f"\t\t\tname = {name};")
+    w("\t\t};")
+
+
+project_common = [
+    ("ALWAYS_SEARCH_USER_PATHS", "NO"),
+    ("CLANG_ENABLE_MODULES", "YES"),
+    ("CLANG_ENABLE_OBJC_ARC", "YES"),
+    ("CLANG_WARN_UNGUARDED_AVAILABILITY", "YES_AGGRESSIVE"),
+    ("COPY_PHASE_STRIP", "NO"),
+]
+w("/* Begin XCBuildConfiguration section */")
+settings_block(ids["cfg_project_debug"], "Debug", project_common + [
+    ("DEBUG_INFORMATION_FORMAT", "dwarf"),
+    ("ENABLE_STRICT_OBJC_MSGSEND", "YES"),
+    ("ENABLE_TESTABILITY", "YES"),
+    ("GCC_OPTIMIZATION_LEVEL", "0"),
+    ("GCC_PREPROCESSOR_DEFINITIONS", ['"DEBUG=1"', '"$(inherited)"']),
+    ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+    ("ONLY_ACTIVE_ARCH", "YES"),
+    ("SDKROOT", "iphoneos"),
+    ("SWIFT_ACTIVE_COMPILATION_CONDITIONS", "DEBUG"),
+    ("SWIFT_OPTIMIZATION_LEVEL", '"-Onone"'),
+])
+settings_block(ids["cfg_project_release"], "Release", project_common + [
+    ("DEBUG_INFORMATION_FORMAT", '"dwarf-with-dsym"'),
+    ("ENABLE_NS_ASSERTIONS", "NO"),
+    ("ENABLE_STRICT_OBJC_MSGSEND", "YES"),
+    ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+    ("SDKROOT", "iphoneos"),
+    ("SWIFT_COMPILATION_MODE", "wholemodule"),
+    ("SWIFT_OPTIMIZATION_LEVEL", '"-O"'),
+    ("VALIDATE_PRODUCT", "YES"),
+])
+app_settings = [
+    ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
+    ("CODE_SIGN_STYLE", "Automatic"),
+    ("CURRENT_PROJECT_VERSION", "1"),
+    ("DEAD_CODE_STRIPPING", "YES"),
+    ("DEVELOPMENT_TEAM", '""'),
+    ("GENERATE_INFOPLIST_FILE", "NO"),
+    ("INFOPLIST_FILE", "Cigrate/Info.plist"),
+    ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+    ("LD_RUNPATH_SEARCH_PATHS", ['"$(inherited)"', '"@executable_path/Frameworks"']),
+    ("MARKETING_VERSION", VERSION),
+    ("PRODUCT_BUNDLE_IDENTIFIER", BUNDLE_ID),
+    ("PRODUCT_NAME", '"$(TARGET_NAME)"'),
+    ("SDKROOT", "iphoneos"),
+    # 模拟器也要能编：云端截图（app-preview.yml）是装进模拟器跑的
+    ("SUPPORTED_PLATFORMS", '"iphoneos iphonesimulator"'),
+    ("SWIFT_EMIT_LOC_STRINGS", "NO"),
+    ("SWIFT_VERSION", "6.0"),
+    ("TARGETED_DEVICE_FAMILY", "1"),
+]
+settings_block(ids["cfg_app_debug"], "Debug", app_settings)
+settings_block(ids["cfg_app_release"], "Release", app_settings)
+w("/* End XCBuildConfiguration section */")
+w("")
+w("/* Begin XCConfigurationList section */")
+for key, label, debug, release in [
+    ("list_project", 'PBXProject "Cigrate"', "cfg_project_debug", "cfg_project_release"),
+    ("list_app", 'PBXNativeTarget "Cigrate"', "cfg_app_debug", "cfg_app_release"),
+]:
+    w(f"\t\t{ids[key]} /* Build configuration list for {label} */ = {{")
+    w("\t\t\tisa = XCConfigurationList;")
+    w("\t\t\tbuildConfigurations = (")
+    w(f"\t\t\t\t{ids[debug]} /* Debug */,")
+    w(f"\t\t\t\t{ids[release]} /* Release */,")
+    w("\t\t\t);")
+    w("\t\t\tdefaultConfigurationIsVisible = 0;")
+    w("\t\t\tdefaultConfigurationName = Release;")
+    w("\t\t};")
+w("/* End XCConfigurationList section */")
+w("\t};")
+w(f"\trootObject = {ids['project']} /* Project object */;")
+w("}")
+
+BUILDABLE = f"""<BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "{ids['app_target']}"
+               BuildableName = "Cigrate.app"
+               BlueprintName = "Cigrate"
+               ReferencedContainer = "container:Cigrate.xcodeproj">
+            </BuildableReference>"""
+SCHEME = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Scheme
+   LastUpgradeVersion = "1600"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            {BUILDABLE}
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES">
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+            {BUILDABLE}
+      </BuildableProductRunnable>
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+            {BUILDABLE}
+      </BuildableProductRunnable>
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>
+"""
+
+# 列在这里的文件都得真的在，免得漏加、写错名字要等云端编译才发现
+missing = [path for path in
+           [os.path.join(root, "app", "Cigrate", name) for name in APP_FILES + CATALOGS + ["Info.plist", "Assets.xcassets"]]
+           + [os.path.join(root, "core", "Sources", "CigrateCore", name) for name in CORE_FILES]
+           if not os.path.exists(path)]
+if missing:
+    raise SystemExit("这些文件不存在：\n" + "\n".join(missing))
+# 反过来：目录里有、这里没列的 Swift 文件不会被编进去
+for folder, listed in [(os.path.join(root, "app", "Cigrate"), APP_FILES),
+                       (os.path.join(root, "core", "Sources", "CigrateCore"), CORE_FILES)]:
+    extra = sorted(set(name for name in os.listdir(folder) if name.endswith(".swift")) - set(listed))
+    if extra:
+        raise SystemExit(f"{folder} 里这些文件没列进 gen_project.py：{', '.join(extra)}")
+
+os.makedirs(os.path.join(proj_dir, "xcshareddata", "xcschemes"), exist_ok=True)
+with open(os.path.join(proj_dir, "project.pbxproj"), "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(L) + "\n")
+with open(os.path.join(proj_dir, "xcshareddata", "xcschemes", "Cigrate.xcscheme"), "w", encoding="utf-8",
+          newline="\n") as f:
+    f.write(SCHEME)
+print("ok", ids["app_target"], len(L), "lines")

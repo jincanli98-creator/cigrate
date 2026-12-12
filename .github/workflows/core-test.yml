@@ -1,0 +1,28 @@
+# 数值和记录的逻辑（core/，Swift 包）：在 GitHub 的云端 Mac 上跑测试。
+name: core-test
+
+on:
+  push:
+    paths:
+      - "core/**"
+      - ".github/workflows/core-test.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        working-directory: core
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-test
+          path: ${{ runner.temp }}/test.log

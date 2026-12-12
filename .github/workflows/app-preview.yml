@@ -1,0 +1,82 @@
+# 没有 Mac 看不到 App 跑起来的样子：这里在云端 Mac 的模拟器里把每个画面截成图，
+# 再录一小段「抽一根」的视频，作为附件 app-preview 上传。改了界面以后先看这些，再决定要不要传 TestFlight。
+# App 带「-previewScreen 名字」启动时直接打开那个画面、用示例数据（见 app/Cigrate/AppInfo.swift 的 PreviewScreen）。
+# 震动、麦克风、甩手机在模拟器里没有，只能真机试。
+name: app-preview
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "core/Sources/**"
+      - ".github/workflows/app-preview.yml"
+  workflow_dispatch:
+
+jobs:
+  preview:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project app/Cigrate.xcodeproj \
+            -scheme Cigrate \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+          # 没签名的 App 在模拟器里跑不起来，补一个本机签名
+          codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
+
+      - name: Boot a simulator and install the app
+        run: |
+          set -x
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys
+          d = json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]))')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          mkdir -p "$RUNNER_TEMP/preview"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" >> "$GITHUB_ENV"
+
+      # 每个画面、每种语言各一张
+      - name: Screenshots
+        run: |
+          set -x
+          for lang in zh-Hans en; do
+            for screen in ritual asking stats settings; do
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
+              sleep 5
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"
+              xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            done
+          done
+
+      # 「抽一根」自动点着、自己一口一口吸，录 12 秒。录不成不算整个流程失败，截图照样上传
+      - name: Short video of the ritual
+        continue-on-error: true
+        run: |
+          set -x
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
+          xcrun simctl io "$SIM_UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/preview/smoking.mp4" &
+          recorder=$!
+          sleep 12
+          kill -INT "$recorder"
+          wait "$recorder" || true
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          ls -la "$RUNNER_TEMP/preview"
+
+      - name: Upload screenshots, video and log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-preview
+          path: |
+            ${{ runner.temp }}/preview
+            build.log

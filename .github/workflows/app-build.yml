@@ -1,0 +1,58 @@
+# App（app/）：在 GitHub 的云端 Mac（Xcode 27）上用 xcodebuild 编译，不签名。
+name: app-build
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "core/Sources/**"
+      - ".github/workflows/app-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check strings in every language
+        run: python3 app/check_strings.py
+
+      # 加删了文件却忘了重新生成工程文件，这里拦下来
+      - name: Check the Xcode project is up to date
+        run: |
+          python3 app/gen_project.py
+          if ! git diff --exit-code -- app/Cigrate.xcodeproj; then
+            echo "::error::app/Cigrate.xcodeproj 不是最新的：运行 python3 app/gen_project.py 再提交"
+            exit 1
+          fi
+
+      - name: Build (device, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project app/Cigrate.xcodeproj \
+            -scheme Cigrate \
+            -configuration Debug \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+
+      # 编好的 App 里每种语言有几条文字、主屏幕上叫什么，确认每种语言都打包进去了
+      - name: Show packaged languages
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/Cigrate.app"
+          for lproj in "$app"/*.lproj; do
+            for table in "$lproj"/*.strings; do
+              [ -f "$table" ] || continue
+              count=$(plutil -convert json -o - "$table" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+              echo "$(basename "$lproj")/$(basename "$table"): $count"
+            done
+          done
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-build
+          path: build.log
