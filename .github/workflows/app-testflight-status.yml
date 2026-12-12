@@ -1,0 +1,25 @@
+# 查传到 TestFlight 的版本苹果处理到哪了（手动触发）。只读，用的是上传 TestFlight 的那一套密钥。
+# 不用 Mac，在 Linux 上跑，几十秒；结果看这一步的日志。
+name: app-testflight-status
+
+on:
+  workflow_dispatch:
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ask App Store Connect
+        run: |
+          python3 .github/scripts/write_api_key.py "$RUNNER_TEMP/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pyjwt[crypto]"
+          bundle=$(sed -n 's/^BUNDLE_ID = "\(.*\)"$/\1/p' app/gen_project.py)
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/testflight_status.py "$RUNNER_TEMP/AuthKey.p8" "$bundle"

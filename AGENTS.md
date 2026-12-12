@@ -64,6 +64,8 @@
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
   仓库密钥 `ASC_KEY_P8` 是从网页粘贴的，格式容易走样（第一次就漏了开头结尾两行），
   所以先由 `.github/scripts/write_api_key.py` 整理成标准的 .p8 再给 Xcode。
+- `app-testflight-status.yml`：手动触发，查传上去的版本苹果处理到哪了（处理完才能在手机的 TestFlight 里装）。
+  只读，在 Linux 上跑，结果在日志里。
 
 每个流程都设了 `timeout-minutes`：云端的模拟器偶尔会卡住不动（平时十来分钟的预览卡过四十多分钟），
 不设的话会空跑到 6 小时。新加流程也要设。
