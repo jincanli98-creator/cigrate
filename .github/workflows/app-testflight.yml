@@ -18,6 +18,8 @@ concurrency:
 jobs:
   upload:
     runs-on: xcode-27
+    # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）
+    timeout-minutes: 45
     env:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -59,6 +59,9 @@
   新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
 
+每个流程都设了 `timeout-minutes`：云端的模拟器偶尔会卡住不动（平时十来分钟的预览卡过四十多分钟），
+不设的话会空跑到 6 小时。新加流程也要设。
+
 `project.pbxproj` 由 `app/gen_project.py` 生成（文件列表、版本号、bundle ID、最低系统都在脚本里）。
 加删 Swift 文件后运行 `python3 app/gen_project.py` 重新生成，别手改。
 

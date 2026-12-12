@@ -16,6 +16,8 @@ on:
 jobs:
   preview:
     runs-on: xcode-27
+    # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -72,25 +74,35 @@ jobs:
       # 先隔一秒左右截一张图（frames/ 里按顺序编号）；再从头来一遍，录开头的十几秒视频。
       # 两件事分开做：边录边截的话每张图要等两三秒，视频也会有几百兆。
       # 截不成、录不成不算整个流程失败，前面的截图照样上传。
+      # 模拟器偶尔会卡住不回应（有一次这一步停了四十分钟）：每条命令都限时，整步最多 6 分钟。
       - name: The ritual, frame by frame
         continue-on-error: true
+        timeout-minutes: 6
         run: |
           set -x
+          # 最多等这么多秒，到时间还没完就结束它（macOS 上没有 timeout 命令）
+          limited() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           mkdir -p "$RUNNER_TEMP/preview/frames" "$RUNNER_TEMP/video"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
+          limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
           for i in $(seq -w 1 30); do
-            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$i.png" || true
+            limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$i.png" || true
             sleep 0.5
           done
-          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
+          limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
           xcrun simctl io "$SIM_UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/video/smoking.mp4" &
           recorder=$!
           sleep 14
-          kill -INT "$recorder"
+          kill -INT "$recorder" || true
+          # 录像收尾最多等 20 秒，再不退出就强行结束（那样视频可能是坏的，不要了）
+          for _ in $(seq 1 20); do
+            kill -0 "$recorder" 2>/dev/null || break
+            sleep 1
+          done
+          kill -KILL "$recorder" 2>/dev/null || true
           wait "$recorder" || true
-          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
       # PNG 一张两三兆，换成 JPEG 再上传（演示的那一串再缩小一半），下载快得多
       - name: Shrink the pictures
