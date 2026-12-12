@@ -351,16 +351,16 @@ struct ScenePainter: Sendable {
             var c = context
             c.translateBy(x: piece.x, y: piece.y)
             c.rotate(by: .radians(piece.rot))
-            let box = rect(-piece.w / 2, -piece.h / 2, piece.w, piece.h)
+            let whole = rect(-piece.w / 2, -piece.h / 2, piece.w, piece.h)
             switch piece.kind {
             case .chunk:
                 let left: Double = 1 - (piece.age - 0.14) / 0.12
                 c.opacity = piece.broke ? Noise.clamp(left, 0, 1) : 1
-                c.fill(box, with: .tiledImage(textures.ash))
+                c.fill(whole, with: .tiledImage(textures.ash))
                 c.fill(rect(-piece.w / 2, -piece.h / 2, piece.w * 0.22, piece.h), with: .color(rgba(0, 0, 0, 0.28)))
             case .flake:
                 c.opacity = Noise.clamp(1.4 * (1 - u), 0, 1)
-                c.fill(box, with: .color(rgba(piece.gray, piece.gray, piece.gray - 4)))
+                c.fill(whole, with: .color(rgba(piece.gray, piece.gray, piece.gray - 4)))
             case .spark:
                 c.blendMode = .plusLighter
                 c.opacity = Noise.clamp(1 - u, 0, 1)
