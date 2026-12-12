@@ -1,11 +1,64 @@
 import Foundation
 
-/// 手感参数。名字、单位、默认值跟浏览器原型（prototype/proto.js 里的 P）一一对应：
-/// 原型里调好的数值抄到这里当默认值；测试版的调参面板改的也是这一份，「复制数值」出来的 JSON 键名和原型一样。
-/// 改名字、改单位要两边一起改。
+/// 一款烟的配方：尺寸，加上全部手感参数。以后出别的款式，就是另一份这样的数值。
 ///
-/// 现在只接了原型「燃烧」那一组里管数值的几个。烟雾、火苗、打火机的参数等画面照原型重写时再加，名字照抄。
+/// 手感参数的名字、单位、默认值跟浏览器原型（prototype/proto.js 里的 SCHEMA / P）一一对应：
+/// 原型里调好的数值抄到这里当默认值；测试版的调参面板改的也是这一份，「复制数值」出来的 JSON 键名和原型一样。
+/// 改名字、改单位要两边一起改。长度的单位是原型画面里的像素（原型画面宽 390，等于 iPhone 上的点）。
+///
+/// 原型里「打火机和火苗」那一组还没搬过来，等打火机照原型重写时再加，名字照抄。
 struct Tuning: Codable, Equatable, Sendable {
+    // MARK: 这款烟的尺寸（原型里是写死的 TL、FL、CW，不在调参面板里）
+
+    /// 烟丝那一段有多长。
+    var tobaccoLength: Double = 214
+    /// 滤嘴有多长。
+    var filterLength: Double = 78
+    /// 烟有多粗。
+    var cigaretteWidth: Double = 27
+
+    // MARK: 细烟（烟头自己冒的烟）
+
+    /// 发射密度：每秒冒出多少个点。
+    var wispRate: Double = 50
+    /// 上升速度。
+    var wispRise: Double = 78
+    /// 停留时间（秒）。
+    var wispLife: Double = 6
+    /// 起始粗细。
+    var wispWidth0: Double = 1.6
+    /// 散开后粗细。
+    var wispWidth1: Double = 44
+    /// 浓度。
+    var wispAlpha: Double = 0.7
+    /// 摆动幅度。
+    var wispSway: Double = 36
+    /// 摆动快慢。
+    var wispSwayFreq: Double = 0.9
+
+    // MARK: 吐出的烟
+
+    /// 烟量：吸一秒吐多少团。
+    var puffCount: Double = 44
+    /// 喷出速度。
+    var puffSpeed: Double = 780
+    /// 扩散角度（弧度）。
+    var puffSpread: Double = 0.44
+    /// 停留时间（秒）。
+    var puffLife: Double = 5.2
+    /// 起始大小。
+    var puffSize0: Double = 30
+    /// 散开后大小。
+    var puffSize1: Double = 240
+    /// 浓度。
+    var puffAlpha: Double = 0.26
+    /// 空气阻力。
+    var puffDrag: Double = 1.1
+    /// 翻卷强度。
+    var turbulence: Double = 34
+
+    // MARK: 燃烧
+
     /// 点着了不吸，自己烧完一整根要多少秒。
     var burnIdleSec: Double = 300
     /// 吸的时候烧得快几倍。
@@ -16,6 +69,53 @@ struct Tuning: Codable, Equatable, Sendable {
     var emberInhale: Double = 1
     /// 松开以后火头暗下去的快慢（秒，越大越慢）。
     var emberDecay: Double = 1.5
-    /// 烟灰攒到多长自己掉。单位是原型画面里的像素（见 Cigarette 开头的说明）。
+    /// 一口最长吸多少秒，吸到这么久算吸满。
+    var inhaleMax: Double = 3
+    /// 烟灰攒到多长自己掉。
     var ashMax: Double = 62
+
+    // MARK: 环境
+
+    /// 横向风，正的往右吹。
+    var wind: Double = 0
+    /// 燃烧快进倍数，只是试的时候用，平时是 1。
+    var timeScale: Double = 1
+
+    init() {}
+
+    /// 少了的键用默认值，多出来的键不管：以后加了参数，调参面板存过的那份还读得出来；
+    /// 原型「导出参数」的 JSON 也能直接读（它没有尺寸，多一组打火机的参数）。
+    init(from decoder: Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        tobaccoLength = try values.decodeIfPresent(Double.self, forKey: .tobaccoLength) ?? tobaccoLength
+        filterLength = try values.decodeIfPresent(Double.self, forKey: .filterLength) ?? filterLength
+        cigaretteWidth = try values.decodeIfPresent(Double.self, forKey: .cigaretteWidth) ?? cigaretteWidth
+        wispRate = try values.decodeIfPresent(Double.self, forKey: .wispRate) ?? wispRate
+        wispRise = try values.decodeIfPresent(Double.self, forKey: .wispRise) ?? wispRise
+        wispLife = try values.decodeIfPresent(Double.self, forKey: .wispLife) ?? wispLife
+        wispWidth0 = try values.decodeIfPresent(Double.self, forKey: .wispWidth0) ?? wispWidth0
+        wispWidth1 = try values.decodeIfPresent(Double.self, forKey: .wispWidth1) ?? wispWidth1
+        wispAlpha = try values.decodeIfPresent(Double.self, forKey: .wispAlpha) ?? wispAlpha
+        wispSway = try values.decodeIfPresent(Double.self, forKey: .wispSway) ?? wispSway
+        wispSwayFreq = try values.decodeIfPresent(Double.self, forKey: .wispSwayFreq) ?? wispSwayFreq
+        puffCount = try values.decodeIfPresent(Double.self, forKey: .puffCount) ?? puffCount
+        puffSpeed = try values.decodeIfPresent(Double.self, forKey: .puffSpeed) ?? puffSpeed
+        puffSpread = try values.decodeIfPresent(Double.self, forKey: .puffSpread) ?? puffSpread
+        puffLife = try values.decodeIfPresent(Double.self, forKey: .puffLife) ?? puffLife
+        puffSize0 = try values.decodeIfPresent(Double.self, forKey: .puffSize0) ?? puffSize0
+        puffSize1 = try values.decodeIfPresent(Double.self, forKey: .puffSize1) ?? puffSize1
+        puffAlpha = try values.decodeIfPresent(Double.self, forKey: .puffAlpha) ?? puffAlpha
+        puffDrag = try values.decodeIfPresent(Double.self, forKey: .puffDrag) ?? puffDrag
+        turbulence = try values.decodeIfPresent(Double.self, forKey: .turbulence) ?? turbulence
+        burnIdleSec = try values.decodeIfPresent(Double.self, forKey: .burnIdleSec) ?? burnIdleSec
+        burnInhaleMul = try values.decodeIfPresent(Double.self, forKey: .burnInhaleMul) ?? burnInhaleMul
+        emberIdle = try values.decodeIfPresent(Double.self, forKey: .emberIdle) ?? emberIdle
+        emberInhale = try values.decodeIfPresent(Double.self, forKey: .emberInhale) ?? emberInhale
+        emberDecay = try values.decodeIfPresent(Double.self, forKey: .emberDecay) ?? emberDecay
+        inhaleMax = try values.decodeIfPresent(Double.self, forKey: .inhaleMax) ?? inhaleMax
+        ashMax = try values.decodeIfPresent(Double.self, forKey: .ashMax) ?? ashMax
+        wind = try values.decodeIfPresent(Double.self, forKey: .wind) ?? wind
+        timeScale = try values.decodeIfPresent(Double.self, forKey: .timeScale) ?? timeScale
+    }
 }

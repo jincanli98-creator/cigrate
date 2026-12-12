@@ -1,0 +1,249 @@
+import Foundation
+
+/// 画面上的一个点（原型画面的坐标：宽 390，y 往下）。
+struct Vec: Equatable, Sendable {
+    var x: Double
+    var y: Double
+}
+
+/// 细烟上的一个点。一缕细烟就是沿着一条会摆动的曲线密密排开的这种点。
+struct WispPoint: Sendable {
+    /// 冒出来的位置。
+    var x0: Double
+    var y0: Double
+    /// 现在升到多高了。
+    var y: Double
+    var age: Double
+    /// 冒出来的时刻。往哪边摆由这一刻的噪声决定，所以波纹是跟着烟一起往上走的。
+    var te: Double
+    var life: Double
+    /// 这一缕的速度系数。
+    var k: Double
+    /// 被风吹偏了多少。
+    var dr: Double
+    /// 现在的上升速度。
+    var v: Double
+    /// 浓淡：吸气时变淡，刚吸完变浓。
+    var w: Double
+}
+
+/// 吐出来的一团烟（点着、掐灭、烟灰碎开时冒的小烟团也是这个）。
+struct Puff: Sendable {
+    var x: Double
+    var y: Double
+    var vx: Double
+    var vy: Double
+    var age: Double
+    var life: Double
+    /// 起始大小、散开后大小。
+    var s0: Double
+    var s1: Double
+    var rot: Double
+    var spin: Double
+    /// 用第几张云团贴图。
+    var sprite: Int
+    /// 浓度。
+    var a: Double
+    var drag: Double
+    /// 往上飘的劲，负的是往下沉。
+    var buoy: Double
+}
+
+/// 烟圈。
+struct SmokeRing: Sendable {
+    var x: Double
+    var y: Double
+    var vy: Double
+    /// 半径。
+    var r: Double
+    var age: Double
+    var life: Double
+    var seed: Double
+}
+
+/// 掉下来的烟灰：先是一整截，掉一小段以后碎成片，另外带几颗火星。
+struct Debris: Sendable {
+    enum Kind: Sendable {
+        case chunk, flake, spark
+    }
+
+    var kind: Kind
+    var x: Double
+    var y: Double
+    var vx: Double
+    var vy: Double
+    var rot: Double
+    var vr: Double
+    /// 宽、高；火星只用 w，当半径。
+    var w: Double
+    var h: Double
+    var age: Double
+    var life: Double
+    /// 整截的已经碎开了。
+    var broke = false
+    /// 碎片的灰度，0...255。
+    var gray = 0.0
+}
+
+/// 画面上所有的烟和碎屑。算法照抄原型的 addPuff、emitWisp、updateParticles。
+struct Smoke: Sendable {
+    /// 三缕细烟各自的摆动种子和速度系数（原型里的 WS、WK）。
+    static let wispSeeds = [11.3, 47.9, 83.1]
+    static let wispSpeeds = [0.95, 1, 1.05]
+    /// 云团贴图有几张。
+    static let cloudSprites = 4
+
+    private(set) var wisps: [[WispPoint]] = [[], [], []]
+    private(set) var puffs: [Puff] = []
+    private(set) var rings: [SmokeRing] = []
+    private(set) var debris: [Debris] = []
+    private var wispAcc = 0.0
+
+    /// 什么都没有了，画面可以停下来。
+    var isEmpty: Bool {
+        puffs.isEmpty && rings.isEmpty && debris.isEmpty && wisps.allSatisfy(\.isEmpty)
+    }
+
+    /// 加一团烟。没给的数用配方里「吐出的烟」那一组。
+    mutating func addPuff(x: Double, y: Double, vx: Double, vy: Double,
+                          life: Double? = nil, s0: Double? = nil, s1: Double? = nil, a: Double? = nil,
+                          drag: Double? = nil, buoy: Double = 14,
+                          tuning: Tuning, random: inout SeededRandom) {
+        puffs.append(Puff(
+            x: x, y: y, vx: vx, vy: vy, age: 0,
+            life: (life ?? tuning.puffLife) * random.range(0.75, 1.15),
+            s0: (s0 ?? tuning.puffSize0) * random.range(0.7, 1.3),
+            s1: (s1 ?? tuning.puffSize1) * random.range(0.75, 1.25),
+            rot: random.range(0, 2 * .pi), spin: random.range(-0.5, 0.5),
+            sprite: min(Self.cloudSprites - 1, Int(random.unit() * Double(Self.cloudSprites))),
+            a: (a ?? tuning.puffAlpha) * random.range(0.7, 1.1),
+            drag: drag ?? tuning.puffDrag, buoy: buoy))
+    }
+
+    mutating func addRing(_ ring: SmokeRing) {
+        rings.append(ring)
+    }
+
+    mutating func addDebris(_ piece: Debris) {
+        debris.append(piece)
+    }
+
+    /// 烟头冒细烟。ember 是火头的位置，angle 是烟的倾角，now 是现在的时刻，weight 是浓淡。
+    /// 点数不变，浓淡靠每个点的权重，否则烟会断成虚线。
+    mutating func emitWisp(seconds dt: Double, ember: Vec, angle: Double, now: Double, weight: Double,
+                           tuning: Tuning) {
+        wispAcc += tuning.wispRate * dt
+        let count = Int(wispAcc.rounded(.down))
+        wispAcc -= Double(count)
+        guard count > 0 else { return }
+        let wx = cos(angle), wy = sin(angle)
+        for j in 0..<count {
+            // 同一帧里冒出来的点沿路径错开，不然会挤成一颗一颗的珠子
+            let age = dt * (Double(j) + 0.5) / Double(count)
+            for s in 0..<3 {
+                let off = Double(s - 1) * 4
+                let y0 = ember.y + wy * off
+                let k = Self.wispSpeeds[s]
+                let v = tuning.wispRise * k * 0.5
+                wisps[s].append(WispPoint(
+                    x0: ember.x + wx * off, y0: y0, y: y0 - v * age, age: age, te: now - age,
+                    life: tuning.wispLife * (1 + Double(s - 1) * 0.06), k: k, dr: 0, v: v, w: weight))
+            }
+        }
+    }
+
+    /// 过了 dt 秒。now 是现在的时刻，stageHeight 是画面有多高（掉出去的碎屑不要了）。
+    mutating func update(seconds dt: Double, now: Double, stageHeight: Double, tuning: Tuning,
+                         random: inout SeededRandom) {
+        for s in wisps.indices {
+            wisps[s].removeAll { $0.age + dt >= $0.life }
+            for i in wisps[s].indices {
+                wisps[s][i].age += dt
+                let age = wisps[s][i].age
+                let speedUp: Double = 0.5 + 0.5 * min(1, age / 0.7)
+                let v = tuning.wispRise * wisps[s][i].k * speedUp
+                wisps[s][i].v = v
+                wisps[s][i].y -= v * dt
+                wisps[s][i].dr += tuning.wind * dt * min(1, age / 1.2)
+            }
+        }
+
+        puffs.removeAll { $0.age + dt >= $0.life }
+        for i in puffs.indices {
+            var p = puffs[i]
+            p.age += dt
+            let slow = exp(-p.drag * dt)
+            p.vx *= slow
+            p.vy *= slow
+            p.vy -= p.buoy * dt
+            // 翻卷：几个正弦叠出来的流场，烟团在里面被推来推去
+            let swirlX: Double = sin(p.y * 0.013 + now * 0.7 + p.rot)
+            let driftX: Double = sin((p.x + p.y) * 0.021 - now * 0.9)
+            let swirlY: Double = cos(p.x * 0.015 - now * 0.6 + p.rot)
+            let driftY: Double = sin(p.x * 0.027 + now * 0.5)
+            let tu = tuning.turbulence * Noise.smooth(0.1, 1.2, p.age)
+            let pushX: Double = (swirlX + driftX) * tu * 0.5 + tuning.wind * 0.6
+            let pushY: Double = (swirlY + driftY) * tu * 0.35
+            p.x += (p.vx + pushX) * dt
+            p.y += (p.vy + pushY) * dt
+            p.rot += p.spin * dt
+            puffs[i] = p
+        }
+
+        rings.removeAll { $0.age + dt >= $0.life }
+        for i in rings.indices {
+            var r = rings[i]
+            r.age += dt
+            r.vy *= exp(-0.75 * dt)
+            r.y += r.vy * dt
+            r.x += tuning.wind * 0.4 * dt
+            let growth: Double = 74 * exp(-r.age * 0.85) + 7
+            r.r += growth * dt
+            rings[i] = r
+        }
+
+        debris.removeAll { $0.age + dt >= $0.life || $0.y > stageHeight + 40 }
+        var flakes: [Debris] = []
+        for i in debris.indices {
+            var d = debris[i]
+            d.age += dt
+            let gravity: Double
+            switch d.kind {
+            case .chunk: gravity = 900
+            case .flake: gravity = 520
+            case .spark: gravity = 260
+            }
+            d.vy += gravity * dt
+            if d.kind != .chunk {
+                d.vx *= exp(-1.8 * dt)
+                d.vy *= exp(-0.9 * dt)
+            }
+            d.x += d.vx * dt
+            d.y += d.vy * dt
+            d.rot += d.vr * dt
+            if d.kind == .chunk, !d.broke, d.age > 0.14 {
+                // 掉下去一小段后碎开
+                d.broke = true
+                d.life = d.age + 0.12
+                let count = 6 + Int((d.h / 4).rounded())
+                let cs = cos(d.rot), sn = sin(d.rot)
+                for _ in 0..<count {
+                    let oy = random.range(-d.h / 2, d.h / 2), ox = random.range(-d.w / 2, d.w / 2)
+                    flakes.append(Debris(
+                        kind: .flake, x: d.x + ox * cs - oy * sn, y: d.y + ox * sn + oy * cs,
+                        vx: d.vx + random.range(-60, 60), vy: d.vy + random.range(-70, 40),
+                        rot: random.range(0, 2 * .pi), vr: random.range(-9, 9),
+                        w: random.range(1.5, 5.5), h: random.range(1.2, 4), age: 0,
+                        life: random.range(0.7, 1.5), gray: (150 + random.range(0, 70)).rounded(.down)))
+                }
+                for _ in 0..<3 {
+                    addPuff(x: d.x + random.range(-6, 6), y: d.y + random.range(-6, 6),
+                            vx: d.vx * 0.3 + random.range(-20, 20), vy: d.vy * 0.2 + random.range(-10, 20),
+                            life: 1.3, s0: 10, s1: 46, a: 0.09, buoy: -20, tuning: tuning, random: &random)
+                }
+            }
+            debris[i] = d
+        }
+        debris.append(contentsOf: flakes)
+    }
+}

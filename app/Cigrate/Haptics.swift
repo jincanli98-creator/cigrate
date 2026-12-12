@@ -1,26 +1,23 @@
 import UIKit
 
-/// 震动。现在先用系统现成的几种，把「什么时候震」定下来；
-/// 点火、搓火轮这些要专门设计的手感，等真机上试的时候换成 Core Haptics，只改这个文件。
+/// 震动。什么时候震由 RitualScene 定（它的 Event，跟原型的震动点位同名），这里只管每一种怎么震。
+/// 现在先用系统现成的几种；点火、搓火轮这些要专门设计的手感，等真机上试的时候换成 Core Haptics，只改这个文件。
 @MainActor
 enum Haptics {
-    /// 点着了。
-    static func ignite() {
-        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+    static func play(_ event: RitualScene.Event) {
+        switch event {
+        case .cigLit: impact(.heavy)            // 烟点着
+        case .inhale: impact(.soft, 0.6)        // 开始吸
+        case .full: impact(.medium)             // 吸满
+        case .exhale: impact(.soft, 0.8)        // 吐气
+        case .ash: impact(.light)               // 弹烟灰
+        case .ashFall: impact(.soft)            // 烟灰自己掉
+        case .ring: impact(.light)              // 吐烟圈
+        case .stub: impact(.rigid)              // 掐灭，或者烧到头了
+        }
     }
 
-    /// 弹了一下烟灰。
-    static func flick() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    /// 烟灰太长自己掉了。
-    static func ashFell() {
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-    }
-
-    /// 掐灭，或者烧到头了。
-    static func stubOut() {
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+    private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: CGFloat = 1) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity)
     }
 }
