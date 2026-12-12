@@ -29,7 +29,7 @@ struct RootView: View {
 
     private static var initialTab: Tab {
         switch PreviewScreen.requested {
-        case .stats: .stats
+        case .stats, .statsMore: .stats
         case .settings: .settings
         default: .ritual
         }

@@ -59,7 +59,7 @@ jobs:
         run: |
           set -x
           for lang in zh-Hans en; do
-            for screen in ritual picker asking stats settings; do
+            for screen in ritual picker asking stats statsMore settings; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"

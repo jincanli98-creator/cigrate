@@ -48,6 +48,8 @@ struct StatsView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
             }
+            // 云端截下半截的时候，一打开就停在最底下
+            .defaultScrollAnchor(PreviewScreen.requested == .statsMore ? UnitPoint.bottom : nil)
             .background(Backdrop())
             .navigationTitle(tr("记录"))
             .confirmationDialog(tr("记一根真烟？"), isPresented: $confirmingRealSmoke, titleVisibility: .visible) {

@@ -55,6 +55,8 @@ enum PreviewScreen: String {
     case asking
     /// 「记录」。
     case stats
+    /// 「记录」，滚到最底下：这一页比屏幕长，下半截要另截一张。
+    case statsMore
     /// 「设置」。
     case settings
 
