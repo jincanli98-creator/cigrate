@@ -396,42 +396,95 @@ struct ScenePainter: Sendable {
 
     // MARK: - 中间一层：烟雾
 
+    /// 火星和火苗把附近的烟映暖：离得越近越暖。每一帧算一次放在这里，画每个烟点的时候查。
+    /// 数字是原型 renderSmoke 最后染暖光的那两段：火星周围半径 30 + 110 × 亮度，火苗周围半径 150。
+    private struct Heat {
+        var emberX = 0.0
+        var emberY = 0.0
+        var emberRadius = 0.0
+        var emberStrength = 0.0
+        var flameX = 0.0
+        var flameY = 0.0
+        var flameStrength = 0.0
+
+        /// 这个位置的烟该掺多少暖色，0...1。
+        func warmth(_ x: Double, _ y: Double) -> Double {
+            var cool = 1.0
+            if emberStrength > 0 {
+                let dx: Double = x - emberX, dy: Double = y - emberY
+                let distance = (dx * dx + dy * dy).squareRoot()
+                if distance < emberRadius {
+                    cool *= 1 - emberStrength * (1 - distance / emberRadius)
+                }
+            }
+            if flameStrength > 0 {
+                let dx: Double = x - flameX, dy: Double = y - flameY
+                let distance = (dx * dx + dy * dy).squareRoot()
+                if distance < 150 {
+                    cool *= 1 - flameStrength * (1 - distance / 150)
+                }
+            }
+            return 1 - cool
+        }
+    }
+
+    private var heat: Heat {
+        var heat = Heat()
+        let glow = scene.cigarette.glow
+        if glow > 0.02 {
+            let ember = scene.emberPosition
+            heat.emberX = ember.x
+            heat.emberY = ember.y
+            heat.emberRadius = 30 + 110 * glow
+            heat.emberStrength = min(1, 0.85 * glow)
+        }
+        let flame = scene.lighter.flame
+        if flame > 0.02 {
+            let base = scene.lighter.flameBase
+            heat.flameX = base.x
+            heat.flameY = base.y - 30
+            heat.flameStrength = 0.7 * flame
+        }
+        return heat
+    }
+
     /// 烟雾。这一层单独一张画布、降了分辨率画：unit 是原型的一个单位等于这张画布上的几个点，
     /// pixelsPerUnit 是等于几个像素（原型里的 k2）。
     /// 用普通叠加：叠得再多也只是慢慢变浓，不会变成一块死白。
     func drawSmoke(_ context: GraphicsContext, unit: Double, pixelsPerUnit: Double) {
-        context.drawLayer { layer in
-            let scale = CGAffineTransform(scaleX: unit, y: unit)
-            layer.opacity = 1
-            layer.blendMode = .normal
-            layer.transform = scale
-            drawWisps(&layer, pixelsPerUnit: pixelsPerUnit)
-            drawRings(&layer)
-            drawPuffs(&layer, scale: scale)
-            layer.opacity = 1
-            layer.transform = scale
-            // 靠近火星和火苗的烟带一点暖光：只染已经有烟的地方
-            let glow = scene.cigarette.glow
-            if glow > 0.02 {
-                drawGlow(layer, at: scene.emberPosition, radius: 30 + 110 * glow, blend: .sourceAtop, stops: [
-                    stop(0, rgba(255, 150, 70, min(1, 0.85 * glow))), stop(1, rgba(255, 150, 70, 0)),
-                ])
-            }
-            let flame = scene.lighter.flame
-            if flame > 0.02 {
-                let base = scene.lighter.flameBase
-                drawGlow(layer, at: Vec(x: base.x, y: base.y - 30), radius: 150, blend: .sourceAtop, stops: [
-                    stop(0, rgba(255, 170, 90, 0.7 * flame)), stop(1, rgba(255, 170, 90, 0)),
-                ])
-            }
+        var layer = context
+        let scale = CGAffineTransform(scaleX: unit, y: unit)
+        let heat = self.heat
+        layer.transform = scale
+        drawWisps(&layer, pixelsPerUnit: pixelsPerUnit, heat: heat)
+        layer.transform = scale
+        drawRings(&layer, heat: heat)
+        drawPuffs(&layer, scale: scale, heat: heat)
+    }
+
+    /// 画一个烟点：image 是它的两种颜色，warmth 是暖色掺多少。调用的地方先把位置（transform）定好。
+    private func stamp(_ layer: inout GraphicsContext, cool: GraphicsContext.ResolvedImage,
+                       warm: GraphicsContext.ResolvedImage, in frame: CGRect, alpha: Double, warmth: Double) {
+        if warmth < 0.02 {
+            layer.opacity = alpha
+            layer.draw(cool, in: frame)
+            return
         }
+        if warmth < 0.98 {
+            layer.opacity = alpha * (1 - warmth)
+            layer.draw(cool, in: frame)
+        }
+        layer.opacity = alpha * warmth
+        layer.draw(warm, in: frame)
     }
 
     /// 细烟：沿着一条会摆动的曲线密密地盖柔和的小圆点，连起来就是一缕烟。
     /// 每个点左右偏多少，由它冒出来那一刻的噪声决定，升得越高偏得越多，所以波纹是跟着烟一起往上走的。
-    private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double) {
-        let images = textures.wisps.map { (pixels: $0.pixels, image: layer.resolve($0.image)) }
-        guard let largest = images.last?.image else { return }
+    private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double, heat: Heat) {
+        let images = textures.wisps.map {
+            (pixels: $0.pixels, cool: layer.resolve($0.image.cool), warm: layer.resolve($0.image.warm))
+        }
+        guard let largest = images.last else { return }
         let frequency = tuning.wispSwayFreq
         let smallest = 3.2 / max(pixelsPerUnit, 0.01)
         let rate = max(tuning.wispRate, 1)
@@ -462,17 +515,17 @@ struct ScenePainter: Sendable {
                 let x: Double = p.x0 + p.dr + sway
                 // 挑一份不比画出来小的贴图
                 let drawn: Double = full * pixelsPerUnit
-                let image = images.first { $0.pixels >= drawn }?.image ?? largest
-                layer.opacity = min(1, alpha * Double(skip))
-                layer.draw(image, in: box(x - full / 2, p.y - full / 2, full, full))
+                let image = images.first { $0.pixels >= drawn } ?? largest
+                stamp(&layer, cool: image.cool, warm: image.warm, in: box(x - full / 2, p.y - full / 2, full, full),
+                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y))
             }
         }
     }
 
     /// 烟圈：一圈小烟团，压扁成椭圆，越飘越大越散。
-    private func drawRings(_ layer: inout GraphicsContext) {
+    private func drawRings(_ layer: inout GraphicsContext, heat: Heat) {
         guard !scene.smoke.rings.isEmpty else { return }
-        let image = layer.resolve(textures.soft)
+        let cool = layer.resolve(textures.soft.cool), warm = layer.resolve(textures.soft.warm)
         let count = 72
         for ring in scene.smoke.rings {
             let u = ring.age / ring.life
@@ -489,16 +542,16 @@ struct ScenePainter: Sendable {
                 let y: Double = ring.y + sin(angle) * ring.r * 0.36 * wobble
                 // 靠下的那半圈（离嘴近）浓一点
                 let lit: Double = 0.72 + 0.28 * sin(angle)
-                layer.opacity = 0.3 * fade * lit
-                layer.draw(image, in: box(x - size / 2, y - size / 2, size, size))
+                stamp(&layer, cool: cool, warm: warm, in: box(x - size / 2, y - size / 2, size, size),
+                      alpha: 0.3 * fade * lit, warmth: heat.warmth(x, y))
             }
         }
     }
 
     /// 吐出来的烟团：一张云团贴图，慢慢转、慢慢变大变淡。
-    private func drawPuffs(_ layer: inout GraphicsContext, scale: CGAffineTransform) {
+    private func drawPuffs(_ layer: inout GraphicsContext, scale: CGAffineTransform, heat: Heat) {
         guard !scene.smoke.puffs.isEmpty else { return }
-        let images = textures.clouds.map { layer.resolve($0) }
+        let images = textures.clouds.map { (cool: layer.resolve($0.cool), warm: layer.resolve($0.warm)) }
         for p in scene.smoke.puffs {
             let u = p.age / p.life
             let grown: Double = 1 - pow(1 - u, 2.2)
@@ -506,9 +559,10 @@ struct ScenePainter: Sendable {
             let fadeIn: Double = min(1, p.age / 0.14)
             let alpha: Double = p.a * fadeIn * pow(1 - u, 1.5)
             if alpha < 0.003 { continue }
+            let image = images[p.sprite % images.count]
             layer.transform = scale.translatedBy(x: p.x, y: p.y).rotated(by: p.rot)
-            layer.opacity = min(1, alpha)
-            layer.draw(images[p.sprite % images.count], in: box(-size / 2, -size / 2, size, size))
+            stamp(&layer, cool: image.cool, warm: image.warm, in: box(-size / 2, -size / 2, size, size),
+                  alpha: min(1, alpha), warmth: heat.warmth(p.x, p.y))
         }
     }
 
