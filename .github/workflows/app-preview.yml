@@ -31,13 +31,19 @@ jobs:
           # 没签名的 App 在模拟器里跑不起来，补一个本机签名
           codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
 
+      # 挑最新系统里一台普通的 iPhone（名字是「iPhone 数字」或者带 Pro）。
+      # 折叠屏的 iPhone 有两块屏，simctl 截图时不知道截哪一块，会报错。
       - name: Boot a simulator and install the app
         run: |
           set -x
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
-          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys
           d = json.load(sys.stdin)["devices"]
-          print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]))')
+          phones = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]]
+          plain = [x for x in phones if re.fullmatch(r"iPhone \d+( Pro)?", x["name"])]
+          pick = (plain or phones)[0]
+          print("simulator:", pick["name"], file=sys.stderr)
+          print(pick["udid"])')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$app"
