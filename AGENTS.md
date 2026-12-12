@@ -1,10 +1,14 @@
-# Cigrate（iOS 戒烟 App，名字暂定）
+# NotACig / 空燃（iOS 戒烟 App）
 
 用模拟抽烟代替真烟：想抽的时候打开 App，用打火机点一根虚拟的烟，抽完记一次「忍住了」。
 要靠动效和手感（烟雾、火苗、震动）做得比同类好，再加打卡。目标是上架 App Store，定位是戒烟。
 
 纯 SwiftUI + Swift 6，只用系统框架，不加第三方依赖，iOS 17+，只做 iPhone 竖屏、只有深色。
 数据只存在手机上，没有服务器。开发流程沿用「一滑长图」（`E:\截长图\changtu`）那一套。
+
+名字：英文 NotACig，中文「空燃」（`Info.plist` 和 `InfoPlist.xcstrings` 里的 `CFBundleDisplayName`）。
+`Cigrate` 是早先暂定的名字，仓库、文件夹、工程和代码里还叫这个（`Cigrate/`、`CigrateCore`），用户看不到，不用改。
+没用 Unlit：App Store 上已经有好几个戒烟 App 叫这个。
 
 ## 第一版做什么
 
@@ -20,9 +24,9 @@
 
 ## 还没定的
 
-- **名字和 bundle ID**：`Cigrate`、`com.cigrate.app` 是暂定的（`app/gen_project.py` 里的 `BUNDLE_ID`、
-  `Info.plist` 和 `InfoPlist.xcstrings` 里的 `CFBundleDisplayName`）。bundle ID 在 App Store Connect 建好 App
-  以后不能改，建之前要定下来。
+- **bundle ID 还没在苹果后台注册**：现在写的是 `com.notacig.app`（`app/gen_project.py` 里的 `BUNDLE_ID`），
+  能不能注册、App Store 上的名字有没有被占，要在 App Store Connect 建 App 的时候才知道。建好以后 bundle ID 不能改。
+  商标没查过。
 - **图标**：`Assets.xcassets/AppIcon.appiconset/icon.png` 是占位的。
 - **声音**：「抽一根」的画面已经照原型搬完了（打火机、火苗、烟、火星、细烟、吐烟、烟圈、掉烟灰、口数和用时），
   声音还没有。原型里的声音是合成的，正式版要换成录音。

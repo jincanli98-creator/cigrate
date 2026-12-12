@@ -48,6 +48,9 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$app"
+          # 桌面上显示的名字，每种语言一份；打印在日志里好核对
+          /usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$app/Info.plist"
+          for strings in "$app"/*.lproj/InfoPlist.strings; do plutil -p "$strings" || true; done
           mkdir -p "$RUNNER_TEMP/preview"
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
           echo "BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" >> "$GITHUB_ENV"

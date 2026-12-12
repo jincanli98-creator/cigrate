@@ -10,7 +10,7 @@ proj_dir = os.path.join(root, "app", "Cigrate.xcodeproj")
 # 版本号。build 号由云端打包时填（等于 GitHub 的 run 号）。
 VERSION = "0.1"
 # 名字和 bundle ID 还是暂定的。bundle ID 在 App Store Connect 建好 App 以后就不能改了，建之前定下来。
-BUNDLE_ID = "com.cigrate.app"
+BUNDLE_ID = "com.notacig.app"
 # 最低支持的系统。用到的都是 iOS 17 就有的东西（@Observable、Canvas、TimelineView）。
 DEPLOYMENT_TARGET = "17.0"
 # 界面语言。要加语言见 Cigrate/Language.swift 开头的说明。
