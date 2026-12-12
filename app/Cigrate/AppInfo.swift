@@ -36,7 +36,7 @@ enum BuildInfo {
 enum PreviewScreen: String {
     /// 「抽一根」，还没点着。
     case ritual
-    /// 「抽一根」，自动点着、自己一口一口吸，录视频看动起来的样子。
+    /// 「抽一根」，自己演示一遍：用打火机点着，再一口一口吸。云端隔一秒截一张图、录视频，看动起来的样子。
     case smoking
     /// 「抽一根」，停在「现在还想抽吗」。
     case asking

@@ -60,7 +60,10 @@ struct RitualView: View {
     /// 三层画布：背景、烟和打火机，烟雾，掉下来的烟灰。有东西在动的时候每一帧往前算一步。
     /// 手指按在哪、怎么动，交给 RitualScene 去分是搓火轮、拖打火机还是吸气。
     private func layers(full: CGSize, stage: Stage) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !scene.needsAnimation)) { timeline in
+        // 画面上没有东西在动就停下来不刷新，手指一碰又会动起来。
+        // 云端演示没有手指，全靠每一帧的 demo 往下走，所以一直刷新。
+        let isIdle = !scene.needsAnimation && PreviewScreen.requested != .smoking
+        return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
             let painter = ScenePainter(scene: staged(stage), tuning: store.tuning)
             let shrink = RitualView.smokeShrink
             let pixels = Double(displayScale)
