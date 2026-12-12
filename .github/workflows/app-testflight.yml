@@ -28,10 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # 密钥是从网页粘贴进去的，换行、空格容易走样，Xcode 又读得很严：先整理成标准格式；不像密钥就在这一步报错
       - name: Write API key
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 .github/scripts/write_api_key.py "$RUNNER_TEMP/keys/AuthKey.p8"
 
       # 每次在全新的临时 Mac 上打包，Xcode 都会新建一张开发证书，攒满上限就没法再打包（见脚本说明）
       - name: Remove leftover development certificates
