@@ -1,0 +1,95 @@
+import Foundation
+import Testing
+@testable import CigrateCore
+
+struct SoundSynthTests {
+    private var everySound: [(name: String, samples: [Float])] {
+        var all: [(name: String, samples: [Float])] = [
+            ("lidOpen", SoundSynth.lidOpen()), ("lidClose", SoundSynth.lidClose()), ("strike", SoundSynth.strike()),
+            ("ignite", SoundSynth.ignite()), ("exhale", SoundSynth.exhale(duration: 1.5)), ("ash", SoundSynth.ash()),
+            ("stub", SoundSynth.stub()), ("ring", SoundSynth.ring()), ("capsule", SoundSynth.capsule()),
+            ("inhaleLoop", SoundSynth.inhaleLoop()),
+        ]
+        for variant in 0..<SoundSynth.crackleVariants {
+            all.append(("crackle \(variant)", SoundSynth.crackle(variant: variant)))
+        }
+        return all
+    }
+
+    /// 一秒里正负号变了多少次：越多声音越尖。
+    private func crossings(_ samples: [Float]) -> Double {
+        var count = 0
+        for index in 1..<samples.count where (samples[index - 1] < 0) != (samples[index] < 0) {
+            count += 1
+        }
+        return Double(count) / (Double(samples.count) / SoundSynth.sampleRate)
+    }
+
+    @Test func everySoundCanBeHeardAndStaysInRange() {
+        for sound in everySound {
+            var peak: Float = 0
+            var isFinite = true
+            for sample in sound.samples {
+                peak = max(peak, abs(sample))
+                isFinite = isFinite && sample.isFinite
+            }
+            #expect(isFinite, "\(sound.name)")
+            #expect(peak > 0.01, "\(sound.name)")
+            #expect(peak <= 1, "\(sound.name)")
+        }
+    }
+
+    @Test func theSameSoundComesOutTheSameEveryTime() {
+        #expect(SoundSynth.strike() == SoundSynth.strike())
+        #expect(SoundSynth.crackle(variant: 3) == SoundSynth.crackle(variant: 3))
+        #expect(SoundSynth.inhaleLoop() == SoundSynth.inhaleLoop())
+    }
+
+    @Test func theLidClosesWithALittleDelay() {
+        // 盖子合到底才响：开头 0.07 秒是空的
+        let samples = SoundSynth.lidClose()
+        let quiet = Int(0.06 * SoundSynth.sampleRate)
+        #expect(samples.prefix(quiet).allSatisfy { $0 == 0 })
+        #expect(samples.dropFirst(quiet).contains { abs($0) > 0.05 })
+    }
+
+    @Test func theExhaleLastsAsLongAsTheBreath() {
+        let short = SoundSynth.exhale(duration: 0.5)
+        let long = SoundSynth.exhale(duration: 3.2)
+        #expect(short.count == Int(0.92 * SoundSynth.sampleRate))
+        #expect(long.count == Int(3.62 * SoundSynth.sampleRate))
+        // 吐气是慢慢响起来的：开头比中间轻得多
+        let early = short.prefix(400).map { abs($0) }.max() ?? 0
+        let later = short.dropFirst(6000).prefix(12000).map { abs($0) }.max() ?? 0
+        #expect(early < later * 0.2)
+    }
+
+    @Test func cracklesAreNotAllTheSame() {
+        let first = SoundSynth.crackle(variant: 0)
+        let second = SoundSynth.crackle(variant: 1)
+        #expect(first != second)
+        #expect(first.count != second.count)
+    }
+
+    @Test func theInhaleLoopIsTwoSecondsAndJoinsUp() {
+        let loop = SoundSynth.inhaleLoop()
+        #expect(loop.count == Int(2 * SoundSynth.sampleRate))
+        // 首尾接得上：接缝处的跳变不比平时相邻两个采样的差大多少
+        var typical: Float = 0
+        for index in 1000..<2000 {
+            typical += abs(loop[index + 1] - loop[index])
+        }
+        typical /= 1000
+        #expect(abs(loop[0] - loop[loop.count - 1]) < typical * 4)
+    }
+
+    @Test func theFiltersShapeTheNoise() {
+        // 搓火轮是尖的「嚓」，打着火是低的「呼」
+        #expect(crossings(SoundSynth.strike()) > 5000)
+        #expect(crossings(SoundSynth.ignite()) < 1500)
+        // 烟圈那一声的音高在 600 赫兹上下
+        let ring = crossings(SoundSynth.ring())
+        #expect(ring > 600)
+        #expect(ring < 6000)
+    }
+}

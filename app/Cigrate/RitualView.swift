@@ -56,7 +56,13 @@ struct RitualView: View {
                     scene.reset(tuning: store.recipe)
                 }
             }
+            .onDisappear {
+                hush()
+            }
             .onChange(of: scene.phase) { _, phase in
+                if phase == .done {
+                    hush()
+                }
                 if phase != .ready {
                     showsPicker = false
                 }
@@ -403,10 +409,27 @@ struct RitualView: View {
         }
         next.update(seconds: seconds, tuning: tuning)
         let events = next.takeEvents()
+        // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
+        let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
+        let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : 0)
         scene = next
         for event in events {
             Haptics.play(event)
+            Sounds.play(event, exhale: next.exhaleDuration)
         }
+        if crackles > 0, Double.random(in: 0..<1) < seconds * crackles {
+            Sounds.crackle()
+            Haptics.crackle()
+        }
+        // 吸气的气流声和那一阵震动：按住的时候一直有，越吸越重
+        Sounds.breathe(next.isInhaling, seconds: seconds)
+        Haptics.breathe(next.isInhaling, level: next.inhaleSeconds / max(tuning.inhaleMax, 0.1))
+    }
+
+    /// 吸气的声音和震动马上停（这一根抽完了、切到别的页了：每一帧的 tick 不一定还在跑）。
+    private func hush() {
+        Sounds.silence()
+        Haptics.breathe(false, level: 0)
     }
 
     /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
@@ -429,6 +452,8 @@ struct RitualView: View {
             // 上次把烟拖到哪了，还摆在那
             savedPlace = Store.savedCigarettePlace()
             scene.placeCigarette(savedPlace)
+            // 声音先备好，免得第一声响的时候卡一下
+            Sounds.warmUp()
         }
 
         switch PreviewScreen.requested {

@@ -155,6 +155,11 @@ struct RitualScene: Sendable {
         exhale != nil || time - exhaleStart < 0.4
     }
 
+    /// 这一口要吐多久（原型 endInhale 里的 d）；没在吐就是 0。吐气的那一声照这个长短做。
+    var exhaleDuration: Double {
+        exhale?.duration ?? 0
+    }
+
     /// 刚才那一下没打着（提示「再搓一下」用）。
     var justMissed: Bool {
         time - lighter.failTime < 1.2

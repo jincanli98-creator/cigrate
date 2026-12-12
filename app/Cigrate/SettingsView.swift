@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.language) private var language = ""
+    @AppStorage(AppSettings.sound) private var soundOn = true
+    @AppStorage(AppSettings.haptics) private var hapticsOn = true
     @State private var isTestBuild = false
 
     var body: some View {
@@ -25,6 +27,14 @@ struct SettingsView: View {
                 } footer: {
                     Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
                 }
+
+                Section {
+                    Toggle(tr("声音"), isOn: $soundOn)
+                    Toggle(tr("震动"), isOn: $hapticsOn)
+                } footer: {
+                    Text(tr("手机开着静音的时候没有声音。"))
+                }
+                .tint(Theme.ember)
 
                 Section {
                     Picker(tr("语言"), selection: chosenLanguage) {

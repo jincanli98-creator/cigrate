@@ -494,6 +494,23 @@
         }
       }
     },
+    "声音" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声音"
+          }
+        }
+      }
+    },
     "复制数值" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -677,6 +694,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我抽了一根真烟"
+          }
+        }
+      }
+    },
+    "手机开着静音的时候没有声音。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound is off while the phone is on silent."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机开着静音的时候没有声音。"
           }
         }
       }
@@ -1748,6 +1782,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雪茄"
+          }
+        }
+      }
+    },
+    "震动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haptics"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "震动"
           }
         }
       }

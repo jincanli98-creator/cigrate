@@ -1,30 +1,243 @@
+import CoreHaptics
 import UIKit
 
 /// 震动。什么时候震由 RitualScene 定（它的 Event，跟原型的震动点位同名），这里只管每一种怎么震。
-/// 现在先用系统现成的几种；点火、搓火轮这些要专门设计的手感，等真机上试的时候换成 Core Haptics，只改这个文件。
+/// 用 Core Haptics：每一种是几下「一下」和「一阵」排出来的，能分出轻重和脆闷（系统现成的那几种太弱、分不出来）；
+/// 吸气的时候另有一阵越吸越重的低频震动。机器不支持（模拟器）就退回系统现成的那几种。设置里可以关。
 @MainActor
 enum Haptics {
+    /// 一下，或者一阵（duration 大于 0）。intensity 是多重，sharpness 是多脆，都是 0...1；at 是第几秒开始。
+    private struct Beat {
+        var at: Double
+        var intensity: Float
+        var sharpness: Float
+        var duration: Double = 0
+    }
+
+    private static var engine: CHHapticEngine?
+    private static var isSupported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    /// 引擎还没开，或者被系统停掉了（退到后台、来电话）：下次用之前要重新开。
+    private static var needsStart = true
+    /// 吸气时一直震着的那一阵。
+    private static var breath: (any CHHapticAdvancedPatternPlayer)?
+    private static var breathLevel: Float = -1
+
+    /// 设置里开着震动没有。没设过算开着。
+    private static var isOn: Bool {
+        UserDefaults.standard.object(forKey: AppSettings.haptics) as? Bool ?? true
+    }
+
     static func play(_ event: RitualScene.Event) {
-        switch event {
-        case .lidOpen: impact(.rigid)           // 开盖
-        case .lidClose: impact(.heavy)          // 合盖
-        case .wheel: impact(.light, 0.7)        // 搓火轮
-        case .ignite: impact(.medium)           // 打着火
-        case .cigLit: impact(.heavy)            // 烟点着
-        case .inhale: impact(.soft, 0.6)        // 开始吸
-        case .full: impact(.medium)             // 吸满
-        case .exhale: impact(.soft, 0.8)        // 吐气
-        case .ash: impact(.light)               // 弹烟灰
-        case .ashFall: impact(.soft)            // 烟灰自己掉
-        case .ring: impact(.light)              // 吐烟圈
-        case .stub: impact(.rigid)              // 掐灭，或者烧到头了
-        case .capsule: impact(.rigid)           // 捏破爆珠：清脆的一下
+        guard isOn else { return }
+        if !run(beats(for: event)) {
+            fallback(event)
+        }
+    }
+
+    /// 烟丝噼啪响的时候，手上跟着很轻很脆的一下。
+    static func crackle() {
+        guard isOn else { return }
+        _ = run([Beat(at: 0, intensity: 0.3, sharpness: 1)])
+    }
+
+    /// 每一帧调一次。正在吸气：一阵低低的震动，吸得越久越重（level 是吸了几成，0...1）；不吸了就停。
+    static func breathe(_ inhaling: Bool, level: Double) {
+        guard inhaling, isOn else {
+            if let playing = breath {
+                try? playing.stop(atTime: CHHapticTimeImmediate)
+                breath = nil
+                breathLevel = -1
+            }
+            return
+        }
+        guard let running = started() else { return }
+        let wanted = Float(0.2 + 0.45 * min(1, max(0, level)))
+        if breath == nil {
+            let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1),
+            ], relativeTime: 0, duration: 20)
+            // 多重由下面这个参数乘出来，边吸边改
+            let start = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: wanted, relativeTime: 0)
+            guard let pattern = try? CHHapticPattern(events: [event], parameters: [start]),
+                  let player = try? running.makeAdvancedPlayer(with: pattern) else { return }
+            do {
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                needsStart = true
+                return
+            }
+            breath = player
+            breathLevel = wanted
+        }
+        if abs(wanted - breathLevel) > 0.03 {
+            breathLevel = wanted
+            let heavier = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: wanted, relativeTime: 0)
+            try? breath?.sendParameters([heavier], atTime: CHHapticTimeImmediate)
         }
     }
 
     /// 选款面板里换了一样东西。
     static func select() {
+        guard isOn else { return }
         UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    // MARK: - 每一种怎么震
+
+    private static func beats(for event: RitualScene.Event) -> [Beat] {
+        switch event {
+        case .lidOpen:
+            // 开盖：盖子弹开，撞到头又「叮」一下
+            return [Beat(at: 0, intensity: 1, sharpness: 0.9), Beat(at: 0.06, intensity: 0.55, sharpness: 1)]
+        case .lidClose:
+            // 合盖：盖子合到底才「咔」（声音也是晚 0.07 秒响），闷一点
+            return [Beat(at: 0.06, intensity: 1, sharpness: 0.45), Beat(at: 0.095, intensity: 0.5, sharpness: 0.2)]
+        case .wheel:
+            // 搓火轮：连着四下很脆的，像齿轮一格一格过去
+            return [
+                Beat(at: 0, intensity: 0.8, sharpness: 1), Beat(at: 0.018, intensity: 0.6, sharpness: 1),
+                Beat(at: 0.036, intensity: 0.7, sharpness: 0.9), Beat(at: 0.054, intensity: 0.5, sharpness: 1),
+            ]
+        case .ignite:
+            // 打着火：「呼」的一下，闷闷地散开
+            return [
+                Beat(at: 0, intensity: 0.7, sharpness: 0.3),
+                Beat(at: 0, intensity: 0.6, sharpness: 0.1, duration: 0.12),
+                Beat(at: 0.12, intensity: 0.35, sharpness: 0.1, duration: 0.12),
+            ]
+        case .cigLit:
+            // 烟点着：重重的两下，带一点余震
+            return [
+                Beat(at: 0, intensity: 1, sharpness: 0.4), Beat(at: 0.045, intensity: 0.8, sharpness: 0.4),
+                Beat(at: 0.06, intensity: 0.4, sharpness: 0.1, duration: 0.18),
+            ]
+        case .inhale:
+            // 开始吸：轻轻一下，后面那一阵由 breathe 接着
+            return [Beat(at: 0, intensity: 0.45, sharpness: 0.3)]
+        case .full:
+            // 吸满：提醒的两下
+            return [Beat(at: 0, intensity: 0.9, sharpness: 0.6), Beat(at: 0.07, intensity: 0.5, sharpness: 0.6)]
+        case .exhale:
+            // 吐气：很闷的一阵，慢慢散掉
+            return [
+                Beat(at: 0, intensity: 0.4, sharpness: 0.05, duration: 0.18),
+                Beat(at: 0.18, intensity: 0.2, sharpness: 0.05, duration: 0.2),
+            ]
+        case .ash:
+            // 弹烟灰：手指磕一下
+            return [Beat(at: 0, intensity: 0.8, sharpness: 0.8), Beat(at: 0.05, intensity: 0.35, sharpness: 0.3)]
+        case .ashFall:
+            // 烟灰自己掉
+            return [Beat(at: 0, intensity: 0.45, sharpness: 0.3)]
+        case .ring:
+            // 吐烟圈：「噗」的一下
+            return [Beat(at: 0, intensity: 0.6, sharpness: 0.5), Beat(at: 0.09, intensity: 0.35, sharpness: 0.2)]
+        case .stub:
+            // 掐灭，或者烧到头了：重重按下去，碾几下
+            return [
+                Beat(at: 0, intensity: 1, sharpness: 0.3),
+                Beat(at: 0.02, intensity: 0.7, sharpness: 0.2, duration: 0.12),
+                Beat(at: 0.14, intensity: 0.45, sharpness: 0.2, duration: 0.12),
+                Beat(at: 0.1, intensity: 0.45, sharpness: 0.9), Beat(at: 0.17, intensity: 0.35, sharpness: 0.9),
+                Beat(at: 0.25, intensity: 0.3, sharpness: 0.9),
+            ]
+        case .capsule:
+            // 捏破爆珠：最脆的一下
+            return [Beat(at: 0, intensity: 1, sharpness: 1), Beat(at: 0.03, intensity: 0.45, sharpness: 0.6)]
+        }
+    }
+
+    // MARK: - 引擎
+
+    /// 照这几下震。震不了（机器不支持、引擎开不起来）回 false。
+    private static func run(_ beats: [Beat]) -> Bool {
+        guard let running = started() else { return false }
+        var events: [CHHapticEvent] = []
+        for beat in beats {
+            let parameters = [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: beat.intensity),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: beat.sharpness),
+            ]
+            if beat.duration > 0 {
+                events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: parameters,
+                                            relativeTime: beat.at, duration: beat.duration))
+            } else {
+                events.append(CHHapticEvent(eventType: .hapticTransient, parameters: parameters,
+                                            relativeTime: beat.at))
+            }
+        }
+        do {
+            let pattern = try CHHapticPattern(events: events, parameters: [])
+            let player = try running.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+            return true
+        } catch {
+            needsStart = true
+            return false
+        }
+    }
+
+    /// 开着的引擎。第一次用的时候建；被系统停过就重新开。云端截图时不用（模拟器里没有）。
+    private static func started() -> CHHapticEngine? {
+        guard isSupported, PreviewScreen.requested == nil else { return nil }
+        if engine == nil {
+            guard let made = try? CHHapticEngine() else {
+                isSupported = false
+                return nil
+            }
+            made.playsHapticsOnly = true
+            // 这两个回调是系统在别的线程上叫的：回到主线程再记「要重新开」
+            made.stoppedHandler = { @Sendable _ in
+                Task { @MainActor in
+                    Haptics.lost()
+                }
+            }
+            made.resetHandler = { @Sendable in
+                Task { @MainActor in
+                    Haptics.lost()
+                }
+            }
+            engine = made
+            needsStart = true
+        }
+        guard let built = engine else { return nil }
+        if needsStart {
+            do {
+                try built.start()
+                needsStart = false
+            } catch {
+                return nil
+            }
+        }
+        return built
+    }
+
+    /// 引擎被系统停掉了：正在震的那一阵也没了。
+    private static func lost() {
+        needsStart = true
+        breath = nil
+        breathLevel = -1
+    }
+
+    // MARK: - 不支持 Core Haptics 的时候
+
+    private static func fallback(_ event: RitualScene.Event) {
+        switch event {
+        case .lidOpen: impact(.rigid)
+        case .lidClose: impact(.heavy)
+        case .wheel: impact(.light, 0.7)
+        case .ignite: impact(.medium)
+        case .cigLit: impact(.heavy)
+        case .inhale: impact(.soft, 0.6)
+        case .full: impact(.medium)
+        case .exhale: impact(.soft, 0.8)
+        case .ash: impact(.light)
+        case .ashFall: impact(.soft)
+        case .ring: impact(.light)
+        case .stub: impact(.rigid)
+        case .capsule: impact(.rigid)
+        }
     }
 
     private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: CGFloat = 1) {
