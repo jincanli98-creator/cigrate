@@ -3,14 +3,11 @@
 # 改了界面以后先看这些，再决定要不要传 TestFlight。
 # App 带「-previewScreen 名字」启动时直接打开那个画面、用示例数据（见 app/Cigrate/AppInfo.swift 的 PreviewScreen）。
 # 震动、麦克风、甩手机在模拟器里没有，只能真机试。
+# 只手动触发（gh workflow run app-preview.yml）：一次十几分钟，私有仓库的 macOS 分钟按 10 倍算，
+# 每次推送都跑的话一个月的免费额度十来次就用完了（2026-12 就用完过）。改了画面、要看效果的时候再跑。
 name: app-preview
 
 on:
-  push:
-    paths:
-      - "app/**"
-      - "core/Sources/**"
-      - ".github/workflows/app-preview.yml"
   workflow_dispatch:
 
 jobs:

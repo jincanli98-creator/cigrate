@@ -61,7 +61,8 @@
 
 - `core-test.yml`：跑 `core/` 的测试。
 - `app-build.yml`：检查文字、检查工程文件是不是最新的，然后不签名编译。
-- `app-preview.yml`：在云端模拟器里把每个画面截成图；再让「抽一根」自己演示一遍（用打火机点着、吸、吐烟圈、
+- `app-preview.yml`：**只手动触发**（`gh workflow run app-preview.yml`，改了画面要看效果的时候再跑）。
+  在云端模拟器里把每个画面截成图；再让「抽一根」自己演示一遍（用打火机点着、吸、吐烟圈、
   弹灰，演示的脚本在 `RitualView.demo`），隔一秒截一张，图在附件 `app-preview` 里；再录开头十几秒的视频，
   单独放在 `app-preview-video`（视频很大，一秒一两兆，别录长）。看界面先看这个。
   新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
@@ -74,6 +75,12 @@
 
 每个流程都设了 `timeout-minutes`：云端的模拟器偶尔会卡住不动（平时十来分钟的预览卡过四十多分钟），
 不设的话会空跑到 6 小时。新加流程也要设。
+
+**云端的分钟要省着用**：仓库是私有的，macOS 的分钟按 10 倍算，免费额度一个月 2000 分钟（和「一滑长图」共用一个账号）。
+预览一次十几分钟，就是一百多分钟的额度：2026-12 这个仓库跑了 13 次预览，占了全部用量的近九成，12 号额度就用完了。
+额度用完时任务一启动就失败、一步都不跑，报的是 `The job was not started because recent account payments
+have failed or your spending limit needs to be increased`：这不是代码的问题，要用户去 GitHub 的 Billing 里处理。
+所以：几处改动攒在一起推；预览只在要看画面的时候手动跑；只改说明的提交带 `[skip ci]`。
 
 `project.pbxproj` 由 `app/gen_project.py` 生成（文件列表、版本号、bundle ID、最低系统都在脚本里）。
 加删 Swift 文件后运行 `python3 app/gen_project.py` 重新生成，别手改。
