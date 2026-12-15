@@ -1,8 +1,11 @@
 import SwiftUI
+import UIKit
 
 /// 「抽一根」：打开打火机、搓着火、把火苗凑到烟头上 → 按住屏幕吸、松开吐 → 弹灰、吐烟圈 → 掐灭（或者烧完）
 /// → 问一句「现在还想抽吗」→ 记一次忍住了。滤嘴里有爆珠的，按一下滤嘴捏破，之后的烟带薄荷色。
-/// 烟可以拖着挪地方；没点着的时候右上角能换款式（LoadoutPanel）。
+/// 烟可以拖着挪地方；没点着的时候右上角能换款式、换场景（LoadoutPanel）。
+/// 也可以用身体来抽：手指划过把烟搅开，吸完对着手机吹气把烟吐出来（Breath，要麦克风），
+/// 手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
 /// 这里只管把它们接到屏幕上：每帧算一步、把手指和按钮变成动作、放震动、最后记一笔。
@@ -29,6 +32,14 @@ struct RitualView: View {
     @State private var showsPicker = false
     /// 存下来的烟的位置，跟 RitualScene 里的不一样了就再存一次。
     @State private var savedPlace = Vec(x: 0, y: 0)
+    @Environment(\.scenePhase) private var scenePhase
+    /// 这一页正露在外面（标签页切走了以后它还留着，只是看不见）。
+    @State private var isVisible = false
+    /// 麦克风的权限给没给（没问过的话，右上角有个「用嘴吹」的按钮）。
+    @State private var micAccess = Breath.Access.unknown
+
+    /// 一秒三十下的节拍：环境声的渐入渐出靠它；贴在嘴边吸的时候屏幕是暗的，画面不一定还在刷新，也靠它往前算。
+    private let heartbeat = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { proxy in
@@ -49,6 +60,8 @@ struct RitualView: View {
             .animation(.easeInOut(duration: 0.4), value: scene.phase == .done)
             .onAppear {
                 prepare(stage: stage)
+                isVisible = true
+                wake()
             }
             .onChange(of: store.loadout) { _, _ in
                 // 换了款式：手上这一根还没点的话，马上换成新的
@@ -57,7 +70,18 @@ struct RitualView: View {
                 }
             }
             .onDisappear {
-                hush()
+                isVisible = false
+                rest()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                // 退到后台、锁屏：麦克风和传感器都停；回来了再开
+                if phase == .active {
+                    if isVisible {
+                        wake()
+                    }
+                } else {
+                    rest()
+                }
             }
             .onChange(of: scene.phase) { _, phase in
                 if phase == .done {
@@ -66,6 +90,14 @@ struct RitualView: View {
                 if phase != .ready {
                     showsPicker = false
                 }
+                // 只在抽着的时候留意手机有没有贴到嘴边
+                Motion.watchLips(phase == .smoking && isVisible)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
+                lipsChanged()
+            }
+            .onReceive(heartbeat) { _ in
+                beat()
             }
         }
     }
@@ -84,7 +116,9 @@ struct RitualView: View {
     private func layers(full: CGSize, stage: Stage) -> some View {
         // 画面上没有东西在动就停下来不刷新，手指一碰又会动起来。
         // 云端演示没有手指，全靠每一帧的 demo 往下走，所以一直刷新。
-        let isIdle = !scene.needsAnimation && PreviewScreen.requested != .smoking
+        // 场景里的雨、浪、星星一直在动；在听吹气的时候也要一直读麦克风。
+        let isStill = store.loadout.backdrop == .dark && !Breath.isListening
+        let isIdle = !scene.needsAnimation && isStill && PreviewScreen.requested != .smoking
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
             let painter = ScenePainter(scene: staged(stage), tuning: store.recipe)
             let shrink = RitualView.smokeShrink
@@ -193,8 +227,26 @@ struct RitualView: View {
                 .allowsHitTesting(false)
                 Spacer(minLength: 0)
                 if scene.phase == .ready {
+                    if micAccess == .unknown, Breath.isWanted {
+                        blowButton
+                    }
                     pickerButton
+                } else if scene.phase == .smoking, Breath.isListening {
+                    // 在听吹气：吹得越使劲越亮（也好看出来麦克风听到了没有）
+                    Image(systemName: "wind")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(amberColor)
+                        .opacity(0.25 + 0.75 * min(1, scene.blow * 1.5))
+                        .frame(width: 44, height: 44)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
+            }
+
+            if scene.cigarette.isLit, scene.phase != .done {
+                cravingBar
+                    .padding(.top, 10)
+                    .allowsHitTesting(false)
             }
 
             if showsPicker, scene.phase == .ready {
@@ -245,6 +297,51 @@ struct RitualView: View {
         .accessibilityLabel(tr("换一款"))
     }
 
+    /// 右上角的「用嘴吹」：还没问过麦克风权限的时候才有。点了以后系统弹框问，给了就开始听吹气。
+    private var blowButton: some View {
+        Button {
+            Task {
+                if await Breath.ask() {
+                    Breath.start()
+                }
+                micAccess = Breath.access
+            }
+        } label: {
+            Label(tr("用嘴吹"), systemImage: "wind")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(inkColor)
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(Color(hex: 0x160F0A).opacity(0.55), in: Capsule())
+                .overlay(Capsule().stroke(amberColor.opacity(0.45), lineWidth: 1))
+        }
+    }
+
+    /// 点着以后数字下面的那一条：一阵烟瘾通常几分钟就过去，这一条三分钟走满。
+    private var cravingBar: some View {
+        let share: Double = min(1, scene.smokingSeconds / RitualView.cravingSeconds)
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.14))
+                    Capsule()
+                        .fill(amberColor)
+                        .frame(width: 132 * share)
+                }
+                .frame(width: 132, height: 3)
+                Text(share >= 1 ? tr("三分钟了，这一阵多半已经过去") : tr("一阵烟瘾通常几分钟就过去"))
+                    .font(.caption)
+                    .foregroundStyle(softInkColor)
+                    .shadow(color: .black.opacity(0.7), radius: 5, y: 1)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// 一阵烟瘾按多久算（秒）：点着以后那一条走满要这么久。
+    private static let cravingSeconds = 180.0
+
     private func stat(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
@@ -263,7 +360,9 @@ struct RitualView: View {
         if scene.phase == .ready {
             // 开着旁白的时候底下是「点火」按钮，不用教怎么用打火机
             if voiceOver { return nil }
-            if !scene.lighter.wantsOpen { return tr("轻点打火机，打开盖子") }
+            if !scene.lighter.wantsOpen {
+                return Motion.wantsFlick ? tr("轻点打火机，或者甩一下手机，打开盖子") : tr("轻点打火机，打开盖子")
+            }
             if !scene.lighter.isLit {
                 return scene.justMissed ? tr("没打着，再搓一下") : tr("在火轮上往下搓")
             }
@@ -274,13 +373,24 @@ struct RitualView: View {
             if scene.inhaleIsFull { return tr("吸满了，松开") }
             return tr("吸气 %@ 秒", String(format: "%.1f", scene.inhaleSeconds))
         }
+        if scene.isHolding { return tr("对着手机吹气，把烟吐出来") }
         if scene.isExhaling { return tr("慢慢吐气") }
-        if scene.puffs == 0 { return tr("按住屏幕吸气，松开吐气") }
-        // 头几口提醒一下有爆珠；不想捏的，过几口就不提了
-        if scene.cigarette.hasCapsule, !scene.cigarette.isCapsulePopped, scene.puffs <= 3 {
-            return tr("按一下滤嘴，捏破爆珠")
+        if scene.puffs == 0 {
+            return Breath.isListening ? tr("按住屏幕吸气，松开后对着手机吹气") : tr("按住屏幕吸气，松开吐气")
         }
-        return nil
+        // 头几口每吸完一口教一样；不想学的，过几口就不提了
+        var tips: [String] = []
+        if Motion.wantsLips {
+            tips.append(tr("也可以把手机顶部贴到嘴边吸"))
+        }
+        if scene.cigarette.hasCapsule, !scene.cigarette.isCapsulePopped {
+            tips.append(tr("按一下滤嘴，捏破爆珠"))
+        }
+        tips.append(tr("用手指划过烟雾，把烟搅开"))
+        if Motion.wantsFlick {
+            tips.append(tr("甩一下手机，弹掉烟灰"))
+        }
+        return scene.puffs <= tips.count ? tips[scene.puffs - 1] : nil
     }
 
     @ViewBuilder
@@ -341,6 +451,12 @@ struct RitualView: View {
                 .padding(.vertical, 18)
                 .overlay(alignment: .top) { divider }
                 .overlay(alignment: .bottom) { divider }
+                Text((scene.endStats?.seconds ?? 0) >= RitualView.cravingSeconds
+                     ? tr("三分钟了，这一阵多半已经过去") : tr("一阵烟瘾通常几分钟就过去"))
+                    .font(.footnote)
+                    .foregroundStyle(softInkColor)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 14)
                 Text(tr("现在还想抽吗？"))
                     .font(.subheadline)
                     .foregroundStyle(hintColor)
@@ -397,17 +513,30 @@ struct RitualView: View {
     private func tick(_ now: Date, stage: Stage) {
         defer { lastTick = now }
         guard let previous = lastTick else { return }
+        let elapsed = now.timeIntervalSince(previous)
+        guard elapsed > 0 else { return }
         // 切到别的 App 再回来会隔很久；跟原型一样，一步最多按 0.05 秒算
-        let seconds = min(now.timeIntervalSince(previous), 0.05)
-        guard seconds > 0 else { return }
+        let seconds = min(elapsed, 0.05)
+        // 贴在嘴边吸的时候屏幕是暗的，画面可能隔很久才刷新一次：那一段时间要补上（最多补 4 秒），不然这一口就白吸了
+        var owed: Double = scene.isAtLips ? min(elapsed, 4) : seconds
 
         let tuning = store.recipe
         var next = scene
         next.stage = stage
+        // 身体的动作：对着手机吹气有多使劲、手机是不是被甩了一下
+        next.listensForBlow = Breath.isListening
+        next.blow = Breath.strength(floor: tuning.blowFloor, ceiling: tuning.blowCeiling, seconds: seconds)
+        if Motion.takeFlick(force: tuning.flickForce) {
+            next.flick()
+        }
         if PreviewScreen.requested == .smoking {
             RitualView.demo(&next, step: &demoStep, tuning: tuning)
         }
-        next.update(seconds: seconds, tuning: tuning)
+        while owed > 0.000_001 {
+            let step = min(owed, 0.05)
+            next.update(seconds: step, tuning: tuning)
+            owed -= step
+        }
         let events = next.takeEvents()
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
@@ -432,6 +561,42 @@ struct RitualView: View {
         Haptics.breathe(false, level: 0)
     }
 
+    /// 这一页露出来了（或者从后台回来了）：开始听吹气、留意手机有没有被甩、有没有贴到嘴边。
+    private func wake() {
+        guard PreviewScreen.requested == nil else { return }
+        micAccess = Breath.access
+        Breath.start()
+        Motion.start()
+        Motion.watchLips(scene.phase == .smoking)
+    }
+
+    /// 这一页看不见了（切到别的页、退到后台）：麦克风、传感器都停下，一直响着的声音也停。
+    private func rest() {
+        if scene.isAtLips {
+            scene.lips(near: false, tuning: store.recipe)
+        }
+        Breath.stop()
+        Motion.stop()
+        hush()
+    }
+
+    /// 手机贴到嘴边了，或者拿开了（距离传感器变了）。
+    private func lipsChanged() {
+        let near = Motion.isAtLips
+        // 先把到这一刻为止的补上（屏幕暗着的时候画面不一定在刷新），再告诉它是贴上了还是拿开了
+        tick(.now, stage: scene.stage)
+        scene.lips(near: near, tuning: store.recipe)
+    }
+
+    /// 一秒三十下的节拍。
+    private func beat() {
+        Sounds.ambience(isVisible ? store.loadout.backdrop : nil, seconds: 1.0 / 30)
+        // 贴在嘴边吸着：画面可能没在刷新，靠这里往前算（吸气的声音和震动才会越来越重）
+        if scene.isAtLips {
+            tick(.now, stage: scene.stage)
+        }
+    }
+
     /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
     private func record(_ craving: Craving?) {
         store.addVirtualSmoke(craving: craving)
@@ -452,7 +617,9 @@ struct RitualView: View {
             // 上次把烟拖到哪了，还摆在那
             savedPlace = Store.savedCigarettePlace()
             scene.placeCigarette(savedPlace)
+            // 要听吹气的话先把麦克风开了（声音会话跟着定下来），再备声音：免得声音的引擎搭两遍。
             // 声音先备好，免得第一声响的时候卡一下
+            Breath.start()
             Sounds.warmUp()
         }
 
@@ -484,7 +651,8 @@ struct RitualView: View {
     }
 
     /// 云端录视频没人按：先用打火机点着（搓到打着为止，再把火苗拖到烟头下面），
-    /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰，抽到第 12 秒捏破爆珠。
+    /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰，抽到第 12 秒捏破爆珠；
+    /// 第 8 秒多用手指从左下往右上划一道，把刚吐出来的烟搅开。
     /// step：0 还在打火，1 正拖着打火机，2 点着了，3 吐过烟圈了，4 弹过烟灰了，5 捏过爆珠了。
     private static func demo(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
         if scene.phase == .ready {
@@ -513,6 +681,18 @@ struct RitualView: View {
         } else if step == 4, time >= 12 {
             scene.popCapsule()
             step = 5
+        }
+        // 划一道：0.7 秒里从左下划到右上
+        let swipe: Double = (time - 8.2) / 0.7
+        if swipe >= 0, swipe <= 1 {
+            let high = scene.stage.height
+            let finger = Vec(x: 50 + 290 * swipe, y: high * (0.62 - 0.24 * swipe))
+            if !scene.isTouched {
+                scene.touchBegan(at: finger)
+            }
+            scene.touchMoved(to: finger, tuning: tuning)
+        } else if swipe > 1, scene.isTouched {
+            scene.touchEnded(tuning: tuning)
         }
     }
 

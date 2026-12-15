@@ -12,6 +12,13 @@ enum AppSettings {
     static let cigaretteKind = "cigaretteKind"
     static let capsule = "capsule"
     static let lighterSkin = "lighterSkin"
+    /// 在哪抽（Backdrop 的 rawValue）。云端截图时也可以当启动参数传，比如「-backdrop rain」。
+    static let backdrop = "backdrop"
+    /// 用身体来抽的三样开没开（Bool）：对着手机吹气把烟吐出来（要麦克风）、手机贴近嘴边就吸、甩一下弹烟灰。
+    /// 没设过算开着。
+    static let blow = "blow"
+    static let lips = "lips"
+    static let flick = "flick"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"

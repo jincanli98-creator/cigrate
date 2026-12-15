@@ -2,8 +2,9 @@ import AVFoundation
 
 /// 声音。什么时候响由 RitualScene 定（它的 Event，跟震动是同一批点位），每种声音长什么样在 core 的 SoundSynth 里
 /// （照原型合成的，正式版换成录音时只用换那边）；这里只管放：一个 AVAudioEngine，几个播放器轮着放短的声音，
-/// 另一个循环放吸气的气流声。
+/// 另一个循环放吸气的气流声，再一个循环放场景的环境声（雨、海浪、夜里的城市）。
 /// 设置里可以关。跟着手机的静音开关走，也不打断正在放的音乐（.ambient）。云端截图时不出声。
+/// 开着「对着手机吹气」的时候要用麦克风，会话得换成能录音的那一种（setRecording），那一种不跟静音开关走。
 @MainActor
 enum Sounds {
     /// 现成的短声音。吐气的那一声长短不定，每次现做；噼啪声有好几种，另外放。
@@ -30,6 +31,10 @@ enum Sounds {
     private static let crackleBoost: Float = 5
     private static let exhaleBoost: Float = 9
     private static let breathBoost = 7.0
+    /// 环境声放多响（SoundSynth.ambience 出来的最响处是 0.6）。垫在底下的，要比动作的声音轻。
+    private static let ambienceVolume = 0.45
+    /// 环境声渐入、渐出各用多久（秒）。
+    private static let ambienceFade = 1.6
 
     private static var engine: AVAudioEngine?
     private static var format: AVAudioFormat?
@@ -44,6 +49,15 @@ enum Sounds {
     private static var isBreathing = false
     /// 吸气声现在渐入到几成了，0...1。
     private static var breathLevel = 0.0
+    /// 循环放环境声的那一个；现在放的是哪个场景的（没在放是 nil）、渐入到几成了。
+    private static var ambient: AVAudioPlayerNode?
+    private static var ambientPlaying: Backdrop?
+    private static var ambientLevel = 0.0
+    /// 做好的环境声；正在后台做的是哪一个。
+    private static var ambientLoops: [Backdrop: AVAudioPCMBuffer] = [:]
+    private static var ambientMaking: Backdrop?
+    /// 麦克风开着（在听吹气）：会话要用能录音的那一种。
+    private static var records = false
     /// 搭不起来（没有能出声的设备）：以后不再试。
     private static var isBroken = false
 
@@ -72,8 +86,9 @@ enum Sounds {
         case .ring: start(.ring)
         case .stub: start(.stub)
         case .capsule: start(.capsule)
-        // 烟点着、开始吸、吸满：原型里这几下只有震动。吸气的气流声是 breathe 管的
-        case .cigLit, .inhale, .full: break
+        // 烟点着、开始吸、吸满：原型里这几下只有震动。吸气的气流声是 breathe 管的。
+        // 对着手机吹气：吹气的声音是真的，不用再放
+        case .cigLit, .inhale, .full, .blow: break
         }
     }
 
@@ -111,6 +126,101 @@ enum Sounds {
         breathLevel = 0
     }
 
+    /// 场景的环境声。隔一小会儿调一次（seconds 是离上一次多久）：place 是现在在哪抽，慢慢响起来；
+    /// 换了地方、离开这一页（传 nil）先慢慢轻下去再换。暗处没有环境声。
+    static func ambience(_ place: Backdrop?, seconds: Double) {
+        let wanted: Backdrop? = place == .dark ? nil : place
+        guard wanted != nil || ambientPlaying != nil else { return }
+        guard ready(), let player = ambient else {
+            // 设置里关了声音：引擎停了，环境声也就没了
+            ambientPlaying = nil
+            ambientLevel = 0
+            return
+        }
+        let step: Double = seconds / ambienceFade
+        if let playing = ambientPlaying, playing != wanted {
+            ambientLevel = max(0, ambientLevel - step)
+            if ambientLevel <= 0 {
+                player.stop()
+                ambientPlaying = nil
+            }
+        } else if let wanted, ambientPlaying == nil {
+            if let loop = ambientLoops[wanted] {
+                player.volume = 0
+                player.scheduleBuffer(loop, at: nil, options: [.interrupts, .loops], completionHandler: nil)
+                player.play()
+                ambientPlaying = wanted
+                ambientLevel = 0
+            } else if ambientMaking != wanted {
+                make(wanted)
+            }
+        } else if ambientPlaying != nil {
+            ambientLevel = min(1, ambientLevel + step)
+        }
+        player.volume = Float(ambientLevel * ambienceVolume)
+    }
+
+    /// 环境声有十来秒长，做一遍要算一会儿：放到后台去做，做好了下次调 ambience 的时候就能放。
+    private static func make(_ place: Backdrop) {
+        ambientMaking = place
+        Task.detached(priority: .utility) {
+            let samples = SoundSynth.ambience(place)
+            await MainActor.run {
+                Sounds.install(samples, for: place)
+            }
+        }
+    }
+
+    private static func install(_ samples: [Float], for place: Backdrop) {
+        if ambientMaking == place {
+            ambientMaking = nil
+        }
+        // 这一会儿引擎可能重搭过（换了会话）：照现在的格式装
+        if let made = buffer(samples, boost: 1) {
+            ambientLoops[place] = made
+        }
+    }
+
+    /// 换一种声音会话：听吹气要用能录音的（Breath 开麦克风以前先调这个），不听就用平常的。
+    /// 换了以后引擎要重搭，下次出声的时候自己会搭起来。
+    static func setRecording(_ on: Bool) {
+        guard on != records else { return }
+        records = on
+        if let running = engine {
+            running.stop()
+        }
+        engine = nil
+        format = nil
+        voices = []
+        clips = [:]
+        crackles = []
+        breath = nil
+        breathLoop = nil
+        isBreathing = false
+        breathLevel = 0
+        ambient = nil
+        ambientPlaying = nil
+        ambientLevel = 0
+        ambientLoops = [:]
+        isBroken = false
+        useSession()
+    }
+
+    /// 照现在要不要录音，把声音会话定下来。
+    private static func useSession() {
+        let session = AVAudioSession.sharedInstance()
+        if records {
+            // 能录音的会话：声音默认从听筒出，要它从喇叭出；蓝牙耳机照常用；别人正在放的音乐不打断。
+            // 录音的时候系统默认把震动关掉，要说明照常震。
+            try? session.setCategory(.playAndRecord, mode: .default,
+                                     options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+        } else {
+            try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        }
+        try? session.setActive(true)
+    }
+
     // MARK: - 引擎
 
     /// 现在能不能放。第一次用的时候把引擎搭起来；被电话之类打断过就重新开。
@@ -120,6 +230,8 @@ enum Sounds {
             // 设置里关了声音：引擎也停下，省电
             if let running = engine, running.isRunning {
                 silence()
+                ambientPlaying = nil
+                ambientLevel = 0
                 running.stop()
             }
             return false
@@ -139,9 +251,7 @@ enum Sounds {
     }
 
     private static func build() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
+        useSession()
 
         let made = AVAudioEngine()
         // 没有能出声的设备的话，往下接线会直接崩：先看一眼
@@ -163,10 +273,15 @@ enum Sounds {
         made.attach(loop)
         made.connect(loop, to: mixer, format: mono)
         loop.volume = 0
+        let bed = AVAudioPlayerNode()
+        made.attach(bed)
+        made.connect(bed, to: mixer, format: mono)
+        bed.volume = 0
 
         format = mono
         voices = players
         breath = loop
+        ambient = bed
         engine = made
 
         let sources: [(clip: Clip, samples: [Float])] = [

@@ -3,7 +3,7 @@ import Foundation
 /// 合成的声音：照抄原型（prototype/proto.js「声音」一节）的 SFX，数字都是原型里的，改的时候两边一起改。
 /// 每一种声音是一段单声道的采样（-1...1），由正弦波和滤过的白噪声叠出来（原型里的 tone 和 noise）。
 /// 正式版要换成录音；换之前先用这个。怎么放（音量、循环）归 App 里的 Sounds。
-/// 捏破爆珠的那一声原型里还没有，是这边先做的。
+/// 捏破爆珠的那一声原型里还没有，是这边先做的；场景的环境声（ambience）也是。
 enum SoundSynth {
     /// 一秒多少个采样。
     static let sampleRate = 44_100.0
@@ -125,6 +125,92 @@ enum SoundSynth {
         return loop
     }
 
+    // MARK: - 环境声（原型里还没有）
+
+    /// 场景的环境声：一段首尾接得上、可以一直循环放的声音。暗处没有（空的）。
+    /// 响度都调成一样的（平均 0.14，最响不过 0.9），放多响由 Sounds 定。
+    static func ambience(_ place: Backdrop) -> [Float] {
+        let turn = 2 * Double.pi
+        switch place {
+        case .dark:
+            return []
+        case .rooftop:
+            // 夜里的天台：底下很远的车流是一片低低的嗡嗡声，上面是一阵一阵的风，中间远远地过一辆车
+            return looped(seconds: 10, seed: 31) { track in
+                track.wash(filter: .lowpass, q: 0,
+                           pitch: { 520 + 140 * sin(turn * $0 / 10) },
+                           level: { 0.9 + 0.25 * sin(turn * $0 / 5 + 0.7) })
+                track.wash(q: 0.8,
+                           pitch: { 900 + 350 * sin(turn * $0 / 10 + 2) },
+                           level: { 0.1 + 0.16 * pow(0.5 + 0.5 * sin(turn * $0 / 10 - 1), 2) })
+                track.noise(3.6, from: 700, to: 420, q: 0.9, gain: 0.5, attack: 1.5, at: 2.2)
+            }
+        case .rain:
+            // 下雨：一片沙沙声，加上零星打在窗台上的雨点
+            return looped(seconds: 8, seed: 32) { track in
+                track.wash(q: 0.6,
+                           pitch: { 2200 * (1 + 0.12 * sin(turn * $0 / 8)) },
+                           level: { 0.55 * (1 + 0.15 * sin(turn * $0 / 4 + 1)) })
+                track.wash(filter: .highpass, q: 0, pitch: { _ in 5000 }, level: { _ in 0.05 })
+                track.wash(filter: .lowpass, q: 0, pitch: { _ in 420 }, level: { _ in 0.5 })
+                var dice = SeededRandom(seed: 320)
+                for _ in 0..<150 {
+                    let at: Double = dice.range(0, 8.4)
+                    let pitch: Double = dice.range(1500, 5200)
+                    let gain: Double = dice.range(0.6, 2.2)
+                    let length: Double = dice.range(0.02, 0.05)
+                    track.noise(length, from: pitch, q: 4, gain: gain, attack: 0.001, at: at)
+                }
+            }
+        case .sea:
+            // 海边：六秒一道浪，涌上来的时候声音又响又亮，退下去的时候剩一片细细的沙沙声。第二道轻一点
+            return looped(seconds: 12, seed: 33) { track in
+                let crash: @Sendable (Double) -> Double = { time in
+                    let phase: Double = (time / 6).truncatingRemainder(dividingBy: 1)
+                    let size: Double = time.truncatingRemainder(dividingBy: 12) < 6 ? 1 : 0.8
+                    return size * exp(-pow((phase - 0.35) / 0.18, 2))
+                }
+                let tail: @Sendable (Double) -> Double = { time in
+                    let phase: Double = (time / 6).truncatingRemainder(dividingBy: 1)
+                    return exp(-pow((phase - 0.6) / 0.25, 2))
+                }
+                track.wash(filter: .lowpass, q: 0,
+                           pitch: { 500 + 1900 * crash($0) },
+                           level: { 0.25 + crash($0) })
+                track.wash(filter: .highpass, q: 0, pitch: { _ in 3200 }, level: { 0.008 + 0.07 * tail($0) })
+            }
+        }
+    }
+
+    /// 做一段能循环的声音：多做半秒，把这多出来的半秒和开头的半秒叠在一起，放到头再从头来听不出接缝。
+    /// fill 里铺的东西要是按整段的长度循环的（比如 sin(2π·t/整段长)），接缝两边才对得上。
+    private static func looped(seconds: Double, seed: UInt64, fill: (inout Track) -> Void) -> [Float] {
+        let length = Int(seconds * sampleRate)
+        let overlap = Int(0.5 * sampleRate)
+        var track = Track(seconds: Double(length + overlap) / sampleRate + 0.01, seed: seed)
+        fill(&track)
+        let source = track.samples
+        var loop = [Float](repeating: 0, count: length)
+        var power = 0.0
+        for index in 0..<length {
+            var value = source[index]
+            if index < overlap {
+                let mix = Float(index) / Float(overlap)
+                value = value * mix.squareRoot() + source[length + index] * (1 - mix).squareRoot()
+            }
+            loop[index] = value
+            power += Double(value) * Double(value)
+        }
+        // 响度调成一样的：平均 0.14，冒尖的削到 0.9
+        let average: Double = (power / Double(length)).squareRoot()
+        guard average > 0 else { return loop }
+        let scale = Float(0.14 / average)
+        for index in loop.indices {
+            loop[index] = min(0.9, max(-0.9, loop[index] * scale))
+        }
+        return loop
+    }
+
     // MARK: - 合成
 
     /// 波形（原型里 tone 的 type）。
@@ -203,6 +289,23 @@ enum SoundSynth {
                     level = 0
                 }
                 samples[index] += Float(filtered * level)
+            }
+        }
+
+        /// 一片会变的噪声，铺满整段：第 t 秒的时候滤在 pitch(t) 赫兹上，响度是 level(t)。做环境声用。
+        mutating func wash(filter: Filter = .bandpass, q: Double, pitch: (Double) -> Double,
+                           level: (Double) -> Double) {
+            let rate = SoundSynth.sampleRate
+            var biquad = Biquad()
+            var loudness = 0.0
+            for index in samples.indices {
+                if index % 64 == 0 {
+                    let t = Double(index) / rate
+                    biquad.tune(filter, frequency: pitch(t), q: q)
+                    loudness = level(t)
+                }
+                let white: Double = random.unit() * 2 - 1
+                samples[index] += Float(biquad.process(white) * loudness)
             }
         }
 

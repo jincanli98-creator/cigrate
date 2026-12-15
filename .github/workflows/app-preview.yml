@@ -74,6 +74,13 @@ jobs:
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/style-$1-$2.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
+          # 几个场景各一张（还没点着的样子）：在哪抽也是当启动参数传的
+          for place in rooftop rain sea; do
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -backdrop "$place" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/scene-$place.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
 
       # 「抽一根」自己演示一遍：打开打火机、搓着火、把火苗凑到烟头上，再一口一口吸。
       # 先隔一秒左右截一张图（frames/ 里按顺序编号）；再从头来一遍，录开头的十几秒视频。
@@ -82,7 +89,7 @@ jobs:
       # 模拟器偶尔会卡住不回应（有一次这一步停了四十分钟）：每条命令都限时，整步最多 6 分钟。
       - name: The ritual, frame by frame
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 8
         run: |
           set -x
           # 最多等这么多秒，到时间还没完就结束它（macOS 上没有 timeout 命令）
@@ -95,18 +102,29 @@ jobs:
           done
           limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
-          # 雪茄也演示一段：点着、头几口（打开的盖子上的花纹也在这里看；雪茄的烟最浓，烟雾画得对不对也看这里）
-          limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -cigaretteKind cigar -lighterSkin blackDiamonds -AppleLanguages "(zh-Hans)"
+          # 雪茄也演示一段：点着、头几口（打开的盖子上的花纹也在这里看；雪茄的烟最浓，烟雾画得对不对也看这里）。
+          # 这一段放在天台上，顺便看场景和烟叠在一起的样子
+          limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -cigaretteKind cigar -lighterSkin blackDiamonds -backdrop rooftop -AppleLanguages "(zh-Hans)"
           for i in $(seq -w 1 14); do
             limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/cigar-$i.png" || true
             sleep 0.5
           done
           limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
 
+          # 另外两个场景各演示几秒：雨和浪是会动的，烟在亮一点的背景上看不看得清，都看这里
+          for place in rain sea; do
+            limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -backdrop "$place" -AppleLanguages "(zh-Hans)"
+            for i in $(seq -w 1 9); do
+              limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$place-$i.png" || true
+              sleep 0.5
+            done
+            limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          done
+
           limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -AppleLanguages "(zh-Hans)"
           xcrun simctl io "$SIM_UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/video/smoking.mp4" &
           recorder=$!
-          sleep 14
+          sleep 16
           kill -INT "$recorder" || true
           # 录像收尾最多等 20 秒，再不退出就强行结束（那样视频可能是坏的，不要了）
           for _ in $(seq 1 20); do

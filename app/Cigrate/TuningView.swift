@@ -4,7 +4,8 @@ import UIKit
 /// 调参面板，只有测试版有（设置 → 测试版）。
 /// 手感要在真机上反复试，每改一个数就等一次云端编译太慢：这里拖滑块，回「抽一根」马上能试，
 /// 试好了点「复制数值」发给开发，写进 Tuning 的默认值（原型里的默认值也跟着改）。
-/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；爆珠那一组原型里还没有。
+/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；爆珠、气流和用身体来抽这两组原型里还没有。
+/// 最后那一组底下有麦克风和加速度现在的读数：对着手机吹气、甩一下，看读数是多少，再把门槛调到合适。
 struct TuningView: View {
     @Environment(Store.self) private var store
     @State private var copied = false
@@ -57,6 +58,18 @@ struct TuningView: View {
                 slider(tr("点着烟要烤多久（秒）"), \.lightTime, 0.2...3)
             }
 
+            Section(tr("气流和用身体来抽")) {
+                slider(tr("手指带动空气的劲"), \.stirGrip, 0.1...1)
+                slider(tr("手指搅动的范围"), \.stirRadius, 20...100)
+                slider(tr("气流平息用时（秒）"), \.windSettle, 0.3...4)
+                slider(tr("吹气的风速"), \.blowSpeed, 100...1200)
+                slider(tr("多响算在吹气（分贝）"), \.blowFloor, -60...(-10))
+                slider(tr("多响算使足了劲（分贝）"), \.blowCeiling, -40...0)
+                slider(tr("含着烟最多等几秒"), \.holdBreath, 0.5...6)
+                slider(tr("甩多猛才算（重力的倍数）"), \.flickForce, 0.8...4)
+                SensorReadout()
+            }
+
             Section(tr("环境")) {
                 slider(tr("横向风"), \.wind, -60...60)
                 slider(tr("燃烧快进倍数"), \.timeScale, 1...20)
@@ -74,6 +87,15 @@ struct TuningView: View {
             }
         }
         .navigationTitle(tr("调参面板"))
+        .onAppear {
+            // 读数要麦克风和加速度都开着（平时只在「抽一根」开着的时候开）
+            Breath.start()
+            Motion.start()
+        }
+        .onDisappear {
+            Breath.stop()
+            Motion.stop()
+        }
     }
 
     /// 开关：改了以后从下一根烟开始算。
@@ -107,5 +129,30 @@ struct TuningView: View {
             }
             Slider(value: value, in: range)
         }
+    }
+}
+
+/// 麦克风和加速度现在的读数，一秒刷新二十次：对着它调上面的门槛。
+private struct SensorReadout: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.05)) { _ in
+            let heard = Breath.reading
+            VStack(alignment: .leading, spacing: 6) {
+                row(tr("麦克风低频响度（分贝）"), heard.map { $0.low })
+                row(tr("麦克风整体响度（分贝）"), heard.map { $0.all })
+                row(tr("刚才甩的力度（重力的倍数）"), Motion.recentPush())
+            }
+        }
+    }
+
+    private func row(_ title: String, _ value: Double?) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+        }
+        .font(.footnote)
     }
 }

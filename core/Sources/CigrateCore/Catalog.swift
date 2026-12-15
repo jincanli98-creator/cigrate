@@ -141,18 +141,32 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳。
+/// 在哪抽：画面的背景和环境声。画法在 App 的 BackdropPainter，环境声在 SoundSynth.ambience。
+enum Backdrop: String, CaseIterable, Codable, Sendable {
+    /// 暗处：什么都没有，只有烟和火（原型的那一款）。
+    case dark
+    /// 夜里的天台：远处一片楼的灯，头顶有星星。
+    case rooftop
+    /// 下雨的窗边：玻璃上的雨、窗外化开的灯。
+    case rain
+    /// 夜里的海边：月亮和一道月光，浪一阵一阵地来。
+    case sea
+}
+
+/// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳、在哪抽。
 struct Loadout: Equatable, Sendable {
     var kind = CigaretteKind.regular
     /// 想要爆珠。雪茄没有爆珠，选了也不算。
     var capsule = true
     var skin = LighterSkin.chrome
+    var backdrop = Backdrop.dark
 
     /// 这一套的配方：调参面板的那份数值（base）套上选的款式。「抽一根」用的是这一份。
     func recipe(from base: Tuning) -> Tuning {
         var t = kind.apply(to: base)
         t.capsule = capsule && kind.allowsCapsule && base.capsule
         t.lighterLook = skin.look
+        t.backdrop = backdrop
         return t
     }
 }

@@ -145,6 +145,9 @@ enum Haptics {
         case .capsule:
             // 捏破爆珠：最脆的一下
             return [Beat(at: 0, intensity: 1, sharpness: 1), Beat(at: 0.03, intensity: 0.45, sharpness: 0.6)]
+        case .blow:
+            // 开始往外吹：很轻的一下，告诉你「听到了」。不能是一阵：麦克风会把震动当成吹气
+            return [Beat(at: 0, intensity: 0.35, sharpness: 0.15)]
         }
     }
 
@@ -237,6 +240,7 @@ enum Haptics {
         case .ring: impact(.light)
         case .stub: impact(.rigid)
         case .capsule: impact(.rigid)
+        case .blow: impact(.soft, 0.5)
         }
     }
 

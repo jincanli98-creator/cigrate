@@ -7,33 +7,37 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C1000000000000000000002C /* CigrateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000014 /* CigrateApp.swift */; };
-		C1000000000000000000002D /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000015 /* AppInfo.swift */; };
-		C1000000000000000000002E /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000016 /* Language.swift */; };
-		C1000000000000000000002F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000017 /* Theme.swift */; };
-		C10000000000000000000030 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000018 /* Haptics.swift */; };
-		C10000000000000000000031 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000019 /* Sounds.swift */; };
-		C10000000000000000000032 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001A /* Store.swift */; };
-		C10000000000000000000033 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001B /* RootView.swift */; };
-		C10000000000000000000034 /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001C /* RitualView.swift */; };
-		C10000000000000000000035 /* LoadoutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001D /* LoadoutPanel.swift */; };
-		C10000000000000000000036 /* ScenePainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001E /* ScenePainter.swift */; };
-		C10000000000000000000037 /* SceneTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001F /* SceneTextures.swift */; };
-		C10000000000000000000038 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* StatsView.swift */; };
-		C10000000000000000000039 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* SettingsView.swift */; };
-		C1000000000000000000003A /* TuningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* TuningView.swift */; };
-		C1000000000000000000003B /* Tuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000023 /* Tuning.swift */; };
-		C1000000000000000000003C /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000024 /* Catalog.swift */; };
-		C1000000000000000000003D /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000025 /* Noise.swift */; };
-		C1000000000000000000003E /* Cigarette.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000026 /* Cigarette.swift */; };
-		C1000000000000000000003F /* Lighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000027 /* Lighter.swift */; };
-		C10000000000000000000040 /* Smoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000028 /* Smoke.swift */; };
-		C10000000000000000000041 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000029 /* SoundSynth.swift */; };
-		C10000000000000000000042 /* RitualScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002A /* RitualScene.swift */; };
-		C10000000000000000000043 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002B /* Journal.swift */; };
+		C10000000000000000000030 /* CigrateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000014 /* CigrateApp.swift */; };
+		C10000000000000000000031 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000015 /* AppInfo.swift */; };
+		C10000000000000000000032 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000016 /* Language.swift */; };
+		C10000000000000000000033 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000017 /* Theme.swift */; };
+		C10000000000000000000034 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000018 /* Haptics.swift */; };
+		C10000000000000000000035 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000019 /* Sounds.swift */; };
+		C10000000000000000000036 /* Breath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001A /* Breath.swift */; };
+		C10000000000000000000037 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001B /* Motion.swift */; };
+		C10000000000000000000038 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001C /* Store.swift */; };
+		C10000000000000000000039 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001D /* RootView.swift */; };
+		C1000000000000000000003A /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001E /* RitualView.swift */; };
+		C1000000000000000000003B /* LoadoutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001F /* LoadoutPanel.swift */; };
+		C1000000000000000000003C /* ScenePainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* ScenePainter.swift */; };
+		C1000000000000000000003D /* BackdropPainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* BackdropPainter.swift */; };
+		C1000000000000000000003E /* SceneTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* SceneTextures.swift */; };
+		C1000000000000000000003F /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000023 /* StatsView.swift */; };
+		C10000000000000000000040 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000024 /* SettingsView.swift */; };
+		C10000000000000000000041 /* TuningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000025 /* TuningView.swift */; };
+		C10000000000000000000042 /* Tuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000026 /* Tuning.swift */; };
+		C10000000000000000000043 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000027 /* Catalog.swift */; };
+		C10000000000000000000044 /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000028 /* Noise.swift */; };
+		C10000000000000000000045 /* Cigarette.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000029 /* Cigarette.swift */; };
+		C10000000000000000000046 /* Lighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002A /* Lighter.swift */; };
+		C10000000000000000000047 /* Smoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002B /* Smoke.swift */; };
+		C10000000000000000000048 /* Wind.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002C /* Wind.swift */; };
+		C10000000000000000000049 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002D /* SoundSynth.swift */; };
+		C1000000000000000000004A /* RitualScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002E /* RitualScene.swift */; };
+		C1000000000000000000004B /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002F /* Journal.swift */; };
 		C10000000000000000000013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000011 /* Assets.xcassets */; };
-		C10000000000000000000046 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000044 /* Localizable.xcstrings */; };
-		C10000000000000000000047 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000045 /* InfoPlist.xcstrings */; };
+		C1000000000000000000004E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004C /* Localizable.xcstrings */; };
+		C1000000000000000000004F /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004D /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,27 +47,31 @@
 		C10000000000000000000017 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		C10000000000000000000018 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		C10000000000000000000019 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
-		C1000000000000000000001A /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
-		C1000000000000000000001B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
-		C1000000000000000000001C /* RitualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualView.swift; sourceTree = "<group>"; };
-		C1000000000000000000001D /* LoadoutPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadoutPanel.swift; sourceTree = "<group>"; };
-		C1000000000000000000001E /* ScenePainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenePainter.swift; sourceTree = "<group>"; };
-		C1000000000000000000001F /* SceneTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTextures.swift; sourceTree = "<group>"; };
-		C10000000000000000000020 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
-		C10000000000000000000021 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		C10000000000000000000022 /* TuningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningView.swift; sourceTree = "<group>"; };
-		C10000000000000000000023 /* Tuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tuning.swift; sourceTree = "<group>"; };
-		C10000000000000000000024 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
-		C10000000000000000000025 /* Noise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Noise.swift; sourceTree = "<group>"; };
-		C10000000000000000000026 /* Cigarette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cigarette.swift; sourceTree = "<group>"; };
-		C10000000000000000000027 /* Lighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lighter.swift; sourceTree = "<group>"; };
-		C10000000000000000000028 /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
-		C10000000000000000000029 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
-		C1000000000000000000002A /* RitualScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualScene.swift; sourceTree = "<group>"; };
-		C1000000000000000000002B /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
+		C1000000000000000000001A /* Breath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Breath.swift; sourceTree = "<group>"; };
+		C1000000000000000000001B /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		C1000000000000000000001C /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		C1000000000000000000001D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001E /* RitualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001F /* LoadoutPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadoutPanel.swift; sourceTree = "<group>"; };
+		C10000000000000000000020 /* ScenePainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenePainter.swift; sourceTree = "<group>"; };
+		C10000000000000000000021 /* BackdropPainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackdropPainter.swift; sourceTree = "<group>"; };
+		C10000000000000000000022 /* SceneTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTextures.swift; sourceTree = "<group>"; };
+		C10000000000000000000023 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000024 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000025 /* TuningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningView.swift; sourceTree = "<group>"; };
+		C10000000000000000000026 /* Tuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tuning.swift; sourceTree = "<group>"; };
+		C10000000000000000000027 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		C10000000000000000000028 /* Noise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Noise.swift; sourceTree = "<group>"; };
+		C10000000000000000000029 /* Cigarette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cigarette.swift; sourceTree = "<group>"; };
+		C1000000000000000000002A /* Lighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lighter.swift; sourceTree = "<group>"; };
+		C1000000000000000000002B /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+		C1000000000000000000002C /* Wind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wind.swift; sourceTree = "<group>"; };
+		C1000000000000000000002D /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
+		C1000000000000000000002E /* RitualScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualScene.swift; sourceTree = "<group>"; };
+		C1000000000000000000002F /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
 		C10000000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C10000000000000000000044 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		C10000000000000000000045 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		C1000000000000000000004C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		C1000000000000000000004D /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		C10000000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C10000000000000000000010 /* Cigrate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cigrate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -105,18 +113,21 @@
 				C10000000000000000000017 /* Theme.swift */,
 				C10000000000000000000018 /* Haptics.swift */,
 				C10000000000000000000019 /* Sounds.swift */,
-				C1000000000000000000001A /* Store.swift */,
-				C1000000000000000000001B /* RootView.swift */,
-				C1000000000000000000001C /* RitualView.swift */,
-				C1000000000000000000001D /* LoadoutPanel.swift */,
-				C1000000000000000000001E /* ScenePainter.swift */,
-				C1000000000000000000001F /* SceneTextures.swift */,
-				C10000000000000000000020 /* StatsView.swift */,
-				C10000000000000000000021 /* SettingsView.swift */,
-				C10000000000000000000022 /* TuningView.swift */,
+				C1000000000000000000001A /* Breath.swift */,
+				C1000000000000000000001B /* Motion.swift */,
+				C1000000000000000000001C /* Store.swift */,
+				C1000000000000000000001D /* RootView.swift */,
+				C1000000000000000000001E /* RitualView.swift */,
+				C1000000000000000000001F /* LoadoutPanel.swift */,
+				C10000000000000000000020 /* ScenePainter.swift */,
+				C10000000000000000000021 /* BackdropPainter.swift */,
+				C10000000000000000000022 /* SceneTextures.swift */,
+				C10000000000000000000023 /* StatsView.swift */,
+				C10000000000000000000024 /* SettingsView.swift */,
+				C10000000000000000000025 /* TuningView.swift */,
 				C10000000000000000000011 /* Assets.xcassets */,
-				C10000000000000000000044 /* Localizable.xcstrings */,
-				C10000000000000000000045 /* InfoPlist.xcstrings */,
+				C1000000000000000000004C /* Localizable.xcstrings */,
+				C1000000000000000000004D /* InfoPlist.xcstrings */,
 				C10000000000000000000012 /* Info.plist */,
 			);
 			path = Cigrate;
@@ -125,15 +136,16 @@
 		C10000000000000000000009 /* CigrateCore */ = {
 			isa = PBXGroup;
 			children = (
-				C10000000000000000000023 /* Tuning.swift */,
-				C10000000000000000000024 /* Catalog.swift */,
-				C10000000000000000000025 /* Noise.swift */,
-				C10000000000000000000026 /* Cigarette.swift */,
-				C10000000000000000000027 /* Lighter.swift */,
-				C10000000000000000000028 /* Smoke.swift */,
-				C10000000000000000000029 /* SoundSynth.swift */,
-				C1000000000000000000002A /* RitualScene.swift */,
-				C1000000000000000000002B /* Journal.swift */,
+				C10000000000000000000026 /* Tuning.swift */,
+				C10000000000000000000027 /* Catalog.swift */,
+				C10000000000000000000028 /* Noise.swift */,
+				C10000000000000000000029 /* Cigarette.swift */,
+				C1000000000000000000002A /* Lighter.swift */,
+				C1000000000000000000002B /* Smoke.swift */,
+				C1000000000000000000002C /* Wind.swift */,
+				C1000000000000000000002D /* SoundSynth.swift */,
+				C1000000000000000000002E /* RitualScene.swift */,
+				C1000000000000000000002F /* Journal.swift */,
 			);
 			name = CigrateCore;
 			path = ../core/Sources/CigrateCore;
@@ -199,8 +211,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				C10000000000000000000013 /* Assets.xcassets in Resources */,
-				C10000000000000000000046 /* Localizable.xcstrings in Resources */,
-				C10000000000000000000047 /* InfoPlist.xcstrings in Resources */,
+				C1000000000000000000004E /* Localizable.xcstrings in Resources */,
+				C1000000000000000000004F /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -211,30 +223,34 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C1000000000000000000002C /* CigrateApp.swift in Sources */,
-				C1000000000000000000002D /* AppInfo.swift in Sources */,
-				C1000000000000000000002E /* Language.swift in Sources */,
-				C1000000000000000000002F /* Theme.swift in Sources */,
-				C10000000000000000000030 /* Haptics.swift in Sources */,
-				C10000000000000000000031 /* Sounds.swift in Sources */,
-				C10000000000000000000032 /* Store.swift in Sources */,
-				C10000000000000000000033 /* RootView.swift in Sources */,
-				C10000000000000000000034 /* RitualView.swift in Sources */,
-				C10000000000000000000035 /* LoadoutPanel.swift in Sources */,
-				C10000000000000000000036 /* ScenePainter.swift in Sources */,
-				C10000000000000000000037 /* SceneTextures.swift in Sources */,
-				C10000000000000000000038 /* StatsView.swift in Sources */,
-				C10000000000000000000039 /* SettingsView.swift in Sources */,
-				C1000000000000000000003A /* TuningView.swift in Sources */,
-				C1000000000000000000003B /* Tuning.swift in Sources */,
-				C1000000000000000000003C /* Catalog.swift in Sources */,
-				C1000000000000000000003D /* Noise.swift in Sources */,
-				C1000000000000000000003E /* Cigarette.swift in Sources */,
-				C1000000000000000000003F /* Lighter.swift in Sources */,
-				C10000000000000000000040 /* Smoke.swift in Sources */,
-				C10000000000000000000041 /* SoundSynth.swift in Sources */,
-				C10000000000000000000042 /* RitualScene.swift in Sources */,
-				C10000000000000000000043 /* Journal.swift in Sources */,
+				C10000000000000000000030 /* CigrateApp.swift in Sources */,
+				C10000000000000000000031 /* AppInfo.swift in Sources */,
+				C10000000000000000000032 /* Language.swift in Sources */,
+				C10000000000000000000033 /* Theme.swift in Sources */,
+				C10000000000000000000034 /* Haptics.swift in Sources */,
+				C10000000000000000000035 /* Sounds.swift in Sources */,
+				C10000000000000000000036 /* Breath.swift in Sources */,
+				C10000000000000000000037 /* Motion.swift in Sources */,
+				C10000000000000000000038 /* Store.swift in Sources */,
+				C10000000000000000000039 /* RootView.swift in Sources */,
+				C1000000000000000000003A /* RitualView.swift in Sources */,
+				C1000000000000000000003B /* LoadoutPanel.swift in Sources */,
+				C1000000000000000000003C /* ScenePainter.swift in Sources */,
+				C1000000000000000000003D /* BackdropPainter.swift in Sources */,
+				C1000000000000000000003E /* SceneTextures.swift in Sources */,
+				C1000000000000000000003F /* StatsView.swift in Sources */,
+				C10000000000000000000040 /* SettingsView.swift in Sources */,
+				C10000000000000000000041 /* TuningView.swift in Sources */,
+				C10000000000000000000042 /* Tuning.swift in Sources */,
+				C10000000000000000000043 /* Catalog.swift in Sources */,
+				C10000000000000000000044 /* Noise.swift in Sources */,
+				C10000000000000000000045 /* Cigarette.swift in Sources */,
+				C10000000000000000000046 /* Lighter.swift in Sources */,
+				C10000000000000000000047 /* Smoke.swift in Sources */,
+				C10000000000000000000048 /* Wind.swift in Sources */,
+				C10000000000000000000049 /* SoundSynth.swift in Sources */,
+				C1000000000000000000004A /* RitualScene.swift in Sources */,
+				C1000000000000000000004B /* Journal.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

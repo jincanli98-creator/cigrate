@@ -100,8 +100,29 @@ struct Tuning: Codable, Equatable, Sendable {
     /// 点着烟要烤多久（秒）。
     var lightTime: Double = 0.9
 
+    // MARK: 气流和用身体来抽（原型里还没有）
+
+    /// 手指带动空气的劲，0...1：1 是手指周围的空气完全跟上手指。
+    var stirGrip: Double = 0.8
+    /// 手指周围多远的空气跟着动。
+    var stirRadius: Double = 48
+    /// 气流多久平息（秒，越大越久）。
+    var windSettle: Double = 1.3
+    /// 使足了劲吹的时候，嘴边的风有多快。
+    var blowSpeed: Double = 520
+    /// 麦克风听到多大的气流声才算在吹（分贝，满刻度是 0）。
+    var blowFloor: Double = -34
+    /// 多大的气流声算使足了劲吹（分贝）。
+    var blowCeiling: Double = -12
+    /// 吸完以后含着烟等吹气，最多等几秒；等不到就自己吐出来。
+    var holdBreath: Double = 2.5
+    /// 手机甩多猛才算弹了一下（重力加速度的倍数）。
+    var flickForce: Double = 1.8
+
     // MARK: 环境
 
+    /// 在哪抽：画面的背景和环境声。
+    var backdrop = Backdrop.dark
     /// 横向风，正的往右吹。
     var wind: Double = 0
     /// 燃烧快进倍数，只是试的时候用，平时是 1。
@@ -151,6 +172,15 @@ struct Tuning: Codable, Equatable, Sendable {
         flameLean = try values.decodeIfPresent(Double.self, forKey: .flameLean) ?? flameLean
         igniteChance = try values.decodeIfPresent(Double.self, forKey: .igniteChance) ?? igniteChance
         lightTime = try values.decodeIfPresent(Double.self, forKey: .lightTime) ?? lightTime
+        stirGrip = try values.decodeIfPresent(Double.self, forKey: .stirGrip) ?? stirGrip
+        stirRadius = try values.decodeIfPresent(Double.self, forKey: .stirRadius) ?? stirRadius
+        windSettle = try values.decodeIfPresent(Double.self, forKey: .windSettle) ?? windSettle
+        blowSpeed = try values.decodeIfPresent(Double.self, forKey: .blowSpeed) ?? blowSpeed
+        blowFloor = try values.decodeIfPresent(Double.self, forKey: .blowFloor) ?? blowFloor
+        blowCeiling = try values.decodeIfPresent(Double.self, forKey: .blowCeiling) ?? blowCeiling
+        holdBreath = try values.decodeIfPresent(Double.self, forKey: .holdBreath) ?? holdBreath
+        flickForce = try values.decodeIfPresent(Double.self, forKey: .flickForce) ?? flickForce
+        backdrop = (try? values.decodeIfPresent(Backdrop.self, forKey: .backdrop)) ?? backdrop
         wind = try values.decodeIfPresent(Double.self, forKey: .wind) ?? wind
         timeScale = try values.decodeIfPresent(Double.self, forKey: .timeScale) ?? timeScale
     }

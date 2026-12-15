@@ -17,6 +17,23 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig only listens to how hard you blow, so the smoke comes out when you do. Nothing is recorded or uploaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃只听你吹气有多使劲，好把烟吹出来。不录音，也不上传。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

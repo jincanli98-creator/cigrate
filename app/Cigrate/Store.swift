@@ -8,7 +8,7 @@ final class Store {
     private(set) var journal: Journal
     /// 手感参数。只有测试版的调参面板会改；没改过就是 Tuning 的默认值。
     private(set) var tuning: Tuning
-    /// 选的这一套：哪种烟、要不要爆珠、打火机的外壳。存在 UserDefaults 里。
+    /// 选的这一套：哪种烟、要不要爆珠、打火机的外壳、在哪抽。存在 UserDefaults 里。
     private(set) var loadout: Loadout
     /// 上一次存盘出的错（没出错是 nil），测试版的设置里会显示。
     private(set) var saveError: String?
@@ -108,6 +108,7 @@ final class Store {
         defaults.set(loadout.kind.rawValue, forKey: AppSettings.cigaretteKind)
         defaults.set(loadout.capsule, forKey: AppSettings.capsule)
         defaults.set(loadout.skin.rawValue, forKey: AppSettings.lighterSkin)
+        defaults.set(loadout.backdrop.rawValue, forKey: AppSettings.backdrop)
     }
 
     private static func savedLoadout() -> Loadout {
@@ -121,6 +122,9 @@ final class Store {
         }
         if let skin = LighterSkin(rawValue: defaults.string(forKey: AppSettings.lighterSkin) ?? "") {
             loadout.skin = skin
+        }
+        if let backdrop = Backdrop(rawValue: defaults.string(forKey: AppSettings.backdrop) ?? "") {
+            loadout.backdrop = backdrop
         }
         return loadout
     }

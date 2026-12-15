@@ -92,4 +92,39 @@ struct SoundSynthTests {
         #expect(ring > 600)
         #expect(ring < 6000)
     }
+
+    // MARK: - 环境声
+
+    @Test func everyPlaceButTheDarkHasAnAmbience() {
+        #expect(SoundSynth.ambience(.dark).isEmpty)
+        for place in Backdrop.allCases where place != .dark {
+            let loop = SoundSynth.ambience(place)
+            #expect(loop.count >= Int(8 * SoundSynth.sampleRate), "\(place)")
+            var peak: Float = 0
+            var power = 0.0, jumps = 0.0
+            var isFinite = true
+            for index in loop.indices {
+                let sample = loop[index]
+                peak = max(peak, abs(sample))
+                isFinite = isFinite && sample.isFinite
+                power += Double(sample) * Double(sample)
+                if index > 0 {
+                    jumps += Double(abs(sample - loop[index - 1]))
+                }
+            }
+            #expect(isFinite, "\(place)")
+            #expect(peak <= 0.9, "\(place)")
+            // 几种环境声一样响
+            let average = (power / Double(loop.count)).squareRoot()
+            #expect(average > 0.12 && average < 0.15, "\(place)")
+            // 首尾接得上：放到头再从头来，那一下的跳变不比平常相邻两个采样之间的大出多少
+            let typical = jumps / Double(loop.count - 1)
+            let seam = Double(abs(loop[0] - loop[loop.count - 1]))
+            #expect(seam < typical * 6, "\(place)")
+        }
+    }
+
+    @Test func ambienceIsTheSameEveryTime() {
+        #expect(SoundSynth.ambience(.rain) == SoundSynth.ambience(.rain))
+    }
 }

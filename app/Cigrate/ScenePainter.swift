@@ -20,13 +20,18 @@ struct ScenePainter: Sendable {
     // MARK: - 最底下一层：背景、烟、火头的光
 
     /// 背景：中间偏暖的暗色，四周更暗，底部再压暗一点让按钮清楚。
+    /// 选了场景（配方里的 backdrop）就画那个场景，原型里只有暗处这一种。
     func drawBackground(_ context: GraphicsContext) {
         let width = Stage.width, height = scene.stage.height
-        let warm = Gradient(stops: [
-            stop(0, Color(hex: 0x2A1B12)), stop(0.5, Color(hex: 0x150E0A)), stop(1, Color(hex: 0x070504)),
-        ])
-        context.fill(rect(0, 0, width, height), with: .radialGradient(
-            warm, center: point(width * 0.42, height * 0.52), startRadius: 20, endRadius: height * 0.78))
+        if tuning.backdrop == .dark {
+            let warm = Gradient(stops: [
+                stop(0, Color(hex: 0x2A1B12)), stop(0.5, Color(hex: 0x150E0A)), stop(1, Color(hex: 0x070504)),
+            ])
+            context.fill(rect(0, 0, width, height), with: .radialGradient(
+                warm, center: point(width * 0.42, height * 0.52), startRadius: 20, endRadius: height * 0.78))
+        } else {
+            BackdropPainter(place: tuning.backdrop, height: height, time: scene.time).draw(context)
+        }
         context.fill(rect(0, height * 0.72, width, height * 0.28), with: vertical(height * 0.72, height, [
             stop(0, rgba(0, 0, 0, 0)), stop(1, rgba(0, 0, 0, 0.5)),
         ]))
@@ -685,16 +690,13 @@ struct ScenePainter: Sendable {
             images.append((pixels: level.pixels, tints: tints(level.image, in: layer)))
         }
         guard let largest = images.last else { return }
-        let frequency = tuning.wispSwayFreq
         let smallest = 3.2 / max(pixelsPerUnit, 0.01)
         let rate = max(tuning.wispRate, 1)
         let now = scene.time
         for stream in 0..<3 {
             let points = scene.smoke.wisps[stream]
-            let seed = Smoke.wispSeeds[stream]
             for (index, p) in points.enumerated() {
                 let u = p.age / p.life
-                let height = p.y0 - p.y
                 let size: Double = max(smallest, Noise.lerp(tuning.wispWidth0, tuning.wispWidth1, u * u) * 2)
                 // 点排得越稀（升得快）每个点越浓，点越大越淡：整缕烟浓淡均匀
                 let density: Double = p.w * tuning.wispAlpha * (p.v / rate) / size * 3.4
@@ -706,13 +708,8 @@ struct ScenePainter: Sendable {
                 // 散开以后的点又大又淡，隔几个画一个就够了，看不出差别，能省掉大部分绘制
                 let skip = size > 44 ? 4 : size > 20 ? 2 : 1
                 if index % skip != 0 { continue }
-                let amplitude: Double = tuning.wispSway * Noise.smooth(0, 190, height)
-                let slow: Double = Noise.fbm(p.te * frequency * 1.15 + seed)
-                let quick: Double = Noise.signed(p.te * frequency * 3.3 + seed * 2.1 + now * 0.25)
-                let ripple: Double = 0.55 * Noise.smooth(90, 380, height) * quick
-                let sway: Double = amplitude * (slow + ripple)
                 let full: Double = size * 2.1
-                let x: Double = p.x0 + p.dr + sway
+                let x: Double = Smoke.wispX(p, stream: stream, now: now, tuning: tuning)
                 // 挑一份不比画出来小的贴图
                 let drawn: Double = full * pixelsPerUnit
                 let image = images.first { $0.pixels >= drawn } ?? largest

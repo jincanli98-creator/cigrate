@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「抽一根」上面的选款面板：哪种烟、要不要爆珠、打火机用哪个外壳。
+/// 「抽一根」上面的选款面板：哪种烟、要不要爆珠、打火机用哪个外壳、在哪抽。
 /// 选了马上换，底下的画面就是预览；选的东西记在 Store 里，下次打开还是这一套。
 struct LoadoutPanel: View {
     @Environment(Store.self) private var store
@@ -46,6 +46,17 @@ struct LoadoutPanel: View {
                     }
                 }
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                caption(tr("在哪抽"))
+                HStack(spacing: 6) {
+                    ForEach(Backdrop.allCases, id: \.self) { backdrop in
+                        KindChip(title: backdrop.title, isOn: loadout.backdrop == backdrop) {
+                            pick(backdrop: backdrop)
+                        }
+                    }
+                }
+            }
         }
         .padding(16)
         .background(Color(hex: 0x14100C).opacity(0.86), in: RoundedRectangle(cornerRadius: 22))
@@ -80,6 +91,24 @@ struct LoadoutPanel: View {
         next.skin = skin
         store.setLoadout(next)
         Haptics.select()
+    }
+
+    private func pick(backdrop: Backdrop) {
+        var next = store.loadout
+        next.backdrop = backdrop
+        store.setLoadout(next)
+        Haptics.select()
+    }
+}
+
+extension Backdrop {
+    var title: String {
+        switch self {
+        case .dark: tr("暗处")
+        case .rooftop: tr("天台")
+        case .rain: tr("雨夜")
+        case .sea: tr("海边")
+        }
     }
 }
 

@@ -86,6 +86,7 @@ struct Debris: Sendable {
 }
 
 /// 画面上所有的烟和碎屑。算法照抄原型的 addPuff、emitWisp、updateParticles。
+/// 烟跟着气流（Wind）走是这边先做的，原型里还没有：没有风的时候跟原型一模一样。
 struct Smoke: Sendable {
     /// 三缕细烟各自的摆动种子和速度系数（原型里的 WS、WK）。
     static let wispSeeds = [11.3, 47.9, 83.1]
@@ -152,9 +153,24 @@ struct Smoke: Sendable {
         }
     }
 
-    /// 过了 dt 秒。now 是现在的时刻，stageHeight 是画面有多高（掉出去的碎屑不要了）。
-    mutating func update(seconds dt: Double, now: Double, stageHeight: Double, tuning: Tuning,
-                         random: inout SeededRandom) {
+    /// 细烟上的一个点现在横着在哪：冒出来的位置，加上被风吹偏的，加上左右摆的。
+    /// 往哪边摆由它冒出来那一刻的噪声决定，升得越高摆得越多，所以波纹是跟着烟一起往上走的（原型 renderSmoke 里的算法）。
+    static func wispX(_ p: WispPoint, stream: Int, now: Double, tuning: Tuning) -> Double {
+        let seed = wispSeeds[stream]
+        let frequency = tuning.wispSwayFreq
+        let height: Double = p.y0 - p.y
+        let amplitude: Double = tuning.wispSway * Noise.smooth(0, 190, height)
+        let slow: Double = Noise.fbm(p.te * frequency * 1.15 + seed)
+        let quick: Double = Noise.signed(p.te * frequency * 3.3 + seed * 2.1 + now * 0.25)
+        let ripple: Double = 0.55 * Noise.smooth(90, 380, height) * quick
+        return p.x0 + p.dr + amplitude * (slow + ripple)
+    }
+
+    /// 过了 dt 秒。now 是现在的时刻，stageHeight 是画面有多高（掉出去的碎屑不要了），
+    /// wind 是画面上的气流：有风的地方，烟跟着风走。
+    mutating func update(seconds dt: Double, now: Double, stageHeight: Double, wind: Wind = Wind(),
+                         tuning: Tuning, random: inout SeededRandom) {
+        let breezy = !wind.isCalm
         for s in wisps.indices {
             wisps[s].removeAll { $0.age + dt >= $0.life }
             for i in wisps[s].indices {
@@ -165,6 +181,13 @@ struct Smoke: Sendable {
                 wisps[s][i].v = v
                 wisps[s][i].y -= v * dt
                 wisps[s][i].dr += tuning.wind * dt * min(1, age / 1.2)
+                if breezy {
+                    let point = wisps[s][i]
+                    let x = Self.wispX(point, stream: s, now: now, tuning: tuning)
+                    let air = wind.velocity(at: Vec(x: x, y: point.y))
+                    wisps[s][i].dr += air.x * dt
+                    wisps[s][i].y += air.y * dt
+                }
             }
         }
 
@@ -186,6 +209,11 @@ struct Smoke: Sendable {
             let pushY: Double = (swirlY + driftY) * tu * 0.35
             p.x += (p.vx + pushX) * dt
             p.y += (p.vy + pushY) * dt
+            if breezy {
+                let air = wind.velocity(at: Vec(x: p.x, y: p.y))
+                p.x += air.x * dt
+                p.y += air.y * dt
+            }
             p.rot += p.spin * dt
             puffs[i] = p
         }
@@ -197,6 +225,12 @@ struct Smoke: Sendable {
             r.vy *= exp(-0.75 * dt)
             r.y += r.vy * dt
             r.x += tuning.wind * 0.4 * dt
+            if breezy {
+                // 烟圈比散烟结实一点：风只带得动它一半多
+                let air = wind.velocity(at: Vec(x: r.x, y: r.y))
+                r.x += air.x * 0.6 * dt
+                r.y += air.y * 0.6 * dt
+            }
             let growth: Double = 74 * exp(-r.age * 0.85) + 7
             r.r += growth * dt
             rings[i] = r

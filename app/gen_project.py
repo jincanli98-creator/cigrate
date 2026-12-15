@@ -17,12 +17,13 @@ DEPLOYMENT_TARGET = "17.0"
 LANGUAGES = ["en", "zh-Hans"]
 
 APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Sounds.swift",
-             "Store.swift",
-             "RootView.swift", "RitualView.swift", "LoadoutPanel.swift", "ScenePainter.swift", "SceneTextures.swift",
+             "Breath.swift", "Motion.swift", "Store.swift",
+             "RootView.swift", "RitualView.swift", "LoadoutPanel.swift", "ScenePainter.swift", "BackdropPainter.swift",
+             "SceneTextures.swift",
              "StatsView.swift", "SettingsView.swift", "TuningView.swift"]
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Smoke.swift",
-              "SoundSynth.swift", "RitualScene.swift", "Journal.swift"]
+              "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Journal.swift"]
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 

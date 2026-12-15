@@ -48,6 +48,8 @@ struct Lighter: Sendable {
     private(set) var wheelRotation = 0.0
     /// 横着挪得有多快（平滑过的）。火苗往后倒、机身跟着歪一点，都看它。
     private(set) var sway = 0.0
+    /// 火苗那里横着刮的风有多快（手指划过、吹气带起来的，RitualScene 每帧告诉它）。原型里还没有。
+    var gust = 0.0
     /// 上一次没打着是什么时候。
     private(set) var failTime = -9.0
     private(set) var sparks: [WheelSpark] = []
@@ -85,7 +87,8 @@ struct Lighter: Sendable {
     /// 火苗的尖往旁边偏多少：打火机挪得快就往后倒，有风就被吹偏。
     func flameLean(tuning: Tuning) -> Double {
         let dragged: Double = -sway * tuning.flameLean * 0.09
-        return Noise.clamp(dragged, -34, 34) + tuning.wind * 0.25
+        let blown: Double = Noise.clamp(gust * 0.07, -30, 30)
+        return Noise.clamp(dragged, -34, 34) + blown + tuning.wind * 0.25
     }
 
     /// 这个点（烟头）在不在火苗的上半段里。
