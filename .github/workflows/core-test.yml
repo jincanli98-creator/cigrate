@@ -1,4 +1,6 @@
 # 数值和记录的逻辑（core/，Swift 包）：在 GitHub 的云端 Mac 上跑测试。
+# core/ 只用 Foundation，不碰苹果的界面框架，所以 Linux 上也跑一遍：Mac 的机器排不上的时候（有过连着两次等了
+# 15 分钟都没分到机器），至少核心的逻辑还能验。
 name: core-test
 
 on:
@@ -28,3 +30,16 @@ jobs:
         with:
           name: core-test
           path: ${{ runner.temp }}/test.log
+
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        working-directory: core
+        run: |
+          swift --version
+          swift test
