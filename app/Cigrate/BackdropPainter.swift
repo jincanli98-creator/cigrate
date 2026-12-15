@@ -142,7 +142,7 @@ struct BackdropPainter {
             streaks.move(to: point(x, y))
             streaks.addLine(to: point(x - length * 0.14, y + length))
         }
-        c.stroke(streaks, with: .color(rgba(200, 220, 255, 0.09)), lineWidth: 1)
+        c.stroke(streaks, with: .color(rgba(200, 220, 255, 0.13)), lineWidth: 1)
 
         // 玻璃上的水珠：大多不动，隔几颗有一颗慢慢往下滑，拖着一道水痕
         for index in 0..<46 {

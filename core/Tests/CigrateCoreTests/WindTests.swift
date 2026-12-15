@@ -248,6 +248,31 @@ struct BodyControlTests {
         #expect((44...45).contains(scene.smoke.puffs.count))
     }
 
+    @Test func noiseThatNeverStopsIsNotABlow() {
+        var scene = RitualScene(tuning: tuning, seed: 30)
+        scene.listensForBlow = true
+        scene.ignite(tuning: tuning)
+        run(&scene, seconds: 3, tuning: tuning)
+        scene.startInhale()
+        // 吸着的时候麦克风就一直有声音（震动传进去了，或者在风里）
+        scene.blow = 0.6
+        run(&scene, seconds: 1, tuning: tuning)
+        scene.endInhale(tuning: tuning)
+        _ = scene.takeEvents()
+        // 松口以后声音没停过：不算吹，烟还含着
+        run(&scene, seconds: 1, tuning: tuning)
+        #expect(scene.isHolding)
+        #expect(scene.smoke.puffs.isEmpty)
+        // 静下来一下再吹，才算
+        scene.blow = 0
+        run(&scene, seconds: 0.1, tuning: tuning)
+        scene.blow = 0.6
+        run(&scene, seconds: 0.2, tuning: tuning)
+        #expect(!scene.isHolding)
+        #expect(scene.takeEvents() == [.blow])
+        #expect(!scene.smoke.puffs.isEmpty)
+    }
+
     @Test func blowingWithNothingHeldIsJustWind() {
         var scene = RitualScene(tuning: tuning, seed: 26)
         scene.listensForBlow = true

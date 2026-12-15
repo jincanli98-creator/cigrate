@@ -170,6 +170,8 @@ struct RitualScene: Sendable {
         /// 含了多久了；多久没吹了。
         var age = 0.0
         var idle = 0.0
+        /// 麦克风静下来过了，可以开始听吹气了。
+        var armed = false
         /// 已经开始往外吹了。
         var started = false
     }
@@ -763,12 +765,17 @@ struct RitualScene: Sendable {
     /// 对着手机吹气：含着的那一口烟被吹出来，吹得越使劲出得越快、喷得越远；一直不吹，过一会儿自己吐掉。
     /// 没含着烟的时候，吹气只是一阵风，把飘着的烟吹开。
     private mutating func breathe(seconds dt: Double, tuning: Tuning) {
-        let canBlow = phase == .ready || phase == .smoking
+        // 吸着的时候不听：吸气的那一阵震动会传到麦克风里，被当成吹气
+        let canBlow = (phase == .ready || phase == .smoking) && !isInhaling
         var strength: Double = canBlow ? Noise.clamp(blow, 0, 1) : 0
         if var breath = held {
             breath.age += dt
-            // 刚松口的一瞬间不听：吸气的那一阵震动还没停，麦克风会把它当成吹气
-            if breath.age < 0.25 {
+            // 松口以后先等麦克风静下来再听：震动的余音、周围一直有的风声，都不能算成「吹了」。
+            // 一直静不下来（比如在风里）就等到时间自己吐
+            if !breath.armed {
+                if breath.age > 0.15, strength < 0.02 {
+                    breath.armed = true
+                }
                 strength = 0
             }
             if strength > 0.02 {

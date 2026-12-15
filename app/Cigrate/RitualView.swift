@@ -37,6 +37,9 @@ struct RitualView: View {
     @State private var isVisible = false
     /// 麦克风的权限给没给（没问过的话，右上角有个「用嘴吹」的按钮）。
     @State private var micAccess = Breath.Access.unknown
+    /// 什么时候起可以再看距离传感器。手指按着屏幕、刚抬起来的一小会儿不看：
+    /// 手指在屏幕顶上划（那里正是烟飘到的地方）会挡住传感器，屏幕会突然暗掉。
+    @State private var lipsResumeAt = Date.distantPast
 
     /// 一秒三十下的节拍：环境声的渐入渐出靠它；贴在嘴边吸的时候屏幕是暗的，画面不一定还在刷新，也靠它往前算。
     private let heartbeat = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
@@ -90,8 +93,10 @@ struct RitualView: View {
                 if phase != .ready {
                     showsPicker = false
                 }
-                // 只在抽着的时候留意手机有没有贴到嘴边
-                Motion.watchLips(phase == .smoking && isVisible)
+                // 只在抽着的时候留意手机有没有贴到嘴边（什么时候开由 beat 定）
+                if phase != .smoking {
+                    Motion.watchLips(false)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
                 lipsChanged()
@@ -180,6 +185,9 @@ struct RitualView: View {
 
     /// 手指抬起来了。多调几次没关系。
     private func release() {
+        if isTouching {
+            lipsResumeAt = Date.now.addingTimeInterval(0.7)
+        }
         isTouching = false
         scene.touchEnded(tuning: store.recipe)
         // 烟被拖到了新地方：记下来，下次打开还在那（云端截图时不记）
@@ -194,6 +202,8 @@ struct RitualView: View {
         let unit = max(Double(full.width), 1) / Stage.width
         if !isTouching {
             isTouching = true
+            // 手指在屏幕上的时候不看距离传感器（见 lipsResumeAt）
+            Motion.watchLips(false)
             // 碰了画面就把选款的面板收起来
             showsPicker = false
             scene.stage = stage
@@ -567,7 +577,6 @@ struct RitualView: View {
         micAccess = Breath.access
         Breath.start()
         Motion.start()
-        Motion.watchLips(scene.phase == .smoking)
     }
 
     /// 这一页看不见了（切到别的页、退到后台）：麦克风、传感器都停下，一直响着的声音也停。
@@ -591,6 +600,10 @@ struct RitualView: View {
     /// 一秒三十下的节拍。
     private func beat() {
         Sounds.ambience(isVisible ? store.loadout.backdrop : nil, seconds: 1.0 / 30)
+        // 抽着、手指没按着屏幕（刚抬起来也不算）：留意手机有没有贴到嘴边
+        if isVisible, scenePhase == .active, scene.phase == .smoking, !isTouching, Date.now >= lipsResumeAt {
+            Motion.watchLips(true)
+        }
         // 贴在嘴边吸着：画面可能没在刷新，靠这里往前算（吸气的声音和震动才会越来越重）
         if scene.isAtLips {
             tick(.now, stage: scene.stage)
