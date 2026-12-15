@@ -50,7 +50,7 @@ struct StatsView: View {
             }
             // 云端截下半截的时候，一打开就停在最底下
             .defaultScrollAnchor(PreviewScreen.requested == .statsMore ? UnitPoint.bottom : nil)
-            .background(Backdrop())
+            .background(PageGlow())
             .navigationTitle(tr("记录"))
             .confirmationDialog(tr("记一根真烟？"), isPresented: $confirmingRealSmoke, titleVisibility: .visible) {
                 Button(tr("记下来"), role: .destructive) {
@@ -70,7 +70,7 @@ struct StatsView: View {
 }
 
 /// 整页的底：深色上面，顶上透出一团火光。
-private struct Backdrop: View {
+private struct PageGlow: View {
     var body: some View {
         ZStack {
             Theme.background
