@@ -92,6 +92,10 @@ struct RitualView: View {
                 // 出发了、到站了：窗外换了，安静的玩法跟着开关
                 rest()
                 hushForTravel()
+                if store.place.isTravel {
+                    // 麦克风彻底关掉：声音会话换回跟着静音开关走的那一种
+                    Breath.stop(forGood: true)
+                }
                 if scene.phase == .ready {
                     scene.reset(tuning: store.recipe)
                 }
