@@ -54,8 +54,10 @@ struct BackdropPainter {
         if !wet {
             let moon: Double = Noise.smooth(6, 8, scenery.days) * (1 - 0.8 * dawn)
             if moon > 0.01 {
-                drawGlow(c, width * 0.22, height * 0.15, 90, [244, 236, 214], 0.2 * moon)
-                c.fill(circle(width * 0.22, height * 0.15, 12), with: .color(rgba(244, 236, 214, 0.95 * moon)))
+                // 月亮放在中间偏右、往下一点：左上角是数字，右上角是按钮，别压着
+                let moonX: Double = width * 0.56, moonY: Double = height * 0.215
+                drawGlow(c, moonX, moonY, 90, [244, 236, 214], 0.2 * moon)
+                c.fill(circle(moonX, moonY, 12), with: .color(rgba(244, 236, 214, 0.95 * moon)))
             }
         }
         // 地平线上的光：夜里是城市映上来的，越到后面越是天亮的那一片
@@ -426,7 +428,8 @@ struct BackdropPainter {
             stop(1, hex(0x070B16)),
         ]))
         drawStars(g, count: 60, left: left, top: top, wide: wide, tall: tall * 0.55, dim: 1)
-        let moonX: Double = left + wide * 0.3, moonY: Double = top + tall * 0.2
+        // 月亮在窗的右上：左边是离到站还有多久的那一条
+        let moonX: Double = left + wide * 0.66, moonY: Double = top + tall * 0.24
         drawGlow(g, moonX, moonY, 70, [244, 236, 214], 0.16)
         g.fill(circle(moonX, moonY, 8), with: .color(rgba(244, 236, 214, 0.92)))
 
