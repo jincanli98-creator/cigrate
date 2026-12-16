@@ -31,7 +31,7 @@ assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Smoke.swift",
               "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Lesson.swift", "Journal.swift", "Journey.swift",
-              "Recovery.swift"]
+              "Recovery.swift", "WidgetDigest.swift"]
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 
@@ -362,7 +362,7 @@ settings_block(ids["cfg_project_release"], "Release", project_common + [
 ])
 app_settings = [
     ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
-    # App 和小组件共用一个文件夹（App Group）：App 把记录抄一份进去，小组件从里面读
+    # App 和小组件共用钥匙串里的一个组：App 把记录的摘要放进去，小组件从里面读（见 WidgetFace.swift 的 WidgetShare）
     ("CODE_SIGN_ENTITLEMENTS", "Cigrate/Cigrate.entitlements"),
     ("CODE_SIGN_STYLE", "Automatic"),
     ("CURRENT_PROJECT_VERSION", "1"),

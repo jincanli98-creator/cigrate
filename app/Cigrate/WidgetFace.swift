@@ -1,43 +1,44 @@
+import Security
 import SwiftUI
 import WidgetKit
 
 // 这个文件同时编进 App 和小组件扩展（见 gen_project.py 的 SHARED_FILES）：
 // 小组件长什么样只写一遍，App 里也能照原样摆出来给云端截图（桌面上的小组件云端截不到）。
 
-/// App 和小组件共用的那个文件夹（App Group）：App 把记录抄一份放进去，小组件从里面读。
-/// 记录本身还在 App 自己的 Application Support 里（Store），这里只是给小组件看的副本，丢了也不要紧。
-/// 都只在这台手机上，不上传。
+/// App 把记录交给小组件的地方：两边共用的钥匙串。
+/// 小组件在另一个进程里，读不到 App 的存档。通常的做法是 App Group（两边共用一个文件夹），但它要在苹果的开发者网站上
+/// 登记，云端的自动签名不会代办（2026-12-16 试过，打包那一步报错）。钥匙串的共用不用登记：两边的 .entitlements 里
+/// 写同一个 keychain-access-groups 就行。放进去的只是一小份摘要（WidgetDigest，几千字节）和界面语言，不是密码。
+/// 记录本身还在 App 自己的 Application Support 里（Store）。都只在这台手机上，不上传。
+/// 删掉 App 的时候系统不清钥匙串，这份摘要会留着；重装以后 App 一启动就拿新的盖掉它。
 enum WidgetShare {
-    /// App Group 的名字，跟两边的 .entitlements 里写的一样。
-    static let group = "group.com.notacig.app"
+    private static let digestKey = "digest"
     private static let languageKey = "language"
 
-    private static var journalURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appending(path: "journal.json")
-    }
-
-    /// App 这边：记录存盘的时候把同一份 JSON 抄过去，界面语言也写过去，再让小组件重画。
-    /// data 是 nil 的时候只更新语言。language 是 AppLanguage 的 rawValue，没选过是 nil（小组件跟着手机）。
-    static func publish(journal data: Data?, language: String?) {
-        if let data, let url = journalURL {
-            try? data.write(to: url, options: .atomic)
-        }
-        UserDefaults(suiteName: group)?.set(language, forKey: languageKey)
+    /// App 这边：记录存盘的时候把摘要交过去，界面语言也带上，再让小组件重画。
+    /// language 是 AppLanguage 的 rawValue，没选过是 nil（小组件跟着手机）。
+    static func publish(journal: Journal, language: String?) {
+        write(try? JSONEncoder().encode(WidgetDigest(journal)), to: digestKey)
+        write(language.map { Data($0.utf8) }, to: languageKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// 小组件这边：读那份记录。还没有（装了以后 App 还没打开过）是 nil。
+    /// App 这边：只换了界面语言。
+    static func publish(language: String?) {
+        write(language.map { Data($0.utf8) }, to: languageKey)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// 小组件这边：照摘要还原出来的记录。还没有（装了以后 App 还没打开过），或者这会儿读不了
+    /// （手机重启以后还没解过锁）是 nil。
     static func journal() -> Journal? {
-        guard let url = journalURL, let data = try? Data(contentsOf: url) else { return nil }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(Journal.self, from: data)
+        guard let data = read(digestKey) else { return nil }
+        return (try? JSONDecoder().decode(WidgetDigest.self, from: data))?.journal
     }
 
     /// 小组件这边：App 设置里选的界面语言；没选过是 nil。
     static var language: String? {
-        UserDefaults(suiteName: group)?.string(forKey: languageKey)
+        read(languageKey).map { String(decoding: $0, as: UTF8.self) }
     }
 
     /// 添加小组件时的预览里用的示例：戒了 12 天，忍住了三十几次。
@@ -49,6 +50,40 @@ enum WidgetShare {
             journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: nil))
         }
         return journal
+    }
+
+    // MARK: - 钥匙串
+
+    /// 钥匙串里的一项。不写放在哪个组：App 存的时候落在它的头一个组，小组件找的时候在它够得着的组里都找，
+    /// 两边的 .entitlements 里写的是同一个组，所以对得上（代码里不用出现 Team ID）。
+    private static func item(_ key: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword,
+         kSecAttrService: "com.notacig.app.widget",
+         kSecAttrAccount: key]
+    }
+
+    /// data 是 nil 就删掉这一项。存不进去不要紧（比如云端没签名的版本）：小组件显示成刚开始的样子。
+    private static func write(_ data: Data?, to key: String) {
+        guard let data else {
+            _ = SecItemDelete(item(key) as CFDictionary)
+            return
+        }
+        let status = SecItemUpdate(item(key) as CFDictionary, [kSecValueData: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return }
+        var query = item(key)
+        query[kSecValueData] = data
+        // 锁着屏小组件也要能读：解过一次锁以后就一直读得到
+        query[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+        _ = SecItemAdd(query as CFDictionary, nil)
+    }
+
+    private static func read(_ key: String) -> Data? {
+        var query = item(key)
+        query[kSecReturnData] = true
+        query[kSecMatchLimit] = kSecMatchLimitOne
+        var data: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &data) == errSecSuccess else { return nil }
+        return data as? Data
     }
 }
 

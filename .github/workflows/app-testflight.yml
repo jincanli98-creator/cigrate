@@ -5,9 +5,10 @@
 #   ASC_ISSUER_ID   App Store Connect API Issuer ID
 #   ASC_KEY_P8      下载的 AuthKey_xxxx.p8 文件全文
 # 并在 App Store Connect 里先建好 App，bundle ID 跟 app/gen_project.py 里的 BUNDLE_ID 一样。
-# App 里带一个小组件扩展（bundle ID 是 App 的加 .widget），两边共用一个 App Group（group.com.notacig.app）。
-# 扩展的 ID、App Group 都靠下面的自动签名去开发者账号里登记；登记不上的话打包那一步会报错，
-# 那就要在开发者网站上手动建这个 App Group，再给两个 ID 勾上它。
+# App 里带一个小组件扩展（bundle ID 是 App 的加 .widget），它的 ID 靠下面的自动签名去开发者账号里登记。
+# 两边共用的是钥匙串里的一个组，不用登记。别换成 App Group：自动签名不会代办登记，打包会报
+# 「Provisioning profile ... doesn't match the entitlements file's value for the
+# com.apple.security.application-groups entitlement」（2026-12-16 试过）。
 #
 # 别和「一滑长图」的上传同时跑：两边打包前都会删账户里旧的开发证书，同时跑可能删掉对方刚建的那张。
 name: app-testflight

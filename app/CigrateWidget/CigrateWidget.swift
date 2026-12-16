@@ -4,7 +4,7 @@ import WidgetKit
 
 // 桌面和锁屏上的小组件：没抽真烟的日子有多少天、离天亮还有几天，底是天台那片城市。
 // 长什么样写在 App 那边的 WidgetFace.swift（两边都编进去），这里只管什么时候刷新、从哪读数据。
-// 数据是 App 抄到共用文件夹里的那份记录（WidgetShare）；点小组件就是打开 App。
+// 数据是 App 交过来的那份摘要（WidgetShare，放在两边共用的钥匙串里）；点小组件就是打开 App。
 
 @main
 struct CigrateWidgets: WidgetBundle {
@@ -29,14 +29,18 @@ struct NightProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: NightIntent, in context: Context) async -> NightEntry {
-        NightEntry(date: .now, journal: shared(isPreview: context.isPreview))
+        NightEntry(date: .now, journal: WidgetShare.journal() ?? fallback(isPreview: context.isPreview))
     }
 
     /// 现在一格，往后七天每天零点各一格：过了零点天数会变、天色会变，不用等 App 打开。
     /// App 里记录一变也会叫小组件重画（WidgetShare.publish）。
     func timeline(for configuration: NightIntent, in context: Context) async -> Timeline<NightEntry> {
-        let journal = shared(isPreview: context.isPreview)
         let now = Date.now
+        guard let journal = WidgetShare.journal() else {
+            // 读不到：App 还没打开过，或者手机重启以后还没解过锁。先摆刚开始的样子，过一个钟头再来看
+            let entry = NightEntry(date: now, journal: fallback(isPreview: context.isPreview))
+            return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(3600)))
+        }
         let calendar = Calendar.current
         var entries = [NightEntry(date: now, journal: journal)]
         var day = calendar.startOfDay(for: now)
@@ -47,10 +51,9 @@ struct NightProvider: AppIntentTimelineProvider {
         return Timeline(entries: entries, policy: .atEnd)
     }
 
-    /// App 抄过来的那份记录。还没有的话：添加小组件时的预览里放示例，桌面上就是刚开始的样子（0 天）。
-    private func shared(isPreview: Bool) -> Journal {
-        if let journal = WidgetShare.journal() { return journal }
-        return isPreview ? WidgetShare.sample(now: .now) : Journal(startDate: .now)
+    /// 读不到 App 交过来的摘要时摆什么：添加小组件时的预览里放示例，桌面上就是刚开始的样子（0 天）。
+    private func fallback(isPreview: Bool) -> Journal {
+        isPreview ? WidgetShare.sample(now: .now) : Journal(startDate: .now)
     }
 }
 

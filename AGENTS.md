@@ -117,11 +117,11 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   用户在这之前说过「现在这种状态肯定不行」，具体哪里不行没有说，等试了这一版再问。
 - **用户试了 0.1 (7) 以后（2026-12-16）说「这一版和上一版没什么区别」**：确实，那三样都在边上，点烟、吸、烟雾、声音、
   手感一样没动。用户说接下来会给具体的改的方向，同意先做小组件。
-- **小组件还没在真机上试过**，也**还没签过名**：它要 App 和扩展共用一个 App Group（`group.com.notacig.app`），
-  扩展的 ID（`com.notacig.app.widget`）和这个 App Group 能不能靠云端的自动签名登记上，要传一次 TestFlight 才知道。
-  登记不上的话打包那一步会报错，要用户在开发者网站上手动建这个 App Group。
-  只能在真机上看的：加到桌面和锁屏上的样子（锁屏上是系统画成单色的）、过了零点换不换、App 里记了一笔以后多久跟上、
-  设置里换了语言小组件跟不跟着换。
+- **小组件还没在真机上试过**。最没把握的是它读不读得到 App 交过去的摘要（两边共用钥匙串里的一个组，云端试不了）：
+  读不到的话小组件上一直是 0 天。别的只能在真机上看的：加到桌面和锁屏上的样子（锁屏上是系统画成单色的）、
+  过了零点换不换、App 里记了一笔以后多久跟上、设置里换了语言小组件跟不跟着换。
+  第一次是照通常的做法用 App Group 写的，传 TestFlight 时签名没过（0.1 (8) 没传上去）：App Group 要在苹果的开发者网站上
+  登记，云端的自动签名只会登记扩展的 ID（`com.notacig.app.widget`，已经登记上了），不会代办这个。所以换成了钥匙串。
 - **用身体来抽的那几样都还没在真机上试过**（模拟器里没有麦克风气流、距离传感器、加速度）。最没把握的：
   多响算在吹气（`blowFloor`、`blowCeiling` 是估的，调参面板最后一组底下有麦克风的读数，对着调）；
   手机自己的震动会不会被麦克风当成吹气；贴在嘴边屏幕暗着的时候画面还刷不刷新（不刷新的话靠一秒三十下的节拍补）；
@@ -137,7 +137,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `Smoke`（烟雾和碎屑的粒子）、`Wind`（画面上的气流，烟跟着它走）、`SoundSynth`（合成各种声音的采样）、
   `RitualScene`（「抽一根」整个画面的状态：每帧算一步，手指按在哪也归它分）、
   `Noise`（原型里的噪声函数）、`Journal`（记录和统计）、`Journey`（短途 `Trip` 和窗外的样子 `Scenery`）、
-  `Recovery`（身体恢复的时间线）、`Lesson`（第一次用的时候该指给人看哪一步）。有测试。
+  `Recovery`（身体恢复的时间线）、`Lesson`（第一次用的时候该指给人看哪一步）、
+  `WidgetDigest`（交给小组件的那份摘要）。有测试。
   源码直接编进 App，不走 SPM。
 - `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`，
   场景的画法在 `BackdropPainter`，第一次用的手势示意在 `GuidePainter`，选款的面板是 `LoadoutPanel`，
@@ -230,8 +231,12 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   要填值的地方在键里写 `%@`，不能用插值。不要写 `Text("中文")`，那样不跟设置里的语言走。
   加新文字时在 catalog 里补上每种语言，跑 `python3 app/check_strings.py`（CI 也跑）。
   为了不用处理英文单复数，数字单独显示，说明文字里不带数字（「今天忍住的次数」加一个大数字）。
-- 小组件在另一个进程里，读不到 App 的文件和设置：`Store` 每次存盘把同一份 JSON 抄进 App Group 的文件夹
-  （`WidgetShare.publish`，界面语言也写过去），小组件只读这一份。记录本身还在 Application Support，那份副本丢了不要紧。
+- 小组件在另一个进程里，读不到 App 的文件和设置：`Store` 启动和每次存盘时把一份摘要（`core/` 的 `WidgetDigest`，
+  几千字节：算小组件上那几样用得着的才带）放进两边共用的钥匙串（`WidgetShare.publish`，界面语言也放），小组件只读这一份。
+  共用靠两边 `.entitlements` 里同一个 `keychain-access-groups`，不用去开发者网站登记；**别换成 App Group**
+  （自动签名不会代办登记，打包会报错）。代码里存、取都不写组名，所以不用出现 Team ID。
+  小组件要多看一样东西，就在 `WidgetDigest` 里加，并在 `WidgetDigestTests` 里对一遍「照摘要算的跟照记录算的一样」。
+  删掉 App 时系统不清钥匙串，摘要会留着（别的 App 读不到），重装后一启动就被新的盖掉。
   `SHARED_FILES` 里的文件两边都要编得过：不能用 App 才有的东西（`AppSettings`、`Store`、`AppLanguage`）；
   `tr()` 两边各有一个（扩展的在 `CigrateWidget.swift`），用的是同一份 `Localizable.xcstrings`。
   小组件里不能一直重画：城市是停在一帧上的（`StillSkyline`）。

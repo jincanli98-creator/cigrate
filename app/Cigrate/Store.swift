@@ -24,21 +24,28 @@ final class Store {
         self.fileURL = fileURL
         tuning = Store.savedTuning() ?? Tuning()
         loadout = Store.savedLoadout()
+        let loaded = Store.load(fileURL)
+        journal = loaded
+        if fileURL != nil {
+            // 桌面上的小组件看的是交过去的那份摘要：启动的时候先交一次
+            // （装了新版、换了语言以后对得上；重装以后把钥匙串里留下的旧摘要盖掉）
+            WidgetShare.publish(journal: loaded, language: AppLanguage.chosen?.rawValue)
+        }
+    }
+
+    /// 读存档。没有（第一次打开）就从现在开始记。
+    private static func load(_ fileURL: URL?) -> Journal {
         guard let fileURL, let data = try? Data(contentsOf: fileURL) else {
-            journal = Journal(startDate: .now)
-            return
+            return Journal(startDate: .now)
         }
-        if let saved = try? Store.decoder().decode(Journal.self, from: data) {
-            journal = saved
-            // 桌面上的小组件看的是抄过去的那一份：启动的时候先抄一次（装了新版、换了语言以后也对得上）
-            WidgetShare.publish(journal: data, language: AppLanguage.chosen?.rawValue)
-        } else {
-            // 存档读不懂（比如装过更新的版本又退回来）：改个名字留着，不覆盖，以后还能救回来
-            let stamp = Int(Date.now.timeIntervalSince1970)
-            let aside = fileURL.deletingLastPathComponent().appending(path: "journal-unreadable-\(stamp).json")
-            try? FileManager.default.moveItem(at: fileURL, to: aside)
-            journal = Journal(startDate: .now)
+        if let saved = try? decoder().decode(Journal.self, from: data) {
+            return saved
         }
+        // 存档读不懂（比如装过更新的版本又退回来）：改个名字留着，不覆盖，以后还能救回来
+        let stamp = Int(Date.now.timeIntervalSince1970)
+        let aside = fileURL.deletingLastPathComponent().appending(path: "journal-unreadable-\(stamp).json")
+        try? FileManager.default.moveItem(at: fileURL, to: aside)
+        return Journal(startDate: .now)
     }
 
     // MARK: - 记录
@@ -133,11 +140,10 @@ final class Store {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
-            let data = try Store.encoder().encode(journal)
-            try data.write(to: fileURL, options: .atomic)
+            try Store.encoder().encode(journal).write(to: fileURL, options: .atomic)
             saveError = nil
-            // 同一份抄给小组件，让它重画
-            WidgetShare.publish(journal: data, language: AppLanguage.chosen?.rawValue)
+            // 摘要交给小组件，让它重画
+            WidgetShare.publish(journal: journal, language: AppLanguage.chosen?.rawValue)
         } catch {
             saveError = error.localizedDescription
         }
