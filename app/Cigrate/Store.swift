@@ -98,6 +98,34 @@ final class Store {
         save()
     }
 
+    // MARK: - 备份
+
+    /// 全部记录编成的 JSON：导出备份用，内容跟存在手机上的那一份一样。
+    var backupData: Data {
+        (try? Store.encoder().encode(journal)) ?? Data()
+    }
+
+    /// 读一份导出的备份。读不懂（不是这里导出的文件）是 nil。
+    static func readBackup(_ data: Data) -> Journal? {
+        try? decoder().decode(Journal.self, from: data)
+    }
+
+    /// 用备份换掉现在的记录。现在的这一份先另存一个名字留着（只留最近的一份），万一换错了还能救回来。
+    func restore(_ backup: Journal) {
+        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
+            let aside = fileURL.deletingLastPathComponent().appending(path: "journal-before-restore.json")
+            try? FileManager.default.removeItem(at: aside)
+            try? FileManager.default.copyItem(at: fileURL, to: aside)
+        }
+        journal = backup
+        if let trip = journal.activeTrip, trip.hasArrived(at: .now) {
+            // 备份的时候正在路上的那一程早就到站了：算它走完了
+            endTrip()
+        } else {
+            save()
+        }
+    }
+
     private func save() {
         guard let fileURL else { return }
         do {

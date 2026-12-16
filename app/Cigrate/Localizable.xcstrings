@@ -1,6 +1,142 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "1 年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 年"
+          }
+        }
+      }
+    },
+    "10 年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 years"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 年"
+          }
+        }
+      }
+    },
+    "12 小时" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 hours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 小时"
+          }
+        }
+      }
+    },
+    "15 年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 years"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 年"
+          }
+        }
+      }
+    },
+    "1–9 个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1–9 months"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1–9 个月"
+          }
+        }
+      }
+    },
+    "20 分钟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 minutes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 分钟"
+          }
+        }
+      }
+    },
+    "2–12 周" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2–12 weeks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2–12 周"
+          }
+        }
+      }
+    },
+    "5–15 年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5–15 years"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5–15 年"
+          }
+        }
+      }
+    },
     "一共忍住的次数" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -154,6 +290,23 @@
         }
       }
     },
+    "下一根会再演示一遍" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They'll show again on your next one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一根会再演示一遍"
+          }
+        }
+      }
+    },
     "下车后的第一根，也可以先点一根空的。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239,6 +392,23 @@
         }
       }
     },
+    "中风的风险降到和不吸烟的人一样" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stroke risk falls to that of a non-smoker"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中风的风险降到和不吸烟的人一样"
+          }
+        }
+      }
+    },
     "为什么想戒" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -303,6 +473,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今晚会下一场雨。亮过的窗、熬过的日子都还在。"
+          }
+        }
+      }
+    },
+    "从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counted from your last real cigarette. Source: World Health Organization. General information, not medical advice."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。"
+          }
+        }
+      }
+    },
+    "从备份恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore from a backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从备份恢复"
           }
         }
       }
@@ -405,6 +609,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再多记几次，就能看出什么时候最容易想抽"
+          }
+        }
+      }
+    },
+    "再演示一遍怎么抽" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the gestures again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再演示一遍怎么抽"
           }
         }
       }
@@ -732,6 +953,23 @@
         }
       }
     },
+    "咳嗽和气短减轻" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coughing and shortness of breath decrease"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咳嗽和气短减轻"
+          }
+        }
+      }
+    },
     "哑光黑" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -847,6 +1085,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "声音"
+          }
+        }
+      }
+    },
+    "备份" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份"
           }
         }
       }
@@ -1004,6 +1259,23 @@
         }
       }
     },
+    "它不是这里导出的记录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It isn't a backup exported from this app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不是这里导出的记录。"
+          }
+        }
+      }
+    },
     "对着手机吹气，把烟吐出来" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1021,6 +1293,40 @@
         }
       }
     },
+    "对着手机底部吹气，把烟吐出来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blow at the bottom of the phone to let the smoke out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对着手机底部吹气，把烟吐出来"
+          }
+        }
+      }
+    },
+    "导出记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export my records"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出记录"
+          }
+        }
+      }
+    },
     "已复制" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1034,6 +1340,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已复制"
+          }
+        }
+      }
+    },
+    "已经到了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经到了"
           }
         }
       }
@@ -1085,6 +1408,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "弹灰"
+          }
+        }
+      }
+    },
+    "得冠心病的风险和不吸烟的人一样" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risk of coronary heart disease is that of a non-smoker"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得冠心病的风险和不吸烟的人一样"
+          }
+        }
+      }
+    },
+    "得冠心病的风险降到吸烟者的一半左右" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risk of coronary heart disease is about half that of a smoker"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得冠心病的风险降到吸烟者的一半左右"
+          }
+        }
+      }
+    },
+    "得肺癌的风险降到吸烟者的一半左右" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risk of lung cancer falls to about half that of a smoker"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得肺癌的风险降到吸烟者的一半左右"
+          }
+        }
+      }
+    },
+    "心率和血压降下来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate and blood pressure drop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率和血压降下来"
           }
         }
       }
@@ -1514,6 +1905,23 @@
         }
       }
     },
+    "换上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换上"
+          }
+        }
+      }
+    },
     "掐灭" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1748,6 +2156,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "气流平息用时（秒）"
+          }
+        }
+      }
+    },
+    "没听到吹气，这一口自己吐了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't hear a blow, so this puff let itself out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没听到吹气，这一口自己吐了"
           }
         }
       }
@@ -2160,6 +2585,23 @@
         }
       }
     },
+    "用这份备份换掉现在的记录？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace your current records with this backup?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用这份备份换掉现在的记录？"
+          }
+        }
+      }
+    },
     "甩一下手机弹烟灰" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2364,6 +2806,40 @@
         }
       }
     },
+    "血液循环改善，肺功能增强" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circulation improves and lung function increases"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "血液循环改善，肺功能增强"
+          }
+        }
+      }
+    },
+    "血液里的一氧化碳降到正常水平" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbon monoxide in your blood drops to normal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "血液里的一氧化碳降到正常水平"
+          }
+        }
+      }
+    },
     "记一根真烟？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2411,6 +2887,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "记录"
+          }
+        }
+      }
+    },
+    "记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your records live only on this phone. A system backup carries them to a new phone; deleting the app erases them. To keep your own copy, export it to Files and restore it here later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。"
           }
         }
       }
@@ -2534,6 +3027,23 @@
         }
       }
     },
+    "身体在恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your body is recovering"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体在恢复"
+          }
+        }
+      }
+    },
     "轻点打火机，或者甩一下手机，打开盖子" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2632,6 +3142,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这一程忍住的次数"
+          }
+        }
+      }
+    },
+    "这个文件读不出来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file can't be read"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件读不出来"
+          }
+        }
+      }
+    },
+    "这份备份是从 %@ 开始记的。现在的记录会被换掉。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This backup starts on %@. Your current records will be replaced."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份备份是从 %@ 开始记的。现在的记录会被换掉。"
           }
         }
       }

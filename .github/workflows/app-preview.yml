@@ -59,24 +59,26 @@ jobs:
         run: |
           set -x
           for lang in zh-Hans en; do
-            for screen in ritual picker asking stats statsMore settings welcome; do
+            for screen in ritual picker asking stats statsMiddle statsMore settings settingsMore welcome; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"
               xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
             done
           done
+          # 下面这些截图看的是款式、场景、天色本身：第一次用的手势示意一步都不要（「-learned」是做成过的那几步）
+          known="lid,wheel,flame,inhale,blow"
           # 各种款式各一张（只截中文的）：哪种烟、打火机用哪个外壳，当启动参数传进去（见 AppInfo.swift 的 AppSettings）
           for style in "slim brass" "wide black" "cigar blackDiamonds" "regular chromeFlame" "slim burgundy" "wide midnight" "cigar brassStripes"; do
             set -- $style
-            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -cigaretteKind "$1" -lighterSkin "$2" -AppleLanguages "(zh-Hans)"
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -cigaretteKind "$1" -lighterSkin "$2" -learned "$known" -AppleLanguages "(zh-Hans)"
             sleep 5
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/style-$1-$2.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
           # 几个场景各一张（还没点着的样子）：在哪抽也是当启动参数传的
           for place in dark rooftop rain sea; do
-            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -backdrop "$place" -AppleLanguages "(zh-Hans)"
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -backdrop "$place" -learned "$known" -AppleLanguages "(zh-Hans)"
             sleep 5
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/scene-$place.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
@@ -84,7 +86,7 @@ jobs:
           # 长的一程：天台的天色跟着没抽真烟的日子走（「-days」是示例数据里戒了多少天），记录页顶上是同一片城市
           for days in 0 9 20 30; do
             for screen in ritual stats; do
-              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -backdrop rooftop -days "$days" -AppleLanguages "(zh-Hans)"
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -backdrop rooftop -days "$days" -learned "$known" -AppleLanguages "(zh-Hans)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/dawn-$days-$screen.png"
               xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
@@ -93,7 +95,7 @@ jobs:
           # 短的一程：高铁、飞机（「-trip」是正在走哪一种，「-tripProgress」是走了几成）；出发的面板、到站的卡片
           for trip in train plane; do
             for progress in 0.3 0.95; do
-              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -trip "$trip" -tripProgress "$progress" -AppleLanguages "(zh-Hans)"
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -trip "$trip" -tripProgress "$progress" -learned "$known" -AppleLanguages "(zh-Hans)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/trip-$trip-$progress.png"
               xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"

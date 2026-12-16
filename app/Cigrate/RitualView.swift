@@ -20,7 +20,10 @@ struct RitualView: View {
     @Environment(Store.self) private var store
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scene = RitualScene()
+    /// 第一次用的引导：哪几步的手势已经做成过了，做成过的不再在画面上演示（GuidePainter）。
+    @State private var learned = Guide.learned()
     @State private var lastTick: Date?
     @State private var didPrepare = false
     /// 云端录视频时自动演示到第几步了。
@@ -83,6 +86,10 @@ struct RitualView: View {
                 }
             }
             .onAppear {
+                if PreviewScreen.requested == nil {
+                    // 设置里点过「再演示一遍怎么抽」的话，这里重新读一遍
+                    learned = Guide.learned()
+                }
                 hushForTravel()
                 prepare(stage: stage)
                 isVisible = true
@@ -160,9 +167,13 @@ struct RitualView: View {
         // 云端演示没有手指，全靠每一帧的 demo 往下走，所以一直刷新。
         // 场景里的雨、浪、星星一直在动；在听吹气的时候也要一直读麦克风。
         let isStill = store.place == .dark && !Breath.isListening
-        let isIdle = !scene.needsAnimation && isStill && PreviewScreen.requested != .smoking
+        // 画面上正演示着手势的时候也要一直刷新（开着「减弱动态效果」的话手势是不动的，不用）
+        let isGuiding = shownLesson != nil && !reduceMotion
+        let isIdle = !scene.needsAnimation && isStill && !isGuiding && PreviewScreen.requested != .smoking
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
             let painter = ScenePainter(scene: staged(stage), tuning: store.recipe, scenery: store.scenery())
+            let guide = GuidePainter(scene: painter.scene, tuning: painter.tuning, isStill: reduceMotion)
+            let lesson = shownLesson
             let shrink = RitualView.smokeShrink
             let pixels = Double(displayScale)
             ZStack {
@@ -192,6 +203,9 @@ struct RitualView: View {
                     context.scaleBy(x: unit, y: unit)
                     painter.drawDebris(context)
                     painter.drawInhaleRing(context)
+                    if let lesson {
+                        guide.draw(context, lesson: lesson)
+                    }
                 }
             }
             .onChange(of: timeline.date) { _, now in
@@ -468,6 +482,34 @@ struct RitualView: View {
         }
     }
 
+    /// 现在要在画面上演示的那一步手势：还没做成过的才演示。
+    /// 开着旁白的时候不画：画面是看不见的，底下换成了「点火」按钮。
+    private var shownLesson: Lesson? {
+        guard !voiceOver, let lesson = scene.lesson, !learned.contains(lesson) else { return nil }
+        return lesson
+    }
+
+    /// 这一帧里做成了哪一步，就记下来：那一步的手势以后不再演示。puffed 是这一帧吸完了一口。
+    private func learn(from events: [RitualScene.Event], puffed: Bool) {
+        var done = learned
+        for event in events {
+            switch event {
+            case .lidOpen: done.insert(.lid)
+            case .ignite: done.insert(.wheel)
+            case .cigLit: done.insert(.flame)
+            case .blow: done.insert(.blow)
+            default: break
+            }
+        }
+        if puffed {
+            done.insert(.inhale)
+        }
+        if done != learned {
+            learned = done
+            Guide.save(done)
+        }
+    }
+
     /// 按钮上面的那一行提示。
     private var hint: String? {
         if scene.phase == .ready {
@@ -486,7 +528,9 @@ struct RitualView: View {
             if scene.inhaleIsFull { return tr("吸满了，松开") }
             return tr("吸气 %@ 秒", String(format: "%.1f", scene.inhaleSeconds))
         }
-        if scene.isHolding { return tr("对着手机吹气，把烟吐出来") }
+        if scene.isHolding { return tr("对着手机底部吹气，把烟吐出来") }
+        // 含着的那一口没等到吹气、自己吐掉了：说一声，免得以为是坏了
+        if scene.justMissedBlow { return tr("没听到吹气，这一口自己吐了") }
         if scene.isExhaling { return tr("慢慢吐气") }
         if scene.puffs == 0 {
             return Breath.isListening ? tr("按住屏幕吸气，松开后对着手机吹气") : tr("按住屏幕吸气，松开吐气")
@@ -705,6 +749,7 @@ struct RitualView: View {
             owed -= step
         }
         let events = next.takeEvents()
+        learn(from: events, puffed: next.puffs > scene.puffs)
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
         let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : 0)

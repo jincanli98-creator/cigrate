@@ -115,6 +115,8 @@ struct RitualScene: Sendable {
     private var lipsFull = 0.0
     /// 火苗被大风连着吹了多久。
     private var blowOut = 0.0
+    /// 上一次含着的烟一口都没吹、等到时间自己吐掉是什么时候。
+    private var missedBlowTime = -9.0
 
     /// 按在屏幕上的那根手指在干什么（原型里的 ptr）。
     private struct Touch: Sendable {
@@ -213,6 +215,11 @@ struct RitualScene: Sendable {
     /// 刚才那一下没打着（提示「再搓一下」用）。
     var justMissed: Bool {
         time - lighter.failTime < 1.2
+    }
+
+    /// 刚才含着的那一口没等到吹气，自己吐掉了（提示「没听到吹气」用）。
+    var justMissedBlow: Bool {
+        time - missedBlowTime < 3
     }
 
     /// 画面上还有东西在动。没有的话可以停下来不刷新。
@@ -799,6 +806,9 @@ struct RitualScene: Sendable {
                 held = nil
             } else if breath.idle > tuning.holdBreath {
                 // 等不到吹气：剩下的自己吐出来
+                if !breath.started {
+                    missedBlowTime = time
+                }
                 let left: Double = breath.total - breath.done
                 exhale = Exhale(duration: max(0.4, breath.duration * left / breath.total), total: left)
                 exhaleStart = time

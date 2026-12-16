@@ -1,8 +1,12 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯（用来算省了多少钱）、声音和震动、用身体来抽的几样、语言、版本；测试版多一个调参面板。
+/// 「设置」：抽烟习惯（用来算省了多少钱）、声音和震动、用身体来抽的几样、语言、备份、版本；测试版多一个调参面板。
 struct SettingsView: View {
+    /// 最底下那一行的标记：云端截下半截的时候滚到它。
+    private static let bottomRow = "bottom"
+
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.language) private var language = ""
     @AppStorage(AppSettings.sound) private var soundOn = true
@@ -12,88 +16,149 @@ struct SettingsView: View {
     @AppStorage(AppSettings.flick) private var flickOn = true
     @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
+    /// 点过「再演示一遍怎么抽」了：按钮换成一句话。
+    @State private var guideWasReset = false
+    /// 要导出的那一份记录；点「导出记录」的时候才编出来。
+    @State private var exportFile: BackupFile?
+    @State private var isExporting = false
+    @State private var isImporting = false
+    /// 读出来了、等着确认要不要换上的那份备份。
+    @State private var pendingBackup: Journal?
+    @State private var isConfirmingRestore = false
+    /// 选的文件读不出来。
+    @State private var backupFailed = false
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Stepper(tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)), value: perDay, in: 1...99)
-                    Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
-                    HStack {
-                        Text(tr("一包多少钱"))
-                        Spacer()
-                        TextField("", value: packPrice, format: .number)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 100)
-                    }
-                    TextField(tr("为什么想戒"), text: reason, axis: .vertical)
-                        .lineLimit(1...3)
-                } header: {
-                    Text(tr("抽烟习惯"))
-                } footer: {
-                    Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
-                }
-
-                Section {
-                    Toggle(tr("声音"), isOn: $soundOn)
-                    Toggle(tr("震动"), isOn: $hapticsOn)
-                } footer: {
-                    Text(tr("手机开着静音的时候没有声音。"))
-                }
-                .tint(Theme.ember)
-
-                Section {
-                    Toggle(tr("对着手机吹气，把烟吐出来"), isOn: blowChoice)
-                    if blowOn, micAccess == .unknown {
-                        Button(tr("允许使用麦克风")) {
-                            askForMic()
+            ScrollViewReader { scroller in
+                Form {
+                    Section {
+                        Stepper(tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)), value: perDay, in: 1...99)
+                        Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
+                        HStack {
+                            Text(tr("一包多少钱"))
+                            Spacer()
+                            TextField("", value: packPrice, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 100)
                         }
-                    } else if blowOn, micAccess == .denied {
-                        Button(tr("麦克风没有打开，去系统设置里允许")) {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
+                        TextField(tr("为什么想戒"), text: reason, axis: .vertical)
+                            .lineLimit(1...3)
+                    } header: {
+                        Text(tr("抽烟习惯"))
+                    } footer: {
+                        Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
+                    }
+
+                    Section {
+                        Toggle(tr("声音"), isOn: $soundOn)
+                        Toggle(tr("震动"), isOn: $hapticsOn)
+                    } footer: {
+                        Text(tr("手机开着静音的时候没有声音。"))
+                    }
+                    .tint(Theme.ember)
+
+                    Section {
+                        Toggle(tr("对着手机吹气，把烟吐出来"), isOn: blowChoice)
+                        if blowOn, micAccess == .unknown {
+                            Button(tr("允许使用麦克风")) {
+                                askForMic()
+                            }
+                        } else if blowOn, micAccess == .denied {
+                            Button(tr("麦克风没有打开，去系统设置里允许")) {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        }
+                        Toggle(tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
+                        Toggle(tr("甩一下手机弹烟灰"), isOn: $flickOn)
+                        // 第一次用时画面上的手势示意：做成过的不再演示，这里可以让它从头再来一遍
+                        Button(guideWasReset ? tr("下一根会再演示一遍") : tr("再演示一遍怎么抽")) {
+                            Guide.reset()
+                            guideWasReset = true
+                        }
+                        .disabled(guideWasReset)
+                    } header: {
+                        Text(tr("用身体来抽"))
+                    } footer: {
+                        Text(tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"))
+                    }
+                    .tint(Theme.ember)
+
+                    Section {
+                        Picker(tr("语言"), selection: chosenLanguage) {
+                            ForEach(AppLanguage.allCases) { option in
+                                Text(option.title).tag(option)
                             }
                         }
                     }
-                    Toggle(tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
-                    Toggle(tr("甩一下手机弹烟灰"), isOn: $flickOn)
-                } header: {
-                    Text(tr("用身体来抽"))
-                } footer: {
-                    Text(tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"))
-                }
-                .tint(Theme.ember)
 
-                Section {
-                    Picker(tr("语言"), selection: chosenLanguage) {
-                        ForEach(AppLanguage.allCases) { option in
-                            Text(option.title).tag(option)
+                    // 两个选文件的页面各挂在自己的按钮上：挂在同一处的话只有后一个管用
+                    Section {
+                        Button(tr("导出记录")) {
+                            exportFile = BackupFile(data: store.backupData)
+                            isExporting = true
+                        }
+                        .fileExporter(isPresented: $isExporting, document: exportFile, contentType: .json,
+                                      defaultFilename: BackupFile.filename()) { _ in
+                            exportFile = nil
+                        }
+                        Button(tr("从备份恢复")) {
+                            isImporting = true
+                        }
+                        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+                            readBackup(result)
+                        }
+                    } header: {
+                        Text(tr("备份"))
+                    } footer: {
+                        Text(tr("记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。"))
+                    }
+
+                    if isTestBuild {
+                        Section(tr("测试版")) {
+                            NavigationLink(tr("调参面板")) {
+                                TuningView()
+                            }
+                            if let error = store.saveError {
+                                Text(tr("存盘出错：%@", error))
+                                    .foregroundStyle(.red)
+                            }
                         }
                     }
-                }
 
-                if isTestBuild {
-                    Section(tr("测试版")) {
-                        NavigationLink(tr("调参面板")) {
-                            TuningView()
-                        }
-                        if let error = store.saveError {
-                            Text(tr("存盘出错：%@", error))
-                                .foregroundStyle(.red)
-                        }
+                    Section {
+                        LabeledContent(tr("版本"), value: appVersion)
+                            .id(SettingsView.bottomRow)
                     }
                 }
-
-                Section {
-                    LabeledContent(tr("版本"), value: appVersion)
+                .scrollDismissesKeyboard(.interactively)
+                .navigationTitle(tr("设置"))
+                .alert(tr("用这份备份换掉现在的记录？"), isPresented: $isConfirmingRestore,
+                       presenting: pendingBackup) { backup in
+                    Button(tr("换上"), role: .destructive) {
+                        store.restore(backup)
+                    }
+                    Button(tr("取消"), role: .cancel) {}
+                } message: { backup in
+                    Text(tr("这份备份是从 %@ 开始记的。现在的记录会被换掉。", SettingsView.day(backup.startDate)))
                 }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(tr("设置"))
-            .task {
-                micAccess = Breath.access
-                isTestBuild = await BuildInfo.isTestBuild()
+                .alert(tr("这个文件读不出来"), isPresented: $backupFailed) {
+                    Button(tr("好"), role: .cancel) {}
+                } message: {
+                    Text(tr("它不是这里导出的记录。"))
+                }
+                .task {
+                    micAccess = Breath.access
+                    isTestBuild = await BuildInfo.isTestBuild()
+                    if PreviewScreen.requested == .settingsMore {
+                        // 云端截下半截：等这一页排好了再滚到底
+                        try? await Task.sleep(for: .milliseconds(600))
+                        scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
+                    }
+                }
             }
         }
     }
@@ -159,5 +224,58 @@ struct SettingsView: View {
                     AppLanguage.choose(newValue)
                     language = newValue.rawValue
                 })
+    }
+
+    // MARK: - 备份
+
+    /// 选好了备份文件：读出来，读得懂就问一句要不要换上，读不懂就说一声。
+    private func readBackup(_ result: Result<URL, any Error>) {
+        guard case .success(let url) = result else { return }
+        // 从「文件」里选的文件，要先说一声才读得到
+        let scoped = url.startAccessingSecurityScopedResource()
+        let data = try? Data(contentsOf: url)
+        if scoped {
+            url.stopAccessingSecurityScopedResource()
+        }
+        let backup: Journal? = data.flatMap { Store.readBackup($0) }
+        Task {
+            // 选文件的那一页还在收起来，等它收完再弹框
+            try? await Task.sleep(for: .milliseconds(400))
+            if let backup {
+                pendingBackup = backup
+                isConfirmingRestore = true
+            } else {
+                backupFailed = true
+            }
+        }
+    }
+
+    /// 哪年哪月哪日，照现在的界面语言写。
+    private static func day(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: AppLanguage.locale))
+    }
+}
+
+/// 导出的那份备份：一个 JSON 文件，内容跟存在手机上的记录一样。
+private struct BackupFile: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+
+    let data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+
+    /// 文件名带上日期，比如「NotACig-2026-12-16」（扩展名系统会加）。
+    static func filename(now: Date = .now) -> String {
+        "NotACig-" + now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
     }
 }

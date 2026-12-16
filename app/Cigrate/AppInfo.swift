@@ -21,6 +21,9 @@ enum AppSettings {
     static let flick = "flick"
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
+    /// 第一次用的引导里，哪几步的手势已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再演示。
+    /// 云端截图时也可以当启动参数传，比如「-learned lid,wheel,flame,inhale,blow」是一步都不演示。
+    static let learned = "learned"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"
@@ -64,10 +67,14 @@ enum PreviewScreen: String {
     case asking
     /// 「记录」。
     case stats
+    /// 「记录」，滚到中间：身体恢复的时间线在这一段。
+    case statsMiddle
     /// 「记录」，滚到最底下：这一页比屏幕长，下半截要另截一张。
     case statsMore
     /// 「设置」。
     case settings
+    /// 「设置」，滚到最底下：备份那一组在下半截。
+    case settingsMore
     /// 第一次打开的那一页。
     case welcome
     /// 「抽一根」，出发的面板开着（选高铁还是飞机、多久到）。

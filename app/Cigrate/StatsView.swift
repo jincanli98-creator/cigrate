@@ -29,6 +29,7 @@ struct StatsView: View {
                         StatTile(icon: "hand.raised", title: tr("一共忍住的次数"), value: String(journal.resistedCount))
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    RecoveryCard(elapsed: journal.sinceLastSmoke(now: now))
                     CalendarCard(days: journal.recentDays(35, now: now))
                     if let rate = journal.reliefRate {
                         // 「现在还想抽吗」攒下来的回答：模拟抽烟到底有没有用，看这个
@@ -47,8 +48,8 @@ struct StatsView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
             }
-            // 云端截下半截的时候，一打开就停在最底下
-            .defaultScrollAnchor(PreviewScreen.requested == .statsMore ? UnitPoint.bottom : nil)
+            // 云端截中间、截下半截的时候，一打开就停在那里
+            .defaultScrollAnchor(StatsView.previewAnchor)
             .background(PageGlow())
             .navigationTitle(tr("记录"))
             .confirmationDialog(tr("记一根真烟？"), isPresented: $confirmingRealSmoke, titleVisibility: .visible) {
@@ -65,6 +66,15 @@ struct StatsView: View {
     /// 金额按手机所在地区的货币显示，查不到就按人民币。
     private func money(_ amount: Double) -> String {
         amount.formatted(.currency(code: Locale.current.currency?.identifier ?? "CNY"))
+    }
+
+    /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
+    private static var previewAnchor: UnitPoint? {
+        switch PreviewScreen.requested {
+        case .statsMiddle: UnitPoint.center
+        case .statsMore: UnitPoint.bottom
+        default: nil
+        }
     }
 }
 
@@ -175,6 +185,132 @@ private struct StatTile: View {
         .padding(16)
         .card()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 身体恢复的时间线：离上一根真烟过了多久，身体走到哪一步了（世界卫生组织公布的那几个节点，见 Recovery）。
+/// 到了的打勾，正在走的那一步带一条进度，还没到的暗着。抽了真烟，这里从那一根重新算起。
+private struct RecoveryCard: View {
+    /// 离上一根真烟过了多久（秒）。
+    let elapsed: TimeInterval
+
+    var body: some View {
+        let next = Recovery.next(elapsed: elapsed)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(tr("身体在恢复"))
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Recovery.allCases, id: \.self) { stage in
+                    row(stage, isReached: elapsed >= stage.after, isNext: stage == next)
+                }
+            }
+            Text(tr("从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。"))
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .card()
+    }
+
+    /// 一步：左边是圆点和往下连的线，右边是多久、身体怎么样了。
+    private func row(_ stage: Recovery, isReached: Bool, isNext: Bool) -> some View {
+        let isLast = stage == Recovery.allCases.last
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 0) {
+                marker(isReached: isReached, isNext: isNext)
+                if !isLast {
+                    Rectangle()
+                        .fill(isReached ? Theme.amber.opacity(0.45) : Theme.line)
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                }
+            }
+            .frame(width: 18)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(stage.span)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(isReached ? Theme.amber : (isNext ? Theme.text : Theme.secondary))
+                Text(stage.title)
+                    .font(.subheadline)
+                    .foregroundStyle(isReached || isNext ? Theme.text : Theme.secondary.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+                if isNext {
+                    bar(stage.progress(elapsed: elapsed))
+                        .padding(.top, 5)
+                }
+            }
+            .padding(.bottom, isLast ? 0 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(isReached ? tr("已经到了") : "")
+        }
+        // 左边那条线跟右边的文字一样高
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 圆点：到了的是实心的勾，正在走的是一个亮圈，还没到的是暗圈。
+    @ViewBuilder
+    private func marker(isReached: Bool, isNext: Bool) -> some View {
+        if isReached {
+            Image(systemName: "checkmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Theme.background)
+                .frame(width: 18, height: 18)
+                .background(Theme.amber, in: Circle())
+        } else {
+            Circle()
+                .strokeBorder(isNext ? Theme.amber : Theme.line, lineWidth: 2)
+                .frame(width: 18, height: 18)
+        }
+    }
+
+    /// 正在走的那一步走了几成。
+    private func bar(_ share: Double) -> some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Theme.line)
+                Capsule()
+                    .fill(Theme.amber)
+                    .frame(width: max(4, proxy.size.width * CGFloat(share)))
+            }
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
+    }
+}
+
+extension Recovery {
+    /// 离上一根真烟多久。照世界卫生组织的写法，有的是一段时间。
+    var span: String {
+        switch self {
+        case .pulse: tr("20 分钟")
+        case .monoxide: tr("12 小时")
+        case .circulation: tr("2–12 周")
+        case .breathing: tr("1–9 个月")
+        case .heart: tr("1 年")
+        case .stroke: tr("5–15 年")
+        case .lung: tr("10 年")
+        case .heartFull: tr("15 年")
+        }
+    }
+
+    /// 到了这一步，身体怎么样了。
+    var title: String {
+        switch self {
+        case .pulse: tr("心率和血压降下来")
+        case .monoxide: tr("血液里的一氧化碳降到正常水平")
+        case .circulation: tr("血液循环改善，肺功能增强")
+        case .breathing: tr("咳嗽和气短减轻")
+        case .heart: tr("得冠心病的风险降到吸烟者的一半左右")
+        case .stroke: tr("中风的风险降到和不吸烟的人一样")
+        case .lung: tr("得肺癌的风险降到吸烟者的一半左右")
+        case .heartFull: tr("得冠心病的风险和不吸烟的人一样")
+        }
     }
 }
 
