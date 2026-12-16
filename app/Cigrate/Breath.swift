@@ -27,8 +27,11 @@ enum Breath {
     private static var lastRetry = 0.0
 
     /// 设置里开着「对着手机吹气」没有。没设过算开着：给了麦克风权限才真的听。
+    /// 在路上（高铁、飞机）：旁边坐着人，不对着手机吹气。RitualView 定。
+    static var isQuiet = false
+
     static var isWanted: Bool {
-        guard PreviewScreen.requested == nil else { return false }
+        guard PreviewScreen.requested == nil, !isQuiet else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.blow) as? Bool ?? true
     }
 

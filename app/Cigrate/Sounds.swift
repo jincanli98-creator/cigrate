@@ -61,9 +61,28 @@ enum Sounds {
     /// 搭不起来（没有能出声的设备）：以后不再试。
     private static var isBroken = false
 
-    /// 设置里开着声音没有。没设过算开着。
+    /// 在路上（高铁、飞机）：旁边坐着人，手机的喇叭不出声，戴着耳机才有声音。RitualView 定。
+    static var isQuiet = false
+    /// 上一次看是不是戴着耳机是什么时候、看到的是什么（一秒看一次就够了，不用每一声都问系统）。
+    private static var privacyCheckedAt = 0.0
+    private static var wasPrivate = false
+
+    /// 声音是不是只有自己听得见：接着耳机（有线的、蓝牙的）。
+    private static var isPrivate: Bool {
+        let now = CFAbsoluteTimeGetCurrent()
+        if abs(now - privacyCheckedAt) > 1 {
+            privacyCheckedAt = now
+            let ports: [AVAudioSession.Port] = [.headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP]
+            let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+            wasPrivate = !outputs.isEmpty && outputs.allSatisfy { ports.contains($0.portType) }
+        }
+        return wasPrivate
+    }
+
+    /// 能不能出声：设置里开着声音（没设过算开着），而且不是在路上外放。
     private static var isOn: Bool {
         guard PreviewScreen.requested == nil else { return false }
+        guard !isQuiet || isPrivate else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.sound) as? Bool ?? true
     }
 

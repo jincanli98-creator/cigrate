@@ -47,12 +47,15 @@ struct LoadoutPanel: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                caption(tr("在哪抽"))
-                HStack(spacing: 6) {
-                    ForEach(Backdrop.allCases, id: \.self) { backdrop in
-                        KindChip(title: backdrop.title, isOn: loadout.backdrop == backdrop) {
-                            pick(backdrop: backdrop)
+            // 在路上的时候窗外就是车窗、舷窗，到站了才换回选的地方
+            if store.journal.activeTrip == nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    caption(tr("在哪抽"))
+                    HStack(spacing: 6) {
+                        ForEach(Backdrop.places, id: \.self) { backdrop in
+                            KindChip(title: backdrop.title, isOn: loadout.backdrop == backdrop) {
+                                pick(backdrop: backdrop)
+                            }
                         }
                     }
                 }
@@ -108,6 +111,8 @@ extension Backdrop {
         case .rooftop: tr("天台")
         case .rain: tr("雨夜")
         case .sea: tr("海边")
+        case .train: tr("高铁上")
+        case .plane: tr("飞机上")
         }
     }
 }

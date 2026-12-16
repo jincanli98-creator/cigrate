@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「记录」：顶上一个烧着的环，是没抽真烟的天数和离下一个目标还有多远；下面是省的钱、少抽的烟、忍住的次数，
+/// 「记录」：顶上一幅城市的全景，天色是没抽真烟的日子走到哪了（第 30 天日出），亮着的窗是忍住的次数；下面是省的钱、少抽的烟、忍住的次数，
 /// 最近五周每天的情况、抽完以后的回答、一天里什么时候最想抽。抽了真烟也在这里记一笔。
 struct StatsView: View {
     @Environment(Store.self) private var store
@@ -9,13 +9,12 @@ struct StatsView: View {
     var body: some View {
         let journal = store.journal
         let now = Date.now
-        let milestone = journal.milestone(now: now)
         let answers = journal.cravingCounts
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    StreakHero(days: journal.smokeFreeDays(now: now), goal: milestone.goal,
-                               progress: milestone.progress)
+                    NightHero(scenery: journal.scenery(place: .rooftop, now: now),
+                              days: journal.cleanDays(now: now), toDawn: journal.daysToDawn(now: now))
                     // fixedSize：一排两格一样高（英文的说明有的一行、有的两行）
                     HStack(spacing: 14) {
                         StatTile(icon: "banknote", title: tr("省下的钱"), value: money(journal.moneySaved(now: now)))
@@ -58,7 +57,7 @@ struct StatsView: View {
                 }
                 Button(tr("取消"), role: .cancel) {}
             } message: {
-                Text(tr("天数从今天重新数，别的记录都还在。"))
+                Text(tr("今晚会下一场雨。亮过的窗、熬过的日子都还在。"))
             }
         }
     }
@@ -81,120 +80,67 @@ private struct PageGlow: View {
     }
 }
 
-/// 顶上的大环：中间是没抽真烟的天数，烧着的那一段是从上一个目标到下一个目标走了多远。
-private struct StreakHero: View {
+/// 顶上的全景：天台上看出去的那片城市（跟「抽一根」的天台是同一幅）。天色是没抽真烟的日子走到哪了，
+/// 第 30 天日出；亮着的窗是忍住的次数；刚开始的头三天和抽了真烟的那天在下雨。
+/// 左下角是没抽真烟的日子有多少天，右上角是离天亮还有几天。
+private struct NightHero: View {
+    let scenery: Scenery
+    /// 没抽真烟的日子一共多少天。
     let days: Int
-    /// 下一个目标是几天。
-    let goal: Int
-    /// 离它还有多远，0...1。
-    let progress: Double
-
-    /// 环现在画到几成：页面出现的时候从 0 烧到 progress。
-    @State private var shown = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let ringSize: CGFloat = 196
-    private let ringWidth: CGFloat = 14
+    /// 离天亮还有几天；0 是已经亮了。
+    let toDawn: Int
 
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                // 表盘一圈的刻度
-                Circle()
-                    .stroke(Theme.line, style: StrokeStyle(lineWidth: 5, dash: [1.5, 9]))
-                    .frame(width: ringSize + 34, height: ringSize + 34)
-                Circle()
-                    .stroke(Color.white.opacity(0.06), lineWidth: ringWidth)
-                    .frame(width: ringSize, height: ringSize)
-                glowingArc
-                    .frame(width: ringSize, height: ringSize)
-                // 烧到哪了：最前头一个亮点
-                Circle()
-                    .fill(Color(hex: 0xFFF1D6))
-                    .frame(width: 7, height: 7)
-                    .offset(y: -ringSize / 2)
-                    .rotationEffect(.degrees(360 * lit))
-                VStack(spacing: 0) {
+        SkylineView(scenery: scenery)
+            .frame(height: 250)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(String(days))
-                        .font(.system(size: 76, weight: .heavy, design: .rounded))
+                        .font(.system(size: 64, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(LinearGradient(colors: [Color.white, Theme.amber], startPoint: .top,
-                                                        endPoint: .bottom))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    Text(tr("没抽真烟的天数"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.text)
+                    Text(tr("没抽真烟的日子"))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text.opacity(0.85))
                 }
-                .frame(maxWidth: ringSize - 56)
+                .shadow(color: .black.opacity(0.75), radius: 8, y: 1)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
+                .accessibilityElement(children: .combine)
             }
-            .frame(width: ringSize + 40, height: ringSize + 40)
-            .accessibilityElement(children: .combine)
+            .overlay(alignment: .topTrailing) {
+                dawn
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(Color.black.opacity(0.36), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(12)
+                    .accessibilityElement(children: .combine)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+    }
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "flag.checkered")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.amber)
-                Text(tr("下一个目标（天）"))
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
-                Spacer(minLength: 8)
-                Text(String(goal))
-                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+    /// 右上角：离天亮还有几天；亮了以后是一个太阳。
+    @ViewBuilder private var dawn: some View {
+        if toDawn > 0 {
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(String(toDawn))
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(Theme.amber)
+                    .foregroundStyle(Theme.text)
+                Text(tr("离天亮的天数"))
+                    .font(.caption)
+                    .foregroundStyle(Theme.text.opacity(0.8))
             }
-            .accessibilityElement(children: .combine)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(20)
-        .card()
-        .onAppear {
-            if reduceMotion {
-                shown = progress
-            } else {
-                withAnimation(.easeOut(duration: 1.1)) {
-                    shown = progress
-                }
-            }
-        }
-        .onDisappear {
-            // 下次再点进来，重新烧一遍
-            shown = 0
-        }
-        .onChange(of: progress) { _, value in
-            shown = value
-        }
-    }
-
-    /// 环上亮着的那一段有多长。刚开始的那天也留一小截，不然环是空的。
-    private var lit: Double {
-        min(1, max(0.03, shown))
-    }
-
-    /// 烧着的那一段，带一圈一明一暗的火光。
-    @ViewBuilder
-    private var glowingArc: some View {
-        if reduceMotion {
-            arc.shadow(color: Theme.ember.opacity(0.6), radius: 14)
         } else {
-            arc.phaseAnimator([0.4, 1.0]) { view, strength in
-                view.shadow(color: Theme.ember.opacity(0.75 * strength), radius: 16)
-            } animation: { _ in
-                .easeInOut(duration: 2.2)
+            HStack(spacing: 6) {
+                Image(systemName: "sun.max.fill")
+                    .foregroundStyle(Theme.amber)
+                Text(tr("天亮了"))
+                    .foregroundStyle(Theme.text)
             }
+            .font(.subheadline.weight(.semibold))
         }
-    }
-
-    private var arc: some View {
-        let colors = [Theme.amber, Theme.ember, Color(hex: 0xFFC76B)]
-        let sweep = AngularGradient(colors: colors, center: .center, startAngle: .degrees(0),
-                                    endAngle: .degrees(360 * lit))
-        return Circle()
-            .trim(from: 0, to: lit)
-            .stroke(sweep, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
-            .rotationEffect(.degrees(-90))
     }
 }
 

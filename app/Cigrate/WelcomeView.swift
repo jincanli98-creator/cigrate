@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// 第一次打开的那一页：讲清楚这是什么（不能抽、不想抽的时候来窗边待一根烟的时间），问三件事：
+/// 以前一天抽几根、一包多少钱（算省了多少钱用）、为什么想戒（熬过一阵烟瘾以后给自己看）。都可以不改、不写。
+struct WelcomeView: View {
+    @Environment(Store.self) private var store
+    @State private var perDay = Profile.usualPerDay
+    @State private var packPrice = 25.0
+    @State private var reason = ""
+    /// 点了「开始」。
+    var onDone: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SkylineView(scenery: Scenery(place: .rooftop, days: 9, lit: 0.22))
+                    .frame(height: 210)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.white.opacity(0.08)))
+                Text(tr("不能抽，或者不想抽的时候，来窗边待一根烟的时间。"))
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 22)
+                VStack(alignment: .leading, spacing: 12) {
+                    point("flame", tr("点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。"))
+                    point("building.2", tr("每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。"))
+                    point("tram.fill", tr("高铁、飞机上不方便抽，也可以来这儿撑到到站。"))
+                }
+                .padding(.top, 16)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    Stepper(value: $perDay, in: 1...80) {
+                        row(tr("以前一天抽几根"), String(perDay))
+                    }
+                    Divider().overlay(Theme.line).padding(.vertical, 12)
+                    HStack {
+                        Text(tr("一包多少钱"))
+                            .foregroundStyle(Theme.secondary)
+                        Spacer(minLength: 8)
+                        TextField("", value: $packPrice, format: .number.precision(.fractionLength(0...2)))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.text)
+                            .frame(maxWidth: 120)
+                            .accessibilityLabel(tr("一包多少钱"))
+                    }
+                    Divider().overlay(Theme.line).padding(.vertical, 12)
+                    Text(tr("为什么想戒"))
+                        .foregroundStyle(Theme.secondary)
+                    TextField(tr("写一句给自己看，可以不写"), text: $reason, axis: .vertical)
+                        .lineLimit(1...3)
+                        .foregroundStyle(Theme.text)
+                        .padding(.top, 8)
+                }
+                .padding(18)
+                .card()
+                .padding(.top, 24)
+
+                Button(tr("开始")) {
+                    var profile = store.journal.profile
+                    profile.cigarettesPerDay = perDay
+                    profile.packPrice = max(0, packPrice)
+                    store.updateProfile(profile)
+                    store.setReason(reason)
+                    onDone()
+                }
+                .buttonStyle(EmberButtonStyle())
+                .padding(.top, 24)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
+            .padding(.bottom, 28)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Theme.background.ignoresSafeArea())
+        .onAppear {
+            // 以前填过的（老用户更新上来）先带出来
+            let profile = store.journal.profile
+            perDay = max(1, profile.perDay)
+            packPrice = profile.packPrice
+            reason = store.journal.reason ?? ""
+        }
+    }
+
+    private func point(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.amber)
+                .frame(width: 22)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(Theme.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Theme.text)
+                .padding(.trailing, 10)
+        }
+    }
+}

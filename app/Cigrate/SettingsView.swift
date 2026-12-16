@@ -27,6 +27,8 @@ struct SettingsView: View {
                             .multilineTextAlignment(.trailing)
                             .frame(width: 100)
                     }
+                    TextField(tr("为什么想戒"), text: reason, axis: .vertical)
+                        .lineLimit(1...3)
                 } header: {
                     Text(tr("抽烟习惯"))
                 } footer: {
@@ -94,6 +96,12 @@ struct SettingsView: View {
                 isTestBuild = await BuildInfo.isTestBuild()
             }
         }
+    }
+
+    /// 为什么想戒：熬过一阵烟瘾以后给自己看的那句话。
+    private var reason: Binding<String> {
+        Binding(get: { store.journal.reason ?? "" },
+                set: { store.setReason($0) })
     }
 
     private var perDay: Binding<Int> {

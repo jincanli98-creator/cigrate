@@ -9,11 +9,14 @@ import SwiftUI
 struct ScenePainter: Sendable {
     let scene: RitualScene
     let tuning: Tuning
+    /// 窗外现在是什么样（天色、亮窗、这一程走了多远），从记录里算出来的。在哪跟配方里的 backdrop 是同一个。
+    let scenery: Scenery
     private let textures: SceneTextures
 
-    init(scene: RitualScene, tuning: Tuning) {
+    init(scene: RitualScene, tuning: Tuning, scenery: Scenery? = nil) {
         self.scene = scene
         self.tuning = tuning
+        self.scenery = scenery ?? Scenery(place: tuning.backdrop)
         textures = SceneTextures.shared
     }
 
@@ -30,7 +33,7 @@ struct ScenePainter: Sendable {
             context.fill(rect(0, 0, width, height), with: .radialGradient(
                 warm, center: point(width * 0.42, height * 0.52), startRadius: 20, endRadius: height * 0.78))
         } else {
-            BackdropPainter(place: tuning.backdrop, height: height, time: scene.time).draw(context)
+            BackdropPainter(scenery: scenery, height: height, time: scene.time).draw(context)
         }
         context.fill(rect(0, height * 0.72, width, height * 0.28), with: vertical(height * 0.72, height, [
             stop(0, rgba(0, 0, 0, 0)), stop(1, rgba(0, 0, 0, 0.5)),

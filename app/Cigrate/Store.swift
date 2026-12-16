@@ -53,6 +53,45 @@ final class Store {
         save()
     }
 
+    /// 为什么想戒：用户自己写的一句话。空的就是没写。
+    func setReason(_ reason: String) {
+        let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value: String? = trimmed.isEmpty ? nil : String(trimmed.prefix(80))
+        guard value != journal.reason else { return }
+        journal.reason = value
+        save()
+    }
+
+    // MARK: - 一程
+
+    /// 现在在哪：正在走一程的话是车窗、舷窗，不然是选的地方。
+    var place: Backdrop {
+        journal.activeTrip?.backdrop ?? loadout.backdrop
+    }
+
+    /// 窗外现在是什么样：天亮到哪了、城里的窗亮了几成、这一程走了多远。
+    func scenery(now: Date = .now) -> Scenery {
+        journal.scenery(place: loadout.backdrop, now: now)
+    }
+
+    /// 出发：走一程高铁或者飞机，minutes 分钟以后到。
+    func startTrip(_ kind: Trip.Kind, minutes: Int) {
+        let now = Date.now
+        journal.activeTrip = Trip(kind: kind, start: now, arrival: now.addingTimeInterval(Double(minutes) * 60))
+        save()
+    }
+
+    /// 这一程结束了：到站了，或者提前说到了。到站以后过了很久才回来看的，算到站的时候结束。
+    func endTrip() {
+        guard var trip = journal.activeTrip else { return }
+        trip.end = min(Date.now, trip.arrival)
+        journal.trips = (journal.trips ?? []) + [trip]
+        journal.activeTrip = nil
+        save()
+    }
+
+    // MARK: - 习惯
+
     func updateProfile(_ profile: Profile) {
         guard profile != journal.profile else { return }
         journal.profile = profile
@@ -97,8 +136,11 @@ final class Store {
     // MARK: - 选的款式
 
     /// 现在这一套的配方：调参面板的那份数值套上选的款式。「抽一根」用的是这一份。
+    /// 在路上的时候，场景是那一程的车窗、舷窗。
     var recipe: Tuning {
-        loadout.recipe(from: tuning)
+        var recipe = loadout.recipe(from: tuning)
+        recipe.backdrop = place
+        return recipe
     }
 
     func setLoadout(_ loadout: Loadout) {
@@ -123,8 +165,12 @@ final class Store {
         if let skin = LighterSkin(rawValue: defaults.string(forKey: AppSettings.lighterSkin) ?? "") {
             loadout.skin = skin
         }
-        if let backdrop = Backdrop(rawValue: defaults.string(forKey: AppSettings.backdrop) ?? "") {
+        if let backdrop = Backdrop(rawValue: defaults.string(forKey: AppSettings.backdrop) ?? ""),
+           Backdrop.places.contains(backdrop) {
             loadout.backdrop = backdrop
+        } else {
+            // 没选过：在天台，那是这一个月的主场（天色跟着日子走）
+            loadout.backdrop = .rooftop
         }
         return loadout
     }
@@ -162,18 +208,32 @@ final class Store {
 
 extension Store {
     /// 云端截图用的示例数据：戒了 12 天，中间抽过一根真烟，忍住了几十次。只在内存里。
+    /// 启动参数能改：「-days 30」是戒了多少天（看天色），「-trip train」是正在走一程，
+    /// 「-tripProgress 0.9」是这一程走了几成。
     static func sample() -> Store {
         let store = Store(fileURL: nil)
         let now = Date.now
         let day: TimeInterval = 24 * 3600
-        var journal = Journal(startDate: now - 12 * day)
+        let defaults = UserDefaults.standard
+        let days: Int = defaults.object(forKey: "days") != nil ? max(0, defaults.integer(forKey: "days")) : 12
+        var journal = Journal(startDate: now - Double(days) * day)
+        journal.reason = tr("想陪孩子长大")
         let answers: [Craving?] = [.gone, .less, .gone, .same, nil, .less, .gone]
-        for index in 0..<37 {
+        let count: Int = max(3, days * 3)
+        for index in 0..<count {
             // 最近的三次落在今天，其余的往前排
-            let ago = index < 3 ? TimeInterval(index) * 1800 : TimeInterval(index) * 0.3 * day
+            let ago = index < 3 ? TimeInterval(index) * 1800 : Double(index) / Double(count) * Double(days) * day
             journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: answers[index % answers.count]))
         }
-        journal.realSmokes = [RealSmoke(date: now - 5 * day)]
+        if days > 5 {
+            journal.realSmokes = [RealSmoke(date: now - 5 * day)]
+        }
+        if let kind = Trip.Kind(rawValue: defaults.string(forKey: "trip") ?? "") {
+            // 一程四小时
+            let whole: TimeInterval = 4 * 3600
+            let done: Double = defaults.object(forKey: "tripProgress") != nil ? defaults.double(forKey: "tripProgress") : 0.3
+            journal.activeTrip = Trip(kind: kind, start: now - whole * done, arrival: now + whole * (1 - done))
+        }
         store.journal = journal
         return store
     }

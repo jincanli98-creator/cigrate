@@ -14,7 +14,7 @@ jobs:
   preview:
     runs-on: xcode-27
     # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -59,7 +59,7 @@ jobs:
         run: |
           set -x
           for lang in zh-Hans en; do
-            for screen in ritual picker asking stats statsMore settings; do
+            for screen in ritual picker asking stats statsMore settings welcome; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"
@@ -75,10 +75,38 @@ jobs:
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
           # 几个场景各一张（还没点着的样子）：在哪抽也是当启动参数传的
-          for place in rooftop rain sea; do
+          for place in dark rooftop rain sea; do
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -backdrop "$place" -AppleLanguages "(zh-Hans)"
             sleep 5
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/scene-$place.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          # 长的一程：天台的天色跟着没抽真烟的日子走（「-days」是示例数据里戒了多少天），记录页顶上是同一片城市
+          for days in 0 9 20 30; do
+            for screen in ritual stats; do
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -backdrop rooftop -days "$days" -AppleLanguages "(zh-Hans)"
+              sleep 5
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/dawn-$days-$screen.png"
+              xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            done
+          done
+          # 短的一程：高铁、飞机（「-trip」是正在走哪一种，「-tripProgress」是走了几成）；出发的面板、到站的卡片
+          for trip in train plane; do
+            for progress in 0.3 0.95; do
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -trip "$trip" -tripProgress "$progress" -AppleLanguages "(zh-Hans)"
+              sleep 5
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/trip-$trip-$progress.png"
+              xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            done
+          done
+          for lang in zh-Hans en; do
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen trip -AppleLanguages "($lang)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-trip-sheet.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen arrival -trip train -tripProgress 1 -AppleLanguages "($lang)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-trip-arrival.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
 
@@ -89,7 +117,7 @@ jobs:
       # 模拟器偶尔会卡住不回应（有一次这一步停了四十分钟）：每条命令都限时，整步最多 6 分钟。
       - name: The ritual, frame by frame
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           set -x
           # 最多等这么多秒，到时间还没完就结束它（macOS 上没有 timeout 命令）
@@ -116,6 +144,15 @@ jobs:
             limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -backdrop "$place" -AppleLanguages "(zh-Hans)"
             for i in $(seq -w 1 9); do
               limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$place-$i.png" || true
+              sleep 0.5
+            done
+            limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          done
+          # 高铁、飞机上也各演示几秒：窗外的景是往后退的
+          for trip in train plane; do
+            limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -trip "$trip" -AppleLanguages "(zh-Hans)"
+            for i in $(seq -w 1 9); do
+              limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$trip-$i.png" || true
               sleep 0.5
             done
             limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true

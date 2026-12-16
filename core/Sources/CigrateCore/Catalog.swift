@@ -151,6 +151,18 @@ enum Backdrop: String, CaseIterable, Codable, Sendable {
     case rain
     /// 夜里的海边：月亮和一道月光，浪一阵一阵地来。
     case sea
+    /// 高铁上：夜里的车窗，灯光往后掠。只在走一程的时候用（Trip），不在「在哪抽」里选。
+    case train
+    /// 飞机上：舷窗外是云和翼尖的灯。同上。
+    case plane
+
+    /// 能在「在哪抽」里选的那几个地方。
+    static let places: [Backdrop] = [.dark, .rooftop, .rain, .sea]
+
+    /// 是在路上（高铁、飞机）：旁边坐着人，要安静地玩。
+    var isTravel: Bool {
+        self == .train || self == .plane
+    }
 }
 
 /// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳、在哪抽。

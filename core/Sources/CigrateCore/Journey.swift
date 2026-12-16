@@ -1,0 +1,62 @@
+import Foundation
+
+/// 短的一程：一趟高铁或者一趟航班，这几个小时不能抽。出发的时候说好大概多久到，路上烟瘾来了就点一根空的，
+/// 到站了算走完。长的一程是戒烟的头三十天，不用单独记：从 Journal 的 startDate 数起。
+struct Trip: Codable, Equatable, Sendable, Identifiable {
+    enum Kind: String, Codable, Sendable, CaseIterable {
+        case train, plane
+    }
+
+    var id = UUID()
+    var kind: Kind
+    var start: Date
+    /// 打算什么时候到。
+    var arrival: Date
+    /// 真的结束是什么时候；还在路上是 nil。
+    var end: Date?
+
+    /// 窗外是哪一种景。
+    var backdrop: Backdrop {
+        kind == .train ? .train : .plane
+    }
+
+    /// 走了多远，0...1。
+    func progress(at now: Date) -> Double {
+        let whole = arrival.timeIntervalSince(start)
+        guard whole > 0 else { return 1 }
+        return Noise.clamp(now.timeIntervalSince(start) / whole, 0, 1)
+    }
+
+    /// 离到站还有多少秒；到了是 0。
+    func remaining(at now: Date) -> Double {
+        max(0, arrival.timeIntervalSince(now))
+    }
+
+    /// 到站了没有。
+    func hasArrived(at now: Date) -> Bool {
+        now >= arrival
+    }
+
+    /// 这一程走了多久（秒）：结束了算到结束，还在路上算到 now。
+    func duration(until now: Date) -> Double {
+        max(0, (end ?? now).timeIntervalSince(start))
+    }
+}
+
+/// 窗外现在是什么样：在哪、没抽真烟的日子有多少天了、城里的窗亮了几成、下没下雨、这一程走了多远。
+/// 这些都是从记录里算出来的（Journal.scenery），画法在 App 的 BackdropPainter。
+struct Scenery: Equatable, Sendable {
+    /// 走到这么多天，天就亮了。
+    static let dawnDays = 30.0
+
+    var place = Backdrop.dark
+    /// 没抽真烟的日子一共多少天。天台的天色跟着它走：头三天下雨，第 7 天月亮出来，
+    /// 第 14 天起天边一点点变白，第 30 天日出。
+    var days = 0.0
+    /// 城里的窗亮了几成，0...1：每忍住一次多亮一扇。
+    var lit = 0.1
+    /// 在下雨：刚开始的头三天，或者今天抽过真烟。
+    var isRaining = false
+    /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
+    var progress = 0.0
+}

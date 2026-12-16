@@ -19,6 +19,8 @@ enum AppSettings {
     static let blow = "blow"
     static let lips = "lips"
     static let flick = "flick"
+    /// 看过开头那一页没有（Bool）。
+    static let welcomed = "welcomed"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"
@@ -66,6 +68,12 @@ enum PreviewScreen: String {
     case statsMore
     /// 「设置」。
     case settings
+    /// 第一次打开的那一页。
+    case welcome
+    /// 「抽一根」，出发的面板开着（选高铁还是飞机、多久到）。
+    case trip
+    /// 「抽一根」，这一程到站了的那张卡片。配合「-trip train」用。
+    case arrival
 
     static let requested: PreviewScreen? = {
         #if DEBUG

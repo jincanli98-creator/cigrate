@@ -162,6 +162,31 @@ enum SoundSynth {
                     track.noise(length, from: pitch, q: 4, gain: gain, attack: 0.001, at: at)
                 }
             }
+        case .train:
+            // 高铁上：脚底下一片低低的隆隆声，每过一节铁轨「咯噔、咯噔」两下（一秒一下多一点）
+            return looped(seconds: 8.8, seed: 34) { track in
+                track.wash(filter: .lowpass, q: 0,
+                           pitch: { 260 + 40 * sin(turn * $0 / 8.8) },
+                           level: { _ in 0.9 })
+                track.wash(q: 0.7, pitch: { _ in 700 }, level: { _ in 0.12 })
+                for beat in 0..<9 {
+                    let at: Double = Double(beat) * 1.1
+                    guard at + 0.16 + 0.07 < 9.3 else { continue }
+                    track.noise(0.07, filter: .lowpass, from: 900, to: 300, q: 2, gain: 1.6, attack: 0.003, at: at)
+                    track.noise(0.07, filter: .lowpass, from: 800, to: 280, q: 2, gain: 1.2, attack: 0.003,
+                                at: at + 0.16)
+                }
+            }
+        case .plane:
+            // 飞机上：机舱里那一片不停的轰鸣，里面有发动机嗡嗡的两个音，上面一层空调的沙沙声
+            return looped(seconds: 8, seed: 35) { track in
+                track.wash(filter: .lowpass, q: 0,
+                           pitch: { 380 + 30 * sin(turn * $0 / 8) },
+                           level: { 1 + 0.06 * sin(turn * $0 / 4) })
+                track.wash(q: 12, pitch: { _ in 190 }, level: { _ in 0.9 })
+                track.wash(q: 14, pitch: { _ in 285 }, level: { _ in 0.5 })
+                track.wash(q: 0.5, pitch: { _ in 2400 }, level: { _ in 0.07 })
+            }
         case .sea:
             // 海边：六秒一道浪，涌上来的时候声音又响又亮，退下去的时候剩一片细细的沙沙声。第二道轻一点
             return looped(seconds: 12, seed: 33) { track in

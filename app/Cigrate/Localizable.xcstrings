@@ -154,19 +154,19 @@
         }
       }
     },
-    "下一个目标（天）" : {
+    "下车后的第一根，也可以先点一根空的。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next goal (days)"
+            "value" : "The first one after you get off can be an empty one too."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一个目标（天）"
+            "value" : "下车后的第一根，也可以先点一根空的。"
           }
         }
       }
@@ -205,6 +205,57 @@
         }
       }
     },
+    "不方便抽的这一程" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A trip where you can't smoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不方便抽的这一程"
+          }
+        }
+      }
+    },
+    "不能抽，或者不想抽的时候，来窗边待一根烟的时间。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you can't smoke, or don't want to, come to the window for the length of a cigarette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不能抽，或者不想抽的时候，来窗边待一根烟的时间。"
+          }
+        }
+      }
+    },
+    "为什么想戒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why you want to quit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么想戒"
+          }
+        }
+      }
+    },
     "也可以把手机顶部贴到嘴边吸" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239,6 +290,23 @@
         }
       }
     },
+    "今晚会下一场雨。亮过的窗、熬过的日子都还在。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will rain tonight. The windows you lit and the days you made it through are still there."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚会下一场雨。亮过的窗、熬过的日子都还在。"
+          }
+        }
+      }
+    },
     "以前一天抽 %@ 根" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -252,6 +320,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以前一天抽 %@ 根"
+          }
+        }
+      }
+    },
+    "以前一天抽几根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cigarettes a day before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前一天抽几根"
           }
         }
       }
@@ -341,6 +426,40 @@
         }
       }
     },
+    "写一句给自己看，可以不写" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line for yourself (optional)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写一句给自己看，可以不写"
+          }
+        }
+      }
+    },
+    "出发" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出发"
+          }
+        }
+      }
+    },
     "刚才甩的力度（重力的倍数）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -354,6 +473,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刚才甩的力度（重力的倍数）"
+          }
+        }
+      }
+    },
+    "到站了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've arrived"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到站了"
           }
         }
       }
@@ -630,6 +766,23 @@
         }
       }
     },
+    "在哪" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在哪"
+          }
+        }
+      }
+    },
     "在哪抽" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -660,6 +813,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在火轮上往下搓"
+          }
+        }
+      }
+    },
+    "城里又亮了一扇窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One more window lit in the city"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "城里又亮了一扇窗"
           }
         }
       }
@@ -698,6 +868,23 @@
         }
       }
     },
+    "多久到" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time to arrival"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多久到"
+          }
+        }
+      }
+    },
     "多响算使足了劲（分贝）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -732,6 +919,23 @@
         }
       }
     },
+    "天亮了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's dawn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天亮了"
+          }
+        }
+      }
+    },
     "天台" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -749,19 +953,19 @@
         }
       }
     },
-    "天数从今天重新数，别的记录都还在。" : {
+    "好" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your smoke-free days restart today. Everything else stays."
+            "value" : "OK"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天数从今天重新数，别的记录都还在。"
+            "value" : "好"
           }
         }
       }
@@ -851,6 +1055,23 @@
         }
       }
     },
+    "开始" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        }
+      }
+    },
     "弹灰" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -898,6 +1119,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复默认"
+          }
+        }
+      }
+    },
+    "想抽的时候点一根空的，撑到到站。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the craving comes, light an empty one and hold on until you arrive."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想抽的时候点一根空的，撑到到站。"
+          }
+        }
+      }
+    },
+    "想陪孩子长大" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To watch my kid grow up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想陪孩子长大"
           }
         }
       }
@@ -1429,6 +1684,23 @@
         }
       }
     },
+    "每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each craving you resist lights one more window in the city. As the smoke-free days go by, dawn comes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。"
+          }
+        }
+      }
+    },
     "比以前少抽的烟" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1497,7 +1769,7 @@
         }
       }
     },
-    "没抽真烟的天数" : {
+    "没抽真烟的日子" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1509,7 +1781,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没抽真烟的天数"
+            "value" : "没抽真烟的日子"
           }
         }
       }
@@ -1612,6 +1884,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "火苗高度"
+          }
+        }
+      }
+    },
+    "点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light a cigarette that burns nothing. The craving passes in a few minutes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。"
           }
         }
       }
@@ -1956,6 +2245,40 @@
         }
       }
     },
+    "离到站" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arriving in"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离到站"
+          }
+        }
+      }
+    },
+    "离天亮的天数" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days until dawn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离天亮的天数"
+          }
+        }
+      }
+    },
     "空气阻力" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2177,6 +2500,23 @@
         }
       }
     },
+    "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It stays quiet on the way: no sound from the speaker, only through headphones; no blowing, no holding the phone to your lips, just your fingers."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。"
+          }
+        }
+      }
+    },
     "跳过" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2262,6 +2602,40 @@
         }
       }
     },
+    "这一程" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This trip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一程"
+          }
+        }
+      }
+    },
+    "这一程忍住的次数" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cravings resisted on this trip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一程忍住的次数"
+          }
+        }
+      }
+    },
     "酒红" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2343,6 +2717,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "震动"
+          }
+        }
+      }
+    },
+    "飞机上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a plane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞机上"
+          }
+        }
+      }
+    },
+    "高铁、飞机上不方便抽，也可以来这儿撑到到站。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a train or a plane where you can't smoke, you can hold on here until you arrive."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高铁、飞机上不方便抽，也可以来这儿撑到到站。"
+          }
+        }
+      }
+    },
+    "高铁上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a train"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高铁上"
           }
         }
       }

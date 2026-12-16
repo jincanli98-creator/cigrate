@@ -31,6 +31,10 @@ struct RitualView: View {
     @State private var isTouching = false
     /// 选款的面板开着。
     @State private var showsPicker = false
+    /// 出发、在路上的那个面板开着没有。
+    @State private var showsTrip = PreviewScreen.requested == .trip
+    /// 这一程到站了的卡片开着没有。
+    @State private var showsArrival = false
     /// 存下来的烟的位置，跟 RitualScene 里的不一样了就再存一次。
     @State private var savedPlace = Vec(x: 0, y: 0)
     @Environment(\.scenePhase) private var scenePhase
@@ -55,17 +59,45 @@ struct RitualView: View {
             ZStack {
                 layers(full: full, stage: stage)
                     .ignoresSafeArea()
+                if store.place.isTravel {
+                    // 在路上：屏幕压暗一点，旁边的人不那么容易看见
+                    Color.black.opacity(0.2)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
                 hud
                 if scene.phase == .done {
                     endCard
                         .transition(.opacity)
                 }
+                if showsArrival, let trip = store.journal.activeTrip {
+                    arrivalCard(trip)
+                        .transition(.opacity)
+                }
             }
             .animation(.easeInOut(duration: 0.4), value: scene.phase == .done)
+            .animation(.easeInOut(duration: 0.4), value: showsArrival)
+            .sheet(isPresented: $showsTrip) {
+                TripSheet {
+                    showsArrival = true
+                }
+            }
             .onAppear {
+                hushForTravel()
                 prepare(stage: stage)
                 isVisible = true
                 wake()
+            }
+            .onChange(of: store.place) { _, _ in
+                // 出发了、到站了：窗外换了，安静的玩法跟着开关
+                rest()
+                hushForTravel()
+                if scene.phase == .ready {
+                    scene.reset(tuning: store.recipe)
+                }
+                if isVisible, scenePhase == .active {
+                    wake()
+                }
             }
             .onChange(of: store.loadout) { _, _ in
                 // 换了款式：手上这一根还没点的话，马上换成新的
@@ -123,10 +155,10 @@ struct RitualView: View {
         // 画面上没有东西在动就停下来不刷新，手指一碰又会动起来。
         // 云端演示没有手指，全靠每一帧的 demo 往下走，所以一直刷新。
         // 场景里的雨、浪、星星一直在动；在听吹气的时候也要一直读麦克风。
-        let isStill = store.loadout.backdrop == .dark && !Breath.isListening
+        let isStill = store.place == .dark && !Breath.isListening
         let isIdle = !scene.needsAnimation && isStill && PreviewScreen.requested != .smoking
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
-            let painter = ScenePainter(scene: staged(stage), tuning: store.recipe)
+            let painter = ScenePainter(scene: staged(stage), tuning: store.recipe, scenery: store.scenery())
             let shrink = RitualView.smokeShrink
             let pixels = Double(displayScale)
             ZStack {
@@ -241,6 +273,9 @@ struct RitualView: View {
                     if micAccess == .unknown, Breath.isWanted {
                         blowButton
                     }
+                    if store.journal.activeTrip == nil {
+                        tripButton
+                    }
                     pickerButton
                 } else if scene.phase == .smoking, Breath.isListening {
                     // 在听吹气：吹得越使劲越亮（也好看出来麦克风听到了没有）
@@ -252,6 +287,11 @@ struct RitualView: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
+            }
+
+            if let trip = store.journal.activeTrip, scene.phase != .done {
+                tripBar(trip)
+                    .padding(.top, 10)
             }
 
             if scene.cigarette.isLit, scene.phase != .done {
@@ -329,6 +369,64 @@ struct RitualView: View {
     }
 
     /// 点着以后数字下面的那一条：一阵烟瘾通常几分钟就过去，这一条三分钟走满。
+    /// 右上角的按钮：不方便抽的一程（高铁、飞机）要出发了。只在还没点着、没在路上的时候有。
+    private var tripButton: some View {
+        Button {
+            showsPicker = false
+            showsTrip = true
+        } label: {
+            Image(systemName: "tram.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(softInkColor)
+                .frame(width: 44, height: 44)
+                .background(Color.black.opacity(0.28), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.14)))
+        }
+        .accessibilityLabel(tr("不方便抽的这一程"))
+    }
+
+    /// 在路上：离到站还有多久，和一条走到哪了的进度。没点着的时候点它，打开这一程的面板。
+    private func tripBar(_ trip: Trip) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let now = timeline.date
+            HStack(spacing: 0) {
+                Button {
+                    showsTrip = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: trip.kind.icon)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(amberColor)
+                        Text(trip.hasArrived(at: now) ? tr("到站了") : tr("离到站"))
+                            .font(.caption)
+                            .foregroundStyle(softInkColor)
+                        if !trip.hasArrived(at: now) {
+                            Text(TripSheet.span(trip.remaining(at: now)))
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(inkColor)
+                        }
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.14))
+                            Capsule()
+                                .fill(amberColor)
+                                .frame(width: 64 * trip.progress(at: now))
+                        }
+                        .frame(width: 64, height: 3)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(Color.black.opacity(0.3), in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.12)))
+                }
+                .disabled(scene.phase != .ready)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
     private var cravingBar: some View {
         let share: Double = min(1, scene.smokingSeconds / RitualView.cravingSeconds)
         return HStack(spacing: 0) {
@@ -462,12 +560,21 @@ struct RitualView: View {
                 .padding(.vertical, 18)
                 .overlay(alignment: .top) { divider }
                 .overlay(alignment: .bottom) { divider }
-                Text((scene.endStats?.seconds ?? 0) >= RitualView.cravingSeconds
-                     ? tr("三分钟了，这一阵多半已经过去") : tr("一阵烟瘾通常几分钟就过去"))
+                Text(tr("城里又亮了一扇窗"))
                     .font(.footnote)
                     .foregroundStyle(softInkColor)
                     .multilineTextAlignment(.center)
                     .padding(.top, 14)
+                if let reason = store.journal.reason {
+                    // 开头自己写的那句「为什么想戒」
+                    Text(reason)
+                        .font(.callout)
+                        .italic()
+                        .foregroundStyle(inkColor)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .padding(.top, 10)
+                }
                 Text(tr("现在还想抽吗？"))
                     .font(.subheadline)
                     .foregroundStyle(hintColor)
@@ -487,6 +594,51 @@ struct RitualView: View {
                 .font(.subheadline)
                 .foregroundStyle(softInkColor)
                 .padding(.top, 18)
+            }
+            .frame(maxWidth: 300)
+            .padding(24)
+        }
+    }
+
+    /// 这一程到站了：走了多久、路上忍住了几次，再轻轻提一句下车后的那一根。
+    private func arrivalCard(_ trip: Trip) -> some View {
+        let now = Date.now
+        let seconds: Double = max(0, min(now, trip.arrival).timeIntervalSince(trip.start))
+        return ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .ignoresSafeArea()
+            Color(hex: 0x060403)
+                .opacity(0.5)
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                Text(trip.kind.title)
+                    .font(.footnote)
+                    .tracking(4)
+                    .foregroundStyle(amberColor)
+                Text(tr("到站了"))
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(inkColor)
+                    .padding(.top, 10)
+                    .padding(.bottom, 26)
+                HStack(spacing: 0) {
+                    endStat(TripSheet.span(seconds), tr("这一程"))
+                    endStat(String(store.journal.resistedCount(during: trip, now: now)), tr("忍住"))
+                }
+                .padding(.vertical, 18)
+                .overlay(alignment: .top) { divider }
+                .overlay(alignment: .bottom) { divider }
+                Text(tr("下车后的第一根，也可以先点一根空的。"))
+                    .font(.subheadline)
+                    .foregroundStyle(softInkColor)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 22)
+                    .padding(.bottom, 26)
+                Button(tr("好")) {
+                    store.endTrip()
+                    showsArrival = false
+                }
+                .buttonStyle(StageButtonStyle(kind: .primary, height: 46))
             }
             .frame(maxWidth: 300)
             .padding(24)
@@ -567,6 +719,14 @@ struct RitualView: View {
     }
 
     /// 吸气的声音和震动马上停（这一根抽完了、切到别的页了：每一帧的 tick 不一定还在跑）。
+    /// 在路上（高铁、飞机）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器。
+    private func hushForTravel() {
+        let quiet = store.place.isTravel
+        Sounds.isQuiet = quiet
+        Breath.isQuiet = quiet
+        Motion.isQuiet = quiet
+    }
+
     private func hush() {
         Sounds.silence()
         Haptics.breathe(false, level: 0)
@@ -600,7 +760,12 @@ struct RitualView: View {
 
     /// 一秒三十下的节拍。
     private func beat() {
-        Sounds.ambience(isVisible ? store.loadout.backdrop : nil, seconds: 1.0 / 30)
+        Sounds.ambience(isVisible ? store.place : nil, seconds: 1.0 / 30)
+        // 这一程到点了：手上没有点着的烟的时候，把到站的卡片拿出来
+        if isVisible, !showsArrival, !showsTrip, scene.phase == .ready,
+           let trip = store.journal.activeTrip, trip.hasArrived(at: .now) {
+            showsArrival = true
+        }
         // 抽着、手指没按着屏幕（刚抬起来也不算）：留意手机有没有贴到嘴边
         if isVisible, scenePhase == .active, scene.phase == .smoking, !isTouching, Date.now >= lipsResumeAt {
             Motion.watchLips(true)
@@ -640,6 +805,8 @@ struct RitualView: View {
         switch PreviewScreen.requested {
         case .picker:
             showsPicker = true
+        case .arrival:
+            showsArrival = true
         case .smoking:
             // 录视频：从打开打火机开始演示，后面每一帧由 demo 接着做
             scene.setLid(open: true)

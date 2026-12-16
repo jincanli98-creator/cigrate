@@ -16,14 +16,17 @@ enum Motion {
     private static var lastFlick = 0.0
 
     /// 设置里开着「甩一下」没有。没设过算开着。
+    /// 在路上（高铁、飞机）：旁边坐着人，只用手指，不甩手机、不贴到嘴边。RitualView 定。
+    static var isQuiet = false
+
     static var wantsFlick: Bool {
-        guard PreviewScreen.requested == nil else { return false }
+        guard PreviewScreen.requested == nil, !isQuiet else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.flick) as? Bool ?? true
     }
 
     /// 设置里开着「贴到嘴边吸」没有。没设过算开着。
     static var wantsLips: Bool {
-        guard PreviewScreen.requested == nil else { return false }
+        guard PreviewScreen.requested == nil, !isQuiet else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.lips) as? Bool ?? true
     }
 

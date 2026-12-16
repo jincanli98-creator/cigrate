@@ -55,6 +55,12 @@ struct Journal: Codable, Equatable, Sendable {
     var startDate: Date
     var virtualSmokes: [VirtualSmoke] = []
     var realSmokes: [RealSmoke] = []
+    /// 为什么想戒：用户自己写的一句话，熬过一阵烟瘾以后给他看。没写是 nil。
+    var reason: String?
+    /// 正在走的短途（高铁、飞机）。没在路上是 nil。
+    var activeTrip: Trip?
+    /// 走完的短途，从早到晚。早先的存档里没有这一项。
+    var trips: [Trip]?
 }
 
 // MARK: - 统计
@@ -86,6 +92,54 @@ extension Journal {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last),
                                            to: calendar.startOfDay(for: now)).day ?? 0
         return max(0, days)
+    }
+
+    /// 没抽真烟的日子一共有多少天：从开始那天数到今天（当天不算），抽过真烟的那几天不算。
+    /// 跟 smokeFreeDays 不一样：抽了真烟不从头数，只是那一天不往前走。天台的天色看这个。
+    func cleanDays(now: Date, calendar: Calendar = .current) -> Int {
+        let today = calendar.startOfDay(for: now)
+        let first = calendar.startOfDay(for: startDate)
+        let elapsed = max(0, calendar.dateComponents([.day], from: first, to: today).day ?? 0)
+        var smoky = Set<Date>()
+        for smoke in realSmokes {
+            let day = calendar.startOfDay(for: smoke.date)
+            if day >= first, day < today {
+                smoky.insert(day)
+            }
+        }
+        return max(0, elapsed - smoky.count)
+    }
+
+    /// 离天亮（没抽真烟的日子满三十天）还有几天；已经亮了是 0。
+    func daysToDawn(now: Date, calendar: Calendar = .current) -> Int {
+        max(0, Int(Scenery.dawnDays) - cleanDays(now: now, calendar: calendar))
+    }
+
+    /// 今天抽过真烟没有。
+    func smokedToday(now: Date, calendar: Calendar = .current) -> Bool {
+        realSmokes.contains { calendar.isDate($0.date, inSameDayAs: now) }
+    }
+
+    /// 忍住这么多次，城里能亮的窗就都亮了（一天八次的话，正好一个月）。
+    static let fullyLit = 240
+
+    /// 城里的窗亮了几成：本来就零星亮着几扇，每忍住一次多亮一扇。
+    var litShare: Double {
+        0.06 + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
+    }
+
+    /// 这一程里忍住了几次。
+    func resistedCount(during trip: Trip, now: Date) -> Int {
+        let until = trip.end ?? now
+        return virtualSmokes.filter { $0.date >= trip.start && $0.date <= until }.count
+    }
+
+    /// 窗外现在是什么样。place 是在哪：正在走一程的话是那一程的车窗、舷窗，不然是用户选的地方。
+    func scenery(place: Backdrop, now: Date, calendar: Calendar = .current) -> Scenery {
+        let days = cleanDays(now: now, calendar: calendar)
+        return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days), lit: litShare,
+                       isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
+                       progress: activeTrip?.progress(at: now) ?? 0)
     }
 
     /// 一天里每个钟点各忍住了几次：24 个数，下标是几点。打开 App 点虚拟烟的时刻，就是犯烟瘾的时刻。

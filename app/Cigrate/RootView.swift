@@ -7,6 +7,9 @@ struct RootView: View {
     }
 
     @State private var tab = RootView.initialTab
+    /// 开头那一页还没看过（云端截图的时候不出来，除非点名要截它）。
+    @State private var showsWelcome = PreviewScreen.requested == nil
+        ? !UserDefaults.standard.bool(forKey: AppSettings.welcomed) : PreviewScreen.requested == .welcome
     @AppStorage(AppSettings.language) private var language = ""
 
     var body: some View {
@@ -22,6 +25,13 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .tint(Theme.ember)
+        .fullScreenCover(isPresented: $showsWelcome) {
+            WelcomeView {
+                UserDefaults.standard.set(true, forKey: AppSettings.welcomed)
+                showsWelcome = false
+            }
+            .environment(\.locale, AppLanguage.locale)
+        }
         // 设置里换了语言：整个界面重建一遍，tr() 重新查
         .id(language)
         .environment(\.locale, AppLanguage.locale)
