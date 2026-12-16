@@ -30,6 +30,8 @@ final class Store {
         }
         if let saved = try? Store.decoder().decode(Journal.self, from: data) {
             journal = saved
+            // 桌面上的小组件看的是抄过去的那一份：启动的时候先抄一次（装了新版、换了语言以后也对得上）
+            WidgetShare.publish(journal: data, language: AppLanguage.chosen?.rawValue)
         } else {
             // 存档读不懂（比如装过更新的版本又退回来）：改个名字留着，不覆盖，以后还能救回来
             let stamp = Int(Date.now.timeIntervalSince1970)
@@ -131,8 +133,11 @@ final class Store {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
-            try Store.encoder().encode(journal).write(to: fileURL, options: .atomic)
+            let data = try Store.encoder().encode(journal)
+            try data.write(to: fileURL, options: .atomic)
             saveError = nil
+            // 同一份抄给小组件，让它重画
+            WidgetShare.publish(journal: data, language: AppLanguage.chosen?.rawValue)
         } catch {
             saveError = error.localizedDescription
         }

@@ -81,6 +81,8 @@ enum PreviewScreen: String {
     case trip
     /// 「抽一根」，这一程到站了的那张卡片。配合「-trip train」用。
     case arrival
+    /// 桌面和锁屏上的小组件，在 App 里照差不多的大小各摆一个（真的小组件云端截不到）。「-days」能看不同的天色。
+    case widgets
 
     static let requested: PreviewScreen? = {
         #if DEBUG

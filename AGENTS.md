@@ -63,8 +63,11 @@
 - 场景：天台（没选过就是它）、暗处（原型里的那种）、雨夜、海边，在选款的面板里选；高铁、飞机的车窗只在走一程的时候有。各有画面（`BackdropPainter`）和合成的环境声
   （`SoundSynth.ambience`）。
 - 一根烟就是熬过一阵烟瘾：点着以后数字下面有一条三分钟走满的进度，写着「一阵烟瘾通常几分钟就过去」。
+- 小组件（2026-12-16 加的）：桌面上小号、中号，锁屏上圆形、长方形。写的是没抽真烟的日子有多少天、离天亮还有几天
+  （中号多两个数：今天忍住的次数、省下的钱），桌面上的拿天台那片城市做底，天色跟记录页顶上是同一幅。
+  只是看的，点了就是打开 App。每天零点自己换一格；App 里记录一变也叫它重画。设置里有一组告诉人怎么加。
 
-放到第二版：锁屏小组件、手表、更多款式加内购（StoreKit 2 一次性买断，不放广告）、火柴、
+放到第二版：手表、更多款式加内购（StoreKit 2 一次性买断，不放广告）、火柴、
 「此刻多少人也在忍」（要后端）。
 
 以后还想加的动作（都只能在真机上试）：点火的时候闪一下（屏幕，或者背面的闪光灯）。
@@ -112,6 +115,13 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 - **0.1 (7)（2026-12-16 传的）**：加了第一次用的手势示意、身体恢复的时间线、备份。只能在真机上看的：
   吹气那一步的示意和「没听到吹气」的提示（云端没有麦克风）、导出和恢复时系统的选文件页面、恢复前的确认框。
   用户在这之前说过「现在这种状态肯定不行」，具体哪里不行没有说，等试了这一版再问。
+- **用户试了 0.1 (7) 以后（2026-12-16）说「这一版和上一版没什么区别」**：确实，那三样都在边上，点烟、吸、烟雾、声音、
+  手感一样没动。用户说接下来会给具体的改的方向，同意先做小组件。
+- **小组件还没在真机上试过**，也**还没签过名**：它要 App 和扩展共用一个 App Group（`group.com.notacig.app`），
+  扩展的 ID（`com.notacig.app.widget`）和这个 App Group 能不能靠云端的自动签名登记上，要传一次 TestFlight 才知道。
+  登记不上的话打包那一步会报错，要用户在开发者网站上手动建这个 App Group。
+  只能在真机上看的：加到桌面和锁屏上的样子（锁屏上是系统画成单色的）、过了零点换不换、App 里记了一笔以后多久跟上、
+  设置里换了语言小组件跟不跟着换。
 - **用身体来抽的那几样都还没在真机上试过**（模拟器里没有麦克风气流、距离传感器、加速度）。最没把握的：
   多响算在吹气（`blowFloor`、`blowCeiling` 是估的，调参面板最后一组底下有麦克风的读数，对着调）；
   手机自己的震动会不会被麦克风当成吹气；贴在嘴边屏幕暗着的时候画面还刷不刷新（不刷新的话靠一秒三十下的节拍补）；
@@ -132,9 +142,12 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 - `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`，
   场景的画法在 `BackdropPainter`，第一次用的手势示意在 `GuidePainter`，选款的面板是 `LoadoutPanel`，
   出发和在路上的面板是 `TripSheet`），
-  `WelcomeView` 第一次打开的那一页，`SkylineView` 城市全景，`Sounds` 放声音，`Haptics` 震动，
+  `WelcomeView` 第一次打开的那一页，`SkylineView` 城市全景，`WidgetFace` 小组件长什么样（也编进扩展），
+  `WidgetGallery` 给云端截图看小组件用的一页，`Sounds` 放声音，`Haptics` 震动，
   `Breath` 用麦克风听吹气，`Motion` 管甩手机和贴近嘴边，
   `StatsView` 记录，`SettingsView` 设置，`TuningView` 调参面板（只有测试版有）。
+  `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据），
+  另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`BackdropPainter`、`Theme`）、`core/` 的全部和两份文字。
 
 ## 编译
 
@@ -153,6 +166,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   故事的画面也各截一张：`dawn-天数-ritual`、`dawn-天数-stats`（「-days 30」是示例数据里戒了多少天，看天色），
   `trip-train-0.3` 这样的是正在走一程（「-trip train -tripProgress 0.3」），还有出发的面板、到站的卡片、开头那一页；
   高铁、飞机也各演示几秒（`frames/train-*`、`frames/plane-*`）。
+  小组件云端截不到真的，App 里照差不多的大小各摆一个（`widgets`，同一份代码画的；`widgets-天数` 看天色）。
   记录页比屏幕长，分三张截：`stats`、`statsMiddle`（身体恢复的时间线在这一段）、`statsMore`；设置页的备份在 `settingsMore`。
   云端每次启动都当成第一次用，所以 `ritual` 和演示的那一串里有手势示意；看款式、场景、天色的那些截图带了
   「-learned lid,wheel,flame,inhale,blow」，一步都不演示。
@@ -216,6 +230,11 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   要填值的地方在键里写 `%@`，不能用插值。不要写 `Text("中文")`，那样不跟设置里的语言走。
   加新文字时在 catalog 里补上每种语言，跑 `python3 app/check_strings.py`（CI 也跑）。
   为了不用处理英文单复数，数字单独显示，说明文字里不带数字（「今天忍住的次数」加一个大数字）。
+- 小组件在另一个进程里，读不到 App 的文件和设置：`Store` 每次存盘把同一份 JSON 抄进 App Group 的文件夹
+  （`WidgetShare.publish`，界面语言也写过去），小组件只读这一份。记录本身还在 Application Support，那份副本丢了不要紧。
+  `SHARED_FILES` 里的文件两边都要编得过：不能用 App 才有的东西（`AppSettings`、`Store`、`AppLanguage`）；
+  `tr()` 两边各有一个（扩展的在 `CigrateWidget.swift`），用的是同一份 `Localizable.xcstrings`。
+  小组件里不能一直重画：城市是停在一帧上的（`StillSkyline`）。
 - 存档（`Journal`）是直接编成 JSON 存的：加字段要用可选类型或者自己写解码，不然旧存档读不出来。
   读不懂的存档 `Store` 会改名留着，不覆盖。
 - 震动都走 `Haptics.swift`，声音都走 `Sounds.swift`，别在界面里直接调系统的。什么时候震、什么时候响由

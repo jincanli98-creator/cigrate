@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯（用来算省了多少钱）、声音和震动、用身体来抽的几样、语言、备份、版本；测试版多一个调参面板。
+/// 「设置」：抽烟习惯（用来算省了多少钱）、声音和震动、用身体来抽的几样、语言、小组件、备份、版本；测试版多一个调参面板。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
@@ -93,6 +93,23 @@ struct SettingsView: View {
                                 Text(option.title).tag(option)
                             }
                         }
+                    }
+
+                    // 桌面小组件：左边是它现在的样子（缩小了的），右边一句怎么加
+                    Section {
+                        HStack(spacing: 14) {
+                            WidgetFace(journal: store.journal, shape: .small, now: .now)
+                                .frame(width: 158, height: 158)
+                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                .scaleEffect(0.5)
+                                .frame(width: 79, height: 79)
+                                .accessibilityHidden(true)
+                            Text(tr("长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"))
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    } header: {
+                        Text(tr("小组件"))
                     }
 
                     // 两个选文件的页面各挂在自己的按钮上：挂在同一处的话只有后一个管用

@@ -11,8 +11,14 @@ struct CigrateApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(store)
+            if PreviewScreen.requested == .widgets {
+                // 云端截图：小组件的几种样子（见 WidgetGallery）
+                WidgetGallery()
+                    .environment(store)
+            } else {
+                RootView()
+                    .environment(store)
+            }
         }
     }
 }

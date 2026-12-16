@@ -40,15 +40,18 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
 
-      # 编好的 App 里每种语言有几条文字、主屏幕上叫什么，确认每种语言都打包进去了
+      # 编好的 App 和小组件扩展里每种语言有几条文字、主屏幕上叫什么，确认每种语言都打包进去了
       - name: Show packaged languages
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/Cigrate.app"
-          for lproj in "$app"/*.lproj; do
-            for table in "$lproj"/*.strings; do
-              [ -f "$table" ] || continue
-              count=$(plutil -convert json -o - "$table" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
-              echo "$(basename "$lproj")/$(basename "$table"): $count"
+          ls "$app/PlugIns"
+          for bundle in "$app" "$app/PlugIns/CigrateWidget.appex"; do
+            for lproj in "$bundle"/*.lproj; do
+              for table in "$lproj"/*.strings; do
+                [ -f "$table" ] || continue
+                count=$(plutil -convert json -o - "$table" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+                echo "$(basename "$bundle")/$(basename "$lproj")/$(basename "$table"): $count"
+              done
             done
           done
 

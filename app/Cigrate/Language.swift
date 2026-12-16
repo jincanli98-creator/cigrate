@@ -35,6 +35,8 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     static func choose(_ language: AppLanguage) {
         UserDefaults.standard.set(language.rawValue, forKey: AppSettings.language)
         UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+        // 小组件在另一个进程里，读不到上面这两个：单独告诉它
+        WidgetShare.publish(journal: nil, language: language.rawValue)
     }
 
     /// SwiftUI 自带的文字（比如弹窗里的「取消」）、数字和金额的格式也尽量跟着变。

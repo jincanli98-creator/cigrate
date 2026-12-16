@@ -1,6 +1,7 @@
 """检查界面文字是不是每种语言都有。用法：python3 app/check_strings.py [--list]
 
-扫 App 的 Swift 源码（Cigrate/），找出含中文的字符串字面量：
+扫 App 和小组件扩展的 Swift 源码（Cigrate/、CigrateWidget/），找出含中文的字符串字面量：
+（扩展用的也是 App 的那份 Localizable.xcstrings，它自己有一个 tr()。）
 - 界面文字一律写成 tr("中文原文", 参数...)：按设置里选的语言查，不能用插值，%@ 写在键里。
   不经过 tr() 的中文会报错，因为它不会跟着语言变。
 - 行尾写了「// 原样显示」的跳过（比如语言选项里的「简体中文」）。
@@ -15,6 +16,8 @@ import sys
 
 APP = pathlib.Path(__file__).resolve().parent
 TARGET = "Cigrate"
+# 小组件扩展：源码也扫，界面文字用的是 App 的那一份
+WIDGET = "CigrateWidget"
 # 跟 gen_project.py 的 LANGUAGES 保持一致
 LANGUAGES = ["en", "zh-Hans"]
 CJK = re.compile(r"[㐀-鿿　-〿＀-￯]")
@@ -118,7 +121,7 @@ def main():
     if data.get("sourceLanguage") != "en":
         errors.append("Localizable.xcstrings：sourceLanguage 应该是 en")
 
-    for file in sorted((APP / TARGET).glob("*.swift")):
+    for file in sorted((APP / TARGET).glob("*.swift")) + sorted((APP / WIDGET).glob("*.swift")):
         source = file.read_text(encoding="utf-8")
         try:
             found = literals(source)

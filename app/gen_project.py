@@ -20,8 +20,14 @@ APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift
              "Breath.swift", "Motion.swift", "Store.swift",
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "TripSheet.swift", "LoadoutPanel.swift",
              "ScenePainter.swift", "GuidePainter.swift", "BackdropPainter.swift", "SkylineView.swift",
-             "SceneTextures.swift",
+             "SceneTextures.swift", "WidgetFace.swift", "WidgetGallery.swift",
              "StatsView.swift", "SettingsView.swift", "TuningView.swift"]
+# 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
+# 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
+WIDGET_FILES = ["CigrateWidget.swift"]
+# 同时编进 App 和小组件的文件：小组件长什么样、那片城市怎么画、颜色
+SHARED_FILES = ["WidgetFace.swift", "BackdropPainter.swift", "Theme.swift"]
+assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Smoke.swift",
               "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Lesson.swift", "Journal.swift", "Journey.swift",
@@ -38,17 +44,22 @@ def new_id():
 
 
 ids = {}
-for key in ["project", "app_target",
-            "app_sources", "app_frameworks", "app_resources",
-            "group_main", "group_products", "group_app", "group_core",
-            "list_project", "list_app",
+for key in ["project", "app_target", "widget_target", "proxy", "dependency",
+            "app_sources", "app_frameworks", "app_resources", "app_embed",
+            "widget_sources", "widget_frameworks", "widget_resources",
+            "group_main", "group_products", "group_app", "group_widget", "group_core",
+            "list_project", "list_app", "list_widget",
             "cfg_project_debug", "cfg_project_release", "cfg_app_debug", "cfg_app_release",
-            "ref_app_product", "ref_assets", "ref_app_plist", "build_assets"]:
+            "cfg_widget_debug", "cfg_widget_release",
+            "ref_app_product", "ref_widget_product", "ref_assets", "ref_app_plist", "ref_widget_plist",
+            "ref_app_entitlements", "ref_widget_entitlements", "build_assets", "build_embed"]:
     ids[key] = new_id()
-ref = {name: new_id() for name in APP_FILES + CORE_FILES}
+ref = {name: new_id() for name in APP_FILES + WIDGET_FILES + CORE_FILES}
 build = {name: new_id() for name in APP_FILES + CORE_FILES}
+widget_build = {name: new_id() for name in WIDGET_FILES + SHARED_FILES + CORE_FILES}
 catalog_ref = {name: new_id() for name in CATALOGS}
 catalog_build = {name: new_id() for name in CATALOGS}
+widget_catalog_build = {name: new_id() for name in CATALOGS}
 
 L = []
 w = L.append
@@ -65,25 +76,60 @@ for name in APP_FILES + CORE_FILES:
 w(f"\t\t{ids['build_assets']} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_assets']} /* Assets.xcassets */; }};")
 for name in CATALOGS:
     w(f"\t\t{catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
+for name in WIDGET_FILES + SHARED_FILES + CORE_FILES:
+    w(f"\t\t{widget_build[name]} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref[name]} /* {name} */; }};")
+for name in CATALOGS:
+    w(f"\t\t{widget_catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
+w(f"\t\t{ids['build_embed']} /* CigrateWidget.appex in Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = {ids['ref_widget_product']} /* CigrateWidget.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};")
 w("/* End PBXBuildFile section */")
 w("")
+# App 编之前先编小组件，再把它装进 App 里（PlugIns/）
+w("/* Begin PBXContainerItemProxy section */")
+w(f"\t\t{ids['proxy']} /* PBXContainerItemProxy */ = {{")
+w("\t\t\tisa = PBXContainerItemProxy;")
+w(f"\t\t\tcontainerPortal = {ids['project']} /* Project object */;")
+w("\t\t\tproxyType = 1;")
+w(f"\t\t\tremoteGlobalIDString = {ids['widget_target']};")
+w("\t\t\tremoteInfo = CigrateWidget;")
+w("\t\t};")
+w("/* End PBXContainerItemProxy section */")
+w("")
+w("/* Begin PBXCopyFilesBuildPhase section */")
+w(f"\t\t{ids['app_embed']} /* Embed Foundation Extensions */ = {{")
+w("\t\t\tisa = PBXCopyFilesBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w('\t\t\tdstPath = "";')
+w("\t\t\tdstSubfolderSpec = 13;")
+w("\t\t\tfiles = (")
+w(f"\t\t\t\t{ids['build_embed']} /* CigrateWidget.appex in Embed Foundation Extensions */,")
+w("\t\t\t);")
+w('\t\t\tname = "Embed Foundation Extensions";')
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
+w("/* End PBXCopyFilesBuildPhase section */")
+w("")
 w("/* Begin PBXFileReference section */")
-for name in APP_FILES + CORE_FILES:
+for name in APP_FILES + WIDGET_FILES + CORE_FILES:
     w(f'\t\t{ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {name}; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_assets"]} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; }};')
 for name in CATALOGS:
     w(f'\t\t{catalog_ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {name}; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_app_plist"]} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_widget_plist"]} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_app_entitlements"]} /* Cigrate.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cigrate.entitlements; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_widget_entitlements"]} /* CigrateWidget.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CigrateWidget.entitlements; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_app_product"]} /* Cigrate.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cigrate.app; sourceTree = BUILT_PRODUCTS_DIR; }};')
+w(f'\t\t{ids["ref_widget_product"]} /* CigrateWidget.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CigrateWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; }};')
 w("/* End PBXFileReference section */")
 w("")
 w("/* Begin PBXFrameworksBuildPhase section */")
-w(f"\t\t{ids['app_frameworks']} /* Frameworks */ = {{")
-w("\t\t\tisa = PBXFrameworksBuildPhase;")
-w("\t\t\tbuildActionMask = 2147483647;")
-w("\t\t\tfiles = (\n\t\t\t);")
-w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
-w("\t\t};")
+for key in ["app_frameworks", "widget_frameworks"]:
+    w(f"\t\t{ids[key]} /* Frameworks */ = {{")
+    w("\t\t\tisa = PBXFrameworksBuildPhase;")
+    w("\t\t\tbuildActionMask = 2147483647;")
+    w("\t\t\tfiles = (\n\t\t\t);")
+    w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+    w("\t\t};")
 w("/* End PBXFrameworksBuildPhase section */")
 w("")
 w("/* Begin PBXGroup section */")
@@ -91,6 +137,7 @@ w(f"\t\t{ids['group_main']} = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 w(f"\t\t\t\t{ids['group_app']} /* Cigrate */,")
+w(f"\t\t\t\t{ids['group_widget']} /* CigrateWidget */,")
 w(f"\t\t\t\t{ids['group_core']} /* CigrateCore */,")
 w(f"\t\t\t\t{ids['group_products']} /* Products */,")
 w("\t\t\t);")
@@ -100,6 +147,7 @@ w(f"\t\t{ids['group_products']} /* Products */ = {{")
 w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 w(f"\t\t\t\t{ids['ref_app_product']} /* Cigrate.app */,")
+w(f"\t\t\t\t{ids['ref_widget_product']} /* CigrateWidget.appex */,")
 w("\t\t\t);")
 w("\t\t\tname = Products;")
 w('\t\t\tsourceTree = "<group>";')
@@ -113,8 +161,20 @@ w(f"\t\t\t\t{ids['ref_assets']} /* Assets.xcassets */,")
 for name in CATALOGS:
     w(f"\t\t\t\t{catalog_ref[name]} /* {name} */,")
 w(f"\t\t\t\t{ids['ref_app_plist']} /* Info.plist */,")
+w(f"\t\t\t\t{ids['ref_app_entitlements']} /* Cigrate.entitlements */,")
 w("\t\t\t);")
 w("\t\t\tpath = Cigrate;")
+w('\t\t\tsourceTree = "<group>";')
+w("\t\t};")
+w(f"\t\t{ids['group_widget']} /* CigrateWidget */ = {{")
+w("\t\t\tisa = PBXGroup;")
+w("\t\t\tchildren = (")
+for name in WIDGET_FILES:
+    w(f"\t\t\t\t{ref[name]} /* {name} */,")
+w(f"\t\t\t\t{ids['ref_widget_plist']} /* Info.plist */,")
+w(f"\t\t\t\t{ids['ref_widget_entitlements']} /* CigrateWidget.entitlements */,")
+w("\t\t\t);")
+w("\t\t\tpath = CigrateWidget;")
 w('\t\t\tsourceTree = "<group>";')
 w("\t\t};")
 w(f"\t\t{ids['group_core']} /* CigrateCore */ = {{")
@@ -137,13 +197,31 @@ w("\t\t\tbuildPhases = (")
 w(f"\t\t\t\t{ids['app_sources']} /* Sources */,")
 w(f"\t\t\t\t{ids['app_frameworks']} /* Frameworks */,")
 w(f"\t\t\t\t{ids['app_resources']} /* Resources */,")
+w(f"\t\t\t\t{ids['app_embed']} /* Embed Foundation Extensions */,")
 w("\t\t\t);")
 w("\t\t\tbuildRules = (\n\t\t\t);")
-w("\t\t\tdependencies = (\n\t\t\t);")
+w("\t\t\tdependencies = (")
+w(f"\t\t\t\t{ids['dependency']} /* PBXTargetDependency */,")
+w("\t\t\t);")
 w("\t\t\tname = Cigrate;")
 w("\t\t\tproductName = Cigrate;")
 w(f"\t\t\tproductReference = {ids['ref_app_product']} /* Cigrate.app */;")
 w('\t\t\tproductType = "com.apple.product-type.application";')
+w("\t\t};")
+w(f"\t\t{ids['widget_target']} /* CigrateWidget */ = {{")
+w("\t\t\tisa = PBXNativeTarget;")
+w(f'\t\t\tbuildConfigurationList = {ids["list_widget"]} /* Build configuration list for PBXNativeTarget "CigrateWidget" */;')
+w("\t\t\tbuildPhases = (")
+w(f"\t\t\t\t{ids['widget_sources']} /* Sources */,")
+w(f"\t\t\t\t{ids['widget_frameworks']} /* Frameworks */,")
+w(f"\t\t\t\t{ids['widget_resources']} /* Resources */,")
+w("\t\t\t);")
+w("\t\t\tbuildRules = (\n\t\t\t);")
+w("\t\t\tdependencies = (\n\t\t\t);")
+w("\t\t\tname = CigrateWidget;")
+w("\t\t\tproductName = CigrateWidget;")
+w(f"\t\t\tproductReference = {ids['ref_widget_product']} /* CigrateWidget.appex */;")
+w('\t\t\tproductType = "com.apple.product-type.app-extension";')
 w("\t\t};")
 w("/* End PBXNativeTarget section */")
 w("")
@@ -155,9 +233,10 @@ w("\t\t\t\tBuildIndependentTargetsInParallel = 1;")
 w("\t\t\t\tLastSwiftUpdateCheck = 1600;")
 w("\t\t\t\tLastUpgradeCheck = 1600;")
 w("\t\t\t\tTargetAttributes = {")
-w(f"\t\t\t\t\t{ids['app_target']} = {{")
-w("\t\t\t\t\t\tCreatedOnToolsVersion = 16.0;")
-w("\t\t\t\t\t};")
+for key in ["app_target", "widget_target"]:
+    w(f"\t\t\t\t\t{ids[key]} = {{")
+    w("\t\t\t\t\t\tCreatedOnToolsVersion = 16.0;")
+    w("\t\t\t\t\t};")
 w("\t\t\t\t};")
 w("\t\t\t};")
 w(f'\t\t\tbuildConfigurationList = {ids["list_project"]} /* Build configuration list for PBXProject "Cigrate" */;')
@@ -176,6 +255,7 @@ w('\t\t\tprojectDirPath = "";')
 w('\t\t\tprojectRoot = "";')
 w("\t\t\ttargets = (")
 w(f"\t\t\t\t{ids['app_target']} /* Cigrate */,")
+w(f"\t\t\t\t{ids['widget_target']} /* CigrateWidget */,")
 w("\t\t\t);")
 w("\t\t};")
 w("/* End PBXProject section */")
@@ -191,6 +271,15 @@ for name in CATALOGS:
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
+w(f"\t\t{ids['widget_resources']} /* Resources */ = {{")
+w("\t\t\tisa = PBXResourcesBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w("\t\t\tfiles = (")
+for name in CATALOGS:
+    w(f"\t\t\t\t{widget_catalog_build[name]} /* {name} in Resources */,")
+w("\t\t\t);")
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
 w("/* End PBXResourcesBuildPhase section */")
 w("")
 w("/* Begin PBXSourcesBuildPhase section */")
@@ -203,7 +292,24 @@ for name in APP_FILES + CORE_FILES:
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
+w(f"\t\t{ids['widget_sources']} /* Sources */ = {{")
+w("\t\t\tisa = PBXSourcesBuildPhase;")
+w("\t\t\tbuildActionMask = 2147483647;")
+w("\t\t\tfiles = (")
+for name in WIDGET_FILES + SHARED_FILES + CORE_FILES:
+    w(f"\t\t\t\t{widget_build[name]} /* {name} in Sources */,")
+w("\t\t\t);")
+w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+w("\t\t};")
 w("/* End PBXSourcesBuildPhase section */")
+w("")
+w("/* Begin PBXTargetDependency section */")
+w(f"\t\t{ids['dependency']} /* PBXTargetDependency */ = {{")
+w("\t\t\tisa = PBXTargetDependency;")
+w(f"\t\t\ttarget = {ids['widget_target']} /* CigrateWidget */;")
+w(f"\t\t\ttargetProxy = {ids['proxy']} /* PBXContainerItemProxy */;")
+w("\t\t};")
+w("/* End PBXTargetDependency section */")
 w("")
 
 
@@ -256,6 +362,8 @@ settings_block(ids["cfg_project_release"], "Release", project_common + [
 ])
 app_settings = [
     ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
+    # App 和小组件共用一个文件夹（App Group）：App 把记录抄一份进去，小组件从里面读
+    ("CODE_SIGN_ENTITLEMENTS", "Cigrate/Cigrate.entitlements"),
     ("CODE_SIGN_STYLE", "Automatic"),
     ("CURRENT_PROJECT_VERSION", "1"),
     ("DEAD_CODE_STRIPPING", "YES"),
@@ -276,12 +384,38 @@ app_settings = [
 ]
 settings_block(ids["cfg_app_debug"], "Debug", app_settings)
 settings_block(ids["cfg_app_release"], "Release", app_settings)
+widget_settings = [
+    ("APPLICATION_EXTENSION_API_ONLY", "YES"),
+    ("CODE_SIGN_ENTITLEMENTS", "CigrateWidget/CigrateWidget.entitlements"),
+    ("CODE_SIGN_STYLE", "Automatic"),
+    ("CURRENT_PROJECT_VERSION", "1"),
+    ("DEAD_CODE_STRIPPING", "YES"),
+    ("DEVELOPMENT_TEAM", '""'),
+    ("GENERATE_INFOPLIST_FILE", "NO"),
+    ("INFOPLIST_FILE", "CigrateWidget/Info.plist"),
+    ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+    ("LD_RUNPATH_SEARCH_PATHS", ['"$(inherited)"', '"@executable_path/Frameworks"',
+                                '"@executable_path/../../Frameworks"']),
+    ("MARKETING_VERSION", VERSION),
+    # 扩展的 bundle ID 必须以 App 的开头
+    ("PRODUCT_BUNDLE_IDENTIFIER", BUNDLE_ID + ".widget"),
+    ("PRODUCT_NAME", '"$(TARGET_NAME)"'),
+    ("SDKROOT", "iphoneos"),
+    ("SKIP_INSTALL", "YES"),
+    ("SUPPORTED_PLATFORMS", '"iphoneos iphonesimulator"'),
+    ("SWIFT_EMIT_LOC_STRINGS", "NO"),
+    ("SWIFT_VERSION", "6.0"),
+    ("TARGETED_DEVICE_FAMILY", "1"),
+]
+settings_block(ids["cfg_widget_debug"], "Debug", widget_settings)
+settings_block(ids["cfg_widget_release"], "Release", widget_settings)
 w("/* End XCBuildConfiguration section */")
 w("")
 w("/* Begin XCConfigurationList section */")
 for key, label, debug, release in [
     ("list_project", 'PBXProject "Cigrate"', "cfg_project_debug", "cfg_project_release"),
     ("list_app", 'PBXNativeTarget "Cigrate"', "cfg_app_debug", "cfg_app_release"),
+    ("list_widget", 'PBXNativeTarget "CigrateWidget"', "cfg_widget_debug", "cfg_widget_release"),
 ]:
     w(f"\t\t{ids[key]} /* Build configuration list for {label} */ = {{")
     w("\t\t\tisa = XCConfigurationList;")
@@ -366,13 +500,17 @@ SCHEME = f"""<?xml version="1.0" encoding="UTF-8"?>
 
 # 列在这里的文件都得真的在，免得漏加、写错名字要等云端编译才发现
 missing = [path for path in
-           [os.path.join(root, "app", "Cigrate", name) for name in APP_FILES + CATALOGS + ["Info.plist", "Assets.xcassets"]]
+           [os.path.join(root, "app", "Cigrate", name)
+            for name in APP_FILES + CATALOGS + ["Info.plist", "Assets.xcassets", "Cigrate.entitlements"]]
+           + [os.path.join(root, "app", "CigrateWidget", name)
+              for name in WIDGET_FILES + ["Info.plist", "CigrateWidget.entitlements"]]
            + [os.path.join(root, "core", "Sources", "CigrateCore", name) for name in CORE_FILES]
            if not os.path.exists(path)]
 if missing:
     raise SystemExit("这些文件不存在：\n" + "\n".join(missing))
 # 反过来：目录里有、这里没列的 Swift 文件不会被编进去
 for folder, listed in [(os.path.join(root, "app", "Cigrate"), APP_FILES),
+                       (os.path.join(root, "app", "CigrateWidget"), WIDGET_FILES),
                        (os.path.join(root, "core", "Sources", "CigrateCore"), CORE_FILES)]:
     extra = sorted(set(name for name in os.listdir(folder) if name.endswith(".swift")) - set(listed))
     if extra:

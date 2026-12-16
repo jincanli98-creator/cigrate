@@ -1208,6 +1208,23 @@
         }
       }
     },
+    "天台上的那片城市：天亮到哪了，一眼看得见。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The city from your rooftop. See at a glance how close dawn is."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天台上的那片城市：天亮到哪了，一眼看得见。"
+          }
+        }
+      }
+    },
     "好" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1323,6 +1340,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出记录"
+          }
+        }
+      }
+    },
+    "小组件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小组件"
           }
         }
       }
@@ -3210,6 +3244,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "银色火焰"
+          }
+        }
+      }
+    },
+    "长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold an empty spot on your Home Screen, add a widget and pick this app from the list. It also fits on the Lock Screen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"
           }
         }
       }
