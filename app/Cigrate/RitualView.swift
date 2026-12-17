@@ -286,8 +286,8 @@ struct RitualView: View {
             return
         }
         if !isTouching {
-            let start = Vec(x: Double(value.startLocation.x) / unit, y: Double(value.startLocation.y) / unit)
-            if tapSighting(at: start, height: stage.height) {
+            let pressed = Vec(x: Double(value.startLocation.x) / unit, y: Double(value.startLocation.y) / unit)
+            if tapSighting(at: pressed, height: stage.height) {
                 isTouching = true
                 touchIsSighting = true
                 Motion.watchLips(false)
