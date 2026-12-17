@@ -56,6 +56,12 @@ final class Store {
         save()
     }
 
+    /// 抽一根的时候窗外碰上了一件小事：记进见闻。
+    func addSighting(_ sighting: Sighting) {
+        journal.sightings = (journal.sightings ?? []) + [SightingRecord(sighting, date: .now)]
+        save()
+    }
+
     /// 抽了一根真烟：只记一笔。
     func addRealSmoke() {
         journal.realSmokes.append(RealSmoke(date: .now))
@@ -266,6 +272,11 @@ extension Store {
         }
         if days > 5 {
             journal.realSmokes = [RealSmoke(date: now - 5 * day)]
+        }
+        // 碰上过的几样见闻
+        let seen: [Sighting] = [.shootingStar, .cat, .shootingStar, .nightFlight, .fireworks, .cat, .shootingStar]
+        journal.sightings = seen.enumerated().map { index, sighting in
+            SightingRecord(sighting, date: now - Double(index + 1) * 0.6 * day)
         }
         if let kind = Trip.Kind(rawValue: defaults.string(forKey: "trip") ?? "") {
             // 一程四小时

@@ -7,6 +7,8 @@ import UIKit
 /// 烟可以拖着挪地方；没点着的时候右上角能换款式、换场景（LoadoutPanel）。
 /// 也可以用身体来抽：手指划过把烟搅开，吸完对着手机吹气把烟吐出来（Breath，要麦克风），
 /// 手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
+/// 抽着的时候窗外偶尔碰上一件小事（Sighting：流星、一只猫……），点一下有点反应，碰上过的记进见闻。
+/// 点着以后标签栏收起来、底下才出按钮，整个屏幕只剩画面；抽完的卡片上，城里为这一根亮一扇窗。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
 /// 这里只管把它们接到屏幕上：每帧算一步、把手指和按钮变成动作、放震动、最后记一笔。
@@ -48,6 +50,19 @@ struct RitualView: View {
     /// 什么时候起可以再看距离传感器。手指按着屏幕、刚抬起来的一小会儿不看：
     /// 手指在屏幕顶上划（那里正是烟飘到的地方）会挡住传感器，屏幕会突然暗掉。
     @State private var lipsResumeAt = Date.distantPast
+    /// 这一根里窗外会碰上的小事：点着的时候排好。
+    @State private var sightings = SightingPlan.none
+    /// 这一根里已经碰上、记进见闻的那几件（按出现的秒数认）。
+    @State private var noticed: Set<Double> = []
+    /// 点中了窗外的那件小事：是哪一件（出现的秒数）、点着以后第几秒点的、点在哪。
+    @State private var sightingTap: (start: Double, at: Double, point: Vec)?
+    /// 这一次按下去点中了窗外的小事：这一下不交给 RitualScene（不吸气、不搅烟）。
+    @State private var touchIsSighting = false
+    /// 头一回碰上的那一样：顶上说一声「新的见闻」。
+    @State private var discovery: Sighting?
+    @State private var discoveryAt = Date.distantPast
+    /// 标签栏还在的时候屏幕底下让出多少。点着以后标签栏收起来，烟和打火机还照原来的位置，不跟着往下挪。
+    @State private var readyInset: CGFloat = 0
 
     /// 一秒三十下的节拍：环境声的渐入渐出靠它；贴在嘴边吸的时候屏幕是暗的，画面不一定还在刷新，也靠它往前算。
     private let heartbeat = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
@@ -58,7 +73,8 @@ struct RitualView: View {
             // 画面铺满整个屏幕，包括状态栏和标签栏底下
             let full = CGSize(width: proxy.size.width + insets.leading + insets.trailing,
                               height: proxy.size.height + insets.top + insets.bottom)
-            let stage = RitualView.stage(full: full, bottomInset: insets.bottom)
+            let bottomInset: CGFloat = scene.phase == .ready || readyInset == 0 ? insets.bottom : readyInset
+            let stage = RitualView.stage(full: full, bottomInset: bottomInset)
             ZStack {
                 layers(full: full, stage: stage)
                     .ignoresSafeArea()
@@ -80,6 +96,13 @@ struct RitualView: View {
             }
             .animation(.easeInOut(duration: 0.4), value: scene.phase == .done)
             .animation(.easeInOut(duration: 0.4), value: showsArrival)
+            // 点着以后只剩画面：标签栏收起来，抽完回到没点着的样子再出来
+            .toolbar(scene.phase == .ready ? .visible : .hidden, for: .tabBar)
+            .onChange(of: insets.bottom, initial: true) { _, inset in
+                if scene.phase == .ready {
+                    readyInset = inset
+                }
+            }
             .sheet(isPresented: $showsTrip) {
                 TripSheet {
                     showsArrival = true
@@ -133,6 +156,8 @@ struct RitualView: View {
             .onChange(of: scene.phase) { _, phase in
                 if phase == .done {
                     hush()
+                    // 抽完的卡片上，城里为这一根亮了一扇窗
+                    Haptics.window()
                 }
                 if phase != .ready {
                     showsPicker = false
@@ -171,7 +196,8 @@ struct RitualView: View {
         let isGuiding = shownLesson != nil && !reduceMotion
         let isIdle = !scene.needsAnimation && isStill && !isGuiding && PreviewScreen.requested != .smoking
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isIdle)) { timeline in
-            let painter = ScenePainter(scene: staged(stage), tuning: store.recipe, scenery: store.scenery())
+            let painter = ScenePainter(scene: staged(stage), tuning: store.recipe, scenery: store.scenery(),
+                                       sighting: sightingFrame(height: stage.height))
             let guide = GuidePainter(scene: painter.scene, tuning: painter.tuning, isStill: reduceMotion)
             let lesson = shownLesson
             let shrink = RitualView.smokeShrink
@@ -240,6 +266,11 @@ struct RitualView: View {
             lipsResumeAt = Date.now.addingTimeInterval(0.7)
         }
         isTouching = false
+        if touchIsSighting {
+            // 这一下点的是窗外的小事，RitualScene 不知道有这一下
+            touchIsSighting = false
+            return
+        }
         scene.touchEnded(tuning: store.recipe)
         // 烟被拖到了新地方：记下来，下次打开还在那（云端截图时不记）
         if scene.place != savedPlace, PreviewScreen.requested == nil {
@@ -251,7 +282,17 @@ struct RitualView: View {
     /// 手指按下去或者挪了：换成原型画面的坐标交给 RitualScene。
     private func touch(_ value: DragGesture.Value, stage: Stage, full: CGSize) {
         let unit = max(Double(full.width), 1) / Stage.width
+        if touchIsSighting {
+            return
+        }
         if !isTouching {
+            let start = Vec(x: Double(value.startLocation.x) / unit, y: Double(value.startLocation.y) / unit)
+            if tapSighting(at: start, height: stage.height) {
+                isTouching = true
+                touchIsSighting = true
+                Motion.watchLips(false)
+                return
+            }
             isTouching = true
             // 手指在屏幕上的时候不看距离传感器（见 lipsResumeAt）
             Motion.watchLips(false)
@@ -263,6 +304,97 @@ struct RitualView: View {
         }
         let now = value.location
         scene.touchMoved(to: Vec(x: Double(now.x) / unit, y: Double(now.y) / unit), tuning: store.recipe)
+    }
+
+    // MARK: - 窗外的小事
+
+    /// 窗外这会儿正碰上的那一件、走到哪了。只在抽着的时候有。
+    /// 云端截图（-previewScreen sighting）的时候停在半路上不动，好截得到。
+    private var currentSighting: (slot: SightingPlan.Slot, progress: Double)? {
+        guard scene.phase == .smoking else { return nil }
+        if PreviewScreen.requested == .sighting, let slot = sightings.slots.first {
+            let progress: Double = switch slot.sighting {
+            case .fireworks: 0.62
+            case .lightning: 0.06
+            case .shootingStar: 0.35
+            default: 0.45
+            }
+            return (slot, progress)
+        }
+        return sightings.active(at: scene.smokingSeconds)
+    }
+
+    /// 画的时候用的样子：在哪、走到哪了、被点中了以后过了几秒。
+    private func sightingFrame(height: Double) -> SightingFrame? {
+        guard let current = currentSighting else { return nil }
+        let slot = current.slot
+        var frame = SightingFrame(sighting: slot.sighting, progress: current.progress, seed: slot.seed, height: height)
+        if let tap = sightingTap, tap.start == slot.start {
+            let since = scene.smokingSeconds - tap.at
+            if since < slot.sighting.reactionSeconds {
+                frame.reaction = max(0, since)
+                frame.tap = tap.point
+            }
+        }
+        if PreviewScreen.requested == .sighting, UserDefaults.standard.bool(forKey: "sightingTap") {
+            frame.reaction = slot.sighting.reactionSeconds * 0.3
+            frame.tap = frame.position
+        }
+        return frame
+    }
+
+    /// 手指按下去的地方是不是窗外那件小事：是的话它有点反应（这一下就不算吸气了）。
+    private func tapSighting(at point: Vec, height: Double) -> Bool {
+        guard let frame = sightingFrame(height: height), frame.isHit(point),
+              let slot = currentSighting?.slot else { return false }
+        if let tap = sightingTap, tap.start == slot.start, scene.smokingSeconds - tap.at < slot.sighting.reactionSeconds {
+            // 反应还没完：再点也一样
+            return true
+        }
+        sightingTap = (slot.start, scene.smokingSeconds, point)
+        // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
+        if !scene.isHolding {
+            Haptics.sighting(slot.sighting)
+        }
+        return true
+    }
+
+    /// 每一帧：窗外刚出现了一件，记进见闻；头一回碰上的说一声。
+    private func notice() {
+        guard PreviewScreen.requested == nil, let slot = currentSighting?.slot, !noticed.contains(slot.start) else {
+            return
+        }
+        noticed.insert(slot.start)
+        let isNew = store.journal.timesSeen(slot.sighting) == 0
+        store.addSighting(slot.sighting)
+        if isNew {
+            discovery = slot.sighting
+            discoveryAt = .now
+        }
+    }
+
+    /// 点着了：排好这一根里窗外会碰上什么。同一天里一根一根不一样，第一根先给一颗流星。
+    private func planSightings() {
+        let day = Int(Date.now.timeIntervalSince1970 / 86_400)
+        let count = store.journal.resistedCount
+        sightings = SightingPlan(seed: day * 31 + count, scenery: store.scenery(), isFirstEver: count == 0)
+        noticed = []
+        sightingTap = nil
+    }
+
+    /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。
+    private var sightingLine: String? {
+        guard let slot = currentSighting?.slot else { return nil }
+        if let tap = sightingTap, tap.start == slot.start, scene.smokingSeconds - tap.at < slot.sighting.reactionSeconds + 1.2 {
+            return slot.sighting.reactionLine
+        }
+        return slot.sighting.line
+    }
+
+    /// 顶上那句「新的见闻」还露着没有。
+    private var showsDiscovery: Bool {
+        guard discovery != nil, scene.phase == .smoking else { return false }
+        return PreviewScreen.requested == .sighting || Date.now.timeIntervalSince(discoveryAt) < 3.5
     }
 
     /// 画的时候用的那一份：带上现在的屏幕大小。
@@ -318,6 +450,13 @@ struct RitualView: View {
                     .allowsHitTesting(false)
             }
 
+            if showsDiscovery, let discovery {
+                discoveryChip(discovery)
+                    .padding(.top, 12)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+
             if showsPicker, scene.phase == .ready {
                 LoadoutPanel()
                     .padding(.top, 12)
@@ -343,7 +482,9 @@ struct RitualView: View {
 
             controls
                 .frame(height: 50)
+                .animation(.easeOut(duration: 0.35), value: scene.phase == .smoking)
         }
+        .animation(.easeInOut(duration: 0.4), value: showsDiscovery)
         .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, RitualView.controlsBottom)
@@ -469,10 +610,31 @@ struct RitualView: View {
     /// 一阵烟瘾按多久算（秒）：点着以后那一条走满要这么久。
     private static let cravingSeconds = 180.0
 
+    /// 头一回碰上的那一样：「新的见闻」加它的名字。
+    private func discoveryChip(_ sighting: Sighting) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: sighting.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(amberColor)
+            Text(tr("新的见闻"))
+                .font(.caption)
+                .foregroundStyle(softInkColor)
+            Text(sighting.title)
+                .font(Theme.serif(15))
+                .foregroundStyle(inkColor)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Color.black.opacity(0.35), in: Capsule())
+        .overlay(Capsule().stroke(amberColor.opacity(0.3)))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     private func stat(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 30, weight: .semibold))
+                .font(Theme.serif(32))
                 .monospacedDigit()
                 .foregroundStyle(inkColor)
                 .contentTransition(.numericText())
@@ -535,6 +697,9 @@ struct RitualView: View {
         if scene.puffs == 0 {
             return Breath.isListening ? tr("按住屏幕吸气，松开后对着手机吹气") : tr("按住屏幕吸气，松开吐气")
         }
+        if let line = sightingLine {
+            return line
+        }
         // 头几口每吸完一口教一样；不想学的，过几口就不提了
         var tips: [String] = []
         if Motion.wantsLips {
@@ -559,7 +724,7 @@ struct RitualView: View {
                 scene.ignite(tuning: store.recipe)
             }
             .buttonStyle(StageButtonStyle(kind: .primary))
-        case .ready, .smoking, .ending:
+        case .smoking:
             HStack(spacing: 10) {
                 Button(tr("弹灰")) {
                     scene.dropAsh()
@@ -574,15 +739,19 @@ struct RitualView: View {
                 }
                 .buttonStyle(StageButtonStyle(kind: .quiet))
             }
-            .disabled(scene.phase != .smoking)
-        case .done:
+            .transition(.opacity.combined(with: .offset(y: 16)))
+        case .ready, .ending, .done:
+            // 没点着的时候底下什么都不摆，只剩画面
             Color.clear
         }
     }
 
-    /// 这一根结束以后盖在画面上的那张卡片：吸了几口、用了多久，问一句还想不想抽。
+    /// 这一根结束以后盖在画面上的那张卡片：吸了几口、用了多久；城里为这一根亮了一扇窗（圈出来）；
+    /// 开头写的那句为什么想戒；问一句还想不想抽。
     private var endCard: some View {
-        ZStack {
+        // 这一根点亮的是第几扇你的窗（回答了才记下来，所以这会儿还没算进去）
+        let window = store.journal.resistedCount
+        return ZStack {
             Rectangle()
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea()
@@ -595,40 +764,49 @@ struct RitualView: View {
                     .tracking(4)
                     .foregroundStyle(amberColor)
                 Text(tr("你没有真的抽"))
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(Theme.serif(27))
                     .foregroundStyle(inkColor)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 10)
-                    .padding(.bottom, 26)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
                 HStack(spacing: 0) {
                     endStat(String(scene.endStats?.puffs ?? 0), tr("口"))
                     endStat(RitualView.clock(scene.endStats?.seconds ?? 0), tr("用时"))
                     endStat("+1", tr("忍住"))
                 }
-                .padding(.vertical, 18)
+                .padding(.vertical, 10)
                 .overlay(alignment: .top) { divider }
                 .overlay(alignment: .bottom) { divider }
+                if window < Skyline.mine.count {
+                    // 跟记录页顶上是同一片城：新亮的那一扇圈出来
+                    // 高矮不能再少：你的窗最靠下的那几扇要露在女儿墙上面（Skyline.mineLimit）
+                    SkylineView(scenery: litScenery(window + 1), highlight: window)
+                        .frame(height: 142)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.1)))
+                        .padding(.top, 16)
+                }
                 Text(tr("城里又亮了一扇窗"))
                     .font(.footnote)
                     .foregroundStyle(softInkColor)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 14)
+                    .padding(.top, 10)
                 if let reason = store.journal.reason {
                     // 开头自己写的那句「为什么想戒」
                     Text(reason)
-                        .font(.callout)
+                        .font(Theme.serif(16, .regular))
                         .italic()
                         .foregroundStyle(inkColor)
                         .multilineTextAlignment(.center)
-                        .lineLimit(3)
+                        .lineLimit(2)
                         .padding(.top, 10)
                 }
                 Text(tr("现在还想抽吗？"))
                     .font(.subheadline)
                     .foregroundStyle(hintColor)
-                    .padding(.top, 26)
-                    .padding(.bottom, 12)
-                VStack(spacing: 10) {
+                    .padding(.top, 20)
+                    .padding(.bottom, 10)
+                HStack(spacing: 8) {
                     ForEach(Craving.allCases, id: \.self) { craving in
                         Button(craving.title) {
                             record(craving)
@@ -641,11 +819,18 @@ struct RitualView: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(softInkColor)
-                .padding(.top, 18)
+                .padding(.top, 14)
             }
-            .frame(maxWidth: 300)
+            .frame(maxWidth: 320)
             .padding(24)
         }
+    }
+
+    /// 天台的样子，亮着 resisted 扇你的窗（抽完的卡片上：把这一根的那一扇也算进去）。
+    private func litScenery(_ resisted: Int) -> Scenery {
+        var view = store.journal.scenery(place: .rooftop, now: .now)
+        view.resisted = resisted
+        return view
     }
 
     /// 这一程到站了：走了多久、路上忍住了几次，再轻轻提一句下车后的那一根。
@@ -665,7 +850,7 @@ struct RitualView: View {
                     .tracking(4)
                     .foregroundStyle(amberColor)
                 Text(tr("到站了"))
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(Theme.serif(28))
                     .foregroundStyle(inkColor)
                     .padding(.top, 10)
                     .padding(.bottom, 26)
@@ -696,7 +881,7 @@ struct RitualView: View {
     private func endStat(_ value: String, _ caption: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.system(size: 24, weight: .semibold))
+                .font(Theme.serif(22))
                 .monospacedDigit()
                 .foregroundStyle(inkColor)
             Text(caption)
@@ -750,6 +935,9 @@ struct RitualView: View {
         }
         let events = next.takeEvents()
         learn(from: events, puffed: next.puffs > scene.puffs)
+        if events.contains(.cigLit) {
+            planSightings()
+        }
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
         let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : 0)
@@ -758,6 +946,7 @@ struct RitualView: View {
             Haptics.play(event)
             Sounds.play(event, exhale: next.exhaleDuration)
         }
+        notice()
         if crackles > 0, Double.random(in: 0..<1) < seconds * crackles {
             Sounds.crackle()
             Haptics.crackle()
@@ -829,6 +1018,8 @@ struct RitualView: View {
     private func record(_ craving: Craving?) {
         store.addVirtualSmoke(craving: craving)
         scene.reset(tuning: store.recipe)
+        sightings = .none
+        discovery = nil
     }
 
     /// 画面出现时：没点着的那一根照现在的配方换一根（调参面板里可能刚改过）。
@@ -859,6 +1050,21 @@ struct RitualView: View {
         case .smoking:
             // 录视频：从打开打火机开始演示，后面每一帧由 demo 接着做
             scene.setLid(open: true)
+        case .sighting:
+            // 先自己抽上八秒多（停在两口之间），窗外摆上要截的那一件，当它是头一回碰上
+            var next = scene
+            next.stage = stage
+            next.ignite(tuning: tuning)
+            var step = 0
+            for _ in 0..<(17 * 15) {
+                RitualView.demo(&next, step: &step, tuning: tuning)
+                next.update(seconds: 1.0 / 30, tuning: tuning)
+            }
+            _ = next.takeEvents()
+            scene = next
+            let kind = Sighting(rawValue: UserDefaults.standard.string(forKey: "sighting") ?? "") ?? .cat
+            sightings = SightingPlan(slots: [SightingPlan.Slot(sighting: kind, start: 0, seed: 3)])
+            discovery = kind
         case .asking:
             // 先自己抽上十几秒再掐灭，停在问「现在还想抽吗」的地方
             var next = scene
@@ -951,6 +1157,64 @@ struct RitualView: View {
             step = 1
         }
         scene.touchMoved(to: Vec(x: grab.x + dx * share, y: grab.y + dy * share), tuning: tuning)
+    }
+}
+
+extension Sighting {
+    /// 见闻里的名字。
+    var title: String {
+        switch self {
+        case .shootingStar: tr("流星")
+        case .cat: tr("一只猫")
+        case .nightFlight: tr("夜航的飞机")
+        case .lantern: tr("孔明灯")
+        case .fireworks: tr("远处的烟花")
+        case .birds: tr("一群鸟")
+        case .boat: tr("海上的船")
+        case .lightning: tr("闪电")
+        }
+    }
+
+    /// 见闻里的小图标。
+    var icon: String {
+        switch self {
+        case .shootingStar: "sparkle"
+        case .cat: "cat.fill"
+        case .nightFlight: "airplane"
+        case .lantern: "flame.fill"
+        case .fireworks: "sparkles"
+        case .birds: "bird.fill"
+        case .boat: "sailboat.fill"
+        case .lightning: "cloud.bolt.fill"
+        }
+    }
+
+    /// 正碰上的时候，按钮上面那一行。
+    var line: String {
+        switch self {
+        case .shootingStar: tr("流星——点一下，许个愿")
+        case .cat: tr("一只猫从墙上走过")
+        case .nightFlight: tr("一架夜航的飞机")
+        case .lantern: tr("谁放了一盏孔明灯")
+        case .fireworks: tr("远处在放烟花")
+        case .birds: tr("一群鸟飞过去")
+        case .boat: tr("海上有一条船")
+        case .lightning: tr("打闪了")
+        }
+    }
+
+    /// 点中了以后那一行。
+    var reactionLine: String {
+        switch self {
+        case .shootingStar: tr("愿望收下了")
+        case .cat: tr("它回头看了你一眼")
+        case .nightFlight: tr("飞机闪了闪灯")
+        case .lantern: tr("灯飞得更高了")
+        case .fireworks: tr("又放了一朵")
+        case .birds: tr("鸟群散开了")
+        case .boat: tr("船上的灯回了你一下")
+        case .lightning: tr("打闪了")
+        }
     }
 }
 

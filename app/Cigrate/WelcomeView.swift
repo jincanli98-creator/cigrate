@@ -13,12 +13,12 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SkylineView(scenery: Scenery(place: .rooftop, days: 9, lit: 0.22))
+                SkylineView(scenery: Scenery(place: .rooftop, days: 9, lit: 0.22, resisted: 60))
                     .frame(height: 210)
                     .clipShape(RoundedRectangle(cornerRadius: 22))
                     .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.white.opacity(0.08)))
                 Text(tr("不能抽，或者不想抽的时候，来窗边待一根烟的时间。"))
-                    .font(.title2.weight(.semibold))
+                    .font(Theme.serif(24))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 22)
@@ -41,7 +41,7 @@ struct WelcomeView: View {
                         TextField("", value: $packPrice, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .font(Theme.serif(20))
                             .foregroundStyle(Theme.text)
                             .frame(maxWidth: 120)
                             .accessibilityLabel(tr("一包多少钱"))
@@ -105,7 +105,7 @@ struct WelcomeView: View {
                 .foregroundStyle(Theme.secondary)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .font(Theme.serif(20))
                 .monospacedDigit()
                 .foregroundStyle(Theme.text)
                 .padding(.trailing, 10)

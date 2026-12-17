@@ -155,7 +155,7 @@ struct WidgetFace: View {
             dawnBadge
             Spacer(minLength: 0)
             Text(String(days))
-                .font(.system(size: 46, weight: .semibold, design: .rounded))
+                .font(Theme.serif(46))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -202,7 +202,7 @@ struct WidgetFace: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(String(days))
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
+                .font(Theme.serif(26))
                 .monospacedDigit()
                 .lineLimit(1)
             dawnBadge
@@ -233,7 +233,7 @@ struct WidgetFace: View {
     private func stat(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(value)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .font(Theme.serif(20))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

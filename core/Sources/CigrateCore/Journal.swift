@@ -46,6 +46,24 @@ struct Profile: Codable, Equatable, Sendable {
     }
 }
 
+/// 抽一根的时候窗外碰上的一件小事（见闻，Sighting）。
+struct SightingRecord: Codable, Equatable, Sendable, Identifiable {
+    var id = UUID()
+    /// Sighting 的 rawValue。存成文字：以后加了新的一样又退回旧版本，也不至于整份记录读不出来。
+    var kind: String
+    var date: Date
+
+    init(_ sighting: Sighting, date: Date) {
+        kind = sighting.rawValue
+        self.date = date
+    }
+
+    /// 是哪一样；这个版本不认识的是 nil。
+    var sighting: Sighting? {
+        Sighting(rawValue: kind)
+    }
+}
+
 /// 存在手机上的全部记录。
 /// 存档是这个结构直接编成的 JSON：以后加字段要么用可选类型，要么自己写解码（decodeIfPresent），
 /// 不然旧版本留下的存档会读不出来。
@@ -61,6 +79,8 @@ struct Journal: Codable, Equatable, Sendable {
     var activeTrip: Trip?
     /// 走完的短途，从早到晚。早先的存档里没有这一项。
     var trips: [Trip]?
+    /// 碰上过的见闻，从早到晚。早先的存档里没有这一项。
+    var sightings: [SightingRecord]?
 }
 
 // MARK: - 统计
@@ -123,9 +143,21 @@ extension Journal {
     /// 忍住这么多次，城里能亮的窗就都亮了（一天八次的话，正好一个月）。
     static let fullyLit = 240
 
-    /// 城里的窗亮了几成：本来就零星亮着几扇，每忍住一次多亮一扇。
+    /// 城里的窗亮了几成：本来就零星亮着几扇，忍住得越多亮得越多。
+    /// 另外每忍住一次，还有一扇「你的窗」专门为这一次亮起来（Skyline.mine，画的时候看 Scenery.resisted）。
     var litShare: Double {
-        0.06 + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
+        Skyline.baseShare + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
+    }
+
+    /// 第 window 扇「你的窗」是哪一次忍住点亮的：按时间先后，第 0 扇是第一次。没有这一次是 nil。
+    func resist(lighting window: Int) -> VirtualSmoke? {
+        guard window >= 0, window < virtualSmokes.count else { return nil }
+        return virtualSmokes.sorted { $0.date < $1.date }[window]
+    }
+
+    /// 这一样见闻碰上过几次。
+    func timesSeen(_ sighting: Sighting) -> Int {
+        (sightings ?? []).filter { $0.kind == sighting.rawValue }.count
     }
 
     /// 这一程里忍住了几次。
@@ -139,7 +171,7 @@ extension Journal {
         let days = cleanDays(now: now, calendar: calendar)
         return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days), lit: litShare,
                        isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
-                       progress: activeTrip?.progress(at: now) ?? 0)
+                       progress: activeTrip?.progress(at: now) ?? 0, resisted: resistedCount)
     }
 
     /// 一天里每个钟点各忍住了几次：24 个数，下标是几点。打开 App 点虚拟烟的时刻，就是犯烟瘾的时刻。
@@ -197,7 +229,7 @@ extension Journal {
             // 那一天离今天几天
             let ago = days - 1 - index
             let day = calendar.date(byAdding: .day, value: -ago, to: today) ?? today
-            records.append(DayRecord(isTracked: day >= first))
+            records.append(DayRecord(isTracked: day >= first, date: day))
         }
         for smoke in virtualSmokes {
             if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
@@ -245,6 +277,8 @@ extension Journal {
 struct DayRecord: Equatable, Sendable {
     /// 这一天在开始戒以后（之前的日子没有记录，画成空的）。
     var isTracked: Bool
+    /// 哪一天（那天的零点）。
+    var date = Date.distantPast
     /// 忍住了几次。
     var resisted = 0
     /// 抽了几根真烟。

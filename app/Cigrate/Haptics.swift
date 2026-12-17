@@ -77,6 +77,25 @@ enum Haptics {
         }
     }
 
+    /// 点中了窗外的一件小事。猫是一阵轻轻的呼噜，别的是轻轻一下。
+    static func sighting(_ sighting: Sighting) {
+        guard isOn else { return }
+        let beats: [Beat] = sighting == .cat
+            ? (0..<9).map { Beat(at: Double($0) * 0.12, intensity: 0.3, sharpness: 0.05, duration: 0.07) }
+            : [Beat(at: 0, intensity: 0.42, sharpness: 0.6)]
+        if !run(beats) {
+            impact(.soft, 0.6)
+        }
+    }
+
+    /// 城里为这一根亮了一扇窗：轻轻的两下。
+    static func window() {
+        guard isOn else { return }
+        if !run([Beat(at: 0, intensity: 0.45, sharpness: 0.5), Beat(at: 0.14, intensity: 0.25, sharpness: 0.3)]) {
+            impact(.light, 0.7)
+        }
+    }
+
     /// 选款面板里换了一样东西。
     static func select() {
         guard isOn else { return }

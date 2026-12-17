@@ -59,4 +59,6 @@ struct Scenery: Equatable, Sendable {
     var isRaining = false
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
+    /// 一共忍住了几次：天台上亮着几扇「你的窗」（Skyline.mine 排在前这么多扇的）。
+    var resisted = 0
 }

@@ -12,8 +12,10 @@ struct WidgetDigest: Codable, Equatable, Sendable {
     var smokyDays: [Date]
     /// 真烟一共记了几笔：省下的钱要扣掉它。
     var realCount: Int
-    /// 最近忍住的那些次的时刻，从早到晚，最多 Journal.fullyLit 次：再多窗也都亮了；今天的次数也在这里面。
+    /// 最近忍住的那些次的时刻，从早到晚，最多 Journal.fullyLit 次；今天的次数也在这里面。
     var resisted: [Date]
+    /// 一共忍住了几次：天台上亮几扇「你的窗」看它。早先的摘要里没有这一项。
+    var total: Int?
 
     init(_ journal: Journal, calendar: Calendar = .current) {
         startDate = journal.startDate
@@ -24,6 +26,7 @@ struct WidgetDigest: Codable, Equatable, Sendable {
         }
         realCount = journal.realSmokes.count
         resisted = Array(journal.virtualSmokes.map(\.date).sorted().suffix(Journal.fullyLit))
+        total = journal.virtualSmokes.count
     }
 
     /// 照摘要还原出来的记录：只有算小组件上那几样用得着的部分。
@@ -35,7 +38,10 @@ struct WidgetDigest: Codable, Equatable, Sendable {
             // 同一天的第二笔、第三笔：哪一刻抽的用不着，笔数要对
             journal.realSmokes += Array(repeating: RealSmoke(date: last), count: realCount - smokyDays.count)
         }
-        journal.virtualSmokes = resisted.map { VirtualSmoke(date: $0) }
+        // 没带过来的那些次：哪一刻用不着，次数要对（放在很早以前，不算进哪一天）
+        let missing = max(0, (total ?? resisted.count) - resisted.count)
+        journal.virtualSmokes = Array(repeating: VirtualSmoke(date: .distantPast), count: missing)
+            + resisted.map { VirtualSmoke(date: $0) }
         return journal
     }
 }

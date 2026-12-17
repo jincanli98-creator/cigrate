@@ -13,6 +13,12 @@ enum Theme {
     static let ember = Color(hex: 0xFF6A2B)
     /// 琥珀色：比火头柔一点，记录页的数字、图表用。
     static let amber = Color(hex: 0xE8A654)
+
+    /// 大数字和标题用的衬线字（系统自带的 New York）：比默认的字暖一点、有点像写在本子上的，跟夜里的天台搭。
+    /// 说明文字、按钮还用默认的字。
+    static func serif(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
+        .system(size: size, weight: weight, design: .serif)
+    }
 }
 
 extension Color {

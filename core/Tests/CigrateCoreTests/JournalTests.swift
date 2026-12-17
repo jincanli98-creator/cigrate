@@ -159,6 +159,9 @@ struct JournalTests {
         #expect(days.map(\.isTracked) == [false, false, true, true, true])
         #expect(days.map(\.resisted) == [0, 0, 1, 0, 2])
         #expect(days.map(\.realSmokes) == [0, 0, 0, 1, 0])
+        // 每一格知道自己是哪天（那天的零点）
+        #expect(days.first?.date == calendar.startOfDay(for: date(12, 6)))
+        #expect(days.last?.date == calendar.startOfDay(for: date(12, 10)))
         #expect(journal.recentDays(0, now: date(12, 10), calendar: calendar).isEmpty)
     }
 

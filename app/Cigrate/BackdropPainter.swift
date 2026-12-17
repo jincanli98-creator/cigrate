@@ -11,6 +11,10 @@ struct BackdropPainter {
     let height: Double
     /// 现在的时刻：星星闪、雨往下落、浪一阵一阵地来、窗外的景往后退，都看它。
     let time: Double
+    /// 窗外正碰上的那件小事（见闻）；没有是 nil。画在场景的最上面，烟和打火机再盖在它上面。
+    var sighting: SightingFrame?
+    /// 要圈出来的那扇「你的窗」是第几扇，和圈出来以后过了几秒：刚忍住一次亮的那一扇、记录页里点开的那一扇。
+    var highlight: (window: Int, seconds: Double)?
 
     private var width: Double {
         Stage.width
@@ -30,6 +34,9 @@ struct BackdropPainter {
             drawTrain(context)
         case .plane:
             drawPlane(context)
+        }
+        if let sighting {
+            drawSighting(context, sighting)
         }
     }
 
@@ -75,12 +82,12 @@ struct BackdropPainter {
             c.fill(circle(sunX, sunY, 19), with: .color(rgba(255, 226, 170, rise)))
         }
         let haze: Double = dawn * 0.55
-        drawSkyline(c, row: 0, top: horizon - 46, tall: 44, shade: tint(mix([20, 26, 48], [112, 92, 104], haze)),
-                    lit: scenery.lit * 0.9)
-        drawSkyline(c, row: 1, top: horizon - 18, tall: 60, shade: tint(mix([13, 17, 34], [58, 48, 62], haze)),
-                    lit: scenery.lit * 1.2)
-        drawSkyline(c, row: 2, top: horizon + 34, tall: 70, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)),
-                    lit: scenery.lit * 0.6)
+        drawSkyline(c, row: 0, horizon: horizon, shade: tint(mix([20, 26, 48], [112, 92, 104], haze)))
+        drawSkyline(c, row: 1, horizon: horizon, shade: tint(mix([13, 17, 34], [58, 48, 62], haze)))
+        drawSkyline(c, row: 2, horizon: horizon, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)))
+        if let highlight {
+            drawHighlight(c, window: highlight.window, seconds: highlight.seconds, horizon: horizon)
+        }
         if wet {
             drawStreaks(c, count: 70, alpha: 0.14)
         }
@@ -95,27 +102,60 @@ struct BackdropPainter {
         return tint(wet ? mix(clear, [22, 26, 34], 0.55) : clear)
     }
 
-    /// 一排楼：从左到右一栋挨一栋，高矮宽窄照编号定。top 是这一排最矮的楼顶在哪，tall 是最多再高出多少。
-    private func drawSkyline(_ c: GraphicsContext, row: Int, top: Double, tall: Double, shade: Color,
-                             lit: Double) {
-        var x: Double = -10 - Noise.hash(Double(row) * 7.3) * 20
-        var index = 0
-        while x < width, index < 40 {
-            let seed: Double = Double(row) * 100 + Double(index)
-            let wide: Double = 22 + Noise.hash(seed + 0.1) * 30
-            let isTower = Noise.hash(seed + 0.3) > 0.85
-            let rise: Double = Noise.hash(seed + 0.2) * tall + (isTower ? tall * 0.7 : 0)
-            let roof: Double = top + tall - rise
-            fill(c, x, roof, wide, height - roof, .color(shade))
-            drawWindows(c, seed: seed, x: x, roof: roof, wide: wide, lit: lit, bottom: min(height * 0.86, roof + 130))
-            if isTower {
+    /// 一排楼：从左到右一栋挨一栋，楼摆在哪、高矮宽窄照编号定（Skyline，竖着从地平线量）。
+    private func drawSkyline(_ c: GraphicsContext, row: Int, horizon: Double, shade: Color) {
+        for building in Skyline.buildings[row] {
+            let roof: Double = horizon + building.roof
+            fill(c, building.x, roof, building.wide, height - roof, .color(shade))
+            drawCityWindows(c, building, horizon: horizon, bottom: min(height * 0.86, roof + Skyline.windowDepth))
+            if building.isTower {
                 // 最高的几栋顶上有一盏红灯，一闪一闪
-                let blink: Double = sin(time * 2.1 + seed) > 0.2 ? 0.9 : 0.15
-                c.fill(circle(x + wide / 2, roof - 3, 1.6), with: .color(rgba(255, 70, 50, blink)))
+                let blink: Double = sin(time * 2.1 + building.seed) > 0.2 ? 0.9 : 0.15
+                c.fill(circle(building.x + building.wide / 2, roof - 3, 1.6), with: .color(rgba(255, 70, 50, blink)))
             }
-            x += wide + 1 + Noise.hash(seed + 0.4) * 5
-            index += 1
         }
+    }
+
+    /// 天台那片城里一栋楼的窗：哪一扇亮看 Skyline.isLit（你的窗照忍住了几次，别的照亮了几成）。
+    /// 大多是暖黄的，少数是冷白的，亮度各不一样。
+    private func drawCityWindows(_ c: GraphicsContext, _ building: Skyline.Building, horizon: Double, bottom: Double) {
+        let columns = building.columns
+        guard columns > 0 else { return }
+        var floor = 0
+        while horizon + building.window(column: 0, floor: floor).y < bottom {
+            let y: Double = horizon + building.window(column: 0, floor: floor).y
+            for column in 0..<columns {
+                let window = Skyline.Window(row: building.row, building: building.index, column: column, floor: floor)
+                guard Skyline.isLit(window, building: building, lit: scenery.lit, resisted: scenery.resisted)
+                else { continue }
+                let dice = building.dice(column: column, floor: floor)
+                let isWarm = Noise.hash(dice * 91.7) > 0.25
+                let glow: Double = 0.35 + Noise.hash(dice * 53.1) * 0.5
+                let color = isWarm ? rgba(255, 200, 120, glow) : rgba(165, 210, 255, glow * 0.8)
+                fill(c, building.x + 4 + Double(column) * 6, y, Skyline.windowWidth, Skyline.windowHeight, .color(color))
+            }
+            floor += 1
+        }
+    }
+
+    /// 圈出一扇你的窗：它先亮起来、一圈光往外散开，之后一圈细光慢慢地一呼一吸。
+    private func drawHighlight(_ c: GraphicsContext, window rank: Int, seconds: Double, horizon: Double) {
+        guard rank >= 0, rank < Skyline.mine.count else { return }
+        let corner = Skyline.origin(of: Skyline.mine[rank])
+        let x: Double = corner.x + Skyline.windowWidth / 2, y: Double = horizon + corner.y + Skyline.windowHeight / 2
+        guard y < height * 0.86 else { return }
+        let appear: Double = Noise.smooth(0, 0.7, seconds)
+        drawGlow(c, x, y, 30, [255, 200, 120], 0.5 * appear)
+        fill(c, corner.x - 0.4, horizon + corner.y - 0.4, Skyline.windowWidth + 0.8, Skyline.windowHeight + 0.8,
+             .color(rgba(255, 228, 175, appear)))
+        // 亮起来的那一下：一圈光散开
+        let burst: Double = Noise.clamp(seconds / 1.3, 0, 1)
+        if burst < 1 {
+            c.stroke(circle(x, y, 4 + 30 * burst), with: .color(rgba(255, 214, 150, 0.7 * (1 - burst))), lineWidth: 1.2)
+        }
+        let breath: Double = 0.5 + 0.5 * sin(seconds * 2.2)
+        c.stroke(circle(x, y, 7.5 + 1.5 * breath), with: .color(rgba(255, 214, 150, (0.35 + 0.35 * breath) * appear)),
+                 lineWidth: 1)
     }
 
     /// 一栋楼的窗：排成格子，lit 是亮着的占几成；大多是暖黄的，少数是冷白的。
@@ -498,6 +538,209 @@ struct BackdropPainter {
         let seat: Double = height * 0.82
         fill(c, 0, seat, width, height - seat, vertical(seat, height, [stop(0, hex(0x0D0F13)), stop(1, hex(0x050608))]))
         fill(c, 0, seat, width, 1.2, .color(rgba(150, 160, 185, 0.2)))
+    }
+
+    // MARK: - 窗外的小事
+
+    /// 窗外碰上的那件小事。都画得小、远，像真的在窗外；点中了的有一点反应（SightingFrame.reaction）。
+    private func drawSighting(_ c: GraphicsContext, _ s: SightingFrame) {
+        let p: Double = s.progress
+        // 出现、离开的时候淡入淡出
+        let fade: Double = Noise.smooth(0, 0.06, p) * (1 - Noise.smooth(0.92, 1, p))
+        // 点中以后的那点反应还剩几成（1 是刚点中）
+        let reacting: Double = s.reaction.map { 1 - Noise.clamp($0 / s.sighting.reactionSeconds, 0, 1) } ?? 0
+        switch s.sighting {
+        case .shootingStar:
+            drawShootingStar(c, s, reacting: reacting)
+        case .cat:
+            drawCat(c, s, fade: fade, reacting: reacting)
+        case .nightFlight:
+            let at = s.position
+            c.fill(circle(at.x, at.y, 1.1), with: .color(rgba(225, 232, 255, 0.75 * fade)))
+            let beacon: Double = sin(time * 5.5 + s.seed) > 0.35 ? 0.95 : 0.12
+            c.fill(circle(at.x + 3.2, at.y + 0.8, 1), with: .color(rgba(255, 70, 60, beacon * fade)))
+            if time.truncatingRemainder(dividingBy: 1.2) < 0.07 {
+                drawGlow(c, at.x - 3, at.y + 0.6, 9, [255, 255, 255], 0.7 * fade)
+            }
+            if reacting > 0 {
+                // 打开了着陆灯：一道白光
+                drawGlow(c, at.x - 2, at.y + 1, 26, [235, 240, 255], 0.6 * reacting * fade)
+                c.fill(circle(at.x - 2, at.y + 1, 2.2), with: .color(rgba(255, 255, 255, reacting * fade)))
+            }
+        case .lantern:
+            let at = s.position
+            let size: Double = 3.4 - 1.6 * p
+            let flicker: Double = 0.85 + 0.15 * sin(time * 9 + s.seed)
+            let bright: Double = 1 + 1.3 * reacting
+            drawGlow(c, at.x, at.y, (14 + 10 * reacting) * size / 3, [255, 160, 70], 0.42 * fade * flicker * bright)
+            let body = Path(roundedRect: CGRect(x: at.x - size * 0.6, y: at.y - size * 0.8, width: size * 1.2,
+                                                height: size * 1.6), cornerRadius: size * 0.4)
+            c.fill(body, with: .color(rgba(255, 200, 130, 0.95 * fade * min(1, flicker * bright))))
+        case .fireworks:
+            for index in 0..<3 {
+                let burst = s.burst(index)
+                drawBurst(c, at: burst.center, local: (p - burst.start) / 0.42, tone: index, scale: 1)
+            }
+            if let tap = s.tap, let since = s.reaction {
+                drawBurst(c, at: tap, local: since / s.sighting.reactionSeconds, tone: 3, scale: 1.4)
+            }
+        case .birds:
+            let center = s.position
+            let spread: Double = 1 + 1.6 * reacting
+            let offsets: [(Double, Double)] = [(0, 0), (-13, -6), (-24, 4), (-9, 9), (-21, -11)]
+            for (index, offset) in offsets.enumerated() {
+                let x: Double = center.x + offset.0 * spread, y: Double = center.y + offset.1 * spread
+                let flap: Double = sin(time * (9 + 6 * reacting) + Double(index) * 1.3)
+                var wing = Path()
+                wing.move(to: point(x - 4.5, y - 2.5 * flap))
+                wing.addLine(to: point(x, y))
+                wing.addLine(to: point(x + 4.5, y - 2.5 * flap))
+                c.stroke(wing, with: .color(rgba(18, 20, 28, 0.85 * fade)), lineWidth: 1.2)
+            }
+        case .boat:
+            let at = s.position
+            // 被点中了：船上的灯闪三下回你
+            let blink: Double = reacting > 0 ? (sin((1 - reacting) * s.sighting.reactionSeconds * 11) > 0 ? 1 : 0.15) : 1
+            var hull = Path()
+            hull.move(to: point(at.x - 9, at.y - 1))
+            hull.addLine(to: point(at.x + 9, at.y - 1))
+            hull.addLine(to: point(at.x + 6, at.y + 2))
+            hull.addLine(to: point(at.x - 6, at.y + 2))
+            hull.closeSubpath()
+            c.fill(hull, with: .color(rgba(3, 5, 10, fade)))
+            fill(c, at.x - 0.5, at.y - 10, 1, 9, .color(rgba(3, 5, 10, fade)))
+            drawGlow(c, at.x, at.y - 10, 12 + 8 * reacting, [255, 205, 140], 0.5 * fade * blink)
+            c.fill(circle(at.x, at.y - 10, 1.2), with: .color(rgba(255, 228, 175, fade * blink)))
+            fill(c, at.x - 0.6, at.y + 3, 1.2, 12, vertical(at.y + 3, at.y + 15, [
+                stop(0, rgba(255, 205, 140, 0.28 * fade * blink)), stop(1, rgba(255, 205, 140, 0)),
+            ]))
+        case .lightning:
+            drawLightning(c, s)
+        }
+    }
+
+    /// 流星：一道细细的光从高处划下去，尾巴越来越短。点中了在它的头上闪一下。
+    private func drawShootingStar(_ c: GraphicsContext, _ s: SightingFrame, reacting: Double) {
+        let p: Double = s.progress
+        let head = s.position, direction = s.starDirection
+        let alpha: Double = sin(.pi * min(1, p))
+        let tail: Double = 74 * (1 - 0.5 * p)
+        let from = point(head.x - direction.x * tail, head.y - direction.y * tail)
+        var trail = Path()
+        trail.move(to: from)
+        trail.addLine(to: point(head.x, head.y))
+        let streak = Gradient(stops: [stop(0, rgba(220, 230, 255, 0)), stop(1, rgba(245, 248, 255, 0.85 * alpha))])
+        c.stroke(trail, with: .linearGradient(streak, startPoint: from, endPoint: point(head.x, head.y)), lineWidth: 1.4)
+        drawGlow(c, head.x, head.y, 9, [235, 240, 255], 0.7 * alpha)
+        c.fill(circle(head.x, head.y, 1.3), with: .color(rgba(255, 255, 255, alpha)))
+        if reacting > 0 {
+            drawGlow(c, head.x, head.y, 34, [255, 236, 190], 0.45 * reacting)
+            var rays = Path()
+            let reach: Double = 5 + 9 * (1 - reacting)
+            for k in 0..<4 {
+                let angle: Double = Double(k) * .pi / 2 + .pi / 4 * (1 - reacting)
+                rays.move(to: point(head.x + cos(angle) * 2, head.y + sin(angle) * 2))
+                rays.addLine(to: point(head.x + cos(angle) * reach, head.y + sin(angle) * reach))
+            }
+            c.stroke(rays, with: .color(rgba(255, 240, 205, 0.9 * reacting)), lineWidth: 1)
+        }
+    }
+
+    /// 一只猫：黑影，从女儿墙上走过去，尾巴一摇一摇。点中了它回过头来，两只眼睛亮一下。
+    private func drawCat(_ c: GraphicsContext, _ s: SightingFrame, fade: Double, reacting: Double) {
+        let at = s.position
+        let k = 1.35
+        let ink = rgba(2, 3, 5, fade)
+        let rim = rgba(165, 178, 212, 0.4 * fade)
+        // 尾巴
+        var tail = Path()
+        tail.move(to: point(at.x - 10 * k, at.y - 1 * k))
+        tail.addQuadCurve(to: point(at.x - 19 * k, at.y - (13 + 3 * sin(time * 2.2)) * k),
+                          control: point(at.x - 20 * k, at.y + 1 * k))
+        c.stroke(tail, with: .color(ink), style: StrokeStyle(lineWidth: 2.3 * k, lineCap: .round))
+        c.stroke(tail, with: .color(rim), style: StrokeStyle(lineWidth: 0.6, lineCap: .round))
+        // 腿：走路的时候前后摆
+        let walking: Double = reacting > 0 ? 0 : 1
+        var legs = Path()
+        for (index, offset) in [-7.0, -3.5, 4.0, 7.5].enumerated() {
+            let swing: Double = sin(time * 7 + Double(index) * .pi / 2) * 2.2 * walking
+            legs.move(to: point(at.x + offset * k, at.y + 3 * k))
+            legs.addLine(to: point(at.x + (offset + swing) * k, at.y + 7 * k))
+        }
+        c.stroke(legs, with: .color(ink), style: StrokeStyle(lineWidth: 1.6 * k, lineCap: .round))
+        // 身子
+        let body = oval(at.x, at.y, 11 * k, 5.2 * k)
+        c.fill(body, with: .color(ink))
+        c.stroke(body, with: .color(rim), lineWidth: 0.6)
+        // 头和耳朵
+        let headX: Double = at.x + 11 * k, headY: Double = at.y - 4.5 * k
+        var head = circle(headX, headY, 4.6 * k)
+        var ears = Path()
+        ears.move(to: point(headX - 3.8 * k, headY - 2 * k))
+        ears.addLine(to: point(headX - 2.6 * k, headY - 7.6 * k))
+        ears.addLine(to: point(headX - 0.4 * k, headY - 3.6 * k))
+        ears.closeSubpath()
+        ears.move(to: point(headX + 0.6 * k, headY - 3.6 * k))
+        ears.addLine(to: point(headX + 2.8 * k, headY - 7.6 * k))
+        ears.addLine(to: point(headX + 3.9 * k, headY - 2 * k))
+        ears.closeSubpath()
+        head.addPath(ears)
+        c.fill(head, with: .color(ink))
+        c.stroke(head, with: .color(rim), lineWidth: 0.6)
+        if reacting > 0 {
+            // 回头看你：两只眼睛亮一下
+            let open: Double = min(1, reacting * 3)
+            for side in [-1.6, 1.6] {
+                drawGlow(c, headX + side * k, headY - 0.4 * k, 4, [255, 200, 90], 0.6 * open)
+                c.fill(oval(headX + side * k, headY - 0.4 * k, 0.9 * k, 1.1 * k * open),
+                       with: .color(rgba(255, 210, 110, open * fade)))
+            }
+        }
+    }
+
+    /// 一朵烟花：local 是这一朵开到哪了（0...1，不在这个范围里就不画），tone 挑颜色，scale 是大小。
+    private func drawBurst(_ c: GraphicsContext, at center: Vec, local: Double, tone: Int, scale: Double) {
+        guard local > 0, local < 1 else { return }
+        let palette: [[Double]] = [[255, 200, 120], [255, 125, 145], [140, 215, 255], [255, 232, 175]]
+        let color = palette[tone % palette.count]
+        let open: Double = 1 - pow(1 - local, 3)
+        let alpha: Double = pow(1 - local, 1.4)
+        let radius: Double = 26 * scale * open
+        if local < 0.18 {
+            drawGlow(c, center.x, center.y, 30 * scale, color, 0.35 * (1 - local / 0.18))
+        }
+        var sparks = Path()
+        for k in 0..<18 {
+            let angle: Double = Double(k) / 18 * 2 * .pi + Double(tone) * 0.4
+            let droop: Double = 8 * local * local
+            let x: Double = center.x + cos(angle) * radius, y: Double = center.y + sin(angle) * radius + droop
+            let inner: Double = radius * 0.62
+            sparks.move(to: point(center.x + cos(angle) * inner, center.y + sin(angle) * inner + droop * 0.6))
+            sparks.addLine(to: point(x, y))
+        }
+        c.stroke(sparks, with: .color(tint(color, 0.85 * alpha)), lineWidth: 1)
+    }
+
+    /// 闪电：整片亮两下，远处劈下来一道。
+    private func drawLightning(_ c: GraphicsContext, _ s: SightingFrame) {
+        let p: Double = s.progress
+        let first: Double = Noise.smooth(0, 0.02, p) * (1 - Noise.smooth(0.03, 0.16, p))
+        let second: Double = 0.6 * Noise.smooth(0.3, 0.32, p) * (1 - Noise.smooth(0.33, 0.45, p))
+        let flash: Double = max(first, second)
+        guard flash > 0.01 else { return }
+        fill(c, 0, 0, width, height, .color(rgba(200, 215, 255, 0.2 * flash)))
+        let top = s.position
+        var bolt = Path()
+        bolt.move(to: point(top.x, top.y))
+        var x: Double = top.x, y: Double = top.y
+        let bottom: Double = height * 0.6
+        for k in 0..<7 {
+            x += (s.dice(Double(30 + k)) - 0.5) * 26
+            y += (bottom - top.y) / 7
+            bolt.addLine(to: point(x, y))
+        }
+        drawGlow(c, top.x, (top.y + bottom) / 2, 90, [200, 215, 255], 0.25 * flash)
+        c.stroke(bolt, with: .color(rgba(240, 244, 255, 0.9 * flash)), lineWidth: 1.4)
     }
 
     // MARK: - 小工具

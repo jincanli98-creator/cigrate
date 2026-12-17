@@ -205,6 +205,40 @@
         }
       }
     },
+    "一只猫" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一只猫"
+          }
+        }
+      }
+    },
+    "一只猫从墙上走过" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cat is walking along the wall"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一只猫从墙上走过"
+          }
+        }
+      }
+    },
     "一天里什么时候想抽" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -222,6 +256,40 @@
         }
       }
     },
+    "一层是一天，亮几扇就是那天忍住几次" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One floor a day. Lit windows are cravings you got through"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一层是一天，亮几扇就是那天忍住几次"
+          }
+        }
+      }
+    },
+    "一架夜航的飞机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A plane flying through the night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一架夜航的飞机"
+          }
+        }
+      }
+    },
     "一次打着的概率" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -235,6 +303,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一次打着的概率"
+          }
+        }
+      }
+    },
+    "一群鸟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A flock of birds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一群鸟"
+          }
+        }
+      }
+    },
+    "一群鸟飞过去" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A flock of birds going by"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一群鸟飞过去"
           }
         }
       }
@@ -732,6 +834,23 @@
         }
       }
     },
+    "又放了一朵" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another one went up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "又放了一朵"
+          }
+        }
+      }
+    },
     "发射密度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1174,6 +1293,23 @@
         }
       }
     },
+    "夜航的飞机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night flight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜航的飞机"
+          }
+        }
+      }
+    },
     "天亮了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1259,6 +1395,23 @@
         }
       }
     },
+    "孔明灯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sky lantern"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "孔明灯"
+          }
+        }
+      }
+    },
     "存盘出错：%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1289,6 +1442,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它不是这里导出的记录。"
+          }
+        }
+      }
+    },
+    "它回头看了你一眼" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It looked back at you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它回头看了你一眼"
           }
         }
       }
@@ -1446,6 +1616,23 @@
         }
       }
     },
+    "当时：%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afterwards: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当时：%@"
+          }
+        }
+      }
+    },
     "得冠心病的风险和不吸烟的人一样" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1578,6 +1765,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "想陪孩子长大"
+          }
+        }
+      }
+    },
+    "愿望收下了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wish made"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愿望收下了"
           }
         }
       }
@@ -1718,6 +1922,23 @@
         }
       }
     },
+    "打闪了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打闪了"
+          }
+        }
+      }
+    },
     "扩散角度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1782,6 +2003,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽一根"
+          }
+        }
+      }
+    },
+    "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Things you spot out the window while you wait. Some take a few visits."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上。"
           }
         }
       }
@@ -2041,6 +2279,23 @@
         }
       }
     },
+    "新的见闻" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New sighting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的见闻"
+          }
+        }
+      }
+    },
     "普通" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2211,6 +2466,23 @@
         }
       }
     },
+    "没回答" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没回答"
+          }
+        }
+      }
+    },
     "没打着，再搓一下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2245,6 +2517,40 @@
         }
       }
     },
+    "流星" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shooting star"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "流星"
+          }
+        }
+      }
+    },
+    "流星——点一下，许个愿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shooting star. Tap it and make a wish"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "流星——点一下，许个愿"
+          }
+        }
+      }
+    },
     "测试版" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2275,6 +2581,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浓度"
+          }
+        }
+      }
+    },
+    "海上有一条船" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There's a boat out at sea"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海上有一条船"
+          }
+        }
+      }
+    },
+    "海上的船" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A boat at sea"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海上的船"
           }
         }
       }
@@ -2343,6 +2683,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "火苗高度"
+          }
+        }
+      }
+    },
+    "灯飞得更高了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lantern rose higher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "灯飞得更高了"
+          }
+        }
+      }
+    },
+    "点一扇亮着的窗，看是哪一晚点亮的" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a lit window to see which night you lit it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一扇亮着的窗，看是哪一晚点亮的"
           }
         }
       }
@@ -2445,6 +2819,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "烟量"
+          }
+        }
+      }
+    },
+    "熬过了一阵" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got through a craving"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "熬过了一阵"
           }
         }
       }
@@ -2721,6 +3112,23 @@
         }
       }
     },
+    "真烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真烟"
+          }
+        }
+      }
+    },
     "离到站" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2840,6 +3248,23 @@
         }
       }
     },
+    "船上的灯回了你一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The boat blinked back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "船上的灯回了你一下"
+          }
+        }
+      }
+    },
     "血液循环改善，肺功能增强" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2870,6 +3295,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "血液里的一氧化碳降到正常水平"
+          }
+        }
+      }
+    },
+    "见闻" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sightings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "见闻"
           }
         }
       }
@@ -2972,6 +3414,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "语言"
+          }
+        }
+      }
+    },
+    "谁放了一盏孔明灯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone let a sky lantern go"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谁放了一盏孔明灯"
           }
         }
       }
@@ -3129,6 +3588,40 @@
         }
       }
     },
+    "还没开始戒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没开始戒"
+          }
+        }
+      }
+    },
+    "还没碰上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没碰上"
+          }
+        }
+      }
+    },
     "这一根" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3214,6 +3707,40 @@
         }
       }
     },
+    "远处在放烟花" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fireworks, far away"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远处在放烟花"
+          }
+        }
+      }
+    },
+    "远处的烟花" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distant fireworks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远处的烟花"
+          }
+        }
+      }
+    },
     "酒红" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3261,6 +3788,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"
+          }
+        }
+      }
+    },
+    "闪电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闪电"
           }
         }
       }
@@ -3333,6 +3877,23 @@
         }
       }
     },
+    "飞机闪了闪灯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plane flashed its lights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞机闪了闪灯"
+          }
+        }
+      }
+    },
     "高铁、飞机上不方便抽，也可以来这儿撑到到站。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3363,6 +3924,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高铁上"
+          }
+        }
+      }
+    },
+    "鸟群散开了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The birds scattered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鸟群散开了"
           }
         }
       }

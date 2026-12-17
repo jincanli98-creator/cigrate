@@ -60,7 +60,7 @@ jobs:
         run: |
           set -x
           for lang in zh-Hans en; do
-            for screen in ritual picker asking stats statsMiddle statsMore settings settingsMore welcome; do
+            for screen in ritual picker asking stats statsWindow statsMiddle statsMore settings settingsMore welcome; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen "$screen" -AppleLanguages "($lang)"
               sleep 5
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-$screen.png"
@@ -102,6 +102,26 @@ jobs:
               xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
             done
           done
+          # 窗外的小事（见闻）：抽着的时候窗外正碰上的那一件，停在半路上（「-sighting」是哪一件，后面是在哪、戒了几天）。
+          # 最后两张是点中了以后的样子（猫回头、流星闪一下）
+          for item in "shootingStar rooftop 10" "cat rooftop 10" "nightFlight rooftop 10" "lantern rooftop 10" \
+                      "fireworks rooftop 10" "birds rooftop 20" "boat sea 10" "lightning rain 10"; do
+            set -- $item
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting "$1" -backdrop "$2" -days "$3" -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/sighting-$1.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for kind in cat shootingStar; do
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting "$kind" -sightingTap YES -backdrop rooftop -days 10 -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/sighting-$kind-tap.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting cat -backdrop rooftop -days 10 -learned "$known" -AppleLanguages "(en)"
+          sleep 5
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/en-sighting-cat.png"
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           # 桌面和锁屏的小组件：真的小组件云端截不到，App 里照差不多的大小各摆一个（同一份代码画的）。
           # 两种语言各一张，再看几种天色
           for lang in zh-Hans en; do

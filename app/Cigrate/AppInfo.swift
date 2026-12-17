@@ -83,6 +83,11 @@ enum PreviewScreen: String {
     case arrival
     /// 桌面和锁屏上的小组件，在 App 里照差不多的大小各摆一个（真的小组件云端截不到）。「-days」能看不同的天色。
     case widgets
+    /// 「抽一根」，抽着，窗外正碰上一件小事（停在半路上不动）。哪一件当启动参数传：「-sighting cat」；
+    /// 再加「-sightingTap YES」是被点中了以后的样子。
+    case sighting
+    /// 「记录」，顶上那片城里点开了最新亮的那扇窗。
+    case statsWindow
 
     static let requested: PreviewScreen? = {
         #if DEBUG

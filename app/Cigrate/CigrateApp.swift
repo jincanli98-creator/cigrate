@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct CigrateApp: App {
@@ -7,6 +8,11 @@ struct CigrateApp: App {
     init() {
         // 云端截图时用示例数据，不读也不写手机上的存档（见 AppInfo.swift 的 PreviewScreen）
         store = PreviewScreen.requested == nil ? Store() : Store.sample()
+        // 每一页顶上的大标题用衬线字（跟记录页的数字一样）
+        let large = UIFont.preferredFont(forTextStyle: .largeTitle)
+        if let serif = large.fontDescriptor.withDesign(.serif)?.withSymbolicTraits(.traitBold) {
+            UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont(descriptor: serif, size: 0)]
+        }
     }
 
     var body: some Scene {

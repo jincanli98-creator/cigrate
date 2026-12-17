@@ -31,7 +31,7 @@ assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Smoke.swift",
               "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Lesson.swift", "Journal.swift", "Journey.swift",
-              "Recovery.swift", "WidgetDigest.swift"]
+              "Recovery.swift", "WidgetDigest.swift", "Skyline.swift", "Sighting.swift"]
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 
