@@ -177,6 +177,9 @@ struct SightingFrame: Equatable, Sendable {
         Noise.hash(seed * 1.7 + k * 13.3)
     }
 
+    /// 猫画多大（照原型画面的单位，1 是最初画的那么大）。
+    static let catScale = 1.7
+
     /// 天台的地平线、女儿墙。
     var horizon: Double {
         height * 0.64
@@ -186,10 +189,20 @@ struct SightingFrame: Equatable, Sendable {
         height * 0.86
     }
 
-    /// 流星往哪个方向划（已经是长度 1 的）。
+    /// 流星往哪个方向划（已经是长度 1 的）：往画面中间斜着下去，不划出屏幕。
     var starDirection: Vec {
-        let sign: Double = dice(3) < 0.5 ? -1 : 1
+        let sign: Double = starStart.x > Stage.width / 2 ? -1 : 1
         return Vec(x: sign * cos(0.45), y: sin(0.45))
+    }
+
+    /// 猫朝哪边：-1 朝左（走进来、蹲着看烟），1 朝右（走回去）。
+    var catFacing: Double {
+        progress < 0.78 ? -1 : 1
+    }
+
+    /// 猫在走（不是蹲着）。
+    var catIsWalking: Bool {
+        progress < 0.22 || progress >= 0.78
     }
 
     /// 流星从哪儿开始划。
@@ -213,7 +226,9 @@ struct SightingFrame: Equatable, Sendable {
             let start = starStart, direction = starDirection
             return Vec(x: start.x + direction.x * travel, y: start.y + direction.y * travel)
         case .cat:
-            return Vec(x: -30 + 450 * p, y: ledge - 7)
+            // 从右边沿着女儿墙走进来，在右头蹲一会儿（中间是按钮上面那一行字，不挡着），再走回去
+            let x: Double = p < 0.22 ? 440 - 100 * (p / 0.22) : (p < 0.78 ? 340 : 340 + 100 * ((p - 0.78) / 0.22))
+            return Vec(x: x, y: ledge - 7 * SightingFrame.catScale)
         case .nightFlight:
             return Vec(x: 420 - 460 * p, y: height * (0.1 + dice(1) * 0.12) + 14 * p)
         case .lantern:
@@ -223,7 +238,8 @@ struct SightingFrame: Equatable, Sendable {
             let index = max(0, min(2, Int(p / 0.27)))
             return burst(index).center
         case .birds:
-            return Vec(x: -40 + 470 * p, y: height * (0.26 + dice(1) * 0.08) + 10 * sin(p * 4))
+            // 贴着地平线上那一片亮起来的天飞：黑影衬在亮处才看得见
+            return Vec(x: -40 + 470 * p, y: horizon - 70 - dice(1) * 45 + 8 * sin(p * 4))
         case .boat:
             return Vec(x: 50 + dice(1) * 290 + (p - 0.5) * 50, y: height * 0.56 + 2)
         case .lightning:
@@ -239,6 +255,7 @@ struct SightingFrame: Equatable, Sendable {
         case .shootingStar: reach = 46
         case .fireworks: reach = 80
         case .birds: reach = 44
+        case .cat: reach = 42
         default: reach = 34
         }
         let center = position

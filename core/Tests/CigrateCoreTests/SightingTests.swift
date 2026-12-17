@@ -87,10 +87,20 @@ struct SightingTests {
         let cat = SightingFrame(sighting: .cat, progress: 0.5, seed: 1, height: height)
         #expect(cat.isHit(cat.position))
         #expect(!cat.isHit(Vec(x: cat.position.x, y: cat.position.y - 200)))
-        // 猫走在女儿墙上，从左走到右
-        #expect(abs(cat.position.y - (height * 0.86 - 7)) < 1e-9)
-        let later = SightingFrame(sighting: .cat, progress: 0.8, seed: 1, height: height)
-        #expect(later.position.x > cat.position.x)
+        // 猫在女儿墙上：从右边走进来、蹲在右头，再走回去；不走到画面中间（那里是按钮上面的那一行字）
+        #expect(abs(cat.position.y - (height * 0.86 - 7 * SightingFrame.catScale)) < 1e-9)
+        let coming = SightingFrame(sighting: .cat, progress: 0.1, seed: 1, height: height)
+        let leaving = SightingFrame(sighting: .cat, progress: 0.9, seed: 1, height: height)
+        #expect(coming.position.x > cat.position.x)
+        #expect(leaving.position.x > cat.position.x)
+        #expect(cat.position.x > 300)
+        #expect(coming.catFacing < 0 && cat.catFacing < 0 && leaving.catFacing > 0)
+        #expect(coming.catIsWalking && !cat.catIsWalking && leaving.catIsWalking)
+        // 流星往中间划，不划出屏幕
+        for seed in 0..<40 {
+            let star = SightingFrame(sighting: .shootingStar, progress: 0.99, seed: Double(seed), height: height)
+            #expect(star.position.x > 0 && star.position.x < Stage.width)
+        }
         // 闪电点不着
         let flash = SightingFrame(sighting: .lightning, progress: 0.2, seed: 1, height: height)
         #expect(!flash.isHit(flash.position))

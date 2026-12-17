@@ -569,7 +569,7 @@ struct BackdropPainter {
             }
         case .lantern:
             let at = s.position
-            let size: Double = 3.4 - 1.6 * p
+            let size: Double = 4.8 - 2.2 * p
             let flicker: Double = 0.85 + 0.15 * sin(time * 9 + s.seed)
             let bright: Double = 1 + 1.3 * reacting
             drawGlow(c, at.x, at.y, (14 + 10 * reacting) * size / 3, [255, 160, 70], 0.42 * fade * flicker * bright)
@@ -595,7 +595,7 @@ struct BackdropPainter {
                 wing.move(to: point(x - 4.5, y - 2.5 * flap))
                 wing.addLine(to: point(x, y))
                 wing.addLine(to: point(x + 4.5, y - 2.5 * flap))
-                c.stroke(wing, with: .color(rgba(18, 20, 28, 0.85 * fade)), lineWidth: 1.2)
+                c.stroke(wing, with: .color(rgba(10, 10, 16, 0.9 * fade)), lineWidth: 1.6)
             }
         case .boat:
             let at = s.position
@@ -646,55 +646,67 @@ struct BackdropPainter {
         }
     }
 
-    /// 一只猫：黑影，从女儿墙上走过去，尾巴一摇一摇。点中了它回过头来，两只眼睛亮一下。
+    /// 一只猫：黑影，沿着女儿墙从右边走进来，在右头蹲一会儿，尾巴一摇一摇，再走回去。
+    /// 黑影衬在楼上看不清，所以描一道城里的光的边，眼睛留一点反光。点中了它回过头来，两只眼睛亮一下。
     private func drawCat(_ c: GraphicsContext, _ s: SightingFrame, fade: Double, reacting: Double) {
         let at = s.position
-        let k = 1.35
+        let k = SightingFrame.catScale
+        let facing = s.catFacing
+        // 照朝向翻过来：dx 是往猫头那边量
+        func x(_ dx: Double) -> Double {
+            at.x + facing * dx * k
+        }
+        func y(_ dy: Double) -> Double {
+            at.y + dy * k
+        }
         let ink = rgba(2, 3, 5, fade)
-        let rim = rgba(165, 178, 212, 0.4 * fade)
-        // 尾巴
+        let rim = rgba(200, 190, 175, 0.55 * fade)
+        let walking: Double = s.catIsWalking && reacting == 0 ? 1 : 0
+        // 尾巴：走的时候翘着摇，蹲着的时候慢慢地甩
         var tail = Path()
-        tail.move(to: point(at.x - 10 * k, at.y - 1 * k))
-        tail.addQuadCurve(to: point(at.x - 19 * k, at.y - (13 + 3 * sin(time * 2.2)) * k),
-                          control: point(at.x - 20 * k, at.y + 1 * k))
+        tail.move(to: point(x(-10), y(-1)))
+        let sway: Double = walking > 0 ? 3 * sin(time * 2.2) : 4 * sin(time * 0.9)
+        tail.addQuadCurve(to: point(x(-19), y(-13 + sway)), control: point(x(-20), y(1)))
         c.stroke(tail, with: .color(ink), style: StrokeStyle(lineWidth: 2.3 * k, lineCap: .round))
-        c.stroke(tail, with: .color(rim), style: StrokeStyle(lineWidth: 0.6, lineCap: .round))
+        c.stroke(tail, with: .color(rim), style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
         // 腿：走路的时候前后摆
-        let walking: Double = reacting > 0 ? 0 : 1
         var legs = Path()
         for (index, offset) in [-7.0, -3.5, 4.0, 7.5].enumerated() {
             let swing: Double = sin(time * 7 + Double(index) * .pi / 2) * 2.2 * walking
-            legs.move(to: point(at.x + offset * k, at.y + 3 * k))
-            legs.addLine(to: point(at.x + (offset + swing) * k, at.y + 7 * k))
+            legs.move(to: point(x(offset), y(3)))
+            legs.addLine(to: point(x(offset + swing), y(7)))
         }
         c.stroke(legs, with: .color(ink), style: StrokeStyle(lineWidth: 1.6 * k, lineCap: .round))
         // 身子
-        let body = oval(at.x, at.y, 11 * k, 5.2 * k)
+        let body = Path(ellipseIn: CGRect(x: at.x - 11 * k, y: at.y - 5.2 * k, width: 22 * k, height: 10.4 * k))
         c.fill(body, with: .color(ink))
-        c.stroke(body, with: .color(rim), lineWidth: 0.6)
+        c.stroke(body, with: .color(rim), lineWidth: 0.8)
         // 头和耳朵
-        let headX: Double = at.x + 11 * k, headY: Double = at.y - 4.5 * k
+        let headX: Double = x(11), headY: Double = y(-4.5)
         var head = circle(headX, headY, 4.6 * k)
         var ears = Path()
-        ears.move(to: point(headX - 3.8 * k, headY - 2 * k))
-        ears.addLine(to: point(headX - 2.6 * k, headY - 7.6 * k))
-        ears.addLine(to: point(headX - 0.4 * k, headY - 3.6 * k))
+        ears.move(to: point(x(7.2), y(-6.5)))
+        ears.addLine(to: point(x(8.4), y(-12.1)))
+        ears.addLine(to: point(x(10.6), y(-8.1)))
         ears.closeSubpath()
-        ears.move(to: point(headX + 0.6 * k, headY - 3.6 * k))
-        ears.addLine(to: point(headX + 2.8 * k, headY - 7.6 * k))
-        ears.addLine(to: point(headX + 3.9 * k, headY - 2 * k))
+        ears.move(to: point(x(11.6), y(-8.1)))
+        ears.addLine(to: point(x(13.8), y(-12.1)))
+        ears.addLine(to: point(x(14.9), y(-6.5)))
         ears.closeSubpath()
         head.addPath(ears)
         c.fill(head, with: .color(ink))
-        c.stroke(head, with: .color(rim), lineWidth: 0.6)
+        c.stroke(head, with: .color(rim), lineWidth: 0.8)
         if reacting > 0 {
             // 回头看你：两只眼睛亮一下
             let open: Double = min(1, reacting * 3)
             for side in [-1.6, 1.6] {
-                drawGlow(c, headX + side * k, headY - 0.4 * k, 4, [255, 200, 90], 0.6 * open)
+                drawGlow(c, headX + side * k, headY - 0.4 * k, 5, [255, 200, 90], 0.7 * open)
                 c.fill(oval(headX + side * k, headY - 0.4 * k, 0.9 * k, 1.1 * k * open),
                        with: .color(rgba(255, 210, 110, open * fade)))
             }
+        } else {
+            // 侧着脸：一只眼睛有一点反光
+            c.fill(circle(x(13.2), headY - 0.5 * k, 0.55 * k), with: .color(rgba(255, 205, 120, 0.75 * fade)))
         }
     }
 
@@ -705,9 +717,9 @@ struct BackdropPainter {
         let color = palette[tone % palette.count]
         let open: Double = 1 - pow(1 - local, 3)
         let alpha: Double = pow(1 - local, 1.4)
-        let radius: Double = 26 * scale * open
+        let radius: Double = 36 * scale * open
         if local < 0.18 {
-            drawGlow(c, center.x, center.y, 30 * scale, color, 0.35 * (1 - local / 0.18))
+            drawGlow(c, center.x, center.y, 40 * scale, color, 0.45 * (1 - local / 0.18))
         }
         var sparks = Path()
         for k in 0..<18 {
@@ -718,7 +730,7 @@ struct BackdropPainter {
             sparks.move(to: point(center.x + cos(angle) * inner, center.y + sin(angle) * inner + droop * 0.6))
             sparks.addLine(to: point(x, y))
         }
-        c.stroke(sparks, with: .color(tint(color, 0.85 * alpha)), lineWidth: 1)
+        c.stroke(sparks, with: .color(tint(color, 0.9 * alpha)), lineWidth: 1.3)
     }
 
     /// 闪电：整片亮两下，远处劈下来一道。
