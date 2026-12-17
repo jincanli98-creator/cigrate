@@ -317,6 +317,8 @@ struct RitualView: View {
             case .fireworks: 0.62
             case .lightning: 0.06
             case .shootingStar: 0.35
+            // 鸟飞到 0.45 正好在烟后面，截不到
+            case .birds: 0.7
             default: 0.45
             }
             return (slot, progress)
