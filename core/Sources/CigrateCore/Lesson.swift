@@ -4,9 +4,9 @@ import Foundation
 /// 这一步做成过一次就不再画（界面记着）。按钮上面那一行文字提示是另一回事，一直都有。
 /// 这是 Swift 这边先做的，原型里还没有。
 enum Lesson: String, CaseIterable, Sendable {
-    /// 轻点打火机，打开盖子。
+    /// 轻点打火机，打开盖子（没有盖子的打火机没有这一步）。
     case lid
-    /// 在火轮上往下搓。
+    /// 打着火：在火轮上往下搓（按一下按钮、捏住火柴在盒子侧面划）。
     case wheel
     /// 把火苗拖到烟头下面。
     case flame
@@ -21,9 +21,9 @@ extension RitualScene {
     var lesson: Lesson? {
         switch phase {
         case .ready:
-            if !lighter.wantsOpen { return .lid }
+            if lighter.hasLid, !lighter.wantsOpen { return .lid }
             if lighter.isLit { return .flame }
-            // 盖子还在翻开的路上：等开够了再指火轮
+            // 盖子还在翻开的路上：等开够了再指火轮。用过的火柴还没换新的：等一下
             return lighter.canStrike ? .wheel : nil
         case .smoking:
             if isHolding { return .blow }

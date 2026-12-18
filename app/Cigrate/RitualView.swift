@@ -679,13 +679,32 @@ struct RitualView: View {
         if scene.phase == .ready {
             // 开着旁白的时候底下是「点火」按钮，不用教怎么用打火机
             if voiceOver { return nil }
-            if !scene.lighter.wantsOpen {
+            let lighter = scene.lighter
+            if lighter.hasLid, !lighter.wantsOpen {
                 return Motion.wantsFlick ? tr("轻点打火机，或者甩一下手机，打开盖子") : tr("轻点打火机，打开盖子")
             }
-            if !scene.lighter.isLit {
-                return scene.justMissed ? tr("没打着，再搓一下") : tr("在火轮上往下搓")
+            if !lighter.isLit {
+                switch lighter.spec.ignition {
+                case .wheel:
+                    return scene.justMissed ? tr("没打着，再搓一下") : tr("在火轮上往下搓")
+                case .wheelHold:
+                    return scene.justMissed ? tr("没打着，再搓一下") : tr("在火轮上往下搓，搓着了按住别松")
+                case .button:
+                    return scene.justMissed ? tr("没打着，再按一下") : tr("按一下打火机，打着火")
+                case .arc:
+                    return tr("按一下正面的按钮")
+                case .strike:
+                    if !lighter.canStrike { return tr("这根烧完了，换一根") }
+                    return scene.justMissed ? tr("没划着，再划一下") : tr("捏住火柴，在火柴盒侧面往下划")
+                }
             }
-            return scene.cigarette.lightProgress > 0.05 ? tr("再烤一会儿") : tr("把火苗拖到烟头下面")
+            if scene.cigarette.lightProgress > 0.05 { return tr("再烤一会儿") }
+            switch lighter.spec.ignition {
+            case .wheelHold: return tr("按住别松，把火苗拖到烟头下面")
+            case .arc: return tr("把电弧凑到烟头上")
+            case .strike: return tr("趁着火柴没烧完，凑到烟头下面")
+            case .wheel, .button: return tr("把火苗拖到烟头下面")
+            }
         }
         guard scene.phase == .smoking else { return nil }
         if scene.isInhaling {
@@ -944,10 +963,13 @@ struct RitualView: View {
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
         let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : 0)
         scene = next
+        let body = next.lighter.spec.body
         for event in events {
-            Haptics.play(event)
-            Sounds.play(event, exhale: next.exhaleDuration)
+            Haptics.play(event, lighter: body)
+            Sounds.play(event, exhale: next.exhaleDuration, lighter: body)
         }
+        // 防风打火机喷着火、电弧开着：一直嘶嘶、嗡嗡地响
+        Sounds.hum(next.lighter.spec.flame, level: next.lighter.isLit ? next.lighter.flame : 0)
         notice()
         if crackles > 0, Double.random(in: 0..<1) < seconds * crackles {
             Sounds.crackle()
@@ -1052,6 +1074,28 @@ struct RitualView: View {
         case .smoking:
             // 录视频：从打开打火机开始演示，后面每一帧由 demo 接着做
             scene.setLid(open: true)
+        case .lighter:
+            // 打火机打着了摆在那：开盖、打着（火柴先拿出来举着再划），等火苗稳了
+            var next = scene
+            next.stage = stage
+            var sure = tuning
+            sure.igniteChance = 1
+            next.setLid(open: true)
+            if next.lighter.spec.ignition == .strike {
+                let grab = next.lighter.grip
+                next.touchBegan(at: grab)
+                next.touchMoved(to: Vec(x: grab.x + 30, y: grab.y - 60), tuning: sure)
+                next.touchEnded(tuning: sure)
+            }
+            for _ in 0..<20 {
+                next.update(seconds: 1.0 / 30, tuning: sure)
+            }
+            next.strike(tuning: sure)
+            for _ in 0..<36 {
+                next.update(seconds: 1.0 / 30, tuning: sure)
+            }
+            _ = next.takeEvents()
+            scene = next
         case .sighting:
             // 先自己抽上八秒多（停在两口之间），窗外摆上要截的那一件，当它是头一回碰上
             var next = scene
@@ -1088,7 +1132,7 @@ struct RitualView: View {
         }
     }
 
-    /// 云端录视频没人按：先用打火机点着（搓到打着为止，再把火苗拖到烟头下面），
+    /// 云端录视频没人按：先用打火机点着（搓到打着为止，再把火苗拖到烟头下面；火柴是划着了凑过去），
     /// 然后照固定的节奏自己抽：每 4 秒吸 2 秒，中间吐一个烟圈、弹一次烟灰，抽到第 12 秒捏破爆珠；
     /// 第 8 秒多用手指从左下往右上划一道，把刚吐出来的烟搅开。
     /// step：0 还在打火，1 正拖着打火机，2 点着了，3 吐过烟圈了，4 弹过烟灰了，5 捏过爆珠了。
@@ -1135,29 +1179,61 @@ struct RitualView: View {
     }
 
     /// 演示的前一半：用打火机把烟点着。走的是跟手指一样的那几个入口。
+    /// 火柴是捏着它先挪到火柴盒的擦皮上、来回划到着，再凑过去。
     private static func light(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
         let lighter = scene.lighter
+        if lighter.spec.ignition == .strike, !lighter.isLit {
+            scrapeMatch(&scene, step: &step, tuning: tuning)
+            return
+        }
         if !lighter.isLit {
-            // 盖子开了以后，上一把火星灭了就再搓一下，直到打着
+            // 盖子开了以后，上一把火星灭了就再搓一下（按一下），直到打着
             if lighter.canStrike, lighter.sparks.isEmpty, scene.time > 0.7 {
                 scene.strike(tuning: tuning)
             }
             return
         }
-        guard lighter.flame > 0.9 else { return }
-        // 火苗的根在打火机位置的左上 (−6, −56)，要让烟头落在火苗的半腰
+        guard lighter.flame > (lighter.spec.ignition == .strike ? 0.5 : 0.9) else { return }
+        // 让烟头落在火最好点的地方（翻盖的是火苗的半腰：火苗的根在打火机位置的左上 (−6, −56)）
         let tip = scene.tipPosition
-        let dx: Double = tip.x + 6 - lighter.x
-        let dy: Double = tip.y + 56 + tuning.flameHeight * 0.5 - lighter.y
+        let heat = lighter.heatSpot(tuning: tuning)
+        let dx: Double = tip.x - heat.x
+        let dy: Double = tip.y - heat.y
         let distance = (dx * dx + dy * dy).squareRoot()
-        // 抓着机身：第一下要挪过 6 才算拖，后面每一帧挪一小段
-        let grab = Vec(x: lighter.x, y: lighter.y + 40)
+        // 抓着机身（翻盖的是 (x, y + 40)）：第一下要挪过 6 才算拖，后面每一帧挪一小段
+        let grab = lighter.grip
         let reach: Double = step == 0 ? 7 : 4
         let share: Double = min(1, reach / max(distance, 0.001))
         if step == 0 {
             scene.touchBegan(at: grab)
             step = 1
         }
+        scene.touchMoved(to: Vec(x: grab.x + dx * share, y: grab.y + dy * share), tuning: tuning)
+    }
+
+    /// 划火柴：捏住火柴，先把火柴头挪到擦皮的上头，再在擦皮上来回划，直到划着。
+    private static func scrapeMatch(_ scene: inout RitualScene, step: inout Int, tuning: Tuning) {
+        let lighter = scene.lighter
+        guard scene.time > 0.7, lighter.canStrike, lighter.appear >= 1 else { return }
+        let grab = lighter.grip
+        if step == 0 {
+            scene.touchBegan(at: grab)
+            step = 1
+        }
+        let head = Vec(x: lighter.x, y: lighter.y)
+        let strip = scene.strikerStrip
+        let reach = lighter.spec.strikerReach - 5
+        var target: Vec
+        if abs(head.x - strip.x) > 1 || abs(head.y - strip.y) > reach + 1 {
+            // 还没到擦皮上：往擦皮的上头走
+            target = Vec(x: strip.x, y: strip.y - reach)
+        } else {
+            // 在擦皮上来回划
+            target = Vec(x: strip.x, y: strip.y - reach * cos(scene.time * 7))
+        }
+        let dx: Double = target.x - head.x, dy: Double = target.y - head.y
+        let distance = (dx * dx + dy * dy).squareRoot()
+        let share: Double = min(1, 8 / max(distance, 0.001))
         scene.touchMoved(to: Vec(x: grab.x + dx * share, y: grab.y + dy * share), tuning: tuning)
     }
 }

@@ -79,6 +79,10 @@ struct Tuning: Codable, Equatable, Sendable {
     var look = CigaretteLook()
     /// 打火机外壳的样子。
     var lighterLook = LighterLook()
+    /// 打火机是哪一类：样子、怎么打着、出什么样的火（原型里只有翻盖的那一个，默认就是它）。
+    var lighter = LighterSpec()
+    /// 火的颜色（选款的面板里能换），默认是这一类打火机本来的颜色。
+    var flameTint = FlameTint.natural
 
     // MARK: 爆珠（原型里还没有）
 
@@ -165,6 +169,8 @@ struct Tuning: Codable, Equatable, Sendable {
         // 外观读不懂（以后改了样子）就用默认的，别让整份参数都读不出来
         look = (try? values.decodeIfPresent(CigaretteLook.self, forKey: .look)) ?? look
         lighterLook = (try? values.decodeIfPresent(LighterLook.self, forKey: .lighterLook)) ?? lighterLook
+        lighter = (try? values.decodeIfPresent(LighterSpec.self, forKey: .lighter)) ?? lighter
+        flameTint = (try? values.decodeIfPresent(FlameTint.self, forKey: .flameTint)) ?? flameTint
         capsule = try values.decodeIfPresent(Bool.self, forKey: .capsule) ?? capsule
         flameHeight = try values.decodeIfPresent(Double.self, forKey: .flameHeight) ?? flameHeight
         flameWidth = try values.decodeIfPresent(Double.self, forKey: .flameWidth) ?? flameWidth

@@ -2,7 +2,8 @@ import AVFoundation
 
 /// 声音。什么时候响由 RitualScene 定（它的 Event，跟震动是同一批点位），每种声音长什么样在 core 的 SoundSynth 里
 /// （照原型合成的，正式版换成录音时只用换那边）；这里只管放：一个 AVAudioEngine，几个播放器轮着放短的声音，
-/// 另一个循环放吸气的气流声，再一个循环放场景的环境声（雨、海浪、夜里的城市）。
+/// 另一个循环放吸气的气流声，再一个循环放场景的环境声（雨、海浪、夜里的城市），
+/// 还有一个循环放防风打火机喷火的嘶嘶声、电弧的嗡嗡声。打火机不一样，打火、点着、灭火的声音也不一样。
 /// 设置里可以关。跟着手机的静音开关走，也不打断正在放的音乐（.ambient）。云端截图时不出声。
 /// 开着「对着手机吹气」的时候要用麦克风，会话得换成能录音的那一种（setRecording），那一种不跟静音开关走。
 @MainActor
@@ -10,6 +11,8 @@ enum Sounds {
     /// 现成的短声音。吐气的那一声长短不定，每次现做；噼啪声有好几种，另外放。
     private enum Clip: Hashable {
         case lidOpen, lidClose, strike, ignite, ash, stub, ring, capsule
+        // 别的几类打火机
+        case plasticStrike, gasIgnite, click, torchIgnite, zap, matchScrape, matchFlare, snuff
 
         /// 放的时候响度乘几倍。SoundSynth 里的响度是原型的（在电脑上调的，喇叭大得多），
         /// 照那个响度在手机上几乎听不见，尤其是吐气、烟圈这几种很轻的。倍数是照「最响的地方到满刻度的五到九成」定的。
@@ -23,6 +26,14 @@ enum Sounds {
             case .stub: 5
             case .ring: 12
             case .capsule: 1.4
+            case .plasticStrike: 3.5
+            case .gasIgnite: 4
+            case .click: 2.5
+            case .torchIgnite: 3
+            case .zap: 3
+            case .matchScrape: 3
+            case .matchFlare: 3
+            case .snuff: 4
             }
         }
     }
@@ -35,6 +46,8 @@ enum Sounds {
     private static let ambienceVolume = 0.45
     /// 环境声渐入、渐出各用多久（秒）。
     private static let ambienceFade = 1.6
+    /// 喷火、电弧一直响着的那一声放多响（SoundSynth 出来的响度跟环境声一样）。
+    private static let humVolume = 0.55
 
     private static var engine: AVAudioEngine?
     private static var format: AVAudioFormat?
@@ -53,6 +66,10 @@ enum Sounds {
     private static var ambient: AVAudioPlayerNode?
     private static var ambientPlaying: Backdrop?
     private static var ambientLevel = 0.0
+    /// 循环放喷火、电弧声的那一个；现在放的是哪一种（没在放是 nil）。
+    private static var hum: AVAudioPlayerNode?
+    private static var humPlaying: LighterSpec.Flame?
+    private static var humLoops: [LighterSpec.Flame: AVAudioPCMBuffer] = [:]
     /// 做好的环境声；正在后台做的是哪一个。
     private static var ambientLoops: [Backdrop: AVAudioPCMBuffer] = [:]
     private static var ambientMaking: Backdrop?
@@ -91,13 +108,28 @@ enum Sounds {
         _ = ready()
     }
 
-    /// 画面上出了一件事：放对应的声音。exhale 是这一口要吐多久（只有吐气用得上）。
-    static func play(_ event: RitualScene.Event, exhale: Double) {
+    /// 画面上出了一件事：放对应的声音。exhale 是这一口要吐多久（只有吐气用得上）；
+    /// lighter 是哪一类打火机（打火、点着、灭火的声音跟着它）。
+    static func play(_ event: RitualScene.Event, exhale: Double, lighter: LighterSpec.Body = .flip) {
         switch event {
         case .lidOpen: start(.lidOpen)
         case .lidClose: start(.lidClose)
-        case .wheel: start(.strike)
-        case .ignite: start(.ignite)
+        case .wheel:
+            switch lighter {
+            case .flip: start(.strike)
+            case .plastic: start(.plasticStrike)
+            case .torch, .arc: start(.click)
+            case .matchbox: start(.matchScrape)
+            }
+        case .ignite:
+            switch lighter {
+            case .flip: start(.ignite)
+            case .plastic: start(.gasIgnite)
+            case .torch: start(.torchIgnite)
+            case .arc: start(.zap)
+            case .matchbox: start(.matchFlare)
+            }
+        case .flameOut: start(.snuff)
         case .exhale:
             guard ready(), let made = buffer(SoundSynth.exhale(duration: exhale), boost: exhaleBoost) else { return }
             send(made)
@@ -137,8 +169,33 @@ enum Sounds {
         }
     }
 
-    /// 离开「抽一根」、App 退到后台：一直响着的吸气声马上停。
+    /// 每一帧调一次：防风打火机喷着火、电弧开着的时候，一直有嘶嘶、嗡嗡的声音，响度跟着火的大小（level，0...1）。
+    /// flame 是哪一种火；普通的火苗（soft）没有这个声音。
+    static func hum(_ flame: LighterSpec.Flame, level: Double) {
+        let wanted: LighterSpec.Flame? = flame != .soft && level > 0.02 ? flame : nil
+        guard wanted != nil || humPlaying != nil else { return }
+        guard ready(), let player = hum else {
+            humPlaying = nil
+            return
+        }
+        if humPlaying != wanted {
+            player.stop()
+            humPlaying = nil
+            if let wanted, let loop = humLoops[wanted] {
+                player.scheduleBuffer(loop, at: nil, options: [.interrupts, .loops], completionHandler: nil)
+                player.play()
+                humPlaying = wanted
+            }
+        }
+        player.volume = Float(min(1, max(0, level)) * humVolume)
+    }
+
+    /// 离开「抽一根」、App 退到后台：一直响着的吸气声、喷火声马上停。
     static func silence() {
+        if humPlaying != nil {
+            hum?.stop()
+            humPlaying = nil
+        }
         guard isBreathing else { return }
         breath?.stop()
         isBreathing = false
@@ -221,6 +278,9 @@ enum Sounds {
         ambientPlaying = nil
         ambientLevel = 0
         ambientLoops = [:]
+        hum = nil
+        humPlaying = nil
+        humLoops = [:]
         isBroken = false
         useSession()
     }
@@ -296,17 +356,26 @@ enum Sounds {
         made.attach(bed)
         made.connect(bed, to: mixer, format: mono)
         bed.volume = 0
+        let buzz = AVAudioPlayerNode()
+        made.attach(buzz)
+        made.connect(buzz, to: mixer, format: mono)
+        buzz.volume = 0
 
         format = mono
         voices = players
         breath = loop
         ambient = bed
+        hum = buzz
         engine = made
 
         let sources: [(clip: Clip, samples: [Float])] = [
             (.lidOpen, SoundSynth.lidOpen()), (.lidClose, SoundSynth.lidClose()), (.strike, SoundSynth.strike()),
             (.ignite, SoundSynth.ignite()), (.ash, SoundSynth.ash()), (.stub, SoundSynth.stub()),
             (.ring, SoundSynth.ring()), (.capsule, SoundSynth.capsule()),
+            (.plasticStrike, SoundSynth.plasticStrike()), (.gasIgnite, SoundSynth.gasIgnite()),
+            (.click, SoundSynth.click()), (.torchIgnite, SoundSynth.torchIgnite()), (.zap, SoundSynth.zap()),
+            (.matchScrape, SoundSynth.matchScrape()), (.matchFlare, SoundSynth.matchFlare()),
+            (.snuff, SoundSynth.snuff()),
         ]
         for source in sources {
             clips[source.clip] = buffer(source.samples, boost: source.clip.boost)
@@ -320,6 +389,8 @@ enum Sounds {
         crackles = sparks
         // 吸气声的响度放的时候再乘（播放器的音量），这里照原样装
         breathLoop = buffer(SoundSynth.inhaleLoop(), boost: 1)
+        humLoops[.jet] = buffer(SoundSynth.jetLoop(), boost: 1)
+        humLoops[.arc] = buffer(SoundSynth.arcLoop(), boost: 1)
     }
 
     /// 把一段采样装进播放器认的缓冲里，响度乘上 boost（超出去的削平）。

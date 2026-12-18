@@ -12,6 +12,10 @@ enum AppSettings {
     static let cigaretteKind = "cigaretteKind"
     static let capsule = "capsule"
     static let lighterSkin = "lighterSkin"
+    /// 火苗的颜色（FlameTint 的 rawValue）、大小（Double，Loadout.flameSizes 里）。
+    /// 云端截图时也可以当启动参数传，比如「-flameTint rainbow -flameSize 1.4」。
+    static let flameTint = "flameTint"
+    static let flameSize = "flameSize"
     /// 在哪抽（Backdrop 的 rawValue）。云端截图时也可以当启动参数传，比如「-backdrop rain」。
     static let backdrop = "backdrop"
     /// 用身体来抽的三样开没开（Bool）：对着手机吹气把烟吐出来（要麦克风）、手机贴近嘴边就吸、甩一下弹烟灰。
@@ -88,6 +92,11 @@ enum PreviewScreen: String {
     case sighting
     /// 「记录」，顶上那片城里点开了最新亮的那扇窗。
     case statsWindow
+    /// 「抽一根」，还没点烟，打火机打着了火摆在那（「-lighterSkin」挑哪一个，「-flameTint」「-flameSize」调火）。
+    case lighter
+    /// 一类打火机的几种外壳，点着了一字排开（「-lighterSkin」挑哪一类）；「-galleryLit NO」是合着的样子，
+    /// 「-galleryTints YES」是同一个打火机换六种火的颜色。看打火机本身画得怎么样用这个。
+    case lighters
 
     static let requested: PreviewScreen? = {
         #if DEBUG

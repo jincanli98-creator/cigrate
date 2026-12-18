@@ -766,6 +766,23 @@
         }
       }
     },
+    "冰蓝" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ice"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冰蓝"
+          }
+        }
+      }
+    },
     "出发" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1174,6 +1191,23 @@
         }
       }
     },
+    "在火轮上往下搓，搓着了按住别松" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down on the wheel, and keep holding once it lights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在火轮上往下搓，搓着了按住别松"
+          }
+        }
+      }
+    },
     "城里又亮了一扇窗" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1187,6 +1221,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "城里又亮了一扇窗"
+          }
+        }
+      }
+    },
+    "塑料" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plastic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "塑料"
           }
         }
       }
@@ -1238,6 +1289,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制数值"
+          }
+        }
+      }
+    },
+    "外壳" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外壳"
           }
         }
       }
@@ -1306,6 +1374,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "夜航的飞机"
+          }
+        }
+      }
+    },
+    "大小" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大小"
           }
         }
       }
@@ -1629,6 +1714,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当时：%@"
+          }
+        }
+      }
+    },
+    "彩虹" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainbow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彩虹"
           }
         }
       }
@@ -1973,6 +2075,23 @@
         }
       }
     },
+    "把电弧凑到烟头上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring the arc to the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把电弧凑到烟头上"
+          }
+        }
+      }
+    },
     "抖动幅度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2109,6 +2228,40 @@
         }
       }
     },
+    "按一下打火机，打着火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the lighter to light it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下打火机，打着火"
+          }
+        }
+      }
+    },
+    "按一下正面的按钮" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the button on the front"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下正面的按钮"
+          }
+        }
+      }
+    },
     "按一下滤嘴，捏破爆珠" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2122,6 +2275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按一下滤嘴，捏破爆珠"
+          }
+        }
+      }
+    },
+    "按住别松，把火苗拖到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding and drag the flame under the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住别松，把火苗拖到烟头下面"
           }
         }
       }
@@ -2156,6 +2326,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住屏幕吸气，松开吐气"
+          }
+        }
+      }
+    },
+    "捏住火柴，在火柴盒侧面往下划" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the match and strike it down the side of the box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捏住火柴，在火柴盒侧面往下划"
           }
         }
       }
@@ -2330,6 +2517,23 @@
         }
       }
     },
+    "曜黑" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曜黑"
+          }
+        }
+      }
+    },
     "最容易想抽的时候" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2360,6 +2564,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近五周"
+          }
+        }
+      }
+    },
+    "本色" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natural"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本色"
+          }
+        }
+      }
+    },
+    "枪灰" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunmetal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "枪灰"
           }
         }
       }
@@ -2449,6 +2687,23 @@
         }
       }
     },
+    "没划着，再划一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't catch. Strike again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没划着，再划一下"
+          }
+        }
+      }
+    },
     "没听到吹气，这一口自己吐了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2479,6 +2734,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没回答"
+          }
+        }
+      }
+    },
+    "没打着，再按一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No flame. Press again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没打着，再按一下"
           }
         }
       }
@@ -2653,6 +2925,57 @@
         }
       }
     },
+    "火柴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火柴"
+          }
+        }
+      }
+    },
+    "火苗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火苗"
+          }
+        }
+      }
+    },
+    "火苗大小" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火苗大小"
+          }
+        }
+      }
+    },
     "火苗宽度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2789,6 +3112,23 @@
         }
       }
     },
+    "烟灰" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "烟灰"
+          }
+        }
+      }
+    },
     "烟灰自己掉的长度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2908,6 +3248,40 @@
         }
       }
     },
+    "牛皮纸" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraft"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "牛皮纸"
+          }
+        }
+      }
+    },
+    "玫瑰金" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose gold"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "玫瑰金"
+          }
+        }
+      }
+    },
     "环境" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2938,6 +3312,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "现在还想抽吗？"
+          }
+        }
+      }
+    },
+    "瓷白" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porcelain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "瓷白"
           }
         }
       }
@@ -3078,6 +3469,23 @@
         }
       }
     },
+    "电弧" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电弧"
+          }
+        }
+      }
+    },
     "省下的钱" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3197,6 +3605,40 @@
         }
       }
     },
+    "紫" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫"
+          }
+        }
+      }
+    },
+    "红盒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红盒"
+          }
+        }
+      }
+    },
     "细支" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3231,6 +3673,40 @@
         }
       }
     },
+    "绯红" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crimson"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绯红"
+          }
+        }
+      }
+    },
+    "翠绿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emerald"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翠绿"
+          }
+        }
+      }
+    },
     "翻卷强度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3244,6 +3720,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻卷强度"
+          }
+        }
+      }
+    },
+    "翻盖" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻盖"
           }
         }
       }
@@ -3486,6 +3979,23 @@
         }
       }
     },
+    "趁着火柴没烧完，凑到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring it under the tip before the match burns out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "趁着火柴没烧完，凑到烟头下面"
+          }
+        }
+      }
+    },
     "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3707,6 +4217,23 @@
         }
       }
     },
+    "这根烧完了，换一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That one's spent. Here's a new one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这根烧完了，换一根"
+          }
+        }
+      }
+    },
     "远处在放烟花" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3741,6 +4268,40 @@
         }
       }
     },
+    "透红" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear red"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透红"
+          }
+        }
+      }
+    },
+    "透蓝" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear blue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透蓝"
+          }
+        }
+      }
+    },
     "酒红" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3754,6 +4315,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "酒红"
+          }
+        }
+      }
+    },
+    "钛色" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titanium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钛色"
           }
         }
       }
@@ -3809,6 +4387,23 @@
         }
       }
     },
+    "防风" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防风"
+          }
+        }
+      }
+    },
     "雨夜" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3856,6 +4451,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "震动"
+          }
+        }
+      }
+    },
+    "颜色" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "颜色"
           }
         }
       }
@@ -4030,6 +4642,23 @@
         }
       }
     },
+    "黑盒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑盒"
+          }
+        }
+      }
+    },
     "黑色菱格" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4043,6 +4672,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黑色菱格"
+          }
+        }
+      }
+    },
+    "黑金" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black gold"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑金"
           }
         }
       }

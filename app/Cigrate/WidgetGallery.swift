@@ -33,3 +33,59 @@ struct WidgetGallery: View {
         }
     }
 }
+
+/// 云端截图用：一类打火机的几种外壳点着了一字排开，或者同一个打火机换几种火的颜色。
+/// 画法跟「抽一根」、选款面板里的小样是同一份（LighterThumb、LighterPainter）。
+/// 只有带「-previewScreen lighters」启动才出来；「-lighterSkin」挑哪一类，「-galleryLit NO」是合着的样子，
+/// 「-galleryTints YES」是换火的颜色。
+struct LighterGallery: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let defaults = UserDefaults.standard
+        let showsTints = defaults.bool(forKey: "galleryTints")
+        let lit = showsTints || defaults.object(forKey: "galleryLit") == nil || defaults.bool(forKey: "galleryLit")
+        let kind = store.loadout.skin.kind
+        let items = showsTints ? tintItems : skinItems(of: kind)
+        let columns = items.count > 6 ? 4 : 3
+        ZStack {
+            Color(hex: 0x0B0908)
+                .ignoresSafeArea()
+            VStack(spacing: 20) {
+                Text(showsTints ? tr("火苗") : kind.title)
+                    .font(Theme.serif(28))
+                    .foregroundStyle(Color(hex: 0xF1E8D8))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 22) {
+                    ForEach(items.indices, id: \.self) { index in
+                        VStack(spacing: 8) {
+                            LighterThumb(tuning: items[index].tuning, lit: lit)
+                                .frame(height: columns == 4 ? 200 : 240)
+                            Text(items[index].title)
+                                .font(.footnote)
+                                .foregroundStyle(Color(hex: 0xCDBFA9))
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+        }
+    }
+
+    /// 这一类的每一种外壳。
+    private func skinItems(of kind: LighterKind) -> [(title: String, tuning: Tuning)] {
+        kind.skins.map { skin in
+            var loadout = store.loadout
+            loadout.skin = skin
+            return (skin.title, loadout.recipe(from: store.tuning))
+        }
+    }
+
+    /// 选的这个打火机，每一种火的颜色。
+    private var tintItems: [(title: String, tuning: Tuning)] {
+        FlameTint.allCases.map { tint in
+            var loadout = store.loadout
+            loadout.flameTint = tint
+            return (tint.title, loadout.recipe(from: store.tuning))
+        }
+    }
+}

@@ -3,7 +3,7 @@ import Foundation
 /// 合成的声音：照抄原型（prototype/proto.js「声音」一节）的 SFX，数字都是原型里的，改的时候两边一起改。
 /// 每一种声音是一段单声道的采样（-1...1），由正弦波和滤过的白噪声叠出来（原型里的 tone 和 noise）。
 /// 正式版要换成录音；换之前先用这个。怎么放（音量、循环）归 App 里的 Sounds。
-/// 捏破爆珠的那一声原型里还没有，是这边先做的；场景的环境声（ambience）也是。
+/// 捏破爆珠的那一声原型里还没有，是这边先做的；场景的环境声（ambience）、别的几类打火机的声音也是。
 enum SoundSynth {
     /// 一秒多少个采样。
     static let sampleRate = 44_100.0
@@ -96,6 +96,108 @@ enum SoundSynth {
         track.tone(2600, 0.03, 0.1)
         track.tone(240, 0.05, 0.1)
         return track.samples
+    }
+
+    // MARK: - 别的几类打火机（原型里还没有）
+
+    /// 塑料打火机的火轮：比翻盖的细、亮一点的三下「嚓」，末了压杆「嗒」一下。
+    static func plasticStrike() -> [Float] {
+        var track = Track(seconds: 0.1, seed: 41)
+        for index in 0..<3 {
+            let n = Double(index)
+            track.noise(0.018, from: 5200 + n * 400, q: 1.4, gain: 0.3, at: n * 0.016)
+        }
+        track.tone(1900, 0.03, 0.08, wave: .triangle, at: 0.05)
+        return track.samples
+    }
+
+    /// 塑料打火机出气点着：轻轻的「噗」，比翻盖的那一声高、短。
+    static func gasIgnite() -> [Float] {
+        var track = Track(seconds: 0.26, seed: 42)
+        track.noise(0.24, from: 1600, to: 600, q: 0.7, gain: 0.25, attack: 0.015)
+        return track.samples
+    }
+
+    /// 按电子打火的按钮：压电那一下很脆的「咔」。
+    static func click() -> [Float] {
+        var track = Track(seconds: 0.05, seed: 43)
+        track.noise(0.012, filter: .highpass, from: 3500, gain: 0.45)
+        track.tone(3200, 0.02, 0.12)
+        track.tone(900, 0.035, 0.12, wave: .triangle)
+        return track.samples
+    }
+
+    /// 防风打火机点着：「轰」的一下冲出去，从低往高走。
+    static func torchIgnite() -> [Float] {
+        var track = Track(seconds: 0.42, seed: 44)
+        track.noise(0.4, from: 900, to: 3200, q: 0.6, gain: 0.32, attack: 0.025)
+        track.noise(0.25, filter: .lowpass, from: 300, gain: 0.3, attack: 0.01)
+        return track.samples
+    }
+
+    /// 电弧打着：「滋」的一下，一串很密的噼啪叠在嗡嗡声上。
+    static func zap() -> [Float] {
+        var track = Track(seconds: 0.3, seed: 45)
+        for harmonic in 1...6 {
+            let h = Double(harmonic)
+            track.tone(120 * h, 0.26, 0.1 / h, wave: .triangle)
+        }
+        var dice = SeededRandom(seed: 450)
+        for _ in 0..<14 {
+            let at: Double = dice.range(0, 0.22)
+            track.noise(0.008, filter: .highpass, from: dice.range(2500, 6000), gain: dice.range(0.15, 0.35), at: at)
+        }
+        return track.samples
+    }
+
+    /// 划火柴：火柴头在擦皮上「嚓——」地刮过去，粗粗的。
+    static func matchScrape() -> [Float] {
+        var track = Track(seconds: 0.2, seed: 46)
+        track.noise(0.17, from: 2600, to: 1300, q: 0.8, gain: 0.3, attack: 0.01)
+        var dice = SeededRandom(seed: 460)
+        for _ in 0..<9 {
+            track.noise(0.006, filter: .highpass, from: dice.range(3000, 5000), gain: dice.range(0.1, 0.25),
+                        at: dice.range(0, 0.16))
+        }
+        return track.samples
+    }
+
+    /// 火柴着了：火药一下子烧起来的「嘭」，比打火机的「呼」亮、带一点嘶。
+    static func matchFlare() -> [Float] {
+        var track = Track(seconds: 0.55, seed: 47)
+        track.noise(0.5, filter: .lowpass, from: 1800, to: 500, q: 0.4, gain: 0.32, attack: 0.02)
+        track.noise(0.35, from: 3600, to: 2000, q: 0.9, gain: 0.12, attack: 0.03)
+        return track.samples
+    }
+
+    /// 火灭了（松手、关掉、火柴甩灭）：很轻的一下「噗」。
+    static func snuff() -> [Float] {
+        var track = Track(seconds: 0.2, seed: 48)
+        track.noise(0.18, filter: .lowpass, from: 700, to: 220, gain: 0.2, attack: 0.008)
+        return track.samples
+    }
+
+    /// 防风打火机喷火时一直有的「嘶——」：两秒，首尾接得上（响度跟环境声一样调过）。
+    static func jetLoop() -> [Float] {
+        looped(seconds: 2, seed: 49) { track in
+            track.wash(q: 0.5, pitch: { _ in 2800 }, level: { _ in 0.8 })
+            track.wash(filter: .lowpass, q: 0, pitch: { _ in 420 }, level: { _ in 0.6 })
+        }
+    }
+
+    /// 电弧一直有的「嗡——」，里面夹着零星的噼啪：两秒，首尾接得上。
+    static func arcLoop() -> [Float] {
+        looped(seconds: 2, seed: 50) { track in
+            let turn = 2 * Double.pi
+            track.wash(q: 6, pitch: { _ in 240 }, level: { 0.9 + 0.1 * sin(turn * $0 / 2) })
+            track.wash(q: 8, pitch: { _ in 480 }, level: { _ in 0.5 })
+            track.wash(filter: .highpass, q: 0, pitch: { _ in 3000 }, level: { _ in 0.06 })
+            var dice = SeededRandom(seed: 500)
+            for _ in 0..<26 {
+                track.noise(0.006, filter: .highpass, from: dice.range(2500, 6000), gain: dice.range(0.2, 0.6),
+                            at: dice.range(0, 2.3))
+            }
+        }
     }
 
     /// 吸气时的气流声里，原型用的音量（noise 的 g）。吸气声是按住的时候一直响的，

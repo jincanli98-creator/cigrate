@@ -47,8 +47,17 @@
 - 备份：设置里能把全部记录导出成一个 JSON 文件（存到「文件」），也能从这样的文件恢复（先问一句，旧的那份另存着）。
   记录在 Application Support 里，系统备份换手机时会跟着走；删掉 App 就没了，所以给了导出。
 - 爆珠：按一下滤嘴捏破，震一下，之后的烟带薄荷色；不捏就是普通的烟。配方里的 `capsule` 是开关。
-- 能选款式：没点着的时候点右上角，选烟（普通、细支、粗支、雪茄）、要不要爆珠、打火机的外壳（八种）。
+- 能选款式：没点着的时候点右上角，面板分四页：烟（普通、细支、粗支、雪茄，要不要爆珠）、打火机（五类，
+  每类几种外壳，一共二十种，排成一排画的就是它们的样子）、火苗（六种颜色、大小能拖，旁边一个点着的小样）、在哪抽。
   选了马上换，下次打开还是这一套。现在都是免费的。
+- **打火机分五类**（2026-12-18 加的，用户要「酷炫」、火能调，说要看着图一步一步改），玩法各不一样：
+  翻盖的（原型那个）开盖、搓火轮；塑料的一次性打火机搓着了要按住，一松手就灭，按着拖它走，壳里的液体会晃；
+  防风的按一下是一道蓝色的直火，再按一下灭，吹不灭；电弧的开盖按正面的按钮，两道紫色电弧交叉，九秒自己停，吹不灭；
+  火柴是捏着手上那一根在火柴盒侧面的擦皮上划，烧十六秒，风一吹、甩一下就灭，灭了冒一小股烟，过一会儿盒子里冒出新的一根。
+  打着那一下画面亮一下。各有声音（按钮的「咔」、喷火的「轰」、电弧的「滋」、划火柴、火柴着了）和震动。
+  防风和电弧开着的时候一直嘶嘶、嗡嗡地响，这时候不听吹气（麦克风会当成吹气，反正它们也吹不灭）。
+  火的颜色（`FlameTint`：本色、冰蓝、翠绿、紫、绯红、彩虹）和大小（0.6 到 1.6 倍）在 `Loadout` 里，存在 UserDefaults。
+  **都还没在真机上试过**，声音是合成的。
 - 烟可以拖着挪地方（按住就拖；抽着的时候按住不动是吸气），位置记着。
 - 每个动作有声音（先用合成的）和震动（Core Haptics），吸气的时候气流声和震动一直有、越吸越重。
   设置里各有一个开关。声音跟着手机的静音开关走（静音时不响），不打断正在放的音乐。
@@ -151,7 +160,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   运行：`python -m http.server 8765 --bind 127.0.0.1 --directory prototype`，打开 http://127.0.0.1:8765 。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面：
   `Tuning`（一款烟的配方：尺寸、外观和手感参数）、`Catalog`（能选的几种烟和打火机外壳）、
-  `Cigarette`（一根烟烧到哪了）、`Lighter`（打火机）、
+  `Cigarette`（一根烟烧到哪了）、`Lighter`（打火机）、`Lighters`（各类打火机的配方 `LighterSpec`、
+  能选的几类 `LighterKind`、火的颜色 `FlameTint`）、
   `Smoke`（烟雾和碎屑的粒子）、`Wind`（画面上的气流，烟跟着它走）、`SoundSynth`（合成各种声音的采样）、
   `RitualScene`（「抽一根」整个画面的状态：每帧算一步，手指按在哪也归它分）、
   `Noise`（原型里的噪声函数）、`Journal`（记录和统计）、`Journey`（短途 `Trip` 和窗外的样子 `Scenery`）、
@@ -159,7 +169,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `WidgetDigest`（交给小组件的那份摘要）、`Skyline`（天台那片城的楼和窗、你的窗）、
   `Sighting`（窗外的小事、一根烟里排哪几件、在画面上的位置）。有测试。
   源码直接编进 App，不走 SPM。
-- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，贴图在 `SceneTextures`，
+- `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，打火机和火的画法在 `LighterPainter`（选款面板的小样 `LighterThumb` 也用它），
+  贴图在 `SceneTextures`，
   场景的画法在 `BackdropPainter`，第一次用的手势示意在 `GuidePainter`，选款的面板是 `LoadoutPanel`，
   出发和在路上的面板是 `TripSheet`），
   `WelcomeView` 第一次打开的那一页，`SkylineView` 城市全景，`WidgetFace` 小组件长什么样（也编进扩展），
@@ -181,6 +192,10 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   单独放在 `app-preview-video`（视频很大，一秒一两兆，别录长）。看界面先看这个。
   新加画面时在 `AppInfo.swift` 的 `PreviewScreen` 里加一项，流程文件的循环里也加上。
   各种款式也各截一张（`style-烟-外壳`）：哪种烟、哪个外壳是当启动参数传的（`-cigaretteKind cigar -lighterSkin brass`）。
+  打火机单独看：`lighters-外壳-lit`、`-closed` 是这一类的几种外壳点着、合着排在一起（「-previewScreen lighters」），
+  `lighters-tints-外壳` 是同一个换六种火的颜色，`lighter-外壳` 是在「抽一根」里打着了摆在那（「-previewScreen lighter」，
+  加「-flameTint rainbow -flameSize 1.6」调火），`picker-lighter`、`picker-flame` 是选款面板的两页（「-loadoutPage flame」），
+  `frames/plasticBlue-*` 这几串是别的几类打火机自己点烟的样子。
   场景也是（`-backdrop rain`）：每个场景截一张没点着的（`scene-场景`），再各演示几秒（`frames/rain-*`、`frames/sea-*`，
   天台是雪茄那一段）。演示里第 8 秒多有一下手指划过，看烟被搅开的样子。
   故事的画面也各截一张：`dawn-天数-ritual`、`dawn-天数-stats`（「-days 30」是示例数据里戒了多少天，看天色），
@@ -234,6 +249,8 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   款式（`Catalog`、`Tuning.look`、`Tuning.lighterLook`）和拖着烟挪地方（`RitualScene.place`）也是，原型里只有一款、位置固定。
   用身体来抽的那几样（`Wind`、`RitualScene` 的 `blow`、`lips`、`flick`、搅烟的手指）、场景（`Backdrop`、
   `SoundSynth.ambience`）、故事（一程、天色、亮窗）、第一次用的手势示意（`Lesson`、`GuidePainter`）也是这边先做的。
+  别的几类打火机（`LighterSpec` 不是默认值的那几类、`LighterPainter` 里翻盖以外的画法、`RitualScene` 里按钮和划火柴的手势、
+  事件 `flameOut`）、火的颜色和大小、打着那一下的闪光也是。用翻盖的、本色、大小 1 的时候，数值跟原型一样。
   这些都关着、场景选暗处的时候，算出来的跟原型一模一样。
 - **一款烟、一个打火机是一份数据**：款式之间的差别（外观、烧得快慢、烟雾、声音）都放进数值里，
   `Tuning` 就是一款的配方；不要在画面代码里按款式的名字写分支（画法只看配方里的外观：滤嘴是哪种、是不是茄衣、
@@ -241,7 +258,8 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   能选的几种在 `Catalog.swift`：`CigaretteKind.apply` 是在调参面板那份数值上改几处（尺寸直接换，手感乘倍数，
   所以调参面板里调过的手感每一种都跟着变）；`LighterSkin.look` 是外壳的颜色和花纹；
   `Loadout`（选的这一套）`.recipe(from:)` 出来的就是「抽一根」用的配方（`Store.recipe`）。加一款就在这里加一项。
-  尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）和外观在配方里；打火机的尺寸还写在 `Lighter` 里。
+  尺寸（`tobaccoLength`、`filterLength`、`cigaretteWidth`）和外观在配方里；打火机的尺寸、怎么打着、出什么火、
+  怕不怕风在 `LighterSpec`（`Tuning.lighter`）里，`LighterKind.apply` 在火苗参数上改几处，外壳一种属于一类（`LighterSkin.kind`）。
 - 开着旁白（VoiceOver）没法拖打火机，这时候底下换成一个「点火」按钮直接点着。
 - **调参面板**：手感参数都放进 `Tuning`，在 `TuningView` 里加滑块。真机上试好了用「复制数值」导出来，
   再写回默认值。

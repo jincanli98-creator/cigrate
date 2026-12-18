@@ -77,6 +77,43 @@ jobs:
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/style-$1-$2.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
+          # 打火机：每一类的几种外壳点着了排在一起、合着的排在一起（「-previewScreen lighters」，lighters-类-lit / -closed）；
+          # 三种火（火苗、喷火、电弧）各换六种颜色（lighters-tints-外壳）；
+          # 再每一类在「抽一根」里打着了摆在那（lighter-外壳），火调大、换颜色的也各一张；选款面板的打火机、火苗两页
+          for skin in chrome plasticRed torchGunmetal arcBlack matchRed; do
+            for lit in YES NO; do
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen lighters -lighterSkin "$skin" -galleryLit "$lit" -AppleLanguages "(zh-Hans)"
+              sleep 5
+              name=lit; [ "$lit" = NO ] && name=closed
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/lighters-$skin-$name.png"
+              xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            done
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen lighter -lighterSkin "$skin" -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/lighter-$skin.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for skin in chrome torchTitanium arcWhite; do
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen lighters -galleryTints YES -lighterSkin "$skin" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/lighters-tints-$skin.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for flame in "brass rainbow 1.6" "torchBlackGold emerald 1.4" "arcRose crimson 1.5" "matchKraft ice 1.3"; do
+            set -- $flame
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen lighter -lighterSkin "$1" -flameTint "$2" -flameSize "$3" -backdrop rooftop -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/lighter-$1-$2.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for page in lighter flame; do
+            for lang in zh-Hans en; do
+              xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen picker -loadoutPage "$page" -lighterSkin torchTitanium -learned "$known" -AppleLanguages "($lang)"
+              sleep 5
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/$lang-picker-$page.png"
+              xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+            done
+          done
           # 几个场景各一张（还没点着的样子）：在哪抽也是当启动参数传的
           for place in dark rooftop rain sea; do
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -backdrop "$place" -learned "$known" -AppleLanguages "(zh-Hans)"
@@ -154,7 +191,7 @@ jobs:
       # 模拟器偶尔会卡住不回应（有一次这一步停了四十分钟）：每条命令都限时，整步最多 6 分钟。
       - name: The ritual, frame by frame
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           set -x
           # 最多等这么多秒，到时间还没完就结束它（macOS 上没有 timeout 命令）
@@ -182,6 +219,15 @@ jobs:
             for i in $(seq -w 1 9); do
               limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$place-$i.png" || true
               sleep 0.5
+            done
+            limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          done
+          # 别的几类打火机各演示几秒：怎么打着（搓着按住、按按钮、开盖按电弧、在火柴盒侧面划）、怎么凑到烟头上
+          for skin in plasticBlue torchGunmetal arcBlack matchRed; do
+            limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -lighterSkin "$skin" -AppleLanguages "(zh-Hans)"
+            for i in $(seq -w 1 9); do
+              limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$skin-$i.png" || true
+              sleep 0.3
             done
             limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
           done

@@ -1,7 +1,7 @@
 import Foundation
 
 /// 画面上的一个点（原型画面的坐标：宽 390，y 往下）。
-struct Vec: Equatable, Sendable {
+struct Vec: Codable, Equatable, Sendable {
     var x: Double
     var y: Double
 }

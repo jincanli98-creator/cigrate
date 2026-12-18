@@ -21,7 +21,8 @@ struct CigaretteLook: Codable, Equatable, Sendable {
     var band: UInt32?
 }
 
-/// 打火机外壳的样子：金属的颜色，加上刻在外壳上的花纹。尺寸还写在 Lighter 里。
+/// 打火机外壳的样子：外壳的颜色，加上刻在外壳上的花纹。尺寸在 LighterSpec 里。
+/// 塑料打火机的 metal 是半透明塑料的颜色，火柴是火柴盒的颜色（ink 是盒子上印的花样）。
 struct LighterLook: Codable, Equatable, Sendable {
     enum Pattern: String, Codable, Sendable {
         /// 素面。
@@ -40,6 +41,9 @@ struct LighterLook: Codable, Equatable, Sendable {
     var pattern = Pattern.plain
     /// 花纹的颜色，0xRRGGBB。
     var ink: UInt32 = 0x4A4C50
+    /// 点缀的颜色，0xRRGGBB：塑料打火机的压杆、防风打火机的按钮、电弧打火机的指示灯、火柴头。
+    /// 翻盖的没有（nil）。
+    var accent: UInt32?
 }
 
 /// 能选的几种烟。每一种是在调参面板那份数值上改几处：尺寸、烧得快慢、烟量、外观。
@@ -98,7 +102,7 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 能选的几种打火机外壳。
+/// 能选的几种打火机外壳。每一种属于一类打火机（kind）：选了哪个外壳，就是用哪一类打火机。
 enum LighterSkin: String, CaseIterable, Codable, Sendable {
     /// 拉丝银（原型的那一款）。
     case chrome
@@ -116,10 +120,38 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
     case blackDiamonds
     /// 黄铜，竖条纹。
     case brassStripes
+    /// 塑料打火机：透红、透蓝、烟灰。
+    case plasticRed
+    case plasticBlue
+    case plasticSmoke
+    /// 防风打火机：枪灰、黑金、钛色（阳极氧化的那种，蓝紫泛金）。
+    case torchGunmetal
+    case torchBlackGold
+    case torchTitanium
+    /// 电弧打火机：黑、白、玫瑰金。
+    case arcBlack
+    case arcWhite
+    case arcRose
+    /// 火柴：红盒、黑盒、牛皮纸盒。
+    case matchRed
+    case matchBlack
+    case matchKraft
+
+    /// 属于哪一类打火机。
+    var kind: LighterKind {
+        switch self {
+        case .chrome, .brass, .black, .burgundy, .midnight, .chromeFlame, .blackDiamonds, .brassStripes: .flip
+        case .plasticRed, .plasticBlue, .plasticSmoke: .plastic
+        case .torchGunmetal, .torchBlackGold, .torchTitanium: .torch
+        case .arcBlack, .arcWhite, .arcRose: .arc
+        case .matchRed, .matchBlack, .matchKraft: .match
+        }
+    }
 
     var look: LighterLook {
         let brass: [UInt32] = [0x6B4E1E, 0xC9A04E, 0xF3DC9A, 0xB58A3A, 0xDDBB6A, 0x6E5020]
         let black: [UInt32] = [0x121315, 0x2E3034, 0x4A4D52, 0x25272A, 0x383A3E, 0x131416]
+        let gold: UInt32 = 0xD4AF5A
         switch self {
         case .chrome:
             return LighterLook()
@@ -137,6 +169,39 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
             return LighterLook(metal: black, pattern: .diamonds, ink: 0xC9A04E)
         case .brassStripes:
             return LighterLook(metal: brass, pattern: .stripes, ink: 0x5A4018)
+        case .plasticRed:
+            return LighterLook(metal: [0x5A0A0E, 0xC42A2F, 0xF27A72, 0xB01E25, 0xD9403F, 0x5C0B10], accent: 0x2A2A2E)
+        case .plasticBlue:
+            return LighterLook(metal: [0x0A2450, 0x2A64C8, 0x86BAF7, 0x1F55B0, 0x4381DD, 0x0B2654], accent: 0xE4E4E8)
+        case .plasticSmoke:
+            return LighterLook(metal: [0x1B1D22, 0x4A4F58, 0xA3AAB6, 0x3E434C, 0x6A717D, 0x1C1E23], accent: 0xE0592A)
+        case .torchGunmetal:
+            return LighterLook(metal: [0x1E2024, 0x4B4F57, 0x9196A0, 0x3C4047, 0x5E636C, 0x1F2125], ink: 0x16181B,
+                               accent: 0xD0352E)
+        case .torchBlackGold:
+            return LighterLook(metal: [0x0E0F11, 0x26282C, 0x484B51, 0x1E2023, 0x323439, 0x0F1012], ink: gold,
+                               accent: gold)
+        case .torchTitanium:
+            return LighterLook(metal: [0x2B1F5C, 0x3E6FD8, 0xA2D6FF, 0x7A4FD0, 0xD08A3A, 0x3A2460], ink: 0x1A1530,
+                               accent: 0x15161A)
+        case .arcBlack:
+            return LighterLook(metal: [0x101113, 0x2A2C30, 0x44474C, 0x222428, 0x303237, 0x111214], ink: 0x3A3D42,
+                               accent: 0x37E0FF)
+        case .arcWhite:
+            return LighterLook(metal: [0x9A9CA0, 0xE4E5E7, 0xFAFAFB, 0xD6D7DA, 0xEDEEEF, 0x9C9EA2], ink: 0xB8BABE,
+                               accent: 0x7C6BFF)
+        case .arcRose:
+            return LighterLook(metal: [0x7A4A3E, 0xD49A86, 0xF6D2C4, 0xC2836F, 0xE2AE9C, 0x7C4C40], ink: 0x9A6050,
+                               accent: 0xFFF4EE)
+        case .matchRed:
+            return LighterLook(metal: [0x4E0C0C, 0xB3261F, 0xD9473A, 0xA21F1A, 0xC4342B, 0x520D0D], ink: 0xF2E3C0,
+                               accent: 0x7E1712)
+        case .matchBlack:
+            return LighterLook(metal: [0x0C0C0E, 0x1D1E21, 0x2E3034, 0x18191C, 0x24262A, 0x0D0D0F], ink: gold,
+                               accent: 0x2F8F4E)
+        case .matchKraft:
+            return LighterLook(metal: [0x6B4E2E, 0xB58B5A, 0xDCBC8F, 0xA67E4F, 0xC49B69, 0x6D5030], ink: 0x2B2118,
+                               accent: 0xC8402E)
         }
     }
 }
@@ -165,19 +230,34 @@ enum Backdrop: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳、在哪抽。
+/// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳（也就定了是哪一类打火机）、火的颜色和大小、在哪抽。
 struct Loadout: Equatable, Sendable {
+    /// 火能调多小、多大（乘在火苗的高矮上）。
+    static let flameSizes: ClosedRange<Double> = 0.6...1.6
+
     var kind = CigaretteKind.regular
     /// 想要爆珠。雪茄没有爆珠，选了也不算。
     var capsule = true
     var skin = LighterSkin.chrome
     var backdrop = Backdrop.dark
+    /// 火的颜色。
+    var flameTint = FlameTint.natural
+    /// 火的大小：1 是本来的大小。
+    var flameSize = 1.0
 
     /// 这一套的配方：调参面板的那份数值（base）套上选的款式。「抽一根」用的是这一份。
     func recipe(from base: Tuning) -> Tuning {
         var t = kind.apply(to: base)
         t.capsule = capsule && kind.allowsCapsule && base.capsule
+        t = skin.kind.apply(to: t)
         t.lighterLook = skin.look
+        t.flameTint = flameTint
+        // 火调大了，高矮跟着变，粗细只跟一半（不然大火是一个胖球）
+        let size = Noise.clamp(flameSize, Self.flameSizes.lowerBound, Self.flameSizes.upperBound)
+        if size != 1 {
+            t.flameHeight *= size
+            t.flameWidth *= 0.5 + 0.5 * size
+        }
         t.backdrop = backdrop
         return t
     }

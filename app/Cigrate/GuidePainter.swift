@@ -23,6 +23,7 @@ enum Guide {
 
 /// 第一次用的时候画在画面上的示意手势：一个半透明的指印，在该碰的地方把动作演示一遍
 /// （点一下、往下搓、拖过去、按住不放）；吹气那一步是从屏幕底下往上走的几道气流。
+/// 打火机不一样，打火那一步也不一样：搓火轮、按按钮、捏着火柴在盒子侧面划（看配方里的 ignition）。
 /// 画哪一步由 RitualScene.lesson 定，做成过一次的不再画（RitualView 记着）。
 /// 坐标是原型画面的单位，跟 ScenePainter 一样。这是 Swift 这边先做的，原型里没有。
 struct GuidePainter {
@@ -38,7 +39,7 @@ struct GuidePainter {
     func draw(_ context: GraphicsContext, lesson: Lesson) {
         switch lesson {
         case .lid: drawTap(context)
-        case .wheel: drawSwipe(context)
+        case .wheel: drawStrike(context)
         case .flame: drawDrag(context)
         case .inhale: drawHold(context)
         case .blow: drawBlow(context)
@@ -49,8 +50,11 @@ struct GuidePainter {
 
     /// 轻点打火机：指印按一下，散开一圈。
     private func drawTap(_ context: GraphicsContext) {
-        let lighter = scene.lighter
-        let spot = Vec(x: lighter.x, y: lighter.y + Lighter.bodyHeight * 0.42)
+        drawTap(context, at: scene.lighter.grip)
+    }
+
+    /// 在 spot 上点一下。
+    private func drawTap(_ context: GraphicsContext, at spot: Vec) {
         let u = cycle(1.6, still: 0.3)
         let press: Double = smooth(0.12, 0.22, u) * (1 - smooth(0.34, 0.46, u))
         let fade: Double = smooth(0, 0.1, u) * (1 - smooth(0.85, 1, u))
@@ -62,12 +66,25 @@ struct GuidePainter {
         drawFinger(context, at: spot, press: press, alpha: fade)
     }
 
+    /// 打火：搓火轮、按按钮，或者捏着火柴在盒子侧面的擦皮上划。
+    private func drawStrike(_ context: GraphicsContext) {
+        let lighter = scene.lighter
+        switch lighter.spec.ignition {
+        case .wheel, .wheelHold:
+            drawSwipe(context)
+        case .button, .arc:
+            drawTap(context, at: lighter.striker)
+        case .strike:
+            drawScrape(context)
+        }
+    }
+
     /// 在火轮上往下搓：指印从火轮上沿滑到下沿，后面拖一道。
     private func drawSwipe(_ context: GraphicsContext) {
-        let lighter = scene.lighter
-        // 火轮的圆心在机身上沿中点的右上 (17, −44)
-        let from = Vec(x: lighter.x + 17, y: lighter.y - 58)
-        let to = Vec(x: lighter.x + 17, y: lighter.y - 22)
+        // 原型的火轮在机身上沿中点的右上 (17, −44)，从它上面 14 搓到下面 22
+        let wheel = scene.lighter.striker
+        let from = Vec(x: wheel.x, y: wheel.y - 14)
+        let to = Vec(x: wheel.x, y: wheel.y + 22)
         let u = cycle(1.4, still: 0.42)
         let travel = smooth(0.2, 0.62, u)
         let press: Double = smooth(0.06, 0.16, u) * (1 - smooth(0.7, 0.82, u))
@@ -83,13 +100,47 @@ struct GuidePainter {
         drawFinger(context, at: spot, press: press, alpha: fade)
     }
 
+    /// 划火柴：指印捏着火柴，先把火柴头挪到擦皮的上头，再顺着擦皮往下划；擦皮上一道虚线。
+    private func drawScrape(_ context: GraphicsContext) {
+        let lighter = scene.lighter
+        let strip = scene.strikerStrip
+        let reach = lighter.spec.strikerReach
+        let head = Vec(x: lighter.x, y: lighter.y)
+        let hold = Vec(x: lighter.grip.x - head.x, y: lighter.grip.y - head.y)
+        let top = Vec(x: strip.x, y: strip.y - reach + 2)
+        let bottom = Vec(x: strip.x, y: strip.y + reach - 2)
+
+        var line = Path()
+        line.move(to: point(top))
+        line.addLine(to: point(bottom))
+        context.stroke(line, with: .color(Self.ink.opacity(0.5)),
+                       style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 6]))
+        // 手指已经按在画面上了：只留擦皮上那一道
+        guard !scene.isTouched else { return }
+
+        let u = cycle(2.4, still: 0.62)
+        let reachTop = smooth(0.12, 0.45, u)
+        let scrape = smooth(0.5, 0.74, u)
+        let press: Double = smooth(0.04, 0.12, u) * (1 - smooth(0.82, 0.92, u))
+        let fade: Double = smooth(0, 0.08, u) * (1 - smooth(0.85, 1, u))
+        var spot = Vec(x: head.x + (top.x - head.x) * reachTop, y: head.y + (top.y - head.y) * reachTop)
+        spot.y += (bottom.y - top.y) * scrape
+        if scrape > 0.02 {
+            var trail = Path()
+            trail.move(to: point(top))
+            trail.addLine(to: point(spot))
+            context.stroke(trail, with: .color(Self.amber.opacity(0.7 * fade)),
+                           style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        drawFinger(context, at: Vec(x: spot.x + hold.x, y: spot.y + hold.y), press: press, alpha: fade)
+    }
+
     /// 把火苗拖到烟头下面：烟头上一个圈，火苗到烟头一道虚线，指印抓着机身往那边走。
     private func drawDrag(_ context: GraphicsContext) {
         let lighter = scene.lighter
         let tip = scene.tipPosition
-        let base = lighter.flameBase
-        // 火苗的半腰：烟头要落在这里才烤得着
-        let flame = Vec(x: base.x, y: base.y - tuning.flameHeight * 0.5)
+        // 烟头要落在这里才烤得着：火苗的半腰、喷火的上半截、两根电极中间
+        let flame = lighter.heatSpot(tuning: tuning)
         let dx: Double = tip.x - flame.x, dy: Double = tip.y - flame.y
         let distance: Double = (dx * dx + dy * dy).squareRoot()
 
@@ -110,7 +161,7 @@ struct GuidePainter {
         let travel = smooth(0.2, 0.78, u)
         let press: Double = smooth(0.06, 0.16, u) * (1 - smooth(0.84, 0.94, u))
         let fade: Double = smooth(0, 0.1, u) * (1 - smooth(0.86, 1, u))
-        let grab = Vec(x: lighter.x, y: lighter.y + Lighter.bodyHeight * 0.42)
+        let grab = lighter.grip
         drawFinger(context, at: Vec(x: grab.x + dx * travel, y: grab.y + dy * travel), press: press, alpha: fade)
     }
 
