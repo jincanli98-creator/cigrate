@@ -332,15 +332,15 @@ struct RitualScene: Sendable {
 
     /// 机身（火柴是火柴盒）平时待的地方：机身上沿的中点，机身的底边离按钮的下沿 96（原型里是 (124, 600)）。
     var dock: Vec {
-        RitualScene.dock(on: stage, spec: lighter.spec)
+        RitualScene.dockSpot(on: stage, spec: lighter.spec)
     }
 
-    private static func dock(on stage: Stage, spec: LighterSpec) -> Vec {
+    private static func dockSpot(on stage: Stage, spec: LighterSpec) -> Vec {
         Vec(x: 124, y: stage.floor - 96 - spec.height)
     }
 
     private static func restingPlace(on stage: Stage, spec: LighterSpec) -> Vec {
-        let spot = dock(on: stage, spec: spec)
+        let spot = dockSpot(on: stage, spec: spec)
         return Vec(x: spot.x + spec.restOffset.x, y: spot.y + spec.restOffset.y)
     }
 

@@ -116,12 +116,13 @@ struct LoadoutPanel: View {
                     .font(.footnote)
                     .foregroundStyle(panelInk)
             }
+            let swatchWidth: CGFloat = kind.skins.count > 4 ? .infinity : 52
             HStack(spacing: 0) {
                 ForEach(kind.skins, id: \.self) { skin in
                     SkinSwatch(look: skin.look, isOn: loadout.skin == skin) {
                         pick(skin: skin)
                     }
-                    .frame(maxWidth: kind.skins.count > 4 ? .infinity : 52)
+                    .frame(maxWidth: swatchWidth)
                     .accessibilityLabel(skin.title)
                 }
                 if kind.skins.count <= 4 {

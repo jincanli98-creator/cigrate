@@ -67,7 +67,7 @@ enum Sounds {
     private static var ambientPlaying: Backdrop?
     private static var ambientLevel = 0.0
     /// 循环放喷火、电弧声的那一个；现在放的是哪一种（没在放是 nil）。
-    private static var hum: AVAudioPlayerNode?
+    private static var humPlayer: AVAudioPlayerNode?
     private static var humPlaying: LighterSpec.Flame?
     private static var humLoops: [LighterSpec.Flame: AVAudioPCMBuffer] = [:]
     /// 做好的环境声；正在后台做的是哪一个。
@@ -174,7 +174,7 @@ enum Sounds {
     static func hum(_ flame: LighterSpec.Flame, level: Double) {
         let wanted: LighterSpec.Flame? = flame != .soft && level > 0.02 ? flame : nil
         guard wanted != nil || humPlaying != nil else { return }
-        guard ready(), let player = hum else {
+        guard ready(), let player = humPlayer else {
             humPlaying = nil
             return
         }
@@ -193,7 +193,7 @@ enum Sounds {
     /// 离开「抽一根」、App 退到后台：一直响着的吸气声、喷火声马上停。
     static func silence() {
         if humPlaying != nil {
-            hum?.stop()
+            humPlayer?.stop()
             humPlaying = nil
         }
         guard isBreathing else { return }
@@ -278,7 +278,7 @@ enum Sounds {
         ambientPlaying = nil
         ambientLevel = 0
         ambientLoops = [:]
-        hum = nil
+        humPlayer = nil
         humPlaying = nil
         humLoops = [:]
         isBroken = false
@@ -365,7 +365,7 @@ enum Sounds {
         voices = players
         breath = loop
         ambient = bed
-        hum = buzz
+        humPlayer = buzz
         engine = made
 
         let sources: [(clip: Clip, samples: [Float])] = [
