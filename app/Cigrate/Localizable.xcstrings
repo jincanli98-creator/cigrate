@@ -1956,19 +1956,19 @@
         }
       }
     },
-    "手机开着静音的时候没有声音。" : {
+    "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sound is off while the phone is on silent."
+            "value" : "Sound is off while the phone is on silent. The flashlight on the back blinks once the moment the flame catches; it stays off during a trip."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机开着静音的时候没有声音。"
+            "value" : "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。"
           }
         }
       }
@@ -4366,6 +4366,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"
+          }
+        }
+      }
+    },
+    "闪光灯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flashlight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闪光灯"
           }
         }
       }

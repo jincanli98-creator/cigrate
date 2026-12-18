@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯（用来算省了多少钱）、声音和震动、用身体来抽的几样、语言、小组件、备份、版本；测试版多一个调参面板。
+/// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；测试版多一个调参面板。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.language) private var language = ""
     @AppStorage(AppSettings.sound) private var soundOn = true
     @AppStorage(AppSettings.haptics) private var hapticsOn = true
+    @AppStorage(AppSettings.flashlight) private var flashlightOn = true
     @AppStorage(AppSettings.blow) private var blowOn = true
     @AppStorage(AppSettings.lips) private var lipsOn = true
     @AppStorage(AppSettings.flick) private var flickOn = true
@@ -54,8 +55,9 @@ struct SettingsView: View {
                     Section {
                         Toggle(tr("声音"), isOn: $soundOn)
                         Toggle(tr("震动"), isOn: $hapticsOn)
+                        Toggle(tr("闪光灯"), isOn: $flashlightOn)
                     } footer: {
-                        Text(tr("手机开着静音的时候没有声音。"))
+                        Text(tr("手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。"))
                     }
                     .tint(Theme.ember)
 

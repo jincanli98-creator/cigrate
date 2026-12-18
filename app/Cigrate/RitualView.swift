@@ -967,6 +967,7 @@ struct RitualView: View {
         for event in events {
             Haptics.play(event, lighter: body)
             Sounds.play(event, exhale: next.exhaleDuration, lighter: body)
+            Flashlight.play(event, lighter: body)
         }
         // 防风打火机喷着火、电弧开着：一直嘶嘶、嗡嗡地响
         Sounds.hum(next.lighter.spec.flame, level: next.lighter.isLit ? next.lighter.flame : 0)
@@ -981,16 +982,18 @@ struct RitualView: View {
     }
 
     /// 吸气的声音和震动马上停（这一根抽完了、切到别的页了：每一帧的 tick 不一定还在跑）。
-    /// 在路上（高铁、飞机）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器。
+    /// 在路上（高铁、飞机）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器，不闪闪光灯。
     private func hushForTravel() {
         let quiet = store.place.isTravel
         Sounds.isQuiet = quiet
         Breath.isQuiet = quiet
         Motion.isQuiet = quiet
+        Flashlight.isQuiet = quiet
     }
 
     private func hush() {
         Sounds.silence()
+        Flashlight.off()
         Haptics.breathe(false, level: 0)
     }
 

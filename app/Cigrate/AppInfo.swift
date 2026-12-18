@@ -31,6 +31,8 @@ enum AppSettings {
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"
+    /// 点着火的那一下闪不闪背面的闪光灯（Bool）。没设过算开着。
+    static let flashlight = "flashlight"
     /// 烟被拖到哪了：离原来的位置差多少（原型画面的单位）。
     static let cigarettePlaceX = "cigarettePlaceX"
     static let cigarettePlaceY = "cigarettePlaceY"

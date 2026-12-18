@@ -16,7 +16,7 @@ DEPLOYMENT_TARGET = "17.0"
 # 界面语言。要加语言见 Cigrate/Language.swift 开头的说明。
 LANGUAGES = ["en", "zh-Hans"]
 
-APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Sounds.swift",
+APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Sounds.swift", "Flashlight.swift",
              "Breath.swift", "Motion.swift", "Store.swift",
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "TripSheet.swift", "LoadoutPanel.swift",
              "ScenePainter.swift", "LighterPainter.swift", "GuidePainter.swift", "BackdropPainter.swift", "SkylineView.swift",
