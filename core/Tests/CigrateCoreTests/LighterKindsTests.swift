@@ -105,7 +105,7 @@ struct LighterKindsTests {
         let before = Vec(x: scene.lighter.x, y: scene.lighter.y)
         scene.touchMoved(to: Vec(x: wheel.x + 20, y: wheel.y + 6), tuning: tuning)
         scene.touchMoved(to: Vec(x: wheel.x + 40, y: wheel.y - 30), tuning: tuning)
-        #expect(abs(scene.lighter.x - (before.x + 20)) < 0.001)
+        #expect(abs(scene.lighter.x - (before.x + 40)) < 0.001)
         #expect(abs(scene.lighter.y - (before.y - 36)) < 0.001)
         run(&scene, seconds: 0.3, tuning: tuning)
         #expect(scene.lighter.isLit)

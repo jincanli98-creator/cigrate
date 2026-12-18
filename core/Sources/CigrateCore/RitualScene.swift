@@ -410,16 +410,18 @@ struct RitualScene: Sendable {
     /// 手指挪了。
     mutating func touchMoved(to p: Vec, tuning: Tuning) {
         guard var current = touch else { return }
+        let previous = current.point
         current.point = p
         switch current.mode {
         case .wheel:
             switch lighter.spec.ignition {
             case .wheelHold where lighter.isLit:
-                // 塑料打火机搓着了还按着：手指挪到哪，打火机跟到哪
+                // 塑料打火机搓着了还按着：手指挪到哪，打火机跟到哪。
+                // 从上一下手指在的地方算起，这一下挪的也算上，不慢一拍
                 if !current.isDragging {
                     current.isDragging = true
                     current.struck = true
-                    current.offset = Vec(x: p.x - lighter.x, y: p.y - lighter.y)
+                    current.offset = Vec(x: previous.x - lighter.x, y: previous.y - lighter.y)
                 }
                 moveLighter(to: Vec(x: p.x - current.offset.x, y: p.y - current.offset.y))
             case .wheel, .wheelHold:
