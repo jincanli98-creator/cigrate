@@ -62,6 +62,8 @@ struct RitualScene: Sendable {
     static let angle = -32 * Double.pi / 180
     /// 手指离爆珠多近算按在它上面（滤嘴长 78、粗 27，差不多盖住整个滤嘴）。
     static let capsuleReach = 26.0
+    /// 手机最多算歪到多少（弧度，八十多度）：再歪就是倒过来了，不跟。
+    static let steepest = 1.45
 
     /// 屏幕多大。按钮的下沿挪了，打火机跟着挪（烟的位置本来就是照它算的）。
     var stage = Stage() {
@@ -105,6 +107,12 @@ struct RitualScene: Sendable {
     var listensForBlow = false
     /// 手机贴在嘴边（距离传感器）：正在用嘴吸。
     private(set) var isAtLips = false
+    /// 手机歪了多少（弧度）：0 是竖直拿着，正的是右边低（屏幕上的「下」偏向右边）。界面每一帧告诉它；
+    /// 没开、读不到就一直是 0，那时候跟原型一模一样。
+    var tiltTarget = 0.0
+    /// 画面里的东西现在照歪了多少的重力算：跟着 tiltTarget 走，慢一点点，手抖的时候不跟着抖。
+    /// 火苗和烟朝真的上面，烟灰、火星朝真的下面，塑料打火机里的液面找平，烟灰垂的方向，都看它。
+    private(set) var tilt = 0.0
 
     private var litTime = 0.0
     private var exhale: Exhale?
@@ -123,6 +131,10 @@ struct RitualScene: Sendable {
     private var missedBlowTime = -9.0
     /// 灭掉的这根火柴已经冒过那一小股烟了。
     private var matchSmoked = false
+    /// tilt 要走到哪（tiltTarget 乘上配方里跟几成、封了顶以后的数）。
+    private var tiltGoal = 0.0
+    /// 上一次往前算的时候 tiltTarget 是多少：画面停着的时候它变了，就得再动起来。
+    private var tiltSeen = 0.0
 
     /// 按在屏幕上的那根手指在干什么（原型里的 ptr）。
     private struct Touch: Sendable {
@@ -237,6 +249,8 @@ struct RitualScene: Sendable {
         if phase == .ready, cigarette.lightProgress > 0 || cigarette.glow > 0 { return true }
         // 刚捏破爆珠，那一圈光还没散完；或者烟的颜色还在变
         if capsuleFlash > 0.01 || abs(mint - (cigarette.isCapsulePopped ? 1 : 0)) > 0.01 { return true }
+        // 手机歪了（或者正在回正），画面里的东西还没跟过去
+        if abs(tiltTarget - tiltSeen) > 0.001 || abs(tilt - tiltGoal) > 0.002 { return true }
         return !smoke.isEmpty || kick > 0.001 || inhaleRing > 0.02
     }
 
@@ -768,6 +782,15 @@ struct RitualScene: Sendable {
         guard dt > 0 else { return }
         time += dt
 
+        // 手机歪了多少：慢一点点跟过去，再告诉打火机（火苗、火星、塑料壳里的液体看它）
+        tiltSeen = tiltTarget
+        tiltGoal = Noise.clamp(tiltTarget * tuning.tiltFollow, -Self.steepest, Self.steepest)
+        tilt = Noise.lerp(tilt, tiltGoal, 1 - exp(-dt / 0.1))
+        if abs(tilt - tiltGoal) < 0.001 {
+            tilt = tiltGoal
+        }
+        lighter.tilt = tilt
+
         // 手指正按着打火机（或者按着塑料打火机的火轮拖着走）：不往回走，用过的火柴也先不换
         let holdingLighter = touch.map { ($0.mode == .lighter || $0.mode == .wheel) && $0.isDragging } ?? false
         let wasLit = lighter.isLit
@@ -805,7 +828,7 @@ struct RitualScene: Sendable {
                     }
                 }
             }
-            if cigarette.ashLength > tuning.ashMax {
+            if cigarette.ashLength > tuning.ashMax * ashHold {
                 dropAsh(auto: true)
             }
             if cigarette.isBurnedOut {
@@ -857,8 +880,16 @@ struct RitualScene: Sendable {
             smoke.emitWisp(seconds: dt, ember: emberPosition, angle: Self.angle, now: time, weight: weight,
                            tuning: tuning)
         }
-        smoke.update(seconds: dt, now: time, stageHeight: stage.height, wind: wind, tuning: tuning,
+        smoke.update(seconds: dt, now: time, stageHeight: stage.height, wind: wind, tilt: tilt, tuning: tuning,
                      random: &random)
+    }
+
+    /// 烟灰能攒到配方里那个长度的几成才自己掉。平常是 1；手机歪到烟头朝下（往左歪过五十八度），
+    /// 烟灰挂不住，攒一小截就掉。
+    var ashHold: Double {
+        // 重力顺着烟身、朝烟头那边的那一份：平常是负的（重力把烟灰往火星上压）
+        let along: Double = -cos(Self.angle + tilt)
+        return 1 - 0.65 * Noise.smooth(0, 0.5, along)
     }
 
     // MARK: - 气流和吹气

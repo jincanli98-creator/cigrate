@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.blow) private var blowOn = true
     @AppStorage(AppSettings.lips) private var lipsOn = true
     @AppStorage(AppSettings.flick) private var flickOn = true
+    @AppStorage(AppSettings.tilt) private var tiltOn = true
     @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
     /// 点过「再演示一遍怎么抽」了：按钮换成一句话。
@@ -76,6 +77,7 @@ struct SettingsView: View {
                         }
                         Toggle(tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
                         Toggle(tr("甩一下手机弹烟灰"), isOn: $flickOn)
+                        Toggle(tr("手机拿歪了，火和烟还是朝上"), isOn: $tiltOn)
                         // 第一次用时画面上的手势示意：做成过的不再演示，这里可以让它从头再来一遍
                         Button(guideWasReset ? tr("下一根会再演示一遍") : tr("再演示一遍怎么抽")) {
                             Guide.reset()

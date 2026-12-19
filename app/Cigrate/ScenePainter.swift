@@ -36,7 +36,13 @@ struct ScenePainter: Sendable {
             context.fill(rect(0, 0, width, height), with: .radialGradient(
                 warm, center: point(width * 0.42, height * 0.52), startRadius: 20, endRadius: height * 0.78))
         } else {
-            BackdropPainter(scenery: scenery, height: height, time: scene.time, sighting: sighting).draw(context)
+            var backdrop = BackdropPainter(scenery: scenery, height: height, time: scene.time, sighting: sighting)
+            // 手机拿歪了：雨还是朝真的下面落；进了隧道，玻璃上映出烟头的火星
+            backdrop.tilt = scene.tilt
+            if scene.cigarette.isLit {
+                backdrop.ember = (scene.emberPosition, scene.cigarette.glow)
+            }
+            backdrop.draw(context)
         }
         context.fill(rect(0, height * 0.72, width, height * 0.28), with: vertical(height * 0.72, height, [
             stop(0, rgba(0, 0, 0, 0)), stop(1, rgba(0, 0, 0, 0.5)),
@@ -399,8 +405,9 @@ struct ScenePainter: Sendable {
         let seed = cigarette.ashBase
         let bottom: Double = -cigarette.remainingLength - Cigarette.emberHeight
         let tipY: Double = bottom - ash
-        // 往下垂：重力在烟自己的坐标里偏向 x 的哪边（烟是斜着的），再带一点这一截自己的弯；离火星越远弯得越多
-        let curl: Double = sin(RitualScene.angle) * 0.9 + 0.5 * Noise.signed(seed * 0.37 + 1.3)
+        // 往下垂：重力在烟自己的坐标里偏向 x 的哪边（烟是斜着的；手机拿歪了，重力的方向跟着变），
+        // 再带一点这一截自己的弯；离火星越远弯得越多
+        let curl: Double = sin(RitualScene.angle + scene.tilt) * 0.9 + 0.5 * Noise.signed(seed * 0.37 + 1.3)
         func bend(_ distance: Double) -> Double { curl * 0.0022 * distance * distance }
 
         let steps = 8

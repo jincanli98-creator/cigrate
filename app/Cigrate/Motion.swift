@@ -1,10 +1,13 @@
 import CoreMotion
 import UIKit
 
-/// 甩手机、把手机贴到嘴边：用身体做的两个动作，都只能在真机上试。
+/// 甩手机、把手机贴到嘴边、把手机拿歪：用身体做的几个动作，都只能在真机上试。
 ///
 /// 甩一下：抽着的时候是弹烟灰，没点着的时候是甩开（或者甩上）打火机的盖子（RitualScene.flick）。
 /// 「抽一根」每一帧来问一次 takeFlick。读的是手机自己的加速度（去掉了重力），不用问权限。
+///
+/// 拿歪：画面里的东西还照真的重力走，火苗和烟朝上，烟灰往下掉，塑料打火机里的液体找平（RitualScene.tiltTarget）。
+/// 读的是重力落在屏幕上的方向，跟甩一下用的是同一份读数。不是手势，在路上也照常。
 ///
 /// 贴到嘴边：手机顶上的距离传感器被挡住（就是打电话时让屏幕变暗的那个），当成把烟送到了嘴边，开始吸；
 /// 拿开就是松口（RitualScene.lips）。传感器开着的时候，一挡住屏幕就会自己暗下去，这是系统做的。
@@ -30,11 +33,17 @@ enum Motion {
         return UserDefaults.standard.object(forKey: AppSettings.lips) as? Bool ?? true
     }
 
-    // MARK: - 甩
+    /// 设置里开着「跟着重力走」没有。没设过算开着。旁边坐着人也不碍事，在路上照常。
+    static var wantsTilt: Bool {
+        guard PreviewScreen.requested == nil else { return false }
+        return UserDefaults.standard.object(forKey: AppSettings.tilt) as? Bool ?? true
+    }
 
-    /// 开始留意手机有没有被甩。
+    // MARK: - 甩、拿歪
+
+    /// 开始留意手机有没有被甩、歪了多少。
     static func start() {
-        guard wantsFlick, manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        guard wantsFlick || wantsTilt, manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
         manager.deviceMotionUpdateInterval = 1.0 / 60
         manager.startDeviceMotionUpdates()
     }
@@ -68,6 +77,40 @@ enum Motion {
     }
 
     private static var lingering = 0.0
+
+    /// 上一次算出来歪了多少（手机快倒过来的时候，左右分不清，照上一次的那一边算）。
+    private static var lastTilt = 0.0
+
+    /// 手机歪了多少（弧度）：0 是竖直拿着，正的是右边低，负的是左边低。
+    /// 平放在桌上的时候重力不落在屏幕上，分不出哪边是下，算 0（越平越往 0 靠）。没开、读不到也是 0。
+    /// 「抽一根」每一帧来问一次；RitualScene 自己会慢一点点跟过去，这里不用再平滑。
+    static func tilt() -> Double {
+        guard wantsTilt, let motion = manager.deviceMotion else {
+            lastTilt = 0
+            return 0
+        }
+        let pull = motion.gravity
+        // 重力落在屏幕上的那一份：往右是 x，往下是 -y（竖直拿着的时候是 (0, 1)）
+        let across: Double = pull.x, down: Double = -pull.y
+        let onScreen: Double = (across * across + down * down).squareRoot()
+        var angle: Double = atan2(across, down)
+        // 快倒过来了（离正着超过一百五十度）：左右来回跳，照上一次的那一边
+        if abs(angle) > 2.6, lastTilt != 0 {
+            angle = lastTilt > 0 ? abs(angle) : -abs(angle)
+        }
+        let steep: Double = min(max(angle, -1.45), 1.45)
+        // 平着放：重力几乎不落在屏幕上，方向是乱的，慢慢收回 0
+        let share: Double = min(1, max(0, (onScreen - 0.25) / 0.35))
+        let leaning: Double = steep * share * share * (3 - 2 * share)
+        lastTilt = leaning
+        return leaning
+    }
+
+    /// 手机现在歪了多少度（调参面板里看读数用）；读不到是 nil。
+    static func tiltDegrees() -> Double? {
+        guard manager.deviceMotion != nil else { return nil }
+        return tilt() * 180 / .pi
+    }
 
     // MARK: - 贴到嘴边
 

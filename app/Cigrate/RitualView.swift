@@ -6,8 +6,10 @@ import UIKit
 /// → 问一句「现在还想抽吗」→ 记一次忍住了。滤嘴里有爆珠的，按一下滤嘴捏破，之后的烟带薄荷色。
 /// 烟可以拖着挪地方；没点着的时候右上角能换款式、换场景（LoadoutPanel）。
 /// 也可以用身体来抽：手指划过把烟搅开，吸完对着手机吹气把烟吐出来（Breath，要麦克风），
-/// 手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
+/// 手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。手机拿歪了，火苗和烟还是朝真的上面、烟灰朝真的下面
+/// （Motion.tilt 读重力，交给 RitualScene.tiltTarget）。
 /// 抽着的时候窗外偶尔碰上一件小事（Sighting：流星、一只猫……），点一下有点反应，碰上过的记进见闻。
+/// 路上（高铁、飞机）有路上的：对面来车、隧道、过江，雷暴云、极光；前三样来的时候手上有一阵震动。
 /// 点着以后标签栏收起来、底下才出按钮，整个屏幕只剩画面；抽完的卡片上，城里为这一根亮一扇窗。
 ///
 /// 画面照浏览器原型（prototype/）重写：状态和每一帧的计算在 core 的 RitualScene，画法在 ScenePainter，
@@ -319,6 +321,8 @@ struct RitualView: View {
             case .shootingStar: 0.35
             // 鸟飞到 0.45 正好在烟后面，截不到
             case .birds: 0.7
+            // 雷暴云停在刚亮过一下的地方
+            case .storm: 0.46
             default: 0.45
             }
             return (slot, progress)
@@ -330,7 +334,8 @@ struct RitualView: View {
     private func sightingFrame(height: Double) -> SightingFrame? {
         guard let current = currentSighting else { return nil }
         let slot = current.slot
-        var frame = SightingFrame(sighting: slot.sighting, progress: current.progress, seed: slot.seed, height: height)
+        var frame = SightingFrame(sighting: slot.sighting, progress: current.progress, seed: slot.seed, height: height,
+                                  place: store.place)
         if let tap = sightingTap, tap.start == slot.start {
             let since = scene.smokingSeconds - tap.at
             if since < slot.sighting.reactionSeconds {
@@ -367,6 +372,11 @@ struct RitualView: View {
             return
         }
         noticed.insert(slot.start)
+        // 路上的那几样来的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当）。
+        // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
+        if slot.sighting.isFelt, !scene.isHolding {
+            Haptics.arrival(slot.sighting)
+        }
         let isNew = store.journal.timesSeen(slot.sighting) == 0
         store.addSighting(slot.sighting)
         if isNew {
@@ -730,6 +740,9 @@ struct RitualView: View {
         if Motion.wantsFlick {
             tips.append(tr("甩一下手机，弹掉烟灰"))
         }
+        if Motion.wantsTilt, !reduceMotion {
+            tips.append(tr("把手机歪一歪，烟还是往上飘"))
+        }
         return scene.puffs <= tips.count ? tips[scene.puffs - 1] : nil
     }
 
@@ -937,11 +950,16 @@ struct RitualView: View {
         let tuning = store.recipe
         var next = scene
         next.stage = stage
-        // 身体的动作：对着手机吹气有多使劲、手机是不是被甩了一下
+        // 身体的动作：对着手机吹气有多使劲、手机是不是被甩了一下、手机拿歪了多少
         next.listensForBlow = Breath.isListening
         next.blow = Breath.strength(floor: tuning.blowFloor, ceiling: tuning.blowCeiling, seconds: seconds)
         if Motion.takeFlick(force: tuning.flickForce) {
             next.flick()
+        }
+        // 手上一直有一点点抖：变了半度多才算数，不然画面永远停不下来（RitualScene 会慢一点点跟过去，看不出一格一格的）
+        let tilt = tiltNow
+        if abs(tilt - next.tiltTarget) > 0.012 {
+            next.tiltTarget = tilt
         }
         if PreviewScreen.requested == .smoking {
             RitualView.demo(&next, step: &demoStep, tuning: tuning)
@@ -1020,9 +1038,27 @@ struct RitualView: View {
         scene.lips(near: near, tuning: store.recipe)
     }
 
+    /// 手机现在歪了多少（弧度，见 Motion.tilt）。开着「减弱动态效果」的不跟；云端截图可以当启动参数给一个假的。
+    private var tiltNow: Double {
+        if PreviewScreen.requested != nil {
+            // 启动参数里给的是度数；写不了负号，过了 180 算往左（325 就是左边低 35 度）
+            let degrees = UserDefaults.standard.double(forKey: AppSettings.previewTilt)
+            return (degrees > 180 ? degrees - 360 : degrees) * .pi / 180
+        }
+        return reduceMotion ? 0 : Motion.tilt()
+    }
+
     /// 一秒三十下的节拍。
     private func beat() {
         Sounds.ambience(isVisible ? store.place : nil, seconds: 1.0 / 30)
+        // 画面停着的时候（暗处、没东西在动）手机歪了：告诉 RitualScene 一声，它会让画面再动起来
+        // （塑料打火机里的液体要跟着流）。画面在动的时候每一帧的 tick 自己会说
+        if isVisible, scenePhase == .active {
+            let tilt = tiltNow
+            if abs(tilt - scene.tiltTarget) > 0.012 {
+                scene.tiltTarget = tilt
+            }
+        }
         // 这一程到点了：手上没有点着的烟的时候，把到站的卡片拿出来
         if isVisible, !showsArrival, !showsTrip, scene.phase == .ready,
            let trip = store.journal.activeTrip, trip.hasArrived(at: .now) {
@@ -1250,6 +1286,11 @@ extension Sighting {
         case .birds: tr("一群鸟")
         case .boat: tr("海上的船")
         case .lightning: tr("闪电")
+        case .passingTrain: tr("对面来的车")
+        case .tunnel: tr("隧道")
+        case .bridge: tr("过江")
+        case .storm: tr("远处的雷暴")
+        case .aurora: tr("极光")
         }
     }
 
@@ -1264,6 +1305,11 @@ extension Sighting {
         case .birds: "bird.fill"
         case .boat: "sailboat.fill"
         case .lightning: "cloud.bolt.fill"
+        case .passingTrain: "tram.fill"
+        case .tunnel: "tram.fill.tunnel"
+        case .bridge: "water.waves"
+        case .storm: "cloud.bolt.rain.fill"
+        case .aurora: "rainbow"
         }
     }
 
@@ -1278,10 +1324,15 @@ extension Sighting {
         case .birds: tr("一群鸟飞过去")
         case .boat: tr("海上有一条船")
         case .lightning: tr("打闪了")
+        case .passingTrain: tr("对面来车了")
+        case .tunnel: tr("进隧道了，玻璃上映着你的火星")
+        case .bridge: tr("过江了")
+        case .storm: tr("远处的云里在打闪")
+        case .aurora: tr("窗外有极光")
         }
     }
 
-    /// 点中了以后那一行。
+    /// 点中了以后那一行（点不着的那几样用不上，跟上面一样）。
     var reactionLine: String {
         switch self {
         case .shootingStar: tr("愿望收下了")
@@ -1292,6 +1343,9 @@ extension Sighting {
         case .birds: tr("鸟群散开了")
         case .boat: tr("船上的灯回了你一下")
         case .lightning: tr("打闪了")
+        case .passingTrain, .tunnel, .bridge: line
+        case .storm: tr("它又亮了一下")
+        case .aurora: tr("极光亮了起来")
         }
     }
 }

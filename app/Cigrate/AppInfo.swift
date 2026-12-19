@@ -25,6 +25,11 @@ enum AppSettings {
     static let blow = "blow"
     static let lips = "lips"
     static let flick = "flick"
+    /// 手机拿歪了，火苗、烟、烟灰还照真的重力走（Bool）。没设过算开着。
+    static let tilt = "tilt"
+    /// 只给云端截图用：假装手机右边低了这么多度（Double），比如「-previewTilt 35」；启动参数里写不了负号，
+    /// 过了 180 算往左（「-previewTilt 325」是左边低 35 度）。真机上读的是传感器。
+    static let previewTilt = "previewTilt"
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步的手势已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再演示。

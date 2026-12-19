@@ -52,6 +52,9 @@ struct Lighter: Sendable {
     private(set) var sway = 0.0
     /// 火苗那里横着刮的风有多快（手指划过、吹气带起来的，RitualScene 每帧告诉它）。原型里还没有。
     var gust = 0.0
+    /// 手机歪了多少（弧度，正的是屏幕上的「下」偏向右边；RitualScene 每帧告诉它）。火苗朝上、火星往下掉、
+    /// 塑料打火机里的液面找平，都看它。原型里还没有；是 0 的时候跟原型一模一样。
+    var tilt = 0.0
     /// 上一次没打着是什么时候。
     private(set) var failTime = -9.0
     private(set) var sparks: [WheelSpark] = []
@@ -63,8 +66,10 @@ struct Lighter: Sendable {
     private(set) var appear = 1.0
     /// 打着的那一下闪的光，1 很快回到 0。
     private(set) var flash = 0.0
-    /// 塑料打火机里的液面歪了多少（弧度）：打火机一挪，液体晃一晃。
+    /// 塑料打火机里的液面歪了多少（弧度，正的是右边高）：打火机一挪，液体晃一晃；手机歪了，液面还是平的。
     private(set) var slosh = 0.0
+    /// 液面该停在哪（弧度）：晃完了就停在这。手机竖直拿着、打火机没在挪的时候是 0。
+    private(set) var sloshRest = 0.0
 
     private var openVelocity = 0.0
     private var wheelTarget = 0.0
@@ -105,7 +110,7 @@ struct Lighter: Sendable {
         if abs(open - target) > 0.001 || abs(openVelocity) > 0.01 { return true }
         if isLit || flame > 0.02 || !sparks.isEmpty || isGoingHome { return true }
         if spent > 0 || appear < 1 || flash > 0.01 { return true }
-        if abs(slosh) > 0.002 || abs(sloshVelocity) > 0.01 { return true }
+        if abs(slosh - sloshRest) > 0.002 || abs(sloshVelocity) > 0.01 { return true }
         return abs(wheelRotation - wheelTarget) > 0.01 || abs(sway) > 1
     }
 
@@ -139,14 +144,24 @@ struct Lighter: Sendable {
         Vec(x: x + Self.matchDirection.x * Self.matchLength, y: y + Self.matchDirection.y * Self.matchLength)
     }
 
-    /// 烟头凑到哪最好点（火苗的半腰；电弧是正中间）。
+    /// 手机歪着的时候，火苗朝真的上面（不是朝屏幕顶上）：整个火苗绕着它的根转过去这么多弧度
+    /// （正的是火苗的尖往屏幕左边倒）。软的火苗照实跟着；喷火是气压冲出来的，只偏一点；
+    /// 电弧不管（跟被风吹歪的倍数是同一个）。手机竖直拿着是 0。
+    var flameTurn: Double {
+        tilt * min(1, spec.leanScale)
+    }
+
+    /// 烟头凑到哪最好点（火苗的半腰；电弧是正中间）。手机歪着的时候火苗是斜的，半腰也跟着偏。
     func heatSpot(tuning: Tuning) -> Vec {
         let base = flameBase
+        let reach: Double
         switch spec.flame {
         case .arc: return base
-        case .jet: return Vec(x: base.x, y: base.y - tuning.flameHeight * 0.55)
-        case .soft: return Vec(x: base.x, y: base.y - tuning.flameHeight * 0.5)
+        case .jet: reach = tuning.flameHeight * 0.55
+        case .soft: reach = tuning.flameHeight * 0.5
         }
+        let turn = flameTurn
+        return Vec(x: base.x - sin(turn) * reach, y: base.y - cos(turn) * reach)
     }
 
     /// p 是不是按在打火机上（火柴是按在手上那一根上）。
@@ -160,6 +175,7 @@ struct Lighter: Sendable {
     }
 
     /// 火苗的尖往旁边偏多少：打火机挪得快就往后倒，有风就被吹偏。
+    /// （手机歪着的时候整个火苗另外绕着根转过去，见 flameTurn；这里说的是火苗自己的方向上偏多少。）
     func flameLean(tuning: Tuning) -> Double {
         let dragged: Double = -sway * tuning.flameLean * 0.09
         let blown: Double = Noise.clamp(gust * 0.07, -30, 30)
@@ -174,11 +190,18 @@ struct Lighter: Sendable {
             let dx = tip.x - base.x, dy = tip.y - base.y
             return (dx * dx + dy * dy).squareRoot() < spec.heatReach
         }
+        // 手机歪着的时候火苗是绕着根转过去的：把烟头转回火苗自己的方向再比
+        var spot = tip
+        let turn = flameTurn
+        if turn != 0 {
+            let dx: Double = tip.x - base.x, dy: Double = tip.y - base.y
+            spot = Vec(x: base.x + dx * cos(turn) - dy * sin(turn), y: base.y + dx * sin(turn) + dy * cos(turn))
+        }
         let lean = flameLean(tuning: tuning)
         let reach: Double = spec.flame == .jet ? 0.92 : 0.82
         let from = Vec(x: base.x + lean * 0.25, y: base.y - tuning.flameHeight * 0.25)
         let to = Vec(x: base.x + lean, y: base.y - tuning.flameHeight * reach)
-        return Lighter.distance(from: tip, toSegment: from, to) < spec.heatReach
+        return Lighter.distance(from: spot, toSegment: from, to) < spec.heatReach
     }
 
     // MARK: - 动作
@@ -320,20 +343,23 @@ struct Lighter: Sendable {
         sway = Noise.lerp(sway, speed, 1 - exp(-12 * dt))
         previousX = x
 
-        // 塑料打火机里的液体：挪得快，液面往后歪，停下来晃几下才平
+        // 塑料打火机里的液体：挪得快，液面往后歪，停下来晃几下才平；手机歪了，液体往低的那边流，液面还是平的
         if spec.body == .plastic {
-            let lean: Double = Noise.clamp(-sway * 0.0016, -0.45, 0.45)
+            sloshRest = Noise.clamp(tilt, -1.1, 1.1)
+            let lean: Double = Noise.clamp(-sway * 0.0016, -0.45, 0.45) + sloshRest
             sloshVelocity += ((lean - slosh) * 70 - sloshVelocity * 3.2) * dt
             slosh += sloshVelocity * dt
         }
 
-        // 火星：往外蹦出去，很快掉下来、灭掉
+        // 火星：往外蹦出去，很快掉下来、灭掉（手机歪着的时候照歪了的重力掉）
+        let fallX: Double = 500 * sin(tilt), fallY: Double = 500 * cos(tilt)
         var kept: [WheelSpark] = []
         kept.reserveCapacity(sparks.count)
         for var spark in sparks {
             spark.age += dt
             if spark.age >= spark.life { continue }
-            spark.vy += 500 * dt
+            spark.vx += fallX * dt
+            spark.vy += fallY * dt
             spark.x += spark.vx * dt
             spark.y += spark.vy * dt
             kept.append(spark)

@@ -282,7 +282,8 @@ struct LighterPainter {
         inside.clip(to: rounded(-half + 3, 3, width - 6, height - 10, top: 4, bottom: 11))
         let surface: Double = height * 0.4
         let tilt: Double = tan(lighter.slosh) * half
-        let stir: Double = min(1, abs(lighter.slosh) * 6 + 0.12)
+        // 波纹看的是液面离它该停的地方还差多少：手机歪着、液面停稳了，就只剩一点点
+        let stir: Double = min(1, abs(lighter.slosh - lighter.sloshRest) * 6 + 0.12)
         var level: [CGPoint] = []
         for index in 0...10 {
             let u = Double(index) / 10
@@ -680,6 +681,18 @@ struct LighterPainter {
         ])
     }
 
+    /// 手机拿歪了的时候火苗朝真的上面：把画布绕着火苗的根转过去（Lighter.flameTurn），火苗照原样画，长短粗细都不变。
+    /// 手机竖直拿着就是原来的画布。原型里还没有。
+    private func turned(_ context: GraphicsContext, around base: Vec) -> GraphicsContext {
+        let turn = lighter.flameTurn
+        guard turn != 0 else { return context }
+        var c = context
+        c.translateBy(x: base.x, y: base.y)
+        c.rotate(by: .radians(-turn))
+        c.translateBy(x: -base.x, y: -base.y)
+        return c
+    }
+
     /// 火苗：一团光晕，外焰，里面一层更亮的内焰。高矮粗细一直在抖，拖动的时候往后倒（原型的 drawFlame）。
     /// 火柴刚划着的那一下火苗冲得大，还多一团亮光。
     private func drawSoftFlame(_ context: GraphicsContext) {
@@ -687,6 +700,8 @@ struct LighterPainter {
         guard k > 0.02 else { return }
         let base = lighter.flameBase
         let x = base.x, y = base.y
+        // 手机拿歪了，火苗还是朝真的上面：画布绕着火苗的根转过去，下面照原样画
+        let context = turned(context, around: base)
         let now = time
         let colors = tuning.flameTint.colors(for: .soft, time: now)
         let flicker = tuning.flameFlicker
@@ -745,6 +760,8 @@ struct LighterPainter {
         guard k > 0.02 else { return }
         let base = lighter.flameBase
         let x = base.x, y = base.y
+        // 喷火只跟着重力偏一点（见 Lighter.flameTurn）
+        let context = turned(context, around: base)
         let colors = tuning.flameTint.colors(for: .jet, time: time)
         let flutter: Double = 1 + tuning.flameFlicker * Noise.fbm(time * 21)
         let h: Double = tuning.flameHeight * k * flutter

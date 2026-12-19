@@ -171,6 +171,38 @@ jobs:
           sleep 5
           xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/en-sighting-cat.png"
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          # 路上的见闻：高铁上对面来车、隧道、过江，飞机上雷暴云、极光，还有从车窗、舷窗里看见的流星和别的飞机
+          # （「-trip」是在哪一程上）。后两张是点中了雷暴云、极光以后的样子
+          for item in "passingTrain train" "tunnel train" "bridge train" "shootingStar train" \
+                      "storm plane" "aurora plane" "nightFlight plane"; do
+            set -- $item
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting "$1" -trip "$2" -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/sighting-$2-$1.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for kind in storm aurora; do
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting "$kind" -sightingTap YES -trip plane -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/sighting-plane-$kind-tap.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          # 手机拿歪了（「-previewTilt」是假装右边低了多少度；过了 180 是往左，325 就是左边低 35 度，启动参数里写不了负号）：
+          # 烟还是往真的上面飘、烟灰往下垂、雨照样往下落（头三天在下雨）；火苗朝上；塑料打火机里的液面是平的
+          for item in "smoke-left 325" "smoke-right 35"; do
+            set -- $item
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen sighting -sighting nightFlight -backdrop rooftop -days 2 -previewTilt "$2" -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 6
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/tilt-$1.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
+          for item in "flame brass 30" "match matchKraft 320" "torch torchTitanium 40" "plastic plasticBlue 30"; do
+            set -- $item
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen lighter -lighterSkin "$2" -previewTilt "$3" -backdrop rooftop -learned "$known" -AppleLanguages "(zh-Hans)"
+            sleep 5
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/tilt-$1.png"
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          done
           # 桌面和锁屏的小组件：真的小组件云端截不到，App 里照差不多的大小各摆一个（同一份代码画的）。
           # 两种语言各一张，再看几种天色
           for lang in zh-Hans en; do

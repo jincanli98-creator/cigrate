@@ -67,6 +67,7 @@ struct TuningView: View {
                 slider(tr("多响算使足了劲（分贝）"), \.blowCeiling, -40...0)
                 slider(tr("含着烟最多等几秒"), \.holdBreath, 0.5...6)
                 slider(tr("甩多猛才算（重力的倍数）"), \.flickForce, 0.8...4)
+                slider(tr("跟着重力走几成"), \.tiltFollow, 0...1.5)
                 SensorReadout()
             }
 
@@ -141,6 +142,7 @@ private struct SensorReadout: View {
                 row(tr("麦克风低频响度（分贝）"), heard.map { $0.low })
                 row(tr("麦克风整体响度（分贝）"), heard.map { $0.all })
                 row(tr("刚才甩的力度（重力的倍数）"), Motion.recentPush())
+                row(tr("手机歪了多少（度）"), Motion.tiltDegrees())
             }
         }
     }

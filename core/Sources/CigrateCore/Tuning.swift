@@ -124,6 +124,8 @@ struct Tuning: Codable, Equatable, Sendable {
     var holdBreath: Double = 2.5
     /// 手机甩多猛才算弹了一下（重力加速度的倍数）。
     var flickForce: Double = 1.8
+    /// 手机歪了以后，火苗、烟、烟灰跟着重力走几成：1 是照实跟，0 是不管（跟原型一样）。
+    var tiltFollow: Double = 1
 
     // MARK: 环境
 
@@ -189,6 +191,7 @@ struct Tuning: Codable, Equatable, Sendable {
         blowCeiling = try values.decodeIfPresent(Double.self, forKey: .blowCeiling) ?? blowCeiling
         holdBreath = try values.decodeIfPresent(Double.self, forKey: .holdBreath) ?? holdBreath
         flickForce = try values.decodeIfPresent(Double.self, forKey: .flickForce) ?? flickForce
+        tiltFollow = try values.decodeIfPresent(Double.self, forKey: .tiltFollow) ?? tiltFollow
         backdrop = (try? values.decodeIfPresent(Backdrop.self, forKey: .backdrop)) ?? backdrop
         wind = try values.decodeIfPresent(Double.self, forKey: .wind) ?? wind
         timeScale = try values.decodeIfPresent(Double.self, forKey: .timeScale) ?? timeScale

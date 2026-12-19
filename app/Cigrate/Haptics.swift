@@ -89,6 +89,44 @@ enum Haptics {
         }
     }
 
+    /// 路上的见闻来了，手上跟着一阵：对面来车是「砰」的一下加两三秒越来越轻的轰隆，
+    /// 进隧道是闷闷的一下加一小阵低低的嗡，过桥是钢梁一格一格的咣当。别的见闻来的时候不震。
+    static func arrival(_ sighting: Sighting) {
+        guard isOn else { return }
+        let beats: [Beat]
+        switch sighting {
+        case .passingTrain:
+            // 车头那一下气浪，然后车身一节一节地过去：轰隆声每隔一小段换一档，越来越轻
+            var rumble = [Beat(at: 0, intensity: 1, sharpness: 0.35),
+                          Beat(at: 0.02, intensity: 0.9, sharpness: 0.1, duration: 0.4)]
+            for index in 0..<8 {
+                let level: Float = 0.75 - 0.07 * Float(index)
+                rumble.append(Beat(at: 0.42 + Double(index) * 0.3, intensity: level, sharpness: 0.12, duration: 0.3))
+                // 每一节车厢的接缝：轻轻的一下
+                rumble.append(Beat(at: 0.5 + Double(index) * 0.3, intensity: level * 0.7, sharpness: 0.6))
+            }
+            beats = rumble
+        case .tunnel:
+            beats = [Beat(at: 0, intensity: 0.85, sharpness: 0.1),
+                     Beat(at: 0.03, intensity: 0.5, sharpness: 0, duration: 0.9),
+                     Beat(at: 0.93, intensity: 0.25, sharpness: 0, duration: 0.6)]
+        case .bridge:
+            // 咣当、咣当：两下一组，四组
+            var clacks: [Beat] = []
+            for index in 0..<4 {
+                let at: Double = Double(index) * 0.46
+                clacks.append(Beat(at: at, intensity: 0.6, sharpness: 0.45))
+                clacks.append(Beat(at: at + 0.11, intensity: 0.4, sharpness: 0.3))
+            }
+            beats = clacks
+        default:
+            return
+        }
+        if !run(beats) {
+            impact(.medium, 0.8)
+        }
+    }
+
     /// 城里为这一根亮了一扇窗：轻轻的两下。
     static func window() {
         guard isOn else { return }

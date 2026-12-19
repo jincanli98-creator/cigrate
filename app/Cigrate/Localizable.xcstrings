@@ -1531,6 +1531,23 @@
         }
       }
     },
+    "它又亮了一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It flashed again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它又亮了一下"
+          }
+        }
+      }
+    },
     "它回头看了你一眼" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1578,6 +1595,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "对着手机底部吹气，把烟吐出来"
+          }
+        }
+      }
+    },
+    "对面来的车" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A passing train"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对面来的车"
+          }
+        }
+      }
+    },
+    "对面来车了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A train rushes past"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对面来车了"
           }
         }
       }
@@ -2007,6 +2058,40 @@
         }
       }
     },
+    "手机拿歪了，火和烟还是朝上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flame and smoke stay upright when the phone tilts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机拿歪了，火和烟还是朝上"
+          }
+        }
+      }
+    },
+    "手机歪了多少（度）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone tilt (degrees)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机歪了多少（度）"
+          }
+        }
+      }
+    },
     "手机顶部贴近嘴边就吸" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2092,6 +2177,23 @@
         }
       }
     },
+    "把手机歪一歪，烟还是往上飘" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilt the phone — the smoke still rises"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把手机歪一歪，烟还是往上飘"
+          }
+        }
+      }
+    },
     "把火苗拖到烟头下面" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2160,19 +2262,19 @@
         }
       }
     },
-    "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上。" : {
+    "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Things you spot out the window while you wait. Some take a few visits."
+            "value" : "Things you spot out the window while you wait. Some take a few visits; some only happen on a trip."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上。"
+            "value" : "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"
           }
         }
       }
@@ -2615,6 +2717,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本色"
+          }
+        }
+      }
+    },
+    "极光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极光"
+          }
+        }
+      }
+    },
+    "极光亮了起来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The aurora brightens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极光亮了起来"
           }
         }
       }
@@ -3673,6 +3809,23 @@
         }
       }
     },
+    "窗外有极光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora outside the window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗外有极光"
+          }
+        }
+      }
+    },
     "粉" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4098,6 +4251,23 @@
         }
       }
     },
+    "跟着重力走几成" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much things follow gravity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着重力走几成"
+          }
+        }
+      }
+    },
     "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4179,6 +4349,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轻点打火机，打开盖子"
+          }
+        }
+      }
+    },
+    "过江" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A river crossing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过江"
+          }
+        }
+      }
+    },
+    "过江了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crossing the river"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过江了"
           }
         }
       }
@@ -4336,6 +4540,23 @@
         }
       }
     },
+    "进隧道了，玻璃上映着你的火星" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Into a tunnel — your ember glows in the glass"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进隧道了，玻璃上映着你的火星"
+          }
+        }
+      }
+    },
     "远处在放烟花" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4353,6 +4574,23 @@
         }
       }
     },
+    "远处的云里在打闪" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning inside a far-off cloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远处的云里在打闪"
+          }
+        }
+      }
+    },
     "远处的烟花" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4366,6 +4604,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远处的烟花"
+          }
+        }
+      }
+    },
+    "远处的雷暴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A distant storm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远处的雷暴"
           }
         }
       }
@@ -4536,6 +4791,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "防风"
+          }
+        }
+      }
+    },
+    "隧道" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tunnel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隧道"
           }
         }
       }

@@ -15,6 +15,10 @@ struct BackdropPainter {
     var sighting: SightingFrame?
     /// 要圈出来的那扇「你的窗」是第几扇，和圈出来以后过了几秒：刚忍住一次亮的那一扇、记录页里点开的那一扇。
     var highlight: (window: Int, seconds: Double)?
+    /// 手机拿歪了多少（弧度，RitualScene.tilt）：雨还是朝真的下面落。小组件、记录页里没有，是 0。
+    var tilt = 0.0
+    /// 烟头的火星在哪、多亮：进了隧道，玻璃上映着它。没点着是 nil。
+    var ember: (at: Vec, glow: Double)?
 
     private var width: Double {
         Stage.width
@@ -35,8 +39,19 @@ struct BackdropPainter {
         case .plane:
             drawPlane(context)
         }
-        if let sighting {
-            drawSighting(context, sighting)
+        guard let sighting else { return }
+        if let pane = Pane.of(scenery.place, height: height) {
+            // 路上的见闻只画在玻璃里面（飞机上还要在遮光板底下）：窗框、窗台不能被盖住
+            var glass = context
+            glass.clip(to: Path(roundedRect: CGRect(x: pane.left, y: pane.top, width: pane.width, height: pane.height),
+                                cornerRadius: pane.corner))
+            if pane.clear > pane.top {
+                glass.clip(to: Path(CGRect(x: pane.left, y: pane.clear, width: pane.width,
+                                           height: pane.bottom - pane.clear)))
+            }
+            drawSighting(glass, sighting, pane: pane)
+        } else {
+            drawSighting(context, sighting, pane: nil)
         }
     }
 
@@ -264,8 +279,14 @@ struct BackdropPainter {
         }
     }
 
-    /// 雨：斜着往下落的细线，落到底了从顶上再来。
+    /// 雨：斜着往下落的细线，落到底了从顶上再来。手机拿歪了，雨丝还是朝真的下面（平常就带一点斜）。
     private func drawStreaks(_ c: GraphicsContext, count: Int, alpha: Double) {
+        // 雨丝朝哪边斜（弧度，从屏幕的正下方量）：竖直拿着的时候往左偏一点点，是原来的 0.14
+        let lean: Double = Noise.clamp(tilt, -1.2, 1.2)
+        let slant: Double = lean - atan(0.14)
+        let slantX: Double = sin(slant), slantY: Double = cos(slant)
+        // 歪着的时候雨顺着斜的方向落：每往下落一点，横着偏这么多
+        let drift: Double = tan(lean)
         var streaks = Path()
         for index in 0..<count {
             let n = Double(index)
@@ -274,10 +295,14 @@ struct BackdropPainter {
             let travel: Double = height + length + 40
             let start: Double = Noise.hash(n * 6.1 + 7) * travel
             let fall: Double = (start + time * speed).truncatingRemainder(dividingBy: travel)
-            let x: Double = Noise.hash(n * 8.9 + 6) * (width + 60) - 10
+            var x: Double = Noise.hash(n * 8.9 + 6) * (width + 60) - 10
+            if drift != 0 {
+                // 出了边从另一边回来
+                x = wrap(x + 10 + fall * drift, width + 60) - 10
+            }
             let y: Double = fall - length
             streaks.move(to: point(x, y))
-            streaks.addLine(to: point(x - length * 0.14, y + length))
+            streaks.addLine(to: point(x + length * slantX, y + length * slantY))
         }
         c.stroke(streaks, with: .color(rgba(200, 220, 255, alpha)), lineWidth: 1)
     }
@@ -609,7 +634,8 @@ struct BackdropPainter {
     // MARK: - 窗外的小事
 
     /// 窗外碰上的那件小事。都画得小、远，像真的在窗外；点中了的有一点反应（SightingFrame.reaction）。
-    private func drawSighting(_ c: GraphicsContext, _ s: SightingFrame) {
+    /// pane 是车窗（舷窗）的玻璃：路上的那几样照它摆（c 已经裁到玻璃里了）；不在路上是 nil。
+    private func drawSighting(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane?) {
         let p: Double = s.progress
         // 出现、离开的时候淡入淡出
         let fade: Double = Noise.smooth(0, 0.06, p) * (1 - Noise.smooth(0.92, 1, p))
@@ -682,8 +708,334 @@ struct BackdropPainter {
             ]))
         case .lightning:
             drawLightning(c, s)
+        case .passingTrain:
+            if let pane {
+                drawPassingTrain(c, s, pane: pane)
+            }
+        case .tunnel:
+            if let pane {
+                drawTunnel(c, s, pane: pane)
+            }
+        case .bridge:
+            if let pane {
+                drawBridge(c, s, pane: pane, fade: fade)
+            }
+        case .storm:
+            if let pane {
+                drawStorm(c, s, pane: pane, fade: fade, reacting: reacting)
+            }
+        case .aurora:
+            if let pane {
+                drawAurora(c, s, pane: pane, fade: fade, reacting: reacting)
+            }
         }
     }
+
+    // MARK: - 路上的见闻
+
+    /// 对面来的车：贴着窗冲过去的一大片黑影，中间一排亮着的窗快得连成一条光带，一格一格地闪。
+    /// 车头的大灯先亮一下，三秒多以后车尾的红灯一闪，窗外又回来了。
+    private func drawPassingTrain(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane) {
+        let front: Double = s.trainFront
+        let back: Double = front + SightingFrame.trainLength
+        let roof: Double = pane.horizon - height * 0.15
+        let band: Double = pane.horizon - height * 0.07
+        let bandTall: Double = height * 0.085
+        let lamp: Double = band + bandTall + 26
+        // 车头的大灯：比车头先到
+        if front > pane.left - 160 {
+            drawGlow(c, front + 6, lamp, 150, [235, 240, 255], 0.5)
+            drawGlow(c, front + 14, lamp, 36, [255, 255, 255], 0.9)
+        }
+        let from: Double = max(pane.left, front), to: Double = min(pane.right, back)
+        guard to > from else { return }
+        // 车身：车头车尾是斜下去的
+        let nose: Double = 170
+        let chin: Double = roof + (pane.bottom - roof) * 0.5
+        var body = Path()
+        body.move(to: point(front, pane.bottom))
+        body.addLine(to: point(front, chin))
+        body.addQuadCurve(to: point(front + nose, roof), control: point(front + 30, roof + 8))
+        body.addLine(to: point(back - nose, roof))
+        body.addQuadCurve(to: point(back, chin), control: point(back - 30, roof + 8))
+        body.addLine(to: point(back, pane.bottom))
+        body.closeSubpath()
+        c.fill(body, with: vertical(roof, pane.bottom, [
+            stop(0, hex(0x10141E)), stop(0.25, hex(0x090B12)), stop(1, hex(0x030406)),
+        ]))
+        var g = c
+        g.clip(to: body)
+        // 车顶被天光照着的一道边
+        fill(g, from, roof, to - from, 1.4, .color(rgba(150, 170, 215, 0.28)))
+        // 一排亮着的窗：快得连成一条光带
+        fill(g, from, band, to - from, bandTall, vertical(band, band + bandTall, [
+            stop(0, rgba(255, 210, 150, 0.62)), stop(0.45, rgba(255, 232, 190, 0.9)), stop(1, rgba(255, 196, 124, 0.55)),
+        ]))
+        // 窗和窗之间的柱子：糊成一道一道暗的，跟着车飞过去
+        let pitch: Double = 110
+        var pillars = Path()
+        var pillar: Double = ((from - front) / pitch).rounded(.down)
+        while front + pillar * pitch < to {
+            pillars.addRect(CGRect(x: front + pillar * pitch, y: band, width: 44, height: bandTall))
+            pillar += 1
+        }
+        g.fill(pillars, with: .color(rgba(10, 12, 18, 0.42)))
+        // 一节车厢接着一节：门和接缝那一段是黑的
+        let car: Double = 1020
+        var joints = Path()
+        var joint: Double = ((from - front) / car).rounded(.down)
+        while front + joint * car - 90 < to {
+            joints.addRect(CGRect(x: front + joint * car - 90, y: band - 2, width: 180, height: bandTall + 4))
+            joint += 1
+        }
+        g.fill(joints, with: .color(rgba(6, 8, 12, 0.9)))
+        // 窗下一道涂装的线，光带上下糊开的光
+        fill(g, from, band + bandTall + 12, to - from, 3, .color(rgba(120, 160, 230, 0.3)))
+        fill(g, from, band - 26, to - from, 26, vertical(band - 26, band, [
+            stop(0, rgba(255, 205, 140, 0)), stop(1, rgba(255, 205, 140, 0.16)),
+        ]))
+        fill(g, from, band + bandTall, to - from, 44, vertical(band + bandTall, band + bandTall + 44, [
+            stop(0, rgba(255, 205, 140, 0.18)), stop(1, rgba(255, 205, 140, 0)),
+        ]))
+        // 车尾的红灯
+        if back < pane.right + 160 {
+            drawGlow(c, back - 14, lamp, 44, [255, 60, 50], 0.85)
+        }
+        // 那一排窗的光也照进这边来：整扇玻璃暖一点，一闪一闪
+        let flicker: Double = 0.7 + 0.3 * sin(time * 47)
+        fill(c, pane.left, pane.top, pane.width, pane.height, .color(rgba(255, 205, 140, 0.035 * flicker)))
+    }
+
+    /// 进隧道：洞口从右往左一掠，窗外全黑了，只有洞壁上的灯一盏一盏拉成线飞过去；
+    /// 玻璃成了镜子，映着车厢顶上的灯和你烟头的火星（吸一口，它跟着亮）。出洞的时候窗外从右边回来。
+    private func drawTunnel(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane) {
+        let p: Double = s.progress
+        let edge: Double = s.tunnelEdge
+        let from: Double = s.tunnelIsLeaving ? pane.left : max(pane.left, edge)
+        let to: Double = s.tunnelIsLeaving ? min(pane.right, edge) : pane.right
+        guard to > from else { return }
+        var g = c
+        g.clip(to: Path(CGRect(x: from, y: pane.top, width: to - from, height: pane.height)))
+        fill(g, from, pane.top, to - from, pane.height, vertical(pane.top, pane.bottom, [
+            stop(0, hex(0x050506)), stop(0.5, hex(0x020203)), stop(1, hex(0x040405)),
+        ]))
+        // 洞口的那道水泥边
+        fill(g, edge - 9, pane.top, 18, pane.height, .color(rgba(86, 88, 94, 0.85)))
+        // 洞壁上的电缆：几道横线，微微地抖
+        for (index, share) in [0.3, 0.335, 0.37, 0.66].enumerated() {
+            let y: Double = pane.top + pane.height * share + sin(time * 29 + Double(index) * 2.1) * 0.9
+            fill(g, from, y, to - from, index == 3 ? 2.4 : 1.3, .color(rgba(44, 46, 52, 0.9)))
+        }
+        // 洞壁上的灯：隔一小会儿一盏，拉成一道横着的光
+        let gap: Double = 0.42
+        let phase: Double = time.truncatingRemainder(dividingBy: gap) / gap
+        let lampX: Double = width + 180 - phase * (width + 560)
+        let lampY: Double = pane.top + pane.height * 0.2
+        let streak = Gradient(stops: [
+            stop(0, rgba(255, 226, 180, 0)), stop(0.35, rgba(255, 226, 180, 0.6)), stop(1, rgba(255, 226, 180, 0)),
+        ])
+        fill(g, lampX - 90, lampY, 280, 4,
+             .linearGradient(streak, startPoint: point(lampX - 90, 0), endPoint: point(lampX + 190, 0)))
+        drawGlow(g, lampX, lampY + 2, 60, [255, 214, 160], 0.12)
+
+        // 玻璃成了镜子：整个进了洞才映得出来
+        let mirror: Double = Noise.smooth(0.035, 0.09, p) * (1 - Noise.smooth(0.91, 0.965, p))
+        guard mirror > 0.01 else { return }
+        // 车厢顶上的一条灯，底下糊开一片暖光
+        let lightY: Double = pane.top + pane.height * 0.085
+        let bar = Path(roundedRect: CGRect(x: pane.left + 46, y: lightY, width: pane.width - 92, height: 7),
+                       cornerRadius: 3.5)
+        g.fill(bar, with: .color(rgba(255, 236, 205, 0.2 * mirror)))
+        fill(g, pane.left, lightY - 30, pane.width, 110, vertical(lightY - 30, lightY + 80, [
+            stop(0, rgba(255, 220, 175, 0)), stop(0.3, rgba(255, 220, 175, 0.075 * mirror)),
+            stop(1, rgba(255, 220, 175, 0)),
+        ]))
+        // 行李架的一道边
+        fill(g, pane.left, lightY + 40, pane.width, 1.2, .color(rgba(255, 230, 200, 0.07 * mirror)))
+        // 烟头的火星：双层玻璃映出一深一浅两个，吸一口跟着亮
+        if let ember {
+            let bright: Double = (0.35 + 0.65 * Noise.clamp(ember.glow, 0, 1)) * mirror
+            let x: Double = ember.at.x + 26, y: Double = ember.at.y - 20
+            drawGlow(g, x, y, 22, [255, 120, 50], 0.5 * bright)
+            g.fill(circle(x, y, 2.1), with: .color(rgba(255, 190, 120, 0.85 * bright)))
+            drawGlow(g, x + 8, y - 5, 15, [255, 120, 50], 0.22 * bright)
+            g.fill(circle(x + 8, y - 5, 1.5), with: .color(rgba(255, 170, 100, 0.4 * bright)))
+        }
+    }
+
+    /// 过江：地平线底下换成一江水，对岸一排灯、倒影拖在水里，江上一条船亮着一盏灯；
+    /// 桥上的钢梁贴着窗一格一格掠过去。
+    private func drawBridge(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane, fade: Double) {
+        let p: Double = s.progress
+        let shore: Double = pane.horizon + 3
+        // 江面：盖住原来的田野和树
+        fill(c, pane.left, shore, pane.width, pane.bottom - shore, vertical(shore, pane.bottom, [
+            stop(0, rgba(16, 26, 52, fade)), stop(0.35, rgba(8, 13, 28, fade)), stop(1, rgba(3, 5, 10, fade)),
+        ]))
+        // 对岸的一排灯，倒影拖在水里
+        for index in 0..<26 {
+            let n = Double(index)
+            let span: Double = pane.width + 160
+            let x: Double = pane.left + wrap(Noise.hash(n * 5.3 + 110) * span - time * 7, span) - 80
+            let color: [Double] = Noise.hash(n * 2.9 + 111) > 0.25 ? [255, 196, 120] : [170, 210, 255]
+            let alpha: Double = (0.4 + 0.5 * Noise.hash(n * 1.7 + 112)) * fade
+            c.fill(circle(x, shore - 0.5, 1.1), with: .color(tint(color, alpha)))
+            let long: Double = 10 + Noise.hash(n * 3.1 + 113) * 22
+            let shimmer: Double = 0.6 + 0.4 * sin(time * 2.3 + n * 1.9)
+            fill(c, x - 0.7, shore + 1, 1.4, long, vertical(shore + 1, shore + 1 + long, [
+                stop(0, tint(color, 0.3 * alpha * shimmer)), stop(1, tint(color, 0)),
+            ]))
+        }
+        // 水面上一小道一小道的反光，近的走得快
+        var glints = Path()
+        for index in 0..<46 {
+            let n = Double(index)
+            let depth: Double = Noise.hash(n * 2.3 + 120)
+            let span: Double = pane.width + 120
+            let speed: Double = 10 + depth * depth * 150
+            let x: Double = pane.left + wrap(Noise.hash(n * 6.1 + 121) * span - time * speed, span) - 60
+            let y: Double = shore + 8 + depth * depth * (pane.bottom - shore - 20)
+            guard sin(time * (1.5 + depth) + n * 2.7) > 0 else { continue }
+            glints.addRect(CGRect(x: x, y: y, width: 6 + depth * 22, height: 0.8 + depth * 0.8))
+        }
+        c.fill(glints, with: .color(rgba(150, 175, 225, 0.2 * fade)))
+        // 江上一条船：一团黑影，一盏灯
+        let boatX: Double = pane.left + pane.width * (0.82 - 0.5 * p), boatY: Double = shore + 30
+        var hull = Path()
+        hull.move(to: point(boatX - 16, boatY - 2))
+        hull.addLine(to: point(boatX + 16, boatY - 2))
+        hull.addLine(to: point(boatX + 11, boatY + 2.5))
+        hull.addLine(to: point(boatX - 12, boatY + 2.5))
+        hull.closeSubpath()
+        c.fill(hull, with: .color(rgba(2, 3, 6, fade)))
+        fill(c, boatX - 3, boatY - 7, 9, 5, .color(rgba(2, 3, 6, fade)))
+        drawGlow(c, boatX + 1, boatY - 9, 11, [255, 205, 140], 0.5 * fade)
+        c.fill(circle(boatX + 1, boatY - 9, 1.1), with: .color(rgba(255, 228, 175, fade)))
+        fill(c, boatX + 0.4, boatY + 3, 1.2, 14, vertical(boatY + 3, boatY + 17, [
+            stop(0, rgba(255, 205, 140, 0.3 * fade)), stop(1, rgba(255, 205, 140, 0)),
+        ]))
+
+        // 桥上的钢梁：上桥的时候桥头从右边掠进来，下桥的时候桥尾从右边掠出去
+        let begin: Double = width + 30 - Noise.clamp((p - 0.04) / 0.03, 0, 1) * (width + 60)
+        let finish: Double = width + 30 - Noise.clamp((p - 0.93) / 0.03, 0, 1) * (width + 60)
+        let from: Double = max(pane.left, begin), to: Double = min(pane.right, finish)
+        guard to > from else { return }
+        var g = c
+        g.clip(to: Path(CGRect(x: from, y: pane.top, width: to - from, height: pane.height)))
+        let ink = rgba(3, 4, 7, 0.94)
+        let rim = rgba(120, 135, 170, 0.2)
+        let chord: Double = pane.top + 31, rail: Double = pane.bottom - 34
+        // 上弦和栏杆
+        fill(g, from, chord - 15, to - from, 15, .color(ink))
+        fill(g, from, chord, to - from, 1, .color(rim))
+        fill(g, from, rail, to - from, 9, .color(ink))
+        fill(g, from, rail, to - from, 1, .color(rim))
+        // 竖杆和斜杆：一格一格往左飞
+        let bay: Double = 190
+        let travelled: Double = time * 820
+        let first: Double = (travelled / bay).rounded(.down)
+        let offset: Double = travelled - first * bay
+        var posts = Path(), braces = Path()
+        for k in -1...3 {
+            let x: Double = Double(k) * bay - offset
+            posts.addRect(CGRect(x: x - 7, y: chord, width: 14, height: rail - chord))
+            let isRising = Int(first + Double(k)) % 2 == 0
+            braces.move(to: point(x, isRising ? rail : chord))
+            braces.addLine(to: point(x + bay, isRising ? chord : rail))
+        }
+        g.fill(posts, with: .color(ink))
+        g.stroke(braces, with: .color(ink), lineWidth: 11)
+        g.stroke(braces, with: .color(rim), lineWidth: 1)
+    }
+
+    /// 远处的雷暴云：云海尽头立着一座，顶上摊开像铁砧；隔一两秒从里面亮一下，有时候连着两下。
+    /// 点中了它狠狠亮一下，底下劈出一道闪电。
+    private func drawStorm(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane, fade: Double, reacting: Double) {
+        let at = s.position
+        let base: Double = pane.horizon - 2
+        // 这一刻从里面亮了几成：照固定的几下来（出现以后第几秒），每一下很快暗下去
+        let seconds: Double = s.progress * s.sighting.duration
+        let strikes: [Double] = [0.9, 1.15, 3.4, 5.6, 6.6, 6.85, 9.1, 11.2, 11.45, 13.4]
+        var flash: Double = 0
+        var latest = 0
+        for (index, moment) in strikes.enumerated() where seconds >= moment {
+            flash = max(flash, exp(-(seconds - moment) / 0.2))
+            latest = index
+        }
+        let struck: Double = pow(reacting, 0.7)
+        let lit: Double = max(flash, struck)
+        // 云的几团（横、竖的位置，横、竖的半径）：底下宽，中间一根柱子，顶上摊开
+        let lobes: [[Double]] = [
+            [0, 0, 50, 13], [-20, -8, 26, 12], [18, -9, 30, 13], [-2, -22, 24, 16], [6, -36, 22, 13],
+            [-4, -48, 46, 8], [24, -46, 26, 6],
+        ]
+        var cloud = Path(), moonlit = Path()
+        for lobe in lobes {
+            cloud.addPath(oval(at.x + lobe[0], base + lobe[1], lobe[2], lobe[3]))
+            // 月亮在右上：朝右上的那一面亮一点
+            moonlit.addPath(oval(at.x + lobe[0] + lobe[2] * 0.22, base + lobe[1] - lobe[3] * 0.3, lobe[2] * 0.62,
+                                 lobe[3] * 0.5))
+        }
+        c.fill(cloud, with: .color(rgba(34, 44, 74, 0.96 * fade)))
+        c.fill(moonlit, with: .color(rgba(150, 168, 215, 0.13 * fade)))
+        if lit > 0.02 {
+            // 亮的是云里头的一团（每一下换个地方），整朵云跟着透亮，底下的云海也被照到一点
+            let spot = lobes[(latest + Int(s.dice(41) * 5)) % 5]
+            var inside = c
+            inside.clip(to: cloud)
+            drawGlow(inside, at.x + spot[0], base + spot[1], 54, [226, 214, 255], 0.9 * lit * fade)
+            fill(inside, at.x - 60, base - 64, 120, 90, .color(rgba(190, 185, 255, 0.22 * lit * fade)))
+            c.fill(oval(at.x, base + 14, 86, 12), with: .color(rgba(170, 180, 255, 0.12 * lit * fade)))
+            drawGlow(c, at.x + spot[0], base + spot[1], 80, [200, 200, 255], 0.14 * lit * fade)
+        }
+        if reacting > 0 {
+            // 劈到云海里去的一道
+            var bolt = Path()
+            var x: Double = at.x + 8, y: Double = base - 8
+            bolt.move(to: point(x, y))
+            for k in 0..<5 {
+                x += (s.dice(Double(50 + k)) - 0.5) * 14
+                y += 7.5
+                bolt.addLine(to: point(x, y))
+            }
+            c.stroke(bolt, with: .color(rgba(244, 246, 255, struck * fade)), lineWidth: 1.3)
+            drawGlow(c, x, y, 26, [210, 215, 255], 0.4 * struck * fade)
+            fill(c, pane.left, pane.top, pane.width, pane.height, .color(rgba(200, 210, 255, 0.07 * struck * fade)))
+        }
+    }
+
+    /// 极光：两道绿色的光帘挂在云海上面，一根一根竖着的光慢慢地摆，顶上带一点紫。点中了整片亮起来。
+    private func drawAurora(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane, fade: Double, reacting: Double) {
+        let bright: Double = (1 + 1.3 * reacting) * fade
+        var glow = c
+        glow.blendMode = .screen
+        let step: Double = 5
+        let lean: Double = s.dice(3) * 6
+        for band in 0..<2 {
+            let b = Double(band)
+            let level: Double = height * (0.275 + 0.04 * b)
+            var x: Double = pane.left
+            while x < pane.right {
+                let wave: Double = sin(x / 46 + time * 0.22 + b * 2.4 + lean) * 9 + sin(x / 19 - time * 0.31 + b) * 3
+                let foot: Double = level + wave
+                let tall: Double = 30 + 30 * (0.5 + 0.5 * Noise.fbm(x * 0.045 + time * 0.3 + b * 7))
+                let strength: Double = 0.5 + 0.5 * Noise.fbm(x * 0.021 - time * 0.2 + b * 13 + 5)
+                let alpha: Double = (0.3 - 0.09 * b) * strength * bright
+                glow.fill(Path(CGRect(x: x, y: foot - tall, width: step + 0.6, height: tall)),
+                          with: vertical(foot - tall, foot, [
+                              stop(0, rgba(150, 110, 255, 0)), stop(0.4, rgba(120, 190, 255, alpha * 0.3)),
+                              stop(0.86, rgba(96, 255, 168, alpha)), stop(1, rgba(96, 255, 168, 0)),
+                          ]))
+                x += step
+            }
+        }
+        // 光落在云海上：一层淡淡的绿
+        fill(glow, pane.left, pane.horizon, pane.width, 46, vertical(pane.horizon, pane.horizon + 46, [
+            stop(0, rgba(96, 255, 168, 0.07 * bright)), stop(1, rgba(96, 255, 168, 0)),
+        ]))
+    }
+
+    // MARK: - 天台、海边的见闻
 
     /// 流星：一道细细的光从高处划下去，尾巴越来越短。点中了在它的头上闪一下。
     private func drawShootingStar(_ c: GraphicsContext, _ s: SightingFrame, reacting: Double) {
