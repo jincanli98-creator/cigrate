@@ -111,7 +111,7 @@ jobs:
           # 烟：几种烟一字排开，上面一排没点着、下面一排抽了一会儿（cigarettes）；
           # 六种烟雾的颜色各点一根抽一口（smokes，打开以后要先算几秒烟雾，多等一会儿）
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen cigarettes -AppleLanguages "(zh-Hans)"
-          sleep 7
+          sleep 9
           xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/cigarettes.png"
           xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smokes -AppleLanguages "(zh-Hans)"

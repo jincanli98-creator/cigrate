@@ -140,12 +140,14 @@ struct CigaretteGallery: View {
 
     /// 点着、一口一口抽，抽到烟灰快攒到自己掉的长度（ashMax 的八成五）为止。
     /// 烧得慢的那几种（雪茄）照比例快进，几种烟算的步数差不多。
+    /// 一步走 0.2 秒：这一页只画烟、不画烟雾，用不着一帧一帧地算（一帧一帧算八根，模拟器里
+    /// 七秒还没画出来，截图是黑的）。
     static func smoked(_ tuning: Tuning) -> RitualScene {
         var fast = tuning
         fast.timeScale = max(1, tuning.burnIdleSec / 100)
         var scene = RitualScene(tuning: fast, seed: 3)
         scene.ignite(tuning: fast)
-        let frame = 1.0 / 30
+        let frame = 0.2
         let goal: Double = tuning.ashMax * 0.85
         var inhaling = false
         var since = 0.0
