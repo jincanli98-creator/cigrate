@@ -13,8 +13,9 @@ on:
 jobs:
   preview:
     runs-on: xcode-27
-    # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）
-    timeout-minutes: 40
+    # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）。
+    # 正常跑一遍要四十分钟上下（2026-12-19 加了烟的那些截图以后），留一点余量
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
 
