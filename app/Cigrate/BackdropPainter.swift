@@ -773,13 +773,16 @@ struct BackdropPainter {
         ]))
         // 窗和窗之间的柱子：糊成一道一道暗的，跟着车飞过去
         let pitch: Double = 110
-        var pillars = Path()
+        let smear = Gradient(stops: [
+            stop(0, rgba(10, 12, 18, 0)), stop(0.5, rgba(10, 12, 18, 0.5)), stop(1, rgba(10, 12, 18, 0)),
+        ])
         var pillar: Double = ((from - front) / pitch).rounded(.down)
         while front + pillar * pitch < to {
-            pillars.addRect(CGRect(x: front + pillar * pitch, y: band, width: 44, height: bandTall))
+            // 太快了，柱子的边是糊的：两头淡、中间暗
+            let x: Double = front + pillar * pitch
+            fill(g, x, band, 64, bandTall, .linearGradient(smear, startPoint: point(x, 0), endPoint: point(x + 64, 0)))
             pillar += 1
         }
-        g.fill(pillars, with: .color(rgba(10, 12, 18, 0.42)))
         // 一节车厢接着一节：门和接缝那一段是黑的
         let car: Double = 1020
         var joints = Path()
@@ -1006,7 +1009,7 @@ struct BackdropPainter {
 
     /// 极光：两道绿色的光帘挂在云海上面，一根一根竖着的光慢慢地摆，顶上带一点紫。点中了整片亮起来。
     private func drawAurora(_ c: GraphicsContext, _ s: SightingFrame, pane: Pane, fade: Double, reacting: Double) {
-        let bright: Double = (1 + 1.3 * reacting) * fade
+        let bright: Double = (1 + 0.9 * reacting) * fade
         var glow = c
         glow.blendMode = .screen
         let step: Double = 5
@@ -1020,7 +1023,7 @@ struct BackdropPainter {
                 let foot: Double = level + wave
                 let tall: Double = 30 + 30 * (0.5 + 0.5 * Noise.fbm(x * 0.045 + time * 0.3 + b * 7))
                 let strength: Double = 0.5 + 0.5 * Noise.fbm(x * 0.021 - time * 0.2 + b * 13 + 5)
-                let alpha: Double = (0.3 - 0.09 * b) * strength * bright
+                let alpha: Double = (0.42 - 0.12 * b) * strength * bright
                 glow.fill(Path(CGRect(x: x, y: foot - tall, width: step + 0.6, height: tall)),
                           with: vertical(foot - tall, foot, [
                               stop(0, rgba(150, 110, 255, 0)), stop(0.4, rgba(120, 190, 255, alpha * 0.3)),
