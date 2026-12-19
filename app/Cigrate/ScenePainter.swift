@@ -306,6 +306,33 @@ struct ScenePainter: Sendable {
         c.stroke(light, with: .color(rgba(176, 128, 66, 0.2)), lineWidth: 0.8)
     }
 
+    /// 茄衣：一层斑驳，加上一圈压一圈缠上去的斜接缝。c 在烟自己的坐标里，只画在 shape 里面；
+    /// from、to 是这一段在烟上的起止（-y 朝烟头）。
+    private func drawLeaf(_ c: GraphicsContext, in shape: Path, from: Double, to: Double, half: Double) {
+        var leaf = c
+        leaf.clip(to: shape)
+        // 斑驳：借烟灰那张灰色的纹理，淡淡地压暗一层
+        var mottle = leaf
+        mottle.opacity = 0.22
+        mottle.blendMode = .multiply
+        mottle.fill(rect(-half, from, half * 2, to - from), with: .tiledImage(textures.ash))
+        // 接缝的位置是定在烟上的，烧短了也不动
+        var seams = Path()
+        var veins = Path()
+        var seamY: Double = half
+        while seamY > from - half * 2 {
+            seams.move(to: point(-half, seamY))
+            seams.addLine(to: point(half, seamY - half * 1.1))
+            veins.move(to: point(-half, seamY - 15))
+            veins.addLine(to: point(half, seamY - 15 - half * 1.1))
+            veins.move(to: point(-half, seamY - 31))
+            veins.addLine(to: point(half, seamY - 31 - half * 1.1))
+            seamY -= 46
+        }
+        leaf.stroke(veins, with: .color(rgba(34, 18, 8, 0.14)), lineWidth: 0.7)
+        leaf.stroke(seams, with: .color(rgba(28, 14, 6, 0.5)), lineWidth: 1.1)
+    }
+
     /// 点着以后烟头上的火星和烟灰。c 已经挪到烟自己的坐标里了。
     private func drawEmberAndAsh(_ c: GraphicsContext, lower: [Vec], shade: GraphicsContext.Shading) {
         let cigarette = scene.cigarette
