@@ -192,8 +192,8 @@ enum FlameTint: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// 色相 hue（0...1 转一圈）、饱和度 saturation、最亮的颜色，0...255。
-    private static func rainbow(_ hue: Double, saturation: Double) -> (Double, Double, Double) {
+    /// 色相 hue（0...1 转一圈）、饱和度 saturation、最亮的颜色，0...255。烟雾的彩虹也用它。
+    static func rainbow(_ hue: Double, saturation: Double) -> (Double, Double, Double) {
         let h: Double = (hue - hue.rounded(.down)) * 6
         let sector = Int(h) % 6
         let f: Double = h - h.rounded(.down)

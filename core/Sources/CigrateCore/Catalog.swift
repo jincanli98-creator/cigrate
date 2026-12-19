@@ -6,7 +6,7 @@ struct CigaretteLook: Codable, Equatable, Sendable {
     enum Filter: String, Codable, Sendable {
         /// 软木纹的滤嘴。
         case cork
-        /// 白滤嘴。
+        /// 纸包的滤嘴：白的，或者 filterColor 给的颜色（黑纸的那款是黑的）。
         case white
         /// 没有滤嘴（雪茄）：手拿的那一段也是茄衣，头是圆的。
         case absent
@@ -19,6 +19,99 @@ struct CigaretteLook: Codable, Equatable, Sendable {
     var isLeaf = false
     /// 标环（雪茄上套的那一圈纸）的颜色，0xRRGGBB；没有是 nil。
     var band: UInt32?
+    /// 纸包的滤嘴是什么颜色（filter 是 white 的时候用），0xRRGGBB。
+    var filterColor: UInt32 = 0xF1EEE6
+    /// 纸包的滤嘴跟烟纸接缝的地方那两道细线的颜色，0xRRGGBB。
+    var trim: UInt32 = 0xD9B866
+    /// 纸包的滤嘴上有一排排透气的小点。
+    var perforated = true
+    /// 手卷的：烟纸薄，透出里面的烟丝，有一道粘缝；滤嘴是卷在烟纸里的一小卷卡纸，外面看得见一圈；
+    /// 没点着的那一头是拧起来的纸。
+    var isRolled = false
+
+    init(filter: Filter = .cork, paper: UInt32 = 0xF5F2EA, isLeaf: Bool = false, band: UInt32? = nil,
+         filterColor: UInt32 = 0xF1EEE6, trim: UInt32 = 0xD9B866, perforated: Bool = true, isRolled: Bool = false) {
+        self.filter = filter
+        self.paper = paper
+        self.isLeaf = isLeaf
+        self.band = band
+        self.filterColor = filterColor
+        self.trim = trim
+        self.perforated = perforated
+        self.isRolled = isRolled
+    }
+
+    /// 少了的键用默认值：以前存的配方（还没有后来加的这几样）也读得出来。
+    init(from decoder: Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        filter = try values.decodeIfPresent(Filter.self, forKey: .filter) ?? filter
+        paper = try values.decodeIfPresent(UInt32.self, forKey: .paper) ?? paper
+        isLeaf = try values.decodeIfPresent(Bool.self, forKey: .isLeaf) ?? isLeaf
+        band = try values.decodeIfPresent(UInt32.self, forKey: .band)
+        filterColor = try values.decodeIfPresent(UInt32.self, forKey: .filterColor) ?? filterColor
+        trim = try values.decodeIfPresent(UInt32.self, forKey: .trim) ?? trim
+        perforated = try values.decodeIfPresent(Bool.self, forKey: .perforated) ?? perforated
+        isRolled = try values.decodeIfPresent(Bool.self, forKey: .isRolled) ?? isRolled
+    }
+}
+
+/// 烟雾的颜色（选款的面板里能换）。捏破爆珠以后还是换成薄荷色；火星、火苗旁边的烟还是被映暖。
+/// 本色就是原型里的颜色。这是 Swift 这边先做的，原型里还没有。
+enum SmokeTint: String, CaseIterable, Codable, Sendable {
+    /// 本色：带一点蓝的灰白（原型里的 #cfd7e4）。
+    case natural
+    /// 冰蓝。
+    case ice
+    /// 紫。
+    case violet
+    /// 粉。
+    case rose
+    /// 金。
+    case gold
+    /// 彩虹：一缕烟从下往上换颜色，颜色还在慢慢转。
+    case rainbow
+
+    /// 彩虹分几份色相：每个烟点挑一份画，一缕烟里挨着的点颜色相近，看着是连着变的。
+    static let rainbowSteps = 8
+
+    /// 这种颜色的几份（0...255）：彩虹是一圈色相，别的只有一份。
+    var shades: [SmokeShade] {
+        switch self {
+        case .natural: [SmokeShade(207, 215, 228)]
+        case .ice: [SmokeShade(150, 205, 255)]
+        case .violet: [SmokeShade(190, 162, 255)]
+        case .rose: [SmokeShade(255, 172, 208)]
+        case .gold: [SmokeShade(255, 212, 142)]
+        case .rainbow:
+            (0..<Self.rainbowSteps).map { step in
+                let rgb = FlameTint.rainbow(Double(step) / Double(Self.rainbowSteps), saturation: 0.45)
+                return SmokeShade(rgb.0, rgb.1, rgb.2)
+            }
+        }
+    }
+
+    /// 画在 (x, y) 的烟点用第几份颜色（shades 里的下标）。time 是画面上的时间。只有彩虹的不是 0：
+    /// 越往上色相走得越远，整条颜色还在慢慢往上爬。
+    func shade(x: Double, y: Double, time: Double) -> Int {
+        guard self == .rainbow else { return 0 }
+        let turn: Double = y / 460 + x / 1400 - time * 0.07
+        let u: Double = turn - turn.rounded(.down)
+        return min(Self.rainbowSteps - 1, max(0, Int(u * Double(Self.rainbowSteps))))
+    }
+}
+
+/// 烟雾的一种颜色，0...255。
+struct SmokeShade: Equatable, Sendable {
+    var r: Double
+    var g: Double
+    var b: Double
+
+    init(_ r: Double, _ g: Double, _ b: Double) {
+        self.r = r
+        self.g = g
+        self.b = b
+    }
 }
 
 /// 打火机外壳的样子：外壳的颜色，加上刻在外壳上的花纹。尺寸在 LighterSpec 里。
@@ -47,18 +140,32 @@ struct LighterLook: Codable, Equatable, Sendable {
 }
 
 /// 能选的几种烟。每一种是在调参面板那份数值上改几处：尺寸、烧得快慢、烟量、外观。
+/// 排的先后就是选款面板上的先后。
 enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     /// 普通的（原型的那一款）。
     case regular
     /// 细支：细、长，白滤嘴，烟少一点。
     case slim
+    /// 极细：最细最长，烟更淡，接缝是一道玫瑰金。
+    case superslim
     /// 粗支：粗、短一点，烟多一点。
     case wide
+    /// 黑纸：黑烟纸、黑滤嘴，接缝处一道金线。
+    case black
+    /// 手卷：细一点、短一点，没漂白的薄纸透出烟丝，滤嘴是一小卷卡纸；烧得快一点。
+    case rolled
+    /// 小雪茄：细的茄衣卷，没有滤嘴，烧得慢，烟浓。
+    case cigarillo
     /// 雪茄：很粗，没有滤嘴，烧得慢，烟浓，烟灰挂得久。
     case cigar
 
-    /// 这一种能不能带爆珠。
-    var allowsCapsule: Bool { self != .cigar }
+    /// 这一种能不能带爆珠：茄衣卷的、手卷的没有。
+    var allowsCapsule: Bool {
+        switch self {
+        case .regular, .slim, .superslim, .wide, .black: true
+        case .rolled, .cigarillo, .cigar: false
+        }
+    }
 
     /// 把 base 改成这一种烟。倍数乘在 base 上：调参面板里调过的手感，每一种都跟着变。
     func apply(to base: Tuning) -> Tuning {
@@ -74,6 +181,40 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
             t.puffCount *= 0.8
             t.wispWidth0 *= 0.8
             t.look = CigaretteLook(filter: .white)
+        case .superslim:
+            t.tobaccoLength = 240
+            t.filterLength = 70
+            t.cigaretteWidth = 14
+            t.burnIdleSec *= 0.75
+            t.puffCount *= 0.65
+            t.wispWidth0 *= 0.65
+            t.look = CigaretteLook(filter: .white, paper: 0xF8F6F2, filterColor: 0xF4EEEA, trim: 0xD3A28C)
+        case .black:
+            t.look = CigaretteLook(filter: .white, paper: 0x1E1D21, filterColor: 0x131315, trim: 0xC9A04E,
+                                   perforated: false)
+        case .rolled:
+            t.tobaccoLength = 196
+            t.filterLength = 44
+            t.cigaretteWidth = 22
+            t.burnIdleSec *= 0.8
+            t.wispWidth0 *= 0.95
+            t.capsule = false
+            t.look = CigaretteLook(filter: .white, paper: 0xE6D8BC, filterColor: 0xEFE8D8, perforated: false,
+                                   isRolled: true)
+        case .cigarillo:
+            t.tobaccoLength = 214
+            t.filterLength = 70
+            t.cigaretteWidth = 24
+            t.burnIdleSec *= 2
+            t.burnInhaleMul *= 0.8
+            t.ashMax *= 1.3
+            t.puffCount *= 1.3
+            t.puffAlpha *= 1.1
+            t.wispWidth0 *= 1.3
+            t.wispAlpha *= 1.1
+            t.lightTime *= 1.6
+            t.capsule = false
+            t.look = CigaretteLook(filter: .absent, paper: 0x4B2F1C, isLeaf: true, band: 0x1F3B2E)
         case .wide:
             t.tobaccoLength = 196
             t.filterLength = 76
@@ -244,6 +385,8 @@ struct Loadout: Equatable, Sendable {
     var flameTint = FlameTint.natural
     /// 火的大小：1 是本来的大小。
     var flameSize = 1.0
+    /// 烟雾的颜色。
+    var smokeTint = SmokeTint.natural
 
     /// 这一套的配方：调参面板的那份数值（base）套上选的款式。「抽一根」用的是这一份。
     func recipe(from base: Tuning) -> Tuning {
@@ -258,6 +401,7 @@ struct Loadout: Equatable, Sendable {
             t.flameHeight *= size
             t.flameWidth *= 0.5 + 0.5 * size
         }
+        t.smokeTint = smokeTint
         t.backdrop = backdrop
         return t
     }

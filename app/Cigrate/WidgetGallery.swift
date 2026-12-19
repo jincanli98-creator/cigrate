@@ -89,3 +89,160 @@ struct LighterGallery: View {
         }
     }
 }
+
+/// 云端截图用：几种烟一字排开，上面一排没点着，下面一排抽了一会儿（火星、烧着的那一圈、烟灰快攒到自己掉的长度，
+/// 根上那道缝也看得见）。画法跟「抽一根」、选款面板里的小样是同一份（CigaretteThumb、ScenePainter）。
+/// 只有带「-previewScreen cigarettes」启动才出来。
+struct CigaretteGallery: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let kinds = CigaretteKind.allCases
+        let recipes = kinds.map { kind in
+            var loadout = store.loadout
+            loadout.kind = kind
+            return loadout.recipe(from: store.tuning)
+        }
+        let smoked = recipes.map(Self.smoked)
+        ZStack {
+            Color(hex: 0x0B0908)
+                .ignoresSafeArea()
+            VStack(spacing: 10) {
+                Text(tr("烟"))
+                    .font(Theme.serif(28))
+                    .foregroundStyle(Color(hex: 0xF1E8D8))
+                row(kinds: kinds, recipes: recipes, scenes: recipes.map { RitualScene(tuning: $0, seed: 1) })
+                row(kinds: kinds, recipes: recipes, scenes: smoked)
+            }
+            .padding(.horizontal, 6)
+        }
+    }
+
+    private func row(kinds: [CigaretteKind], recipes: [Tuning], scenes: [RitualScene]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(kinds.indices, id: \.self) { index in
+                VStack(spacing: 6) {
+                    Canvas { context, size in
+                        CigaretteThumb.draw(scenes[index], tuning: recipes[index], in: context, size: size,
+                                            scale: Double(size.height) / CigaretteThumb.reach)
+                    }
+                    .frame(height: 320)
+                    Text(kinds[index].title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color(hex: 0xCDBFA9))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// 点着、一口一口抽，抽到烟灰快攒到自己掉的长度（ashMax 的八成五）为止。
+    /// 烧得慢的那几种（雪茄）照比例快进，几种烟算的步数差不多。
+    static func smoked(_ tuning: Tuning) -> RitualScene {
+        var fast = tuning
+        fast.timeScale = max(1, tuning.burnIdleSec / 100)
+        var scene = RitualScene(tuning: fast, seed: 3)
+        scene.ignite(tuning: fast)
+        let frame = 1.0 / 30
+        let goal: Double = tuning.ashMax * 0.85
+        var inhaling = false
+        var since = 0.0
+        for _ in 0..<1200 {
+            if scene.cigarette.ashLength >= goal { break }
+            if !inhaling, since > 1 {
+                scene.startInhale()
+                inhaling = true
+                since = 0
+            } else if inhaling, since > 1.5 {
+                scene.endInhale(tuning: fast)
+                inhaling = false
+                since = 0
+            }
+            scene.update(seconds: frame, tuning: fast)
+            since += frame
+        }
+        return scene
+    }
+}
+
+/// 云端截图用：六种烟雾的颜色，各点一根普通的烟、抽一口吐出来，排成两排（每一格就是缩小了的「抽一根」，背景是暗处）。
+/// 只有带「-previewScreen smokes」启动才出来。
+struct SmokeGallery: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let items = SmokeTint.allCases.map { tint in
+            var loadout = store.loadout
+            loadout.kind = .regular
+            loadout.smokeTint = tint
+            loadout.backdrop = .dark
+            let recipe = loadout.recipe(from: store.tuning)
+            return (tint: tint, recipe: recipe, scene: Self.puffed(recipe))
+        }
+        ZStack {
+            Color(hex: 0x0B0908)
+                .ignoresSafeArea()
+            VStack(spacing: 10) {
+                Text(tr("烟雾"))
+                    .font(Theme.serif(28))
+                    .foregroundStyle(Color(hex: 0xF1E8D8))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 10) {
+                    ForEach(items.indices, id: \.self) { index in
+                        let item = items[index]
+                        VStack(spacing: 4) {
+                            cell(scene: item.scene, recipe: item.recipe)
+                            Text(item.tint.title)
+                                .font(.footnote)
+                                .foregroundStyle(Color(hex: 0xCDBFA9))
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    /// 一格：缩小了的「抽一根」，跟那边一样分两层画（烟雾那一层淡一点）。
+    private func cell(scene: RitualScene, recipe: Tuning) -> some View {
+        let painter = ScenePainter(scene: scene, tuning: recipe)
+        return GeometryReader { proxy in
+            let unit = Double(proxy.size.width) / Stage.width
+            ZStack {
+                Canvas(opaque: true) { context, _ in
+                    var c = context
+                    c.scaleBy(x: unit, y: unit)
+                    painter.drawBackground(c)
+                    painter.drawEmberLight(c)
+                    painter.drawCigarette(c)
+                    painter.drawEmberHalo(c)
+                }
+                Canvas { context, _ in
+                    painter.drawSmoke(context, unit: unit, pixelsPerUnit: unit * 3)
+                }
+                .opacity(0.86)
+            }
+        }
+        .aspectRatio(Stage.width / scene.stage.height, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// 点着，等烟冒起来，吸两秒、吐出来，吐出来的那一团还在半空的时候停下。
+    static func puffed(_ tuning: Tuning) -> RitualScene {
+        var scene = RitualScene(tuning: tuning, seed: 5)
+        scene.ignite(tuning: tuning)
+        let frame = 1.0 / 30
+        func run(_ seconds: Double) {
+            for _ in 0..<Int(seconds / frame) {
+                scene.update(seconds: frame, tuning: tuning)
+            }
+        }
+        run(2.5)
+        scene.startInhale()
+        run(2)
+        scene.endInhale(tuning: tuning)
+        run(1.3)
+        return scene
+    }
+}

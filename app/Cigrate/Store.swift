@@ -197,6 +197,7 @@ final class Store {
         defaults.set(loadout.skin.rawValue, forKey: AppSettings.lighterSkin)
         defaults.set(loadout.flameTint.rawValue, forKey: AppSettings.flameTint)
         defaults.set(loadout.flameSize, forKey: AppSettings.flameSize)
+        defaults.set(loadout.smokeTint.rawValue, forKey: AppSettings.smokeTint)
         defaults.set(loadout.backdrop.rawValue, forKey: AppSettings.backdrop)
     }
 
@@ -214,6 +215,9 @@ final class Store {
         }
         if let tint = FlameTint(rawValue: defaults.string(forKey: AppSettings.flameTint) ?? "") {
             loadout.flameTint = tint
+        }
+        if let tint = SmokeTint(rawValue: defaults.string(forKey: AppSettings.smokeTint) ?? "") {
+            loadout.smokeTint = tint
         }
         if defaults.object(forKey: AppSettings.flameSize) != nil {
             let size = defaults.double(forKey: AppSettings.flameSize)

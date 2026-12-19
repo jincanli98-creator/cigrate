@@ -68,9 +68,10 @@ jobs:
             done
           done
           # 下面这些截图看的是款式、场景、天色本身：第一次用的手势示意一步都不要（「-learned」是做成过的那几步）
-          known="lid,wheel,flame,inhale,blow"
+          known="lid,wheel,flame,blow"
           # 各种款式各一张（只截中文的）：哪种烟、打火机用哪个外壳，当启动参数传进去（见 AppInfo.swift 的 AppSettings）
-          for style in "slim brass" "wide black" "cigar blackDiamonds" "regular chromeFlame" "slim burgundy" "wide midnight" "cigar brassStripes"; do
+          for style in "slim brass" "wide black" "cigar blackDiamonds" "regular chromeFlame" "slim burgundy" "wide midnight" "cigar brassStripes" \
+                       "black torchBlackGold" "rolled matchKraft" "cigarillo brass" "superslim arcRose"; do
             set -- $style
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen ritual -cigaretteKind "$1" -lighterSkin "$2" -learned "$known" -AppleLanguages "(zh-Hans)"
             sleep 5
@@ -106,7 +107,17 @@ jobs:
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/lighter-$1-$2.png"
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
           done
-          for page in lighter flame; do
+          # 烟：几种烟一字排开，上面一排没点着、下面一排抽了一会儿（cigarettes）；
+          # 六种烟雾的颜色各点一根抽一口（smokes，打开以后要先算几秒烟雾，多等一会儿）
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen cigarettes -AppleLanguages "(zh-Hans)"
+          sleep 7
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/cigarettes.png"
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smokes -AppleLanguages "(zh-Hans)"
+          sleep 10
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/smokes.png"
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID"
+          for page in cigarette lighter flame; do
             for lang in zh-Hans en; do
               xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen picker -loadoutPage "$page" -lighterSkin torchTitanium -learned "$known" -AppleLanguages "($lang)"
               sleep 5
@@ -218,6 +229,16 @@ jobs:
             limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -backdrop "$place" -AppleLanguages "(zh-Hans)"
             for i in $(seq -w 1 9); do
               limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$place-$i.png" || true
+              sleep 0.5
+            done
+            limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          done
+          # 两种新烟各演示几秒，换了烟雾的颜色：黑纸配彩虹的烟、手卷配紫的烟（烧着的那一圈、烟灰也看这里）
+          for demo in "black rainbow" "rolled violet"; do
+            set -- $demo
+            limited 60 xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -previewScreen smoking -cigaretteKind "$1" -smokeTint "$2" -AppleLanguages "(zh-Hans)"
+            for i in $(seq -w 1 12); do
+              limited 20 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/preview/frames/$1-$2-$i.png" || true
               sleep 0.5
             done
             limited 30 xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true

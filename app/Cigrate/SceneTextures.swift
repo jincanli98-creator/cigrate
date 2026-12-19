@@ -8,25 +8,29 @@ import SwiftUI
 /// 画的时候只改透明度。每张还有一份暖色的：火星和火苗附近的烟是被映暖的，离得越近暖色的那份掺得越多
 /// （原型是画完以后在火星周围整块染一遍；那种混合方式在 iOS 的画布上会让染过和没染过的地方亮度对不上，露出一条直边）。
 /// 再有一份薄荷色的：捏破爆珠以后，烟本来的颜色换成这一份（原型里还没有爆珠）。
+/// 烟本来的颜色能在选款的面板里换（SmokeTint），每种颜色各做一份，彩虹的是一圈色相各一份；本色就是原型的颜色。
 struct SceneTextures: @unchecked Sendable {
     static let shared = SceneTextures()
 
     /// 同一张烟雾贴图的几种颜色。
     struct Tinted {
-        /// 烟本来的颜色。
-        let cool: Image
+        /// 烟本来的颜色：每种烟雾颜色一组，跟 SmokeTint.shades 一一对应（彩虹一组八张，别的一张）。
+        let smoke: [SmokeTint: [Image]]
         /// 被火映暖的颜色。
         let warm: Image
         /// 捏破爆珠以后的薄荷色。
         let mint: Image
+
+        /// 这种烟雾颜色的那一组。
+        func shades(_ tint: SmokeTint) -> [Image] {
+            smoke[tint] ?? smoke[.natural] ?? [warm]
+        }
     }
 
-    /// 烟的颜色（原型里的 #cfd7e4）。
-    private static let smoke = (red: 207.0, green: 215.0, blue: 228.0)
     /// 被火星、火苗映暖的烟（原型里染上去的 rgb(255,150,70)）。
-    private static let ember = (red: 255.0, green: 150.0, blue: 70.0)
+    private static let ember = SmokeShade(255, 150, 70)
     /// 捏破爆珠以后的烟：带一点冰蓝的薄荷绿。
-    private static let menthol = (red: 150.0, green: 234.0, blue: 224.0)
+    private static let menthol = SmokeShade(150, 234, 224)
 
     /// 柔边圆点（原型里的 SOFT），烟圈用。
     let soft: Tinted
@@ -80,32 +84,34 @@ struct SceneTextures: @unchecked Sendable {
         return 0
     }
 
-    /// 一张正方形的图，每个像素的透明度由 alpha 给；烟的颜色、暖色、薄荷色各做一份。
+    /// 一张正方形的图，每个像素的透明度由 alpha 给；每种烟雾颜色、暖色、薄荷色各做一份。
     private static func smokeImage(size: Int, alpha: (Int, Int) -> Double) -> Tinted {
-        var cool = [UInt8](repeating: 0, count: size * size * 4)
-        var warm = cool
-        var mint = cool
+        var mask = [Double](repeating: 0, count: size * size)
         for y in 0..<size {
             for x in 0..<size {
-                let a = Noise.clamp(alpha(x, y), 0, 1)
-                let index = (y * size + x) * 4
-                // 颜色要先乘上透明度
-                cool[index] = byte(smoke.red * a)
-                cool[index + 1] = byte(smoke.green * a)
-                cool[index + 2] = byte(smoke.blue * a)
-                cool[index + 3] = byte(255 * a)
-                warm[index] = byte(ember.red * a)
-                warm[index + 1] = byte(ember.green * a)
-                warm[index + 2] = byte(ember.blue * a)
-                warm[index + 3] = byte(255 * a)
-                mint[index] = byte(menthol.red * a)
-                mint[index + 1] = byte(menthol.green * a)
-                mint[index + 2] = byte(menthol.blue * a)
-                mint[index + 3] = byte(255 * a)
+                mask[y * size + x] = Noise.clamp(alpha(x, y), 0, 1)
             }
         }
-        return Tinted(cool: image(cool, width: size, height: size), warm: image(warm, width: size, height: size),
-                      mint: image(mint, width: size, height: size))
+        var smoke: [SmokeTint: [Image]] = [:]
+        for tint in SmokeTint.allCases {
+            smoke[tint] = tint.shades.map { colored(mask, size: size, color: $0) }
+        }
+        return Tinted(smoke: smoke, warm: colored(mask, size: size, color: ember),
+                      mint: colored(mask, size: size, color: menthol))
+    }
+
+    /// 把一张透明度的图染成 color。
+    private static func colored(_ mask: [Double], size: Int, color: SmokeShade) -> Image {
+        var pixels = [UInt8](repeating: 0, count: size * size * 4)
+        for (offset, a) in mask.enumerated() {
+            let index = offset * 4
+            // 颜色要先乘上透明度
+            pixels[index] = byte(color.r * a)
+            pixels[index + 1] = byte(color.g * a)
+            pixels[index + 2] = byte(color.b * a)
+            pixels[index + 3] = byte(255 * a)
+        }
+        return image(pixels, width: size, height: size)
     }
 
     private static func ashImage() -> Image {

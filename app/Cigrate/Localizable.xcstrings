@@ -1616,6 +1616,23 @@
         }
       }
     },
+    "小雪茄" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cigarillo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小雪茄"
+          }
+        }
+      }
+    },
     "已复制" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1918,6 +1935,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我抽了一根真烟"
+          }
+        }
+      }
+    },
+    "手卷" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand-rolled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手卷"
           }
         }
       }
@@ -2585,6 +2619,23 @@
         }
       }
     },
+    "极细" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superslim"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极细"
+          }
+        }
+      }
+    },
     "枪灰" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3163,6 +3214,23 @@
         }
       }
     },
+    "烟雾" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "烟雾"
+          }
+        }
+      }
+    },
     "熬过了一阵" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3584,6 +3652,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空气阻力"
+          }
+        }
+      }
+    },
+    "粉" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pink"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粉"
           }
         }
       }
@@ -4319,6 +4404,23 @@
         }
       }
     },
+    "金" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gold"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金"
+          }
+        }
+      }
+    },
     "钛色" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4672,6 +4774,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黑盒"
+          }
+        }
+      }
+    },
+    "黑纸" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑纸"
           }
         }
       }

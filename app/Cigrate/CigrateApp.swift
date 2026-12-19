@@ -25,6 +25,14 @@ struct CigrateApp: App {
                 // 云端截图：一类打火机的几种外壳、几种火的颜色
                 LighterGallery()
                     .environment(store)
+            } else if PreviewScreen.requested == .cigarettes {
+                // 云端截图：几种烟没点着、抽了一会儿的样子
+                CigaretteGallery()
+                    .environment(store)
+            } else if PreviewScreen.requested == .smokes {
+                // 云端截图：六种烟雾的颜色
+                SmokeGallery()
+                    .environment(store)
             } else {
                 RootView()
                     .environment(store)

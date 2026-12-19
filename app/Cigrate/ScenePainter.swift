@@ -114,24 +114,32 @@ struct ScenePainter: Sendable {
             c.fill(tip, with: .tiledImage(textures.cork))
             c.fill(rect(-half, -filter, width, 2.4), with: .color(Color(hex: 0xF3D992)))
             c.fill(rect(-half, -filter + 5.2, width, 1.1), with: .color(rgba(243, 217, 146, 0.75)))
+        case .white where look.isRolled:
+            // 手卷的滤嘴卷在烟纸里：外面还是那层薄纸，透出里面那一卷卡纸（实一点、白一点），卡纸到头的地方一道淡边
+            c.fill(tip, with: .color(paperColor))
+            c.fill(tip, with: .color(Color(hex: look.filterColor).opacity(0.62)))
+            c.fill(rect(-half, -filter, width, 1.2), with: .color(rgba(120, 96, 62, 0.3)))
         case .white:
-            // 白滤嘴：接缝处两道细金线，纸上一排排透气的小点
-            c.fill(tip, with: .color(Color(hex: 0xF1EEE6)))
-            c.fill(rect(-half, -filter, width, 1.8), with: .color(Color(hex: 0xD9B866)))
-            c.fill(rect(-half, -filter + 4.2, width, 0.9), with: .color(rgba(217, 184, 102, 0.65)))
-            var dots = Path()
-            var dotY: Double = -filter + 12
-            var shifted = false
-            while dotY < -8 {
-                var dotX: Double = -half + (shifted ? 5.5 : 3)
-                while dotX < half - 3 {
-                    dots.addEllipse(in: box(dotX, dotY, 1.1, 1.1))
-                    dotX += 5
+            // 纸包的滤嘴：接缝处两道细线（白滤嘴是金的），纸上一排排透气的小点
+            let trim = Color(hex: look.trim)
+            c.fill(tip, with: .color(Color(hex: look.filterColor)))
+            c.fill(rect(-half, -filter, width, 1.8), with: .color(trim))
+            c.fill(rect(-half, -filter + 4.2, width, 0.9), with: .color(trim.opacity(0.65)))
+            if look.perforated {
+                var dots = Path()
+                var dotY: Double = -filter + 12
+                var shifted = false
+                while dotY < -8 {
+                    var dotX: Double = -half + (shifted ? 5.5 : 3)
+                    while dotX < half - 3 {
+                        dots.addEllipse(in: box(dotX, dotY, 1.1, 1.1))
+                        dotX += 5
+                    }
+                    dotY += 6
+                    shifted.toggle()
                 }
-                dotY += 6
-                shifted.toggle()
+                c.fill(dots, with: .color(rgba(120, 108, 92, 0.2)))
             }
-            c.fill(dots, with: .color(rgba(120, 108, 92, 0.2)))
         case .absent:
             c.fill(tip, with: .color(paperColor))
             drawLeaf(c, in: tip, from: -filter, to: 0, half: half)
@@ -170,6 +178,8 @@ struct ScenePainter: Sendable {
         onPaper.clip(to: paper)
         if look.isLeaf {
             drawLeaf(c, in: paper, from: burnLine - 6, to: -filter, half: half)
+        } else if look.isRolled {
+            drawRolledPaper(onPaper, from: -filter, length: cigarette.tobaccoLength, half: half)
         } else {
             // 烟纸上细细的横纹
             var lines = Path()
@@ -204,6 +214,8 @@ struct ScenePainter: Sendable {
 
         if cigarette.isLit {
             drawEmberAndAsh(c, lower: lower, shade: shade)
+        } else if look.isRolled {
+            drawTwist(c, at: burnLine, half: half, paper: paperColor, shade: shade)
         } else {
             // 没点着：露出烟丝
             let tobacco = rect(-half + 0.5, burnLine - 2.6, width - 1, 3.2)
@@ -229,7 +241,99 @@ struct ScenePainter: Sendable {
         outline.addLine(to: point(corner - half, 0))
         outline.addQuadCurve(to: point(-half, -corner), control: point(-half, 0))
         outline.closeSubpath()
+        if look.isRolled {
+            // 手卷的烟纸顺着长边粘起来：一道粘缝，从手拿的那头一直到烧着的地方
+            var seamed = c
+            seamed.clip(to: outline)
+            let seamX: Double = half * 0.42
+            seamed.fill(rect(seamX, burnLine, 0.9, -burnLine), with: .color(rgba(150, 118, 76, 0.32)))
+            seamed.fill(rect(seamX + 0.9, burnLine, 0.7, -burnLine), with: .color(rgba(255, 250, 236, 0.3)))
+        }
         c.fill(outline, with: shade)
+        if scorch > 0 {
+            drawBurnRim(c, along: lower, heat: scorch)
+        }
+    }
+
+    /// 烧着的那一圈：纸边上一道发红的细线，一段一段明暗不一（纸边在一点点往下烧），吸的时候整圈亮起来。
+    /// 正在被火烤、还没着的时候，跟着烤到几成慢慢红起来。这是 Swift 这边先做的，原型里还没有。
+    private func drawBurnRim(_ c: GraphicsContext, along lower: [Vec], heat: Double) {
+        let cigarette = scene.cigarette
+        let glow: Double = cigarette.isLit ? cigarette.glow : 0.6 * cigarette.lightProgress
+        guard glow > 0.02, lower.count > 1 else { return }
+        var rim = c
+        rim.blendMode = .plusLighter
+        var whole = Path()
+        whole.move(to: point(lower[0].x, lower[0].y))
+        for corner in lower.dropFirst() {
+            whole.addLine(to: point(corner.x, corner.y))
+        }
+        // 外面一圈淡淡的光，里面一段一段的红线
+        rim.stroke(whole, with: .color(rgba(255, 110, 30, 0.22 * glow * heat)),
+                   style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+        for index in 0..<(lower.count - 1) {
+            let n = Double(index)
+            let wave: Double = Noise.signed(n * 5.3 + scene.time * (1.4 + 0.35 * n) + cigarette.burn * 0.3)
+            let level: Double = Noise.clamp(0.55 + 0.45 * wave, 0, 1)
+            var piece = Path()
+            piece.move(to: point(lower[index].x, lower[index].y))
+            piece.addLine(to: point(lower[index + 1].x, lower[index + 1].y))
+            rim.stroke(piece, with: .color(rgba(255, 130 + 90 * glow, 50 + 60 * glow,
+                                                (0.3 + 0.7 * glow) * level * heat)),
+                       style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+        }
+    }
+
+    /// 手卷的烟纸：薄，透出里面一丝一丝的烟丝。烟丝的位置是定在烟上的，烧短了也不动。
+    /// c 已经只画在烟纸里面了；from 是滤嘴和烟纸的接缝，往 -y 有 length 那么长的烟丝。
+    private func drawRolledPaper(_ c: GraphicsContext, from: Double, length: Double, half: Double) {
+        var dark = Path()
+        var light = Path()
+        for index in 0..<90 {
+            let n = Double(index)
+            let y: Double = from - 2 - Noise.hash(n * 1.3 + 0.7) * (length - 2)
+            let x: Double = -half + 1 + Noise.hash(n * 2.9 + 4.1) * (half * 2 - 2)
+            let long: Double = 2 + 4 * Noise.hash(n * 0.77 + 9.3)
+            let tilt: Double = (Noise.hash(n * 3.7 + 1.9) - 0.5) * 1.6
+            // 三根里一根是浅色的烟丝
+            if index % 3 == 0 {
+                light.move(to: point(x, y))
+                light.addLine(to: point(x + tilt * long, y - long))
+            } else {
+                dark.move(to: point(x, y))
+                dark.addLine(to: point(x + tilt * long, y - long))
+            }
+        }
+        c.stroke(dark, with: .color(rgba(112, 74, 36, 0.22)), lineWidth: 0.9)
+        c.stroke(light, with: .color(rgba(176, 128, 66, 0.2)), lineWidth: 0.8)
+    }
+
+    /// 手卷的没点着的那一头：拧起来的一小撮纸，上面几道拧出来的褶。正在被火烤的时候跟着红起来。
+    private func drawTwist(_ c: GraphicsContext, at line: Double, half: Double, paper: Color,
+                           shade: GraphicsContext.Shading) {
+        let reach: Double = half * 1.15
+        var twist = Path()
+        twist.move(to: point(-half, line + 0.5))
+        twist.addQuadCurve(to: point(-1.2, line - reach), control: point(-half * 0.4, line - reach * 0.3))
+        twist.addLine(to: point(1.6, line - reach - 1.5))
+        twist.addQuadCurve(to: point(half, line + 0.5), control: point(half * 0.35, line - reach * 0.25))
+        twist.closeSubpath()
+        c.fill(twist, with: .color(paper))
+        var folds = Path()
+        for index in 0..<3 {
+            let q: Double = Double(index) - 1
+            folds.move(to: point(q * half * 0.55, line))
+            folds.addQuadCurve(to: point(0.4, line - reach + 1),
+                               control: point(q * half * 0.15 + 1.2, line - reach * 0.55))
+        }
+        var inside = c
+        inside.clip(to: twist)
+        inside.stroke(folds, with: .color(rgba(120, 96, 62, 0.35)), lineWidth: 0.8)
+        inside.fill(twist, with: shade)
+        let heat = scene.cigarette.lightProgress
+        if heat > 0 {
+            inside.fill(twist, with: .color(rgba(255, 120, 30, 0.8 * heat)))
+        }
     }
 
     /// 茄衣：一层斑驳，加上一圈压一圈缠上去的斜接缝。c 在烟自己的坐标里，只画在 shape 里面；
@@ -310,29 +414,121 @@ struct ScenePainter: Sendable {
         }
 
         guard ash > 0.8 else { return }
-        let ashTop = burnLine - ember - ash
-        var ashShape = Path()
-        ashShape.move(to: point(top[0].x, top[0].y))
-        for corner in top {
-            ashShape.addLine(to: point(corner.x, corner.y))
-        }
-        for index in stride(from: 6, through: 0, by: -1) {
+        drawAsh(c, above: top, shade: shade)
+    }
+
+    /// 挂在火星上面的烟灰。下沿就是火星的上沿（top）。c 在烟自己的坐标里。
+    /// 原型里是一截直的灰柱子；这里（Swift 这边先做的）让它更像真的：
+    /// 两边不齐、长了会往下垂一点；贴着火星的那一截是黑的，越往外越白；一圈一圈的灰纹定在烧过的烟丝上；
+    /// 快攒到自己掉的长度时，根上裂开一道缝。
+    private func drawAsh(_ c: GraphicsContext, above top: [Vec], shade: GraphicsContext.Shading) {
+        let cigarette = scene.cigarette
+        let half = cigarette.width / 2
+        let ash = cigarette.ashLength
+        let glow = cigarette.glow
+        let seed = cigarette.ashBase
+        let bottom: Double = -cigarette.remainingLength - Cigarette.emberHeight
+        let tipY: Double = bottom - ash
+        // 往下垂：重力在烟自己的坐标里偏向 x 的哪边（烟是斜着的），再带一点这一截自己的弯；离火星越远弯得越多
+        let curl: Double = sin(RitualScene.angle) * 0.9 + 0.5 * Noise.signed(seed * 0.37 + 1.3)
+        func bend(_ distance: Double) -> Double { curl * 0.0022 * distance * distance }
+
+        let steps = 8
+        var left: [Vec] = []
+        var right: [Vec] = []
+        for index in 1..<steps {
+            let k = Double(index) / Double(steps)
+            let distance: Double = ash * k
+            // 中间略鼓，头上收一点
+            let girth: Double = 1 + 0.035 * sin(Double.pi * k) - 0.07 * k * k * k
+            let shift = bend(distance)
             let n = Double(index)
-            let q: Double = n / 6 * 2 - 1
-            let wobble: Double = 1.6 * Noise.signed(n * 2.3 + cigarette.ashBase * 0.21)
-            let dome: Double = 2.4 * (1 - q * q)
-            ashShape.addLine(to: point(q * half * 0.9, ashTop + wobble - dome))
+            let leftX: Double = -half * girth + 0.7 * Noise.signed(seed + n * 1.7) + shift
+            let rightX: Double = half * girth + 0.7 * Noise.signed(seed + n * 1.7 + 11) + shift
+            left.append(Vec(x: leftX, y: bottom - distance))
+            right.append(Vec(x: rightX, y: bottom - distance))
         }
-        ashShape.closeSubpath()
+        var shape = Path()
+        shape.move(to: point(top[0].x, top[0].y))
+        for corner in left {
+            shape.addLine(to: point(corner.x, corner.y))
+        }
+        // 头上一个不齐的圆顶
+        let end = bend(ash)
+        for index in 0...6 {
+            let q: Double = Double(index) / 6 * 2 - 1
+            let wobble: Double = 1.6 * Noise.signed(Double(index) * 2.3 + seed * 0.21)
+            let dome: Double = 2.4 * (1 - q * q)
+            shape.addLine(to: point(q * half * 0.9 + end, tipY + wobble - dome))
+        }
+        for corner in right.reversed() {
+            shape.addLine(to: point(corner.x, corner.y))
+        }
+        for corner in top.reversed() {
+            shape.addLine(to: point(corner.x, corner.y))
+        }
+        shape.closeSubpath()
 
         var onAsh = c
-        onAsh.clip(to: ashShape)
-        let area = rect(-half - 2, ashTop - 8, width + 4, ash + 18)
+        onAsh.clip(to: shape)
+        let reach: Double = abs(end) + half + 4
+        let area = rect(-reach, tipY - 8, reach * 2, ash + 18)
         onAsh.fill(area, with: .tiledImage(textures.ash))
+        // 越往外烧得越透、越白；贴着火星的那一截还没烧透，是黑的
+        onAsh.fill(area, with: vertical(tipY, tipY + min(ash * 0.6, 30), [
+            stop(0, rgba(232, 230, 224, 0.34)), stop(1, rgba(232, 230, 224, 0)),
+        ]))
+        onAsh.fill(rect(-reach, bottom - 9, reach * 2, 11), with: vertical(bottom, bottom - 9, [
+            stop(0, rgba(36, 32, 29, 0.9)), stop(0.4, rgba(58, 54, 50, 0.45)), stop(1, rgba(58, 54, 50, 0)),
+        ]))
+
+        // 一圈一圈的灰纹：每一圈是烧掉的一小段烟丝，跟着那一段走（灰会压实一点，所以也慢慢挪）
+        let ring = 3.4
+        var pale = Path()
+        var dusk = Path()
+        var burned = ring
+        var count = 0
+        while burned < cigarette.burn - seed {
+            let y: Double = bottom - (cigarette.burn - seed - burned) * 0.85
+            let distance: Double = y < bottom ? bottom - y : 0
+            let shift = bend(distance)
+            let lift: Double = 0.8 * Noise.signed(seed + burned * 0.9)
+            // 一圈浅一圈深
+            if count % 2 == 0 {
+                pale.move(to: point(-half - 1 + shift, y + lift))
+                pale.addQuadCurve(to: point(half + 1 + shift, y - lift), control: point(shift, y + 0.9))
+            } else {
+                dusk.move(to: point(-half - 1 + shift, y - lift))
+                dusk.addQuadCurve(to: point(half + 1 + shift, y + lift), control: point(shift, y + 0.7))
+            }
+            burned += ring
+            count += 1
+        }
+        onAsh.stroke(pale, with: .color(rgba(238, 235, 228, 0.24)), lineWidth: 1.1)
+        onAsh.stroke(dusk, with: .color(rgba(30, 28, 26, 0.2)), lineWidth: 0.7)
+
+        // 快攒到自己掉的长度了：根上裂开一道缝，越来越长
+        let crack: Double = Noise.smooth(0.62, 0.98, ash / max(tuning.ashMax, 1))
+        if crack > 0 {
+            let y: Double = bottom - 4 - 3 * Noise.hash(seed * 0.13 + 2)
+            let shift = bend(bottom - y)
+            let across: Double = half * 2 * (0.35 + 0.65 * crack)
+            var split = Path()
+            split.move(to: point(-half - 1 + shift, y))
+            var x: Double = -half - 1
+            var step = 0
+            while x < -half + across {
+                x += 2.6
+                step += 1
+                split.addLine(to: point(x + shift, y + (step % 2 == 0 ? -0.9 : 0.9)))
+            }
+            onAsh.stroke(split, with: .color(rgba(18, 16, 14, 0.8 * crack)),
+                         style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
+        }
+
         onAsh.fill(area, with: shade)
         // 靠近火星的烟灰带一点红
-        let ashBottom: Double = burnLine - ember
-        onAsh.fill(rect(-half, ashBottom - 20, width, 22), with: vertical(ashBottom, ashBottom - 20, [
+        onAsh.fill(rect(-reach, bottom - 20, reach * 2, 22), with: vertical(bottom, bottom - 20, [
             stop(0, rgba(255, 110, 30, 0.6 * min(1, glow))), stop(1, rgba(255, 110, 30, 0)),
         ]))
     }
@@ -436,9 +632,10 @@ struct ScenePainter: Sendable {
     /// 烟雾。这一层单独一张画布、降了分辨率画：unit 是原型的一个单位等于这张画布上的几个点，
     /// pixelsPerUnit 是等于几个像素（原型里的 k2）。
     /// 用普通叠加：叠得再多也只是慢慢变浓，不会变成一块死白。
+    /// context 上原来的变换（平移、缩放）照样算上：「抽一根」里是没有的，云端截图的小样里有。
     func drawSmoke(_ context: GraphicsContext, unit: Double, pixelsPerUnit: Double) {
         var layer = context
-        let scale = CGAffineTransform(scaleX: unit, y: unit)
+        let scale = CGAffineTransform(scaleX: unit, y: unit).concatenating(context.transform)
         let heat = self.heat
         // 薄荷色掺多少。两头取整：平时每个烟点只画一张图，只有正在变色的那一两秒要画两张
         let level = scene.mint
@@ -450,27 +647,33 @@ struct ScenePainter: Sendable {
         drawPuffs(&layer, scale: scale, heat: heat, mint: mint)
     }
 
-    /// 一张烟雾贴图的几种颜色，已经准备好可以画了。
+    /// 一张烟雾贴图的几种颜色，已经准备好可以画了。cool 是选的烟雾颜色（彩虹的是一圈色相）。
     private struct Tints {
-        let cool: GraphicsContext.ResolvedImage
+        let cool: [GraphicsContext.ResolvedImage]
         let warm: GraphicsContext.ResolvedImage
         let mint: GraphicsContext.ResolvedImage
     }
 
     private func tints(_ image: SceneTextures.Tinted, in layer: GraphicsContext) -> Tints {
-        Tints(cool: layer.resolve(image.cool), warm: layer.resolve(image.warm), mint: layer.resolve(image.mint))
+        Tints(cool: image.shades(tuning.smokeTint).map { layer.resolve($0) }, warm: layer.resolve(image.warm),
+              mint: layer.resolve(image.mint))
     }
 
-    /// 画一个烟点：warmth 是被火映暖的那一份占多少，剩下的那一份是烟本来的颜色，
+    /// 画在 (x, y) 的烟点用选的烟雾颜色的第几份（只有彩虹的不是 0）。
+    private func shade(_ x: Double, _ y: Double) -> Int {
+        tuning.smokeTint.shade(x: x, y: y, time: scene.time)
+    }
+
+    /// 画一个烟点：warmth 是被火映暖的那一份占多少，剩下的那一份是烟本来的颜色（shade 是第几份），
     /// 捏破爆珠以后换成薄荷色（mint 是换了多少）。调用的地方先把位置（transform）定好。
     private func stamp(_ layer: inout GraphicsContext, _ image: Tints, in frame: CGRect,
-                       alpha: Double, warmth: Double, mint: Double) {
+                       alpha: Double, warmth: Double, mint: Double, shade: Int = 0) {
         let hot: Double = warmth < 0.02 ? 0 : warmth
         if hot < 0.98 {
             let rest: Double = alpha * (1 - hot)
-            if mint < 1 {
+            if mint < 1, !image.cool.isEmpty {
                 layer.opacity = rest * (1 - mint)
-                layer.draw(image.cool, in: frame)
+                layer.draw(image.cool[min(shade, image.cool.count - 1)], in: frame)
             }
             if mint > 0 {
                 layer.opacity = rest * mint
@@ -515,7 +718,8 @@ struct ScenePainter: Sendable {
                 let drawn: Double = full * pixelsPerUnit
                 let image = images.first { $0.pixels >= drawn } ?? largest
                 stamp(&layer, image.tints, in: box(x - full / 2, p.y - full / 2, full, full),
-                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y), mint: mint)
+                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y), mint: mint,
+                      shade: shade(x, p.y))
             }
         }
     }
@@ -541,7 +745,7 @@ struct ScenePainter: Sendable {
                 // 靠下的那半圈（离嘴近）浓一点
                 let lit: Double = 0.72 + 0.28 * sin(angle)
                 stamp(&layer, soft, in: box(x - size / 2, y - size / 2, size, size),
-                      alpha: 0.3 * fade * lit, warmth: heat.warmth(x, y), mint: mint)
+                      alpha: 0.3 * fade * lit, warmth: heat.warmth(x, y), mint: mint, shade: shade(x, y))
             }
         }
     }
@@ -563,7 +767,7 @@ struct ScenePainter: Sendable {
             let image = images[p.sprite % images.count]
             layer.transform = scale.translatedBy(x: p.x, y: p.y).rotated(by: p.rot)
             stamp(&layer, image, in: box(-size / 2, -size / 2, size, size),
-                  alpha: min(1, alpha), warmth: heat.warmth(p.x, p.y), mint: mint)
+                  alpha: min(1, alpha), warmth: heat.warmth(p.x, p.y), mint: mint, shade: shade(p.x, p.y))
         }
     }
 

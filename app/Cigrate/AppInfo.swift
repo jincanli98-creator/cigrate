@@ -16,6 +16,8 @@ enum AppSettings {
     /// 云端截图时也可以当启动参数传，比如「-flameTint rainbow -flameSize 1.4」。
     static let flameTint = "flameTint"
     static let flameSize = "flameSize"
+    /// 烟雾的颜色（SmokeTint 的 rawValue）。云端截图时也可以当启动参数传，比如「-smokeTint rainbow」。
+    static let smokeTint = "smokeTint"
     /// 在哪抽（Backdrop 的 rawValue）。云端截图时也可以当启动参数传，比如「-backdrop rain」。
     static let backdrop = "backdrop"
     /// 用身体来抽的三样开没开（Bool）：对着手机吹气把烟吐出来（要麦克风）、手机贴近嘴边就吸、甩一下弹烟灰。
@@ -26,7 +28,7 @@ enum AppSettings {
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步的手势已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再演示。
-    /// 云端截图时也可以当启动参数传，比如「-learned lid,wheel,flame,inhale,blow」是一步都不演示。
+    /// 云端截图时也可以当启动参数传，比如「-learned lid,wheel,flame,blow」是一步都不演示。
     static let learned = "learned"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
@@ -99,6 +101,10 @@ enum PreviewScreen: String {
     /// 一类打火机的几种外壳，点着了一字排开（「-lighterSkin」挑哪一类）；「-galleryLit NO」是合着的样子，
     /// 「-galleryTints YES」是同一个打火机换六种火的颜色。看打火机本身画得怎么样用这个。
     case lighters
+    /// 几种烟一字排开：上面一排没点着，下面一排抽了一会儿（火星、烧着的那一圈、烟灰）。看烟本身画得怎么样用这个。
+    case cigarettes
+    /// 六种烟雾的颜色，各点一根抽一口，排成两排（要先算几秒烟雾，打开以后多等一会儿再截）。
+    case smokes
 
     static let requested: PreviewScreen? = {
         #if DEBUG

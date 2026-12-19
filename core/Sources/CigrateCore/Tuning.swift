@@ -83,6 +83,8 @@ struct Tuning: Codable, Equatable, Sendable {
     var lighter = LighterSpec()
     /// 火的颜色（选款的面板里能换），默认是这一类打火机本来的颜色。
     var flameTint = FlameTint.natural
+    /// 烟雾的颜色（选款的面板里能换），默认是原型里的颜色。
+    var smokeTint = SmokeTint.natural
 
     // MARK: 爆珠（原型里还没有）
 
@@ -171,6 +173,7 @@ struct Tuning: Codable, Equatable, Sendable {
         lighterLook = (try? values.decodeIfPresent(LighterLook.self, forKey: .lighterLook)) ?? lighterLook
         lighter = (try? values.decodeIfPresent(LighterSpec.self, forKey: .lighter)) ?? lighter
         flameTint = (try? values.decodeIfPresent(FlameTint.self, forKey: .flameTint)) ?? flameTint
+        smokeTint = (try? values.decodeIfPresent(SmokeTint.self, forKey: .smokeTint)) ?? smokeTint
         capsule = try values.decodeIfPresent(Bool.self, forKey: .capsule) ?? capsule
         flameHeight = try values.decodeIfPresent(Double.self, forKey: .flameHeight) ?? flameHeight
         flameWidth = try values.decodeIfPresent(Double.self, forKey: .flameWidth) ?? flameWidth

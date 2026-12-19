@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「抽一根」上面的选款面板，分四页：烟（哪种、要不要爆珠）、打火机（哪一类、哪个外壳）、
+/// 「抽一根」上面的选款面板，分四页：烟（哪种、烟雾什么颜色、要不要爆珠）、打火机（哪一类、哪个外壳）、
 /// 火（颜色、大小，旁边一个点着的小样）、在哪抽。
 /// 选了马上换，底下的画面就是预览；选的东西记在 Store 里，下次打开还是这一套。
 struct LoadoutPanel: View {
@@ -55,14 +55,51 @@ struct LoadoutPanel: View {
 
     // MARK: - 每一页
 
+    /// 烟：几种烟竖着排成一排（画的就是它们的样子，按同一个比例缩，看得出长短粗细），底下挑烟雾的颜色、要不要爆珠。
     private var cigarettePage: some View {
         let loadout = store.loadout
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+            HStack(spacing: 2) {
                 ForEach(CigaretteKind.allCases, id: \.self) { kind in
-                    KindChip(title: kind.title, isOn: loadout.kind == kind) {
+                    let isOn = loadout.kind == kind
+                    Button {
                         pick(kind: kind)
+                    } label: {
+                        VStack(spacing: 4) {
+                            CigaretteThumb(tuning: recipe(with: kind))
+                                .frame(height: 92)
+                            Text(kind.title)
+                                .font(.system(size: 11, weight: isOn ? .semibold : .regular))
+                                .foregroundStyle(isOn ? panelAmber : panelSoftInk)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
+                        .background(isOn ? Color.white.opacity(0.07) : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10)
+                            .stroke(isOn ? panelAmber.opacity(0.8) : Color.clear, lineWidth: 1.5))
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(kind.title)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            HStack(alignment: .firstTextBaseline) {
+                caption(tr("烟雾"))
+                Spacer(minLength: 8)
+                Text(loadout.smokeTint.title)
+                    .font(.footnote)
+                    .foregroundStyle(panelInk)
+            }
+            HStack(spacing: 0) {
+                ForEach(SmokeTint.allCases, id: \.self) { tint in
+                    SmokeDot(tint: tint, isOn: loadout.smokeTint == tint) {
+                        pick(smoke: tint)
+                    }
+                    .accessibilityLabel(tint.title)
                 }
             }
             Toggle(isOn: capsule) {
@@ -192,6 +229,13 @@ struct LoadoutPanel: View {
             .foregroundStyle(panelSoftInk)
     }
 
+    /// 换成这种烟以后的配方（画小样用）。
+    private func recipe(with kind: CigaretteKind) -> Tuning {
+        var next = store.loadout
+        next.kind = kind
+        return next.recipe(from: store.tuning)
+    }
+
     /// 换上这个外壳以后的配方（画小样用）。
     private func recipe(with skin: LighterSkin) -> Tuning {
         var next = store.loadout
@@ -242,6 +286,13 @@ struct LoadoutPanel: View {
     private func pick(tint: FlameTint) {
         var next = store.loadout
         next.flameTint = tint
+        store.setLoadout(next)
+        Haptics.select()
+    }
+
+    private func pick(smoke tint: SmokeTint) {
+        var next = store.loadout
+        next.smokeTint = tint
         store.setLoadout(next)
         Haptics.select()
     }
@@ -326,6 +377,41 @@ struct LighterThumb: View {
     }
 }
 
+/// 一根烟的小样：照「抽一根」的画法画（ScenePainter），竖着放在格子正中间。
+/// 几个小样按同一个比例缩（reach 那么长的烟正好占满格子的高），长短粗细比得出来。
+struct CigaretteThumb: View {
+    let tuning: Tuning
+
+    /// 按多长的烟来缩（原型画面的单位）。最长的一种（极细、细支）三百一左右，留一点边。
+    static let reach = 340.0
+
+    var body: some View {
+        Canvas { context, size in
+            let scene = RitualScene(tuning: tuning, seed: 1)
+            CigaretteThumb.draw(scene, tuning: tuning, in: context, size: size,
+                                scale: Double(size.height) / CigaretteThumb.reach)
+        }
+    }
+
+    /// 把 scene 里的那根烟竖着画在 size 的正中间（烟在画面上本来是斜的，这里转正），scale 是缩放。
+    /// 点着了的连火星的光晕、烟灰一起画。
+    static func draw(_ scene: RitualScene, tuning: Tuning, in context: GraphicsContext, size: CGSize,
+                     scale: Double) {
+        let painter = ScenePainter(scene: scene, tuning: tuning)
+        let cigarette = scene.cigarette
+        let length: Double = cigarette.remainingLength + (cigarette.isLit
+            ? Cigarette.emberHeight + cigarette.ashLength : 0)
+        var c = context
+        c.translateBy(x: size.width / 2, y: size.height / 2)
+        c.scaleBy(x: scale, y: scale)
+        c.translateBy(x: 0, y: length / 2)
+        c.rotate(by: .radians(-RitualScene.angle))
+        c.translateBy(x: -scene.base.x, y: -scene.base.y)
+        painter.drawCigarette(c)
+        painter.drawEmberHalo(c)
+    }
+}
+
 extension Backdrop {
     var title: String {
         switch self {
@@ -344,8 +430,25 @@ extension CigaretteKind {
         switch self {
         case .regular: tr("普通")
         case .slim: tr("细支")
+        case .superslim: tr("极细")
         case .wide: tr("粗支")
+        case .black: tr("黑纸")
+        case .rolled: tr("手卷")
+        case .cigarillo: tr("小雪茄")
         case .cigar: tr("雪茄")
+        }
+    }
+}
+
+extension SmokeTint {
+    var title: String {
+        switch self {
+        case .natural: tr("本色")
+        case .ice: tr("冰蓝")
+        case .violet: tr("紫")
+        case .rose: tr("粉")
+        case .gold: tr("金")
+        case .rainbow: tr("彩虹")
         }
     }
 }
@@ -474,6 +577,42 @@ private struct SkinSwatch: View {
                         .frame(width: 1, height: 26)
                 }
             }
+        }
+    }
+}
+
+/// 一种烟雾的颜色：一小团软软的烟，中间浓、边上散开；彩虹的是一圈彩色。选中的外面套一圈。
+private struct SmokeDot: View {
+    let tint: SmokeTint
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            puff
+                .frame(width: 26, height: 26)
+                .padding(4)
+                .overlay(Circle().stroke(isOn ? panelAmber : Color.clear, lineWidth: 2))
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var puff: some View {
+        let colors = tint.shades.map { Color(.sRGB, red: $0.r / 255, green: $0.g / 255, blue: $0.b / 255) }
+        if colors.count > 1 {
+            Circle()
+                .fill(AngularGradient(colors: colors + [colors[0]], center: .center))
+                .mask(Circle().fill(RadialGradient(colors: [.white, .white.opacity(0.75), .clear], center: .center,
+                                                   startRadius: 0, endRadius: 13)))
+        } else {
+            let color = colors.first ?? .white
+            Circle()
+                .fill(RadialGradient(colors: [color, color.opacity(0.7), color.opacity(0)], center: .center,
+                                     startRadius: 0, endRadius: 13))
         }
     }
 }
