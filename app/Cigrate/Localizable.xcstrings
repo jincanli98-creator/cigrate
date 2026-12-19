@@ -3656,6 +3656,23 @@
         }
       }
     },
+    "空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig doesn't encourage smoking and isn't a medical treatment. It just keeps you company through the few minutes of a craving."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。"
+          }
+        }
+      }
+    },
     "粉" : {
       "extractionState" : "manual",
       "localizations" : {

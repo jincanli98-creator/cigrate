@@ -91,9 +91,77 @@ struct BackdropPainter {
         if wet {
             drawStreaks(c, count: 70, alpha: 0.14)
         }
+        // 脚下的女儿墙：水泥的，顶上一道压顶被城里的光（天亮了是天光）照着，正面一节一节的缝、雨水冲出来的印子
         let ledge: Double = height * 0.86
-        fill(c, 0, ledge, width, height - ledge, .color(hex(0x050609)))
-        fill(c, 0, ledge, width, 1.5, .color(rgba(120 + 100 * dawn, 135 + 40 * dawn, 170 - 40 * dawn, 0.35)))
+        drawLedge(c, top: ledge, cap: 9, face: mix([24, 26, 34], [46, 40, 46], dawn),
+                  light: mix([96, 106, 136], [214, 176, 146], dawn), grain: 1, joints: 104, stains: true)
+        if wet {
+            // 下着雨，压顶上湿的，反着一道光
+            fill(c, 0, ledge + 1.5, width, 1.4, .color(rgba(170, 190, 230, 0.22)))
+        }
+    }
+
+    /// 脚下（手边）的一道台面：女儿墙、窗台、前面的椅背。不画成一块平平的黑：
+    /// 上沿一条被光照着的压顶（top 往下 cap 那么厚），压顶底下一道阴影，正面从上往下慢慢暗下去、中间被前面的光映亮一点，
+    /// 再撒一层细细的颗粒（水泥、塑料的纹理，grain 是多明显）。joints 是正面每隔多远一道竖缝（0 是没有），
+    /// stains 是压顶底下往下淌的几道水印。face、light 是正面最亮处、压顶被照到的颜色（0...255）。
+    private func drawLedge(_ c: GraphicsContext, top: Double, cap: Double, face: [Double], light: [Double],
+                           grain: Double, joints: Double, stains: Bool) {
+        let front: Double = top + cap
+        let tall: Double = height - front
+        guard tall > 0 else { return }
+        // 正面
+        fill(c, 0, front, width, tall, vertical(front, height, [
+            stop(0, tint(face)), stop(0.45, tint(mix(face, [0, 0, 0], 0.45))), stop(1, tint(mix(face, [0, 0, 0], 0.75))),
+        ]))
+        // 前面（烟、手机这边）的光把正面中间映亮一点
+        let pool = Gradient(stops: [stop(0, tint(light, 0.09)), stop(1, tint(light, 0))])
+        fill(c, 0, front, width, tall, .radialGradient(pool, center: point(width * 0.5, front), startRadius: 0,
+                                                      endRadius: width * 0.75))
+        if stains {
+            for index in 0..<11 {
+                let n = Double(index)
+                let x: Double = Noise.hash(n * 3.1 + 90) * width
+                let long: Double = tall * (0.2 + 0.5 * Noise.hash(n * 5.7 + 91))
+                let wide: Double = 3 + 9 * Noise.hash(n * 7.3 + 92)
+                fill(c, x, front, wide, long, vertical(front, front + long, [
+                    stop(0, rgba(0, 0, 0, 0.16)), stop(1, rgba(0, 0, 0, 0)),
+                ]))
+            }
+        }
+        if joints > 0 {
+            var x: Double = joints * 0.55
+            while x < width {
+                fill(c, x, top, 1, cap + tall, .color(rgba(0, 0, 0, 0.32)))
+                fill(c, x + 1, top, 0.8, cap + tall, .color(tint(light, 0.06)))
+                x += joints
+            }
+        }
+        // 细细的颗粒：一半亮一半暗，位置是定的，不闪
+        if grain > 0 {
+            var bright = Path()
+            var dark = Path()
+            for index in 0..<240 {
+                let n = Double(index)
+                let x: Double = Noise.hash(n * 1.37 + 7) * width
+                let y: Double = top + Noise.hash(n * 2.71 + 8) * (cap + tall)
+                let size: Double = 0.6 + Noise.hash(n * 4.13 + 9) * 1.1
+                let speck = CGRect(x: x, y: y, width: size, height: size)
+                if index % 2 == 0 {
+                    bright.addEllipse(in: speck)
+                } else {
+                    dark.addEllipse(in: speck)
+                }
+            }
+            c.fill(bright, with: .color(tint(light, 0.1 * grain)))
+            c.fill(dark, with: .color(rgba(0, 0, 0, 0.3 * grain)))
+        }
+        // 压顶：上面被照着，往下暗一点；最上沿一道亮边，底下一道阴影
+        fill(c, 0, top, width, cap, vertical(top, front, [
+            stop(0, tint(mix(light, face, 0.35))), stop(1, tint(mix(light, face, 0.75))),
+        ]))
+        fill(c, 0, top, width, 1.2, .color(tint(light, 0.6)))
+        fill(c, 0, front, width, 5, vertical(front, front + 5, [stop(0, rgba(0, 0, 0, 0.55)), stop(1, rgba(0, 0, 0, 0))]))
     }
 
     /// 天空某一处的颜色：夜里、天刚亮、日出三个颜色之间照 dawn 过渡；下雨的时候蒙一层灰。
@@ -435,12 +503,10 @@ struct BackdropPainter {
             stop(0, rgba(255, 190, 130, 0.07)), stop(1, rgba(255, 190, 130, 0)),
         ]))
 
-        // 窗框和窗台
+        // 窗框和窗台：窗台被车厢里的暖光照着
         c.stroke(pane, with: .color(rgba(120, 135, 170, 0.22)), lineWidth: 1.5)
-        fill(c, 0, sill + 8, width, height - sill - 8, vertical(sill + 8, height, [
-            stop(0, hex(0x101216)), stop(0.12, hex(0x0A0B0E)), stop(1, hex(0x050608)),
-        ]))
-        fill(c, 0, sill + 8, width, 1.2, .color(rgba(150, 160, 185, 0.26)))
+        drawLedge(c, top: sill + 8, cap: 12, face: [26, 27, 32], light: [150, 142, 132], grain: 0.5, joints: 0,
+                  stains: false)
     }
 
     // MARK: - 飞机上
@@ -534,10 +600,10 @@ struct BackdropPainter {
         fill(g, left + wide / 2 - 16, top + 24, 32, 4, .color(rgba(255, 255, 255, 0.13)))
         c.stroke(pane, with: .color(rgba(170, 185, 215, 0.2)), lineWidth: 2)
 
-        // 前面的椅背
+        // 前面的椅背：上沿圆一点、亮一点，布面有细细的纹理
         let seat: Double = height * 0.82
-        fill(c, 0, seat, width, height - seat, vertical(seat, height, [stop(0, hex(0x0D0F13)), stop(1, hex(0x050608))]))
-        fill(c, 0, seat, width, 1.2, .color(rgba(150, 160, 185, 0.2)))
+        drawLedge(c, top: seat, cap: 14, face: [26, 28, 34], light: [118, 126, 148], grain: 0.6, joints: 0,
+                  stains: false)
     }
 
     // MARK: - 窗外的小事

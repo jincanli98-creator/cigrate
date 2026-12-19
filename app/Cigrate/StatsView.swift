@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 「记录」：顶上一幅城市的全景，天色是没抽真烟的日子走到哪了（第 30 天日出），亮着的窗是忍住的次数，
 /// 你点亮的那些窗点开能看是哪一晚；下面是省的钱、少抽的烟、忍住的次数，最近五周（一周一栋楼，一层一天）、
-/// 见闻（抽一根的时候窗外碰上的事）、身体在恢复、抽完以后的回答、一天里什么时候最想抽。抽了真烟也在这里记一笔。
+/// 见闻（抽一根的时候窗外碰上的事）、身体在恢复、抽完以后的回答、一天里什么时候最想抽。
+/// 抽了真烟也在这里记一笔（按钮就在那几个数字底下）。
 struct StatsView: View {
     @Environment(Store.self) private var store
     @State private var confirmingRealSmoke = false
@@ -22,6 +23,11 @@ struct StatsView: View {
                         (tr("今天忍住的次数"), String(journal.resistedCount(on: now))),
                         (tr("一共忍住的次数"), String(journal.resistedCount)),
                     ])
+                    // 天色、身体恢复、省的钱都靠这一笔：放在数字底下，不用往下翻
+                    Button(tr("我抽了一根真烟")) {
+                        confirmingRealSmoke = true
+                    }
+                    .buttonStyle(OutlineButtonStyle())
                     WeekStreet(days: journal.recentDays(35, now: now))
                     SightingsCard(journal: journal)
                     RecoveryCard(elapsed: journal.sinceLastSmoke(now: now))
@@ -32,12 +38,6 @@ struct StatsView: View {
                     if journal.resistedCount > 0 {
                         ClockCard(counts: journal.resistedByHour(), peak: journal.peakHour())
                     }
-
-                    Button(tr("我抽了一根真烟")) {
-                        confirmingRealSmoke = true
-                    }
-                    .buttonStyle(OutlineButtonStyle())
-                    .padding(.top, 18)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)

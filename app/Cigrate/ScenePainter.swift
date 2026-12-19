@@ -115,10 +115,10 @@ struct ScenePainter: Sendable {
             c.fill(rect(-half, -filter, width, 2.4), with: .color(Color(hex: 0xF3D992)))
             c.fill(rect(-half, -filter + 5.2, width, 1.1), with: .color(rgba(243, 217, 146, 0.75)))
         case .white where look.isRolled:
-            // 手卷的滤嘴卷在烟纸里：外面还是那层薄纸，透出里面那一卷卡纸（实一点、白一点），卡纸到头的地方一道淡边
+            // 手卷的滤嘴卷在烟纸里：外面还是那层薄纸，透出里面白白的滤嘴，滤嘴到头的地方一道淡边
             c.fill(tip, with: .color(paperColor))
-            c.fill(tip, with: .color(Color(hex: look.filterColor).opacity(0.62)))
-            c.fill(rect(-half, -filter, width, 1.2), with: .color(rgba(120, 96, 62, 0.3)))
+            c.fill(tip, with: .color(Color(hex: look.filterColor).opacity(0.7)))
+            c.fill(rect(-half, -filter, width, 1.2), with: .color(rgba(120, 104, 80, 0.22)))
         case .white:
             // 纸包的滤嘴：接缝处两道细线（白滤嘴是金的），纸上一排排透气的小点
             let trim = Color(hex: look.trim)
@@ -214,8 +214,6 @@ struct ScenePainter: Sendable {
 
         if cigarette.isLit {
             drawEmberAndAsh(c, lower: lower, shade: shade)
-        } else if look.isRolled {
-            drawTwist(c, at: burnLine, half: half, paper: paperColor, shade: shade)
         } else {
             // 没点着：露出烟丝
             let tobacco = rect(-half + 0.5, burnLine - 2.6, width - 1, 3.2)
@@ -306,61 +304,6 @@ struct ScenePainter: Sendable {
         }
         c.stroke(dark, with: .color(rgba(112, 74, 36, 0.22)), lineWidth: 0.9)
         c.stroke(light, with: .color(rgba(176, 128, 66, 0.2)), lineWidth: 0.8)
-    }
-
-    /// 手卷的没点着的那一头：拧起来的一小撮纸，上面几道拧出来的褶。正在被火烤的时候跟着红起来。
-    private func drawTwist(_ c: GraphicsContext, at line: Double, half: Double, paper: Color,
-                           shade: GraphicsContext.Shading) {
-        let reach: Double = half * 1.15
-        var twist = Path()
-        twist.move(to: point(-half, line + 0.5))
-        twist.addQuadCurve(to: point(-1.2, line - reach), control: point(-half * 0.4, line - reach * 0.3))
-        twist.addLine(to: point(1.6, line - reach - 1.5))
-        twist.addQuadCurve(to: point(half, line + 0.5), control: point(half * 0.35, line - reach * 0.25))
-        twist.closeSubpath()
-        c.fill(twist, with: .color(paper))
-        var folds = Path()
-        for index in 0..<3 {
-            let q: Double = Double(index) - 1
-            folds.move(to: point(q * half * 0.55, line))
-            folds.addQuadCurve(to: point(0.4, line - reach + 1),
-                               control: point(q * half * 0.15 + 1.2, line - reach * 0.55))
-        }
-        var inside = c
-        inside.clip(to: twist)
-        inside.stroke(folds, with: .color(rgba(120, 96, 62, 0.35)), lineWidth: 0.8)
-        inside.fill(twist, with: shade)
-        let heat = scene.cigarette.lightProgress
-        if heat > 0 {
-            inside.fill(twist, with: .color(rgba(255, 120, 30, 0.8 * heat)))
-        }
-    }
-
-    /// 茄衣：一层斑驳，加上一圈压一圈缠上去的斜接缝。c 在烟自己的坐标里，只画在 shape 里面；
-    /// from、to 是这一段在烟上的起止（-y 朝烟头）。
-    private func drawLeaf(_ c: GraphicsContext, in shape: Path, from: Double, to: Double, half: Double) {
-        var leaf = c
-        leaf.clip(to: shape)
-        // 斑驳：借烟灰那张灰色的纹理，淡淡地压暗一层
-        var mottle = leaf
-        mottle.opacity = 0.22
-        mottle.blendMode = .multiply
-        mottle.fill(rect(-half, from, half * 2, to - from), with: .tiledImage(textures.ash))
-        // 接缝的位置是定在烟上的，烧短了也不动
-        var seams = Path()
-        var veins = Path()
-        var seamY: Double = half
-        while seamY > from - half * 2 {
-            seams.move(to: point(-half, seamY))
-            seams.addLine(to: point(half, seamY - half * 1.1))
-            veins.move(to: point(-half, seamY - 15))
-            veins.addLine(to: point(half, seamY - 15 - half * 1.1))
-            veins.move(to: point(-half, seamY - 31))
-            veins.addLine(to: point(half, seamY - 31 - half * 1.1))
-            seamY -= 46
-        }
-        leaf.stroke(veins, with: .color(rgba(34, 18, 8, 0.14)), lineWidth: 0.7)
-        leaf.stroke(seams, with: .color(rgba(28, 14, 6, 0.5)), lineWidth: 1.1)
     }
 
     /// 点着以后烟头上的火星和烟灰。c 已经挪到烟自己的坐标里了。

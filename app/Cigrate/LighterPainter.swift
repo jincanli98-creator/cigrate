@@ -112,8 +112,14 @@ struct LighterPainter {
         // 机身：拉丝的金属，上亮下暗
         let body = rounded(-half, 0, width, height, top: 2, bottom: 8)
         c.fill(body, with: horizontal(-half, half, bodyStops))
+        drawBrushed(c, in: body, left: -half, width: width, top: 0, height: height)
         drawPattern(c, in: body, isLid: false, half: half)
         c.fill(body, with: vertical(0, height, [stop(0, rgba(255, 255, 255, 0.10)), stop(1, rgba(0, 0, 0, 0.34))]))
+        drawSheen(c, in: body, left: -half, width: width, top: 0, height: height)
+        // 底板：离底下一小截有一道接缝
+        c.fill(rect(-half + 1.5, height - 9, width - 3, 0.9), with: .color(rgba(0, 0, 0, 0.32)))
+        c.fill(rect(-half + 1.5, height - 8.1, width - 3, 0.7), with: .color(rgba(255, 255, 255, 0.14)))
+        c.stroke(body, with: .color(rgba(0, 0, 0, 0.35)), lineWidth: 0.8)
         var rim = Path()
         rim.move(to: point(-half + 2, 1))
         rim.addLine(to: point(half - 2, 1))
@@ -125,18 +131,70 @@ struct LighterPainter {
         top.rotate(by: .radians(-lighter.open * 1.98))
         let cover = rounded(0, -lid, width, lid, top: 8, bottom: 2)
         top.fill(cover, with: horizontal(0, width, lidStops))
+        drawBrushed(top, in: cover, left: 0, width: width, top: -lid, height: lid)
         // 花纹用机身的那套坐标（原点在机身上沿的中点），合上盖子以后是连着的
         var face = top
         face.translateBy(x: half, y: 0)
         drawPattern(face, in: rounded(-half, -lid, width, lid, top: 8, bottom: 2), isLid: true, half: half)
         top.fill(cover, with: vertical(-lid, 0, [stop(0, rgba(255, 255, 255, 0.16)), stop(1, rgba(0, 0, 0, 0.12))]))
+        drawSheen(top, in: cover, left: 0, width: width, top: -lid, height: lid)
+        // 盖顶是圆的：上沿一道亮
+        top.fill(rounded(5, -lid + 1.5, width - 10, 4, top: 2, bottom: 2), with: .color(rgba(255, 255, 255, 0.14)))
+        top.stroke(cover, with: .color(rgba(0, 0, 0, 0.35)), lineWidth: 0.8)
         var seam = Path()
         seam.move(to: point(1, -0.5))
         seam.addLine(to: point(width - 1, -0.5))
         top.stroke(seam, with: .color(rgba(0, 0, 0, 0.4)), lineWidth: 1)
 
-        // 铰链
-        c.fill(rounded(-half - 2.5, -7, 5, 14, top: 2, bottom: 2), with: .color(tone(metal[0], by: -17)))
+        // 铰链：三节圆筒，上下两节在机身上，中间一节连着盖子
+        let knuckle = horizontal(-half - 2.5, -half + 2.5, [
+            stop(0, tone(metal[0], by: -30)), stop(0.45, tone(metal[2], by: -50)), stop(1, tone(metal[0], by: -22)),
+        ])
+        for y in [-7.0, -2.3, 2.4] {
+            c.fill(rounded(-half - 2.5, y, 5, 4.4, top: 1.8, bottom: 1.8), with: knuckle)
+            c.fill(rect(-half - 2.5, y + 4.4, 5, 0.5), with: .color(rgba(0, 0, 0, 0.45)))
+        }
+    }
+
+    /// 拉丝：一道道极细的竖纹，亮的暗的错开，长短不一。c 只画在 shape 里面。
+    /// 翻盖的原型里没有，Swift 这边加的（合着的时候它是人第一眼看到的东西，平平一块灰像假的）。
+    private func drawBrushed(_ c: GraphicsContext, in shape: Path, left: Double, width: Double, top: Double,
+                             height: Double) {
+        var face = c
+        face.clip(to: shape)
+        var light = Path()
+        var dark = Path()
+        var x: Double = left + 0.6
+        var index = 0.0
+        while x < left + width {
+            let from: Double = top + Noise.hash(index * 1.9 + 3) * height * 0.35
+            let to: Double = top + height - Noise.hash(index * 2.7 + 5) * height * 0.35
+            if Noise.hash(index * 3.3 + 1) > 0.5 {
+                light.move(to: point(x, from))
+                light.addLine(to: point(x, to))
+            } else {
+                dark.move(to: point(x, from))
+                dark.addLine(to: point(x, to))
+            }
+            x += 0.8 + Noise.hash(index * 4.1 + 2) * 1.3
+            index += 1
+        }
+        face.stroke(light, with: .color(rgba(255, 255, 255, 0.08)), lineWidth: 0.5)
+        face.stroke(dark, with: .color(rgba(0, 0, 0, 0.09)), lineWidth: 0.5)
+    }
+
+    /// 一道斜着的反光（照着周围的光），金属才像金属。c 只画在 shape 里面。
+    private func drawSheen(_ c: GraphicsContext, in shape: Path, left: Double, width: Double, top: Double,
+                           height: Double) {
+        var face = c
+        face.clip(to: shape)
+        face.blendMode = .plusLighter
+        let band = Gradient(stops: [
+            stop(0, rgba(255, 255, 255, 0)), stop(0.38, rgba(255, 255, 255, 0)), stop(0.47, rgba(255, 255, 255, 0.1)),
+            stop(0.52, rgba(255, 255, 255, 0.04)), stop(0.6, rgba(255, 255, 255, 0)), stop(1, rgba(255, 255, 255, 0)),
+        ])
+        face.fill(shape, with: .linearGradient(band, startPoint: point(left, top),
+                                               endPoint: point(left + width, top + height * 0.8)))
     }
 
     /// 刻在外壳上的花纹。c 的原点在机身上沿的中点；只画在 shape 里面（机身，或者盖子）。

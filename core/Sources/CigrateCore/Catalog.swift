@@ -25,8 +25,8 @@ struct CigaretteLook: Codable, Equatable, Sendable {
     var trim: UInt32 = 0xD9B866
     /// 纸包的滤嘴上有一排排透气的小点。
     var perforated = true
-    /// 手卷的：烟纸薄，透出里面的烟丝，有一道粘缝；滤嘴是卷在烟纸里的一小卷卡纸，外面看得见一圈；
-    /// 没点着的那一头是拧起来的纸。
+    /// 手卷的：烟纸薄，透出里面的烟丝，有一道粘缝；滤嘴卷在烟纸里，隔着一层纸。
+    /// （不画拧起来的纸头、卡纸卷的嘴：那样像大麻烟卷，审核 1.4.3 连毒品一起管。）
     var isRolled = false
 
     init(filter: Filter = .cork, paper: UInt32 = 0xF5F2EA, isLeaf: Bool = false, band: UInt32? = nil,
@@ -152,7 +152,7 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     case wide
     /// 黑纸：黑烟纸、黑滤嘴，接缝处一道金线。
     case black
-    /// 手卷：细一点、短一点，没漂白的薄纸透出烟丝，滤嘴是一小卷卡纸；烧得快一点。
+    /// 手卷：细一点、短一点，薄纸透出烟丝、一道粘缝，细细的白滤嘴卷在纸里；烧得快一点。
     case rolled
     /// 小雪茄：细的茄衣卷，没有滤嘴，烧得慢，烟浓。
     case cigarillo
@@ -199,7 +199,7 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
             t.burnIdleSec *= 0.8
             t.wispWidth0 *= 0.95
             t.capsule = false
-            t.look = CigaretteLook(filter: .white, paper: 0xE6D8BC, filterColor: 0xEFE8D8, perforated: false,
+            t.look = CigaretteLook(filter: .white, paper: 0xEFE9DC, filterColor: 0xFBFAF7, perforated: false,
                                    isRolled: true)
         case .cigarillo:
             t.tobaccoLength = 214

@@ -68,6 +68,14 @@ struct WelcomeView: View {
                 }
                 .buttonStyle(EmberButtonStyle())
                 .padding(.top, 24)
+                // 审核 1.4.3、1.4.1：说清楚不鼓励吸烟、不是医疗手段（商店描述里也要有这一句）
+                Text(tr("空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 14)
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
