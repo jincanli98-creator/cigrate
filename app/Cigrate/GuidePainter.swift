@@ -22,7 +22,7 @@ enum Guide {
 }
 
 /// 第一次用的时候画在画面上的示意手势：一个半透明的指印，在该碰的地方把动作演示一遍
-/// （点一下、往下搓、拖过去、按住不放）；吹气那一步是从屏幕底下往上走的几道气流。
+/// （点一下、往下搓、拖过去）；吹气那一步是从屏幕底下往上走的几道气流。按住吸气不演示。
 /// 打火机不一样，打火那一步也不一样：搓火轮、按按钮、捏着火柴在盒子侧面划（看配方里的 ignition）。
 /// 画哪一步由 RitualScene.lesson 定，做成过一次的不再画（RitualView 记着）。
 /// 坐标是原型画面的单位，跟 ScenePainter 一样。这是 Swift 这边先做的，原型里没有。
@@ -41,7 +41,6 @@ struct GuidePainter {
         case .lid: drawTap(context)
         case .wheel: drawStrike(context)
         case .flame: drawDrag(context)
-        case .inhale: drawHold(context)
         case .blow: drawBlow(context)
         }
     }
@@ -163,27 +162,6 @@ struct GuidePainter {
         let fade: Double = smooth(0, 0.1, u) * (1 - smooth(0.86, 1, u))
         let grab = lighter.grip
         drawFinger(context, at: Vec(x: grab.x + dx * travel, y: grab.y + dy * travel), press: press, alpha: fade)
-    }
-
-    /// 按住屏幕吸气：指印按住不放，外面一圈慢慢走满。
-    private func drawHold(_ context: GraphicsContext) {
-        let spot = Vec(x: Stage.width * 0.5, y: scene.stage.height * 0.42)
-        let u = cycle(2.4, still: 0.55)
-        let press: Double = smooth(0.08, 0.16, u) * (1 - smooth(0.84, 0.92, u))
-        let fade: Double = smooth(0, 0.08, u) * (1 - smooth(0.9, 1, u))
-        let filled: Double = Noise.clamp((u - 0.16) / 0.66, 0, 1)
-        let radius = 25.0
-        context.stroke(circle(spot.x, spot.y, radius), with: .color(Self.ink.opacity(0.2 * fade)), lineWidth: 1.5)
-        if filled > 0 {
-            // 从正上方开始，顺时针走（跟吸气的进度圈一样）
-            let start: Double = -Double.pi / 2
-            var arc = Path()
-            arc.addArc(center: point(spot), radius: radius, startAngle: .radians(start),
-                       endAngle: .radians(start + 2 * Double.pi * filled), clockwise: false)
-            context.stroke(arc, with: .color(Self.amber.opacity(0.95 * fade)),
-                           style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-        }
-        drawFinger(context, at: spot, press: press, alpha: fade)
     }
 
     /// 对着手机吹气：按钮上面三道往上走的气流（嘴在屏幕底下，烟是从那里往上喷的）。

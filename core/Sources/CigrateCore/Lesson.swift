@@ -10,8 +10,6 @@ enum Lesson: String, CaseIterable, Sendable {
     case wheel
     /// 把火苗拖到烟头下面。
     case flame
-    /// 按住屏幕吸气。
-    case inhale
     /// 对着手机吹气，把含着的烟吐出来（开着麦克风才有这一步）。
     case blow
 }
@@ -26,8 +24,8 @@ extension RitualScene {
             // 盖子还在翻开的路上：等开够了再指火轮。用过的火柴还没换新的：等一下
             return lighter.canStrike ? .wheel : nil
         case .smoking:
-            if isHolding { return .blow }
-            return isInhaling || isExhaling ? nil : .inhale
+            // 按住吸气不演示：烟就在手边，人自然会去按（用户试过以后说的，那个转圈的示意一直在、多余）
+            return isHolding ? .blow : nil
         case .ending, .done:
             return nil
         }

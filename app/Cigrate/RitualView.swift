@@ -653,8 +653,8 @@ struct RitualView: View {
         return lesson
     }
 
-    /// 这一帧里做成了哪一步，就记下来：那一步的手势以后不再演示。puffed 是这一帧吸完了一口。
-    private func learn(from events: [RitualScene.Event], puffed: Bool) {
+    /// 这一帧里做成了哪一步，就记下来：那一步的手势以后不再演示。
+    private func learn(from events: [RitualScene.Event]) {
         var done = learned
         for event in events {
             switch event {
@@ -664,9 +664,6 @@ struct RitualView: View {
             case .blow: done.insert(.blow)
             default: break
             }
-        }
-        if puffed {
-            done.insert(.inhale)
         }
         if done != learned {
             learned = done
@@ -955,7 +952,7 @@ struct RitualView: View {
             owed -= step
         }
         let events = next.takeEvents()
-        learn(from: events, puffed: next.puffs > scene.puffs)
+        learn(from: events)
         if events.contains(.cigLit) {
             planSightings()
         }

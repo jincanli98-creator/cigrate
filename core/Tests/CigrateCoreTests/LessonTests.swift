@@ -47,7 +47,8 @@ struct LessonTests {
         #expect(scene.lesson == .flame)
 
         scene.ignite(tuning: sure)
-        #expect(scene.lesson == .inhale)
+        // 按住吸气不演示
+        #expect(scene.lesson == nil)
         scene.startInhale()
         #expect(scene.lesson == nil)
         run(&scene, seconds: 1, tuning: sure)
@@ -55,7 +56,7 @@ struct LessonTests {
         // 没开麦克风：松手就吐，吐着的时候不指
         #expect(scene.lesson == nil)
         run(&scene, seconds: 4, tuning: sure)
-        #expect(scene.lesson == .inhale)
+        #expect(scene.lesson == nil)
 
         scene.finish(.stub, tuning: sure)
         #expect(scene.lesson == nil)
@@ -73,7 +74,7 @@ struct LessonTests {
         // 过几秒就不再提了
         run(&scene, seconds: 3.2, tuning: tuning)
         #expect(!scene.justMissedBlow)
-        #expect(scene.lesson == .inhale)
+        #expect(scene.lesson == nil)
     }
 
     @Test func blowingInTimeIsNotAMiss() {
