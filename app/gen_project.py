@@ -21,7 +21,7 @@ APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "TripSheet.swift", "LoadoutPanel.swift",
              "ScenePainter.swift", "LighterPainter.swift", "GuidePainter.swift", "BackdropPainter.swift", "SkylineView.swift",
              "SceneTextures.swift", "WidgetFace.swift", "WidgetGallery.swift",
-             "StatsView.swift", "SettingsView.swift", "TuningView.swift"]
+             "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "TuningView.swift"]
 # 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
 WIDGET_FILES = ["CigrateWidget.swift"]
@@ -35,6 +35,9 @@ CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift",
               "Recovery.swift", "WidgetDigest.swift", "Skyline.swift", "Sighting.swift"]
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
+# 隐私清单：申报 App 用了哪几类苹果要求说明理由的系统接口（现在只有存设置的 UserDefaults），没有它提交审核会被挡。
+# 只有 App 有：小组件扩展不用 UserDefaults（它读的是钥匙串）。扩展要是以后用了，得另给它一份。
+PRIVACY = "PrivacyInfo.xcprivacy"
 
 counter = [0]
 
@@ -53,7 +56,8 @@ for key in ["project", "app_target", "widget_target", "proxy", "dependency",
             "cfg_project_debug", "cfg_project_release", "cfg_app_debug", "cfg_app_release",
             "cfg_widget_debug", "cfg_widget_release",
             "ref_app_product", "ref_widget_product", "ref_assets", "ref_app_plist", "ref_widget_plist",
-            "ref_app_entitlements", "ref_widget_entitlements", "build_assets", "build_embed"]:
+            "ref_app_entitlements", "ref_widget_entitlements", "build_assets", "build_embed",
+            "ref_privacy", "build_privacy"]:
     ids[key] = new_id()
 ref = {name: new_id() for name in APP_FILES + WIDGET_FILES + CORE_FILES}
 build = {name: new_id() for name in APP_FILES + CORE_FILES}
@@ -77,6 +81,7 @@ for name in APP_FILES + CORE_FILES:
 w(f"\t\t{ids['build_assets']} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_assets']} /* Assets.xcassets */; }};")
 for name in CATALOGS:
     w(f"\t\t{catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
+w(f"\t\t{ids['build_privacy']} /* {PRIVACY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_privacy']} /* {PRIVACY} */; }};")
 for name in WIDGET_FILES + SHARED_FILES + CORE_FILES:
     w(f"\t\t{widget_build[name]} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref[name]} /* {name} */; }};")
 for name in CATALOGS:
@@ -115,6 +120,7 @@ for name in APP_FILES + WIDGET_FILES + CORE_FILES:
 w(f'\t\t{ids["ref_assets"]} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; }};')
 for name in CATALOGS:
     w(f'\t\t{catalog_ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {name}; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_privacy"]} /* {PRIVACY} */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = {PRIVACY}; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_app_plist"]} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_widget_plist"]} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_app_entitlements"]} /* Cigrate.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cigrate.entitlements; sourceTree = "<group>"; }};')
@@ -161,6 +167,7 @@ for name in APP_FILES:
 w(f"\t\t\t\t{ids['ref_assets']} /* Assets.xcassets */,")
 for name in CATALOGS:
     w(f"\t\t\t\t{catalog_ref[name]} /* {name} */,")
+w(f"\t\t\t\t{ids['ref_privacy']} /* {PRIVACY} */,")
 w(f"\t\t\t\t{ids['ref_app_plist']} /* Info.plist */,")
 w(f"\t\t\t\t{ids['ref_app_entitlements']} /* Cigrate.entitlements */,")
 w("\t\t\t);")
@@ -269,6 +276,7 @@ w("\t\t\tfiles = (")
 w(f"\t\t\t\t{ids['build_assets']} /* Assets.xcassets in Resources */,")
 for name in CATALOGS:
     w(f"\t\t\t\t{catalog_build[name]} /* {name} in Resources */,")
+w(f"\t\t\t\t{ids['build_privacy']} /* {PRIVACY} in Resources */,")
 w("\t\t\t);")
 w("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 w("\t\t};")
@@ -502,7 +510,7 @@ SCHEME = f"""<?xml version="1.0" encoding="UTF-8"?>
 # 列在这里的文件都得真的在，免得漏加、写错名字要等云端编译才发现
 missing = [path for path in
            [os.path.join(root, "app", "Cigrate", name)
-            for name in APP_FILES + CATALOGS + ["Info.plist", "Assets.xcassets", "Cigrate.entitlements"]]
+            for name in APP_FILES + CATALOGS + [PRIVACY, "Info.plist", "Assets.xcassets", "Cigrate.entitlements"]]
            + [os.path.join(root, "app", "CigrateWidget", name)
               for name in WIDGET_FILES + ["Info.plist", "CigrateWidget.entitlements"]]
            + [os.path.join(root, "core", "Sources", "CigrateCore", name) for name in CORE_FILES]

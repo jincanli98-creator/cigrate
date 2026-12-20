@@ -15,7 +15,9 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             RitualView()
-                .tabItem { Label(tr("抽一根"), systemImage: "flame") }
+                // 标签上写「窗边」，不写「抽一根」：苹果不许鼓励吸烟（审核 1.4.3），故事里这一页也本来就是窗边。
+                // 代码和说明里还把这一页叫「抽一根」（RitualView），用户看不到，不用改
+                .tabItem { Label(tr("窗边"), systemImage: "flame") }
                 .tag(Tab.ritual)
             StatsView()
                 .tabItem { Label(tr("记录"), systemImage: "chart.bar") }

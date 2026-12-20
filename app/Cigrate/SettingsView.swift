@@ -151,6 +151,9 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        NavigationLink(tr("隐私说明")) {
+                            PrivacyView()
+                        }
                         LabeledContent(tr("版本"), value: appVersion)
                             .id(SettingsView.bottomRow)
                     }

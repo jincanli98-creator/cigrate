@@ -647,6 +647,38 @@
         }
       }
     },
+    "传感器和闪光灯" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensors and flashlight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "传感器和闪光灯"
+          }
+        }
+      }
+    },
+    "你可以在设置里把记录导出成一个文件。存到哪里、给不给别人，由你决定。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can export your records to a file from Settings. Where you keep it and who you share it with is up to you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以在设置里把记录导出成一个文件。存到哪里、给不给别人，由你决定。"
+          }
+        }
+      }
+    },
     "你没有真的抽" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -660,6 +692,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你没有真的抽"
+          }
+        }
+      }
+    },
+    "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想戒的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your records (cravings you rode out, real cigarettes you logged, trips, sightings, how many you used to smoke a day and what a pack costs, and your own reason for quitting) and your settings are stored only on this iPhone. They are never sent to us or to any third party. If you use the system's backup, they go into your own backup, according to your system settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想戒的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。"
           }
         }
       }
@@ -1208,6 +1256,22 @@
         }
       }
     },
+    "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Things you spot out the window while you wait. Some take a few visits; some only happen on a trip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"
+          }
+        }
+      }
+    },
     "城里又亮了一扇窗" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1306,6 +1370,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外壳"
+          }
+        }
+      }
+    },
+    "多一刻钟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minutes more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多一刻钟"
           }
         }
       }
@@ -1480,6 +1560,22 @@
         }
       }
     },
+    "如果你在系统设置里同意了跟 App 开发者共享分析数据，苹果会给我们不带身份的崩溃和使用统计，里面没有你的记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you've agreed in system settings to share analytics with app developers, Apple gives us crash and usage statistics that don't identify you. They contain none of your records."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你在系统设置里同意了跟 App 开发者共享分析数据，苹果会给我们不带身份的崩溃和使用统计，里面没有你的记录。"
+          }
+        }
+      }
+    },
     "孔明灯" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1633,6 +1729,22 @@
         }
       }
     },
+    "导出的文件" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exported files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出的文件"
+          }
+        }
+      }
+    },
     "导出记录" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1651,7 +1763,6 @@
       }
     },
     "小组件" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1680,6 +1791,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小雪茄"
+          }
+        }
+      }
+    },
+    "少一刻钟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minutes less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少一刻钟"
           }
         }
       }
@@ -2109,6 +2236,22 @@
         }
       }
     },
+    "打开「用嘴吹」以后，只有这一页露在外面的时候才用麦克风，量的是气流声有多大，当场用掉：不录音，不保存，不上传。不给这个权限也能用。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you turn on blowing, the microphone is used only while the Window screen is showing, and only to measure how loud the airflow is, on the spot. Nothing is recorded, stored or uploaded. The app works without this permission."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开「用嘴吹」以后，只有这一页露在外面的时候才用麦克风，量的是气流声有多大，当场用掉：不录音，不保存，不上传。不给这个权限也能用。"
+          }
+        }
+      }
+    },
     "打火机" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2241,40 +2384,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抖动幅度"
-          }
-        }
-      }
-    },
-    "抽一根" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light Up"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽一根"
-          }
-        }
-      }
-    },
-    "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Things you spot out the window while you wait. Some take a few visits; some only happen on a trip."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽一根的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"
           }
         }
       }
@@ -2568,6 +2677,22 @@
         }
       }
     },
+    "改动和联系" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes and contact"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动和联系"
+          }
+        }
+      }
+    },
     "散开后大小" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2666,6 +2791,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "曜黑"
+          }
+        }
+      }
+    },
+    "最后改于 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last updated %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后改于 %@"
           }
         }
       }
@@ -2785,6 +2926,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "枪灰"
+          }
+        }
+      }
+    },
+    "桌面和锁屏上的小组件要显示天数，所以 App 把一份很小的摘要放在这台手机的钥匙串里给它读。这份摘要不同步到 iCloud 钥匙串，别的 App 读不到；删掉 App 以后系统可能还留着它，重装后会被新的盖掉。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Home Screen and Lock Screen widgets need to show your day count, so the app keeps a very small summary in this iPhone's keychain for them to read. It isn't synced to iCloud Keychain and other apps can't read it. The system may keep it after you delete the app; reinstalling replaces it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面和锁屏上的小组件要显示天数，所以 App 把一份很小的摘要放在这台手机的钥匙串里给它读。这份摘要不同步到 iCloud 钥匙串，别的 App 读不到；删掉 App 以后系统可能还留着它，重装后会被新的盖掉。"
           }
         }
       }
@@ -3673,6 +3830,22 @@
         }
       }
     },
+    "甩手机、把手机拿歪、贴近嘴边，用的是动作和距离传感器的读数，当场用掉，不保存。点着时闪一下的是背面的闪光灯，不开相机，不拍照。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flicking, tilting and raising the phone to your lips use readings from the motion and proximity sensors, on the spot. They are not stored. The flash when you light up is the flashlight on the back; the camera is never opened and no photos are taken."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "甩手机、把手机拿歪、贴近嘴边，用的是动作和距离传感器的读数，当场用掉，不保存。点着时闪一下的是背面的闪光灯，不开相机，不拍照。"
+          }
+        }
+      }
+    },
     "电弧" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3792,6 +3965,22 @@
         }
       }
     },
+    "空燃不收集你的任何数据。没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig doesn't collect any of your data. There are no accounts, no servers of ours, no ads and no third-party analytics code."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃不收集你的任何数据。没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"
+          }
+        }
+      }
+    },
     "空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3809,6 +3998,22 @@
         }
       }
     },
+    "空燃是给已经在抽烟、想少抽或者戒掉的成年人用的，不面向未成年人。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig is for adults who already smoke and want to cut down or quit. It is not intended for minors."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃是给已经在抽烟、想少抽或者戒掉的成年人用的，不面向未成年人。"
+          }
+        }
+      }
+    },
     "窗外有极光" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3822,6 +4027,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "窗外有极光"
+          }
+        }
+      }
+    },
+    "窗边" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗边"
           }
         }
       }
@@ -3928,6 +4149,22 @@
         }
       }
     },
+    "给谁用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who it's for"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "给谁用"
+          }
+        }
+      }
+    },
     "绯红" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4009,6 +4246,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "船上的灯回了你一下"
+          }
+        }
+      }
+    },
+    "苹果那边" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's side"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "苹果那边"
           }
         }
       }
@@ -4128,6 +4381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。"
+          }
+        }
+      }
+    },
+    "记录存在哪" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where your records live"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录存在哪"
           }
         }
       }
@@ -4523,6 +4792,22 @@
         }
       }
     },
+    "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以从 App Store 页面上的「App 支持」找到我们。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If this notice changes, it will be updated with a new version of the app, with the date below. For questions, reach us through App Support on the app's App Store page."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以从 App Store 页面上的「App 支持」找到我们。"
+          }
+        }
+      }
+    },
     "这根烧完了，换一根" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4795,6 +5080,22 @@
         }
       }
     },
+    "隐私说明" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私说明"
+          }
+        }
+      }
+    },
     "隧道" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4961,6 +5262,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鸟群散开了"
+          }
+        }
+      }
+    },
+    "麦克风" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风"
           }
         }
       }

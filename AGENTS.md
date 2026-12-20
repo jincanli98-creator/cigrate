@@ -180,6 +180,14 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   歪的方向对不对（哪边低算正是照苹果的文档推的，反了的话改 `Motion.tilt` 里的一个正负号）、手上那点抖会不会让烟跟着抖
   （变了半度多才算数，`RitualView.tick`）、平放在桌上稳不稳、调参面板里「跟着重力走几成」调到多少合适；
   对面来车那两三秒的轰隆和进隧道的闷响合不合适、会不会吓人，隧道里玻璃上的火星看不看得清。
+- **用户试了 0.1 (13) 以后（2026-12-20）报了两个毛病**，都改了，**改完还没在真机上验证**（云端的模拟器试不出来）：
+  一是走一程的时候把 App 退了，倒计时像停了。到站的钟点本来就是记下来的（`Trip.arrival`），毛病出在显示：
+  原来拿 `TimelineView(.periodic)` 给的时刻去减，现在一律拿现在的钟点（`RitualView.tripNow` 由 `beat` 一秒换一次，
+  `TripSheet` 自己有一圈 `task`）。二是出发的面板里选不上飞机：系统的分段选择（`Picker` 的 `.segmented`）和 `Stepper`
+  放在「抽一根」上面的面板里不灵，换成了自己画的按钮（原因见下面「写代码」）。这两条的原因都是推出来的，没有在真机上抓到过。
+- **上架前的几样（2026-12-20 做的）**：第一个标签从「抽一根」改叫「窗边」（英文 Window；审核 1.4.3，跟故事也对得上；
+  代码和这份说明里还把这一页叫「抽一根」）；加了隐私清单（`PrivacyInfo.xcprivacy`）；设置最底下加了「隐私说明」一页，
+  同样的话有一份网页（`docs/privacy.html`），**还没有放到网上**（商店页要填一个网址，放哪由用户定）。
 - **用身体来抽的那几样都还没在真机上试过**（模拟器里没有麦克风气流、距离传感器、加速度）。最没把握的：
   多响算在吹气（`blowFloor`、`blowCeiling` 是估的，调参面板最后一组底下有麦克风的读数，对着调）；
   手机自己的震动会不会被麦克风当成吹气；贴在嘴边屏幕暗着的时候画面还刷不刷新（不刷新的话靠一秒三十下的节拍补）；
@@ -207,7 +215,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `WelcomeView` 第一次打开的那一页，`SkylineView` 城市全景，`WidgetFace` 小组件长什么样（也编进扩展），
   `WidgetGallery` 给云端截图看小组件用的一页，`Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，
   `Breath` 用麦克风听吹气，`Motion` 管甩手机和贴近嘴边，
-  `StatsView` 记录，`SettingsView` 设置，`TuningView` 调参面板（只有测试版有）。
+  `StatsView` 记录，`SettingsView` 设置，`PrivacyView` 隐私说明（设置最底下点进去），`TuningView` 调参面板（只有测试版有）。
+  `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
   `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据），
   另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`BackdropPainter`、`Theme`）、`core/` 的全部和两份文字。
 
@@ -349,3 +358,12 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   而且系统默认在录音时把震动关掉，要另外说明照常震（`setAllowHapticsAndSystemSoundsDuringRecording`）。
   吹气的时候不要放一阵一阵的震动：麦克风会把震动当成吹气。
 - 不放广告。竞品的差评几乎全是广告和一上来就收费。
+- **盖在「抽一根」上面的面板（`.sheet`）里不要用系统的分段选择、`Stepper` 这类 UIKit 包出来的控件**：`RitualView` 一秒重画几十次
+  （每一帧的 `tick`、一秒三十下的 `beat`），面板的内容跟着重画，这类控件每重画一次，手指正按着的那一下就作废，
+  表现是怎么点都点不动。用普通的 `Button` 自己画（`TripSheet.kindTile`、`stepButton`）。同理别在那里放
+  `Timer.publish(...)` 当属性（每重画一次就是一个新的，永远等不到响）、别用 `TimelineView(.periodic(from: .now, ...))`。
+- **跟钟点有关的显示（倒计时、过了多久）一律拿 `Date.now` 去算**，定时器只管隔一会儿叫一次重画：
+  App 退到后台的时候什么定时器都不走，回来以后要马上对得上钟点。
+- **隐私说明要跟 App 真的做的事对得上**：加了联网、统计、新的权限或者新的系统接口，先改 `PrivacyView`、`docs/privacy.html`
+  （两处的话一样）和 `PrivacyInfo.xcprivacy`（现在只申报了 UserDefaults，理由 CA92.1；用到文件时间、开机时间、磁盘空间这几类接口要加）。
+  小组件扩展现在不用 UserDefaults，所以没有自己的隐私清单。

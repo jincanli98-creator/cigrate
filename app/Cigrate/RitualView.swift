@@ -42,6 +42,8 @@ struct RitualView: View {
     @State private var showsTrip = PreviewScreen.requested == .trip
     /// 这一程到站了的卡片开着没有。
     @State private var showsArrival = false
+    /// 现在几点，在路上的时候一秒换一次（beat 里换）。顶上那行「离到站」拿它去减。
+    @State private var tripNow = Date.now
     /// 存下来的烟的位置，跟 RitualScene 里的不一样了就再存一次。
     @State private var savedPlace = Vec(x: 0, y: 0)
     @Environment(\.scenePhase) private var scenePhase
@@ -557,9 +559,11 @@ struct RitualView: View {
     }
 
     /// 在路上：离到站还有多久，和一条走到哪了的进度。没点着的时候点它，打开这一程的面板。
+    /// 到站的钟点是记下来的，剩多久照现在的钟点算（tripNow）：App 退出去再回来，中间过的时间照算。
+    /// 早先用 TimelineView(.periodic) 给的时刻，退出去再回来倒计时看着像停过（0.1 (13) 用户碰上的）。
     private func tripBar(_ trip: Trip) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            let now = timeline.date
+        let now = tripNow
+        return Group {
             HStack(spacing: 0) {
                 Button {
                     showsTrip = true
@@ -1058,6 +1062,10 @@ struct RitualView: View {
             if abs(tilt - scene.tiltTarget) > 0.012 {
                 scene.tiltTarget = tilt
             }
+        }
+        // 在路上：顶上那行「离到站」一秒换一次钟点。从后台回来的头一拍差得多，马上就换
+        if store.journal.activeTrip != nil, abs(Date.now.timeIntervalSince(tripNow)) >= 1 {
+            tripNow = .now
         }
         // 这一程到点了：手上没有点着的烟的时候，把到站的卡片拿出来
         if isVisible, !showsArrival, !showsTrip, scene.phase == .ready,
