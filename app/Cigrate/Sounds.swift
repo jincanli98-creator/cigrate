@@ -138,8 +138,8 @@ enum Sounds {
         case .stub: start(.stub)
         case .capsule: start(.capsule)
         // 烟点着、开始吸、吸满：原型里这几下只有震动。吸气的气流声是 breathe 管的。
-        // 对着手机吹气：吹气的声音是真的，不用再放
-        case .cigLit, .inhale, .full, .blow: break
+        // 对着手机吹气：吹气的声音是真的，不用再放。「不对劲」不出声（打火机自己开合的那两声是盖子的）
+        case .cigLit, .inhale, .full, .blow, .oddity: break
         }
     }
 

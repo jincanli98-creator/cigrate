@@ -396,6 +396,19 @@ struct RitualView: View {
         sightingTap = nil
     }
 
+    /// 点着了：这一根有没有「不对劲」、是哪一样（大多数时候没有，见 OddityPlan）。设置里能关；
+    /// 开着旁白的时候不安排（都是看的）。
+    private func plannedOddity(lighter: Lighter) -> OddityCue? {
+        let defaults = UserDefaults.standard
+        guard PreviewScreen.requested == nil, !voiceOver,
+              defaults.object(forKey: AppSettings.oddities) == nil || defaults.bool(forKey: AppSettings.oddities) else {
+            return nil
+        }
+        let day = Int(Date.now.timeIntervalSince1970 / 86_400)
+        return OddityPlan.cue(count: store.journal.resistedCount, day: day, place: store.place,
+                              hasLid: lighter.hasLid, seen: store.journal.oddKinds)
+    }
+
     /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。头一回碰上的，开头几秒先说一声「新的见闻」。
     /// 只在按钮上面这一行说：早先顶上另弹一块「新的见闻」，跟用时、倒计时、进度挤在一起，
     /// 像游戏里的任务提示，抢了烟的戏（2026-12-22 去掉的）。
@@ -797,6 +810,14 @@ struct RitualView: View {
                     .foregroundStyle(softInkColor)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
+                if let odd = scene.oddity {
+                    // 这一根里出过一样「不对劲」：抽着的时候什么都没说，这会儿才告诉你它叫什么
+                    Text(tr("这一根有点不对劲：%@", odd.title))
+                        .font(.footnote)
+                        .foregroundStyle(amberColor)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 6)
+                }
                 if let reason = store.journal.reason {
                     // 开头自己写的那句「为什么想戒」
                     Text(reason)
@@ -914,6 +935,8 @@ struct RitualView: View {
     /// 每一帧：往前算一步，该震的震一下。
     private func tick(_ now: Date, stage: Stage) {
         defer { lastTick = now }
+        // 云端截「不对劲」的时候，画面停在摆好的那一下（见 prepare）
+        if PreviewScreen.requested == .oddity { return }
         guard let previous = lastTick else { return }
         let elapsed = now.timeIntervalSince(previous)
         guard elapsed > 0 else { return }
@@ -948,6 +971,11 @@ struct RitualView: View {
         learn(from: events)
         if events.contains(.cigLit) {
             planSightings()
+            next.oddityCue = plannedOddity(lighter: next.lighter)
+        }
+        if events.contains(.oddity), let kind = next.oddity {
+            // 这一根里的那一样「不对劲」出来了：记进记录。画面上不出字，抽完的卡片上才说它叫什么
+            store.addOddity(kind)
         }
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
@@ -1055,7 +1083,7 @@ struct RitualView: View {
 
     /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
     private func record(_ craving: Craving?) {
-        store.addVirtualSmoke(craving: craving)
+        store.addVirtualSmoke(craving: craving, oddity: scene.oddity)
         scene.reset(tuning: store.recipe)
         sightings = .none
         discovery = nil
@@ -1131,6 +1159,10 @@ struct RitualView: View {
             var next = scene
             next.stage = stage
             next.ignite(tuning: tuning)
+            if let kind = Oddity(rawValue: UserDefaults.standard.string(forKey: "oddity") ?? "") {
+                // 「-oddity otherBreath」：这一根里出过这一样，看卡片上怎么说它
+                next.oddityCue = OddityCue(kind: kind, after: 0)
+            }
             var step = 0
             for _ in 0..<(16 * 30) {
                 RitualView.demo(&next, step: &step, tuning: tuning)
@@ -1142,8 +1174,62 @@ struct RitualView: View {
             }
             _ = next.takeEvents()
             scene = next
+        case .oddity:
+            // 自己抽上几秒，让要看的那一样「不对劲」出来，停在看得最清楚的那一下（tick 里不再往前走）
+            var next = scene
+            next.stage = stage
+            next.ignite(tuning: tuning)
+            let kind = Oddity(rawValue: UserDefaults.standard.string(forKey: "oddity") ?? "") ?? .hangingAsh
+            next.oddityCue = OddityCue(kind: kind, after: 0)
+            // 每一样：先吸几秒、等几秒、弹不弹灰，出来以后再走几秒停下
+            var inhale = 0.0, wait = 0.0, hold = 0.0
+            var dropsAsh = false
+            switch kind {
+            case .hangingAsh:
+                inhale = 2
+                wait = 2.4
+                dropsAsh = true
+                hold = 0.75
+            case .returningSmoke:
+                inhale = 1.5
+                wait = 2
+                hold = 0.75
+            case .restlessLighter:
+                hold = 0.27
+            case .otherBreath:
+                hold = 1.3
+            case .borrowedWindow:
+                wait = 0.5
+            }
+            if kind != .restlessLighter, kind != .otherBreath {
+                RitualView.advance(&next, seconds: 1, tuning: tuning)
+            }
+            if inhale > 0 {
+                next.startInhale()
+                RitualView.advance(&next, seconds: inhale, tuning: tuning)
+                next.endInhale(tuning: tuning)
+            }
+            RitualView.advance(&next, seconds: wait, tuning: tuning)
+            if dropsAsh {
+                next.dropAsh()
+            }
+            if kind == .borrowedWindow {
+                // 停在吸着气、那扇窗最亮的时候
+                next.startInhale()
+                RitualView.advance(&next, seconds: 1, tuning: tuning)
+            }
+            RitualView.advance(&next, seconds: hold, tuning: tuning)
+            _ = next.takeEvents()
+            scene = next
         default:
             break
+        }
+    }
+
+    /// 往前算 seconds 秒（一步三十分之一秒）。摆云端截图的画面用。
+    private static func advance(_ scene: inout RitualScene, seconds: Double, tuning: Tuning) {
+        for _ in 0..<Int((seconds * 30).rounded()) {
+            scene.update(seconds: 1.0 / 30, tuning: tuning)
         }
     }
 
@@ -1250,6 +1336,30 @@ struct RitualView: View {
         let distance = (dx * dx + dy * dy).squareRoot()
         let share: Double = min(1, 8 / max(distance, 0.001))
         scene.touchMoved(to: Vec(x: grab.x + dx * share, y: grab.y + dy * share), tuning: tuning)
+    }
+}
+
+extension Oddity {
+    /// 叫什么。出来的时候不说，抽完的卡片上、记录页里才说。
+    var title: String {
+        switch self {
+        case .hangingAsh: tr("不肯掉的灰")
+        case .returningSmoke: tr("收回去的一口烟")
+        case .restlessLighter: tr("自己动的打火机")
+        case .otherBreath: tr("对面的一口烟")
+        case .borrowedWindow: tr("跟着你亮的窗")
+        }
+    }
+
+    /// 系统图标的名字。
+    var icon: String {
+        switch self {
+        case .hangingAsh: "pause.fill"
+        case .returningSmoke: "arrow.uturn.backward"
+        case .restlessLighter: "flame"
+        case .otherBreath: "wind"
+        case .borrowedWindow: "lightbulb.fill"
+        }
     }
 }
 

@@ -16,6 +16,8 @@ struct VirtualSmoke: Codable, Equatable, Sendable, Identifiable {
     var date: Date
     /// 没回答（点了跳过）是 nil。
     var craving: Craving?
+    /// 这一根里出过的那一样「不对劲」（Oddity 的 rawValue）；大多数的烟没有，是 nil。早先的存档里没有这一项。
+    var oddity: String?
 }
 
 /// 抽了一根真烟。只记一笔，别的记录都不动。
@@ -64,6 +66,24 @@ struct SightingRecord: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// 碰上过的一样「不对劲」（Oddity）：偶尔有一根烟，抽着抽着出一点不合常理的小事。
+struct OddityRecord: Codable, Equatable, Sendable, Identifiable {
+    var id = UUID()
+    /// Oddity 的 rawValue。存成文字，道理跟 SightingRecord 一样。
+    var kind: String
+    var date: Date
+
+    init(_ oddity: Oddity, date: Date) {
+        kind = oddity.rawValue
+        self.date = date
+    }
+
+    /// 是哪一样；这个版本不认识的是 nil。
+    var oddity: Oddity? {
+        Oddity(rawValue: kind)
+    }
+}
+
 /// 存在手机上的全部记录。
 /// 存档是这个结构直接编成的 JSON：以后加字段要么用可选类型，要么自己写解码（decodeIfPresent），
 /// 不然旧版本留下的存档会读不出来。
@@ -81,6 +101,8 @@ struct Journal: Codable, Equatable, Sendable {
     var trips: [Trip]?
     /// 碰上过的见闻，从早到晚。早先的存档里没有这一项。
     var sightings: [SightingRecord]?
+    /// 碰上过的「不对劲」，从早到晚。早先的存档里没有这一项。
+    var oddities: [OddityRecord]?
 }
 
 // MARK: - 统计
@@ -158,6 +180,16 @@ extension Journal {
     /// 这一样见闻碰上过几次。
     func timesSeen(_ sighting: Sighting) -> Int {
         (sightings ?? []).filter { $0.kind == sighting.rawValue }.count
+    }
+
+    /// 这一样「不对劲」碰上过几次。
+    func timesMet(_ oddity: Oddity) -> Int {
+        (oddities ?? []).filter { $0.kind == oddity.rawValue }.count
+    }
+
+    /// 碰上过哪几样「不对劲」。
+    var oddKinds: Set<Oddity> {
+        Set((oddities ?? []).compactMap(\.oddity))
     }
 
     /// 这一程里忍住了几次。

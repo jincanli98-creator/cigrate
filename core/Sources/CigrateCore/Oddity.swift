@@ -1,0 +1,62 @@
+import Foundation
+
+/// 「不对劲」：偶尔有一根烟，抽着抽着出一点不合常理的小事（2026-12-22 加的。用户要「猎奇」：
+/// 不是再加款式，是让人想「下一根会不会又有别的」）。一根最多一样，大多数的烟什么都没有。
+/// 做得轻：出来的时候不出字、不弹东西，抽完的卡片上才说它叫什么，记录页里攒着。
+/// 都是物理上、在场感上的一点破绽，不是怪物，不吓人，也不给抽烟加戏（审核 1.4.3）。
+/// 挑的都是一眼看得出「是故意的」的：像出毛病的（烟不跟着重力走之类）不做，不然分不清是玩法还是坏了。
+/// 这是 Swift 这边先做的，原型里没有；没安排的时候（RitualScene.oddityCue 是 nil）算出来的跟原来一模一样。
+/// 新的只往后加：存档里记的是名字（rawValue）。
+enum Oddity: String, CaseIterable, Sendable {
+    /// 弹下去的烟灰掉了一小截，在半空停住，过一会儿才碎开落下去。
+    case hangingAsh
+    /// 吐出去的那口烟，散到一半又倒着收了回来。
+    case returningSmoke
+    /// 合着的打火机自己开了一下盖子，又合上（有盖子的才有）。
+    case restlessLighter
+    /// 对面（屏幕顶上）来了一口不是你吐的烟。
+    case otherBreath
+    /// 城里一扇还没亮的窗，跟着你吸气一下一下地亮（天台上才有；就是这一根抽完会亮的那一扇）。
+    case borrowedWindow
+
+    /// 在这个地方、手上是这种打火机的时候，这一样出不出得来。
+    /// windowIsFree 是「你的窗」还有没亮的（borrowedWindow 借的是下一扇）。
+    func canHappen(place: Backdrop, hasLid: Bool, windowIsFree: Bool) -> Bool {
+        switch self {
+        case .hangingAsh, .returningSmoke, .otherBreath: true
+        case .restlessLighter: hasLid
+        case .borrowedWindow: place == .rooftop && windowIsFree
+        }
+    }
+}
+
+/// 这一根里安排的那一样，和最早什么时候来（点着以后的秒数）。到了时候还要等合适的那一下
+/// （下一次弹灰、下一口吐完、下一次吸气），所以不一定真的出得来：这一根没等到就算了。
+struct OddityCue: Equatable, Sendable {
+    var kind: Oddity
+    var after: Double
+}
+
+/// 哪一根有、有哪一样。照第几根、哪一天定的，同一根每次算出来的一样。
+enum OddityPlan {
+    /// 头一回是第几根（从 0 数）：头两根什么都没有，先让人知道平常是什么样；第三根一定有一样。
+    static let firstAt = 2
+    /// 之后每一根有几成会有。
+    static let chance = 0.34
+
+    /// 这一根有没有「不对劲」、是哪一样。count 是以前一共忍住过几次（这是第 count + 1 根），
+    /// day 是从 1970 年数的第几天，seen 是碰上过哪几样：还没碰上过的先来。
+    static func cue(count: Int, day: Int, place: Backdrop, hasLid: Bool, seen: Set<Oddity>) -> OddityCue? {
+        guard count >= firstAt else { return nil }
+        var random = SeededRandom(seed: UInt64(truncatingIfNeeded: day &* 131 &+ count &* 7919 &+ 17))
+        let roll = random.unit()
+        guard count == firstAt || roll < chance else { return nil }
+        let windowIsFree = count < Skyline.mine.count
+        let possible = Oddity.allCases.filter { $0.canHappen(place: place, hasLid: hasLid, windowIsFree: windowIsFree) }
+        let fresh = possible.filter { !seen.contains($0) }
+        let pool = fresh.isEmpty ? possible : fresh
+        guard !pool.isEmpty else { return nil }
+        let pick = min(pool.count - 1, Int(random.unit() * Double(pool.count)))
+        return OddityCue(kind: pool[pick], after: random.range(18, 40))
+    }
+}

@@ -27,6 +27,8 @@ enum AppSettings {
     static let flick = "flick"
     /// 手机拿歪了，火苗、烟、烟灰还照真的重力走（Bool）。没设过算开着。
     static let tilt = "tilt"
+    /// 偶尔有一根烟有点不对劲（Oddity，Bool）。没设过算开着。
+    static let oddities = "oddities"
     /// 只给云端截图用：假装手机右边低了这么多度（Double），比如「-previewTilt 35」；启动参数里写不了负号，
     /// 过了 180 算往左（「-previewTilt 325」是左边低 35 度）。真机上读的是传感器。
     static let previewTilt = "previewTilt"
@@ -110,6 +112,9 @@ enum PreviewScreen: String {
     case cigarettes
     /// 六种烟雾的颜色，各点一根抽一口，排成两排（要先算几秒烟雾，打开以后多等一会儿再截）。
     case smokes
+    /// 「抽一根」，抽着，正出着一样「不对劲」，停在看得最清楚的那一下不动。哪一样当启动参数传：「-oddity hangingAsh」。
+    /// （「-previewScreen asking -oddity otherBreath」是抽完的卡片上说它叫什么的样子。）
+    case oddity
 
     static let requested: PreviewScreen? = {
         #if DEBUG

@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.lips) private var lipsOn = true
     @AppStorage(AppSettings.flick) private var flickOn = true
     @AppStorage(AppSettings.tilt) private var tiltOn = true
+    @AppStorage(AppSettings.oddities) private var odditiesOn = true
     @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
     /// 点过「再演示一遍怎么抽」了：按钮换成一句话。
@@ -88,6 +89,13 @@ struct SettingsView: View {
                         Text(tr("用身体来抽"))
                     } footer: {
                         Text(tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"))
+                    }
+                    .tint(Theme.ember)
+
+                    Section {
+                        Toggle(tr("偶尔有一根不对劲"), isOn: $odditiesOn)
+                    } footer: {
+                        Text(tr("有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。"))
                     }
                     .tint(Theme.ember)
 

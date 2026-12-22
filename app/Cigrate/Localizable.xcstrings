@@ -443,6 +443,22 @@
         }
       }
     },
+    "不对劲的事" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odd things"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不对劲的事"
+          }
+        }
+      }
+    },
     "不想了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -473,6 +489,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不方便抽的这一程"
+          }
+        }
+      }
+    },
+    "不肯掉的灰" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ash that wouldn't fall"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不肯掉的灰"
           }
         }
       }
@@ -724,6 +756,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停留时间（秒）"
+          }
+        }
+      }
+    },
+    "偶尔有一根不对劲" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now and then, one is a little off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偶尔有一根不对劲"
           }
         }
       }
@@ -1727,6 +1775,22 @@
         }
       }
     },
+    "对面的一口烟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone else's smoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对面的一口烟"
+          }
+        }
+      }
+    },
     "导出的文件" : {
       "localizations" : {
         "en" : {
@@ -2658,6 +2722,22 @@
         }
       }
     },
+    "收回去的一口烟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoke that came back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回去的一口烟"
+          }
+        }
+      }
+    },
     "改动和联系" : {
       "localizations" : {
         "en" : {
@@ -2821,6 +2901,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近五周"
+          }
+        }
+      }
+    },
+    "有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once in a while something small and impossible happens while you're at the window. What you've come across is kept in Progress."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。"
+          }
+        }
+      }
+    },
+    "有的烟抽着抽着，有一点不对劲。碰上了才知道是什么。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now and then, something about one isn't quite right. You only learn what it was once it happens."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有的烟抽着抽着，有一点不对劲。碰上了才知道是什么。"
           }
         }
       }
@@ -4228,6 +4340,22 @@
         }
       }
     },
+    "自己动的打火机" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lighter that moved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己动的打火机"
+          }
+        }
+      }
+    },
     "船上的灯回了你一下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4515,6 +4643,22 @@
         }
       }
     },
+    "跟着你亮的窗" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window that breathed with you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着你亮的窗"
+          }
+        }
+      }
+    },
     "跟着重力走几成" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4714,6 +4858,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这一根"
+          }
+        }
+      }
+    },
+    "这一根有点不对劲：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something was off about this one: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一根有点不对劲：%@"
           }
         }
       }

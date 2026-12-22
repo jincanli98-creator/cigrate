@@ -19,6 +19,8 @@ struct BackdropPainter {
     var tilt = 0.0
     /// 烟头的火星在哪、多亮：进了隧道，玻璃上映着它。没点着是 nil。
     var ember: (at: Vec, glow: Double)?
+    /// 跟着吸气亮的那扇窗（Oddity.borrowedWindow）：是第几扇「你的窗」、现在多亮（0...1）。平常是 nil。
+    var breathWindow: (window: Int, glow: Double)?
 
     private var width: Double {
         Stage.width
@@ -102,6 +104,16 @@ struct BackdropPainter {
         drawSkyline(c, row: 2, horizon: horizon, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)))
         if let highlight {
             drawHighlight(c, window: highlight.window, seconds: highlight.seconds, horizon: horizon)
+        }
+        if let breathWindow, breathWindow.glow > 0.01, breathWindow.window < Skyline.mine.count {
+            // 一扇还黑着的窗跟着吸气亮起来：比别的窗亮，带一圈光，松口就暗下去
+            let corner = Skyline.origin(of: Skyline.mine[breathWindow.window])
+            let x: Double = corner.x + Skyline.windowWidth / 2, y: Double = horizon + corner.y + Skyline.windowHeight / 2
+            if y < height * 0.86 {
+                drawGlow(c, x, y, 26, [255, 196, 120], 0.55 * breathWindow.glow)
+                fill(c, corner.x - 0.4, horizon + corner.y - 0.4, Skyline.windowWidth + 0.8, Skyline.windowHeight + 0.8,
+                     .color(rgba(255, 232, 186, breathWindow.glow)))
+            }
         }
         if wet {
             drawStreaks(c, count: 70, alpha: 0.14)

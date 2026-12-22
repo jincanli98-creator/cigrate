@@ -50,9 +50,16 @@ final class Store {
 
     // MARK: - 记录
 
-    /// 抽完一根虚拟烟：记一次「忍住了」。craving 是「现在还想抽吗」的回答，跳过是 nil。
-    func addVirtualSmoke(craving: Craving?) {
-        journal.virtualSmokes.append(VirtualSmoke(date: .now, craving: craving))
+    /// 抽完一根虚拟烟：记一次「忍住了」。craving 是「现在还想抽吗」的回答，跳过是 nil；
+    /// oddity 是这一根里出过的那一样「不对劲」，大多数时候没有。
+    func addVirtualSmoke(craving: Craving?, oddity: Oddity? = nil) {
+        journal.virtualSmokes.append(VirtualSmoke(date: .now, craving: craving, oddity: oddity?.rawValue))
+        save()
+    }
+
+    /// 这一根里出了一样「不对劲」：记下来（记录页里攒着）。
+    func addOddity(_ oddity: Oddity) {
+        journal.oddities = (journal.oddities ?? []) + [OddityRecord(oddity, date: .now)]
         save()
     }
 
@@ -292,6 +299,9 @@ extension Store {
         journal.sightings = seen.enumerated().map { index, sighting in
             SightingRecord(sighting, date: now - Double(index + 1) * 0.6 * day)
         }
+        // 碰上过的两样「不对劲」
+        journal.oddities = [OddityRecord(.hangingAsh, date: now - 3 * day), OddityRecord(.otherBreath, date: now - day),
+                            OddityRecord(.hangingAsh, date: now - 0.4 * day)]
         if let kind = Trip.Kind(rawValue: defaults.string(forKey: "trip") ?? "") {
             // 一程四小时
             let whole: TimeInterval = 4 * 3600

@@ -1,0 +1,104 @@
+# 只截指定的几张图（手动触发）。app-preview.yml 把所有画面截一遍要五十多分钟、附件三十多兆；
+# 改了一两处画面只想看那几张的时候用这个：编译一遍加几张图，十来分钟，附件很小。
+# 用法（每行一张：图的名字 | 启动参数，参数跟 app-preview.yml 里的一样，见 AppInfo.swift 的 PreviewScreen）：
+#   gh workflow run app-shots.yml -f shots=$'oddity-ash|-previewScreen oddity -oddity hangingAsh\nstats|-previewScreen statsMore'
+# 图在附件 app-shots 里。这里加的截图不会自动进 app-preview.yml：值得每次都看的，再到那边加一行。
+name: app-shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: "每行一张：名字|启动参数"
+        required: true
+        type: string
+      wait:
+        description: "打开以后等几秒再截"
+        required: false
+        default: "6"
+        type: string
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    # 云端的 Mac 偶尔会卡住不动，不设上限的话会一直空跑（默认 6 小时）
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project app/Cigrate.xcodeproj \
+            -scheme Cigrate \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+          # 没签名的 App 在模拟器里跑不起来，补一个本机签名（里面的小组件扩展先签，再签外面的 App）
+          codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app/PlugIns/CigrateWidget.appex"
+          codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
+
+      # 挑的模拟器跟 app-preview.yml 一样：最新系统里一台普通的 iPhone
+      - name: Boot a simulator and install the app
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys
+          d = json.load(sys.stdin)["devices"]
+          phones = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]]
+          plain = [x for x in phones if re.fullmatch(r"iPhone \d+( Pro)?", x["name"])]
+          pick = (plain or phones)[0]
+          print("simulator:", pick["name"], file=sys.stderr)
+          print(pick["udid"])')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          mkdir -p "$RUNNER_TEMP/shots"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          echo "BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" >> "$GITHUB_ENV"
+
+      # 要截哪几张是从输入里读的：放进环境变量再用，不直接拼进脚本
+      - name: Screenshots
+        env:
+          SHOTS: ${{ inputs.shots }}
+          WAIT: ${{ inputs.wait }}
+        run: |
+          case "$WAIT" in ''|*[!0-9]*) WAIT=6 ;; esac
+          printf '%s\n' "$SHOTS" | while IFS='|' read -r name args; do
+            # 名字只留字母、数字、点、横线、下划线；空行跳过
+            name=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')
+            [ -n "$name" ] || continue
+            echo "== $name: $args"
+            # 参数照空格拆开（跟在命令行里写的一样）；没写语言的默认中文
+            set -f
+            # shellcheck disable=SC2086
+            set -- $args
+            set +f
+            case " $* " in *" -AppleLanguages "*) ;; *) set -- "$@" -AppleLanguages "(zh-Hans)" ;; esac
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" "$@" < /dev/null
+            sleep "$WAIT"
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" < /dev/null || true
+          done
+
+      # PNG 一张两三兆，换成 JPEG 再上传，下载快得多
+      - name: Shrink the pictures
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          for f in *.png; do
+            if [ -f "$f" ]; then
+              sips -s format jpeg -s formatOptions 85 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+            fi
+          done
+          ls -la . || true
+
+      - name: Upload screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-shots
+          path: |
+            ${{ runner.temp }}/shots
+            build.log

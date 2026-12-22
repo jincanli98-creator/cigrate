@@ -37,6 +37,10 @@ struct StatsView: View {
                     WeekStreet(days: journal.recentDays(35, now: now))
                     RecoveryCard(elapsed: journal.sinceLastSmoke(now: now))
                     SightingsCard(journal: journal)
+                    if !journal.oddKinds.isEmpty {
+                        // 碰上过一样才有这张卡片：头一回是个意外，不提前说有这回事
+                        OdditiesCard(journal: journal)
+                    }
                     if journal.resistedCount > 0 {
                         ClockCard(counts: journal.resistedByHour(), peak: journal.peakHour())
                     }
@@ -619,6 +623,63 @@ private struct SightingsCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 88)
         .padding(.vertical, 6)
+        .background(Theme.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 「不对劲的事」：偶尔有一根烟出过的那几样（Oddity）。碰上过的写名字和次数；没碰上的只有一个问号，
+/// 不说是什么（知道还有，不知道是什么）。
+private struct OdditiesCard: View {
+    let journal: Journal
+
+    var body: some View {
+        let met = journal.oddKinds.count
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(tr("不对劲的事"))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                Spacer(minLength: 8)
+                Text(String(met) + " / " + String(Oddity.allCases.count))
+                    .font(Theme.serif(17))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text)
+            }
+            VStack(spacing: 8) {
+                ForEach(Oddity.allCases, id: \.self) { oddity in
+                    row(oddity, times: journal.timesMet(oddity))
+                }
+            }
+            Text(tr("有的烟抽着抽着，有一点不对劲。碰上了才知道是什么。"))
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .card()
+    }
+
+    private func row(_ oddity: Oddity, times: Int) -> some View {
+        let isMet = times > 0
+        return HStack(spacing: 12) {
+            Image(systemName: isMet ? oddity.icon : "questionmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isMet ? Theme.amber : Theme.line)
+                .frame(width: 24)
+            Text(isMet ? oddity.title : tr("还没碰上"))
+                .font(.subheadline)
+                .foregroundStyle(isMet ? Theme.text : Theme.secondary.opacity(0.7))
+            Spacer(minLength: 8)
+            if isMet {
+                Text(String(times))
+                    .font(Theme.serif(15))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
         .background(Theme.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }

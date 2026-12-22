@@ -42,6 +42,10 @@ struct ScenePainter: Sendable {
             if scene.cigarette.isLit {
                 backdrop.ember = (scene.emberPosition, scene.cigarette.glow)
             }
+            if scene.windowGlow > 0 {
+                // 借的是这一根抽完会亮的那一扇（现在还黑着）
+                backdrop.breathWindow = (scenery.resisted, scene.windowGlow)
+            }
             backdrop.draw(context)
         }
         context.fill(rect(0, height * 0.72, width, height * 0.28), with: vertical(height * 0.72, height, [

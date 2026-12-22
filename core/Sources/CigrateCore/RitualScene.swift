@@ -50,6 +50,8 @@ struct RitualScene: Sendable {
         case blow
         /// 火灭了，盖子没合：松开了塑料打火机、关了防风和电弧、火柴烧完或者被吹灭甩灭、风把火吹灭（原型里还没有）。
         case flameOut
+        /// 这一根里的那一样「不对劲」出来了（Oddity，原型里没有）。是哪一样看 RitualScene.oddity。
+        case oddity
     }
 
     /// 这一根吸了几口、用了多久。
@@ -113,6 +115,24 @@ struct RitualScene: Sendable {
     /// 画面里的东西现在照歪了多少的重力算：跟着 tiltTarget 走，慢一点点，手抖的时候不跟着抖。
     /// 火苗和烟朝真的上面，烟灰、火星朝真的下面，塑料打火机里的液面找平，烟灰垂的方向，都看它。
     private(set) var tilt = 0.0
+
+    /// 这一根里安排的那一样「不对劲」（Oddity）：点着的时候界面排好交过来（OddityPlan）。
+    /// 没安排是 nil，那时候什么都跟原来一样。
+    var oddityCue: OddityCue?
+    /// 这一根里已经出来了的那一样；还没出来是 nil。界面看到 Event.oddity 来读它、记下来。
+    private(set) var oddity: Oddity?
+    /// 借来的那扇窗现在多亮，0...1（Oddity.borrowedWindow：跟着吸气亮、松口暗）。画背景的看它。
+    private(set) var windowGlow = 0.0
+
+    /// 借来的那扇窗还跟几口。
+    private var windowBreaths = 0
+    /// 自己开了盖子的打火机什么时候自己合上。
+    private var lidShutAt: Double?
+    /// 对面来的那口烟还有几团没出来；零头攒在 visitorOwed 里。
+    private var visitor = 0
+    private var visitorOwed = 0.0
+    /// 上一口烟是什么时候吐完的。
+    private var exhaleEndTime = -9.0
 
     private var litTime = 0.0
     private var exhale: Exhale?
@@ -684,6 +704,9 @@ struct RitualScene: Sendable {
         isInhaling = false
         isAtLips = false
         boost = 1
+        if windowBreaths > 0 {
+            windowBreaths -= 1
+        }
         guard inhaleSeconds >= 0.3 else { return }
         puffs += 1
         let duration = Noise.clamp(inhaleSeconds * 0.9, 0.5, 3.2)
@@ -731,8 +754,14 @@ struct RitualScene: Sendable {
         guard cigarette.dropAsh() > 0 else { return }
 
         let vx = random.range(-30, -8), vy = random.range(-20, 10), vr = random.range(-3.5, -1)
-        smoke.addDebris(Debris(kind: .chunk, x: center.x, y: center.y, vx: vx, vy: vy, rot: Self.angle, vr: vr,
-                               w: cigarette.width * 0.9, h: length, age: 0, life: 1))
+        var chunk = Debris(kind: .chunk, x: center.x, y: center.y, vx: vx, vy: vy, rot: Self.angle, vr: vr,
+                           w: cigarette.width * 0.9, h: length, age: 0, life: 1)
+        if isDue(.hangingAsh) {
+            // 这一截掉一小段就停在半空，过一会儿才碎开落下去
+            chunk.hang = 1.3
+            show(.hangingAsh)
+        }
+        smoke.addDebris(chunk)
         for _ in 0..<4 {
             let x = center.x + random.range(-5, 5)
             let sparkVX = random.range(-40, 40), sparkVY = random.range(-30, 30)
@@ -794,6 +823,85 @@ struct RitualScene: Sendable {
         boost = 0
         endStats = nil
         phase = .ready
+        oddityCue = nil
+        oddity = nil
+        windowGlow = 0
+        windowBreaths = 0
+        lidShutAt = nil
+        visitor = 0
+        visitorOwed = 0
+    }
+
+    // MARK: - 不对劲
+
+    /// 安排的是这一样、到时候了、还没出来。
+    private func isDue(_ kind: Oddity) -> Bool {
+        guard let cue = oddityCue, cue.kind == kind, oddity == nil, phase == .smoking else { return false }
+        return smokingSeconds >= cue.after
+    }
+
+    /// 这一样出来了：记下来，告诉界面。
+    private mutating func show(_ kind: Oddity) {
+        oddity = kind
+        events.append(.oddity)
+    }
+
+    /// 每一帧：安排的那一样到了时候，等到合适的那一下就让它出来；已经出来的接着演完。
+    /// （不肯掉的烟灰在 dropAsh 里。）
+    private mutating func oddities(seconds dt: Double, tuning: Tuning) {
+        let isQuiet = !isInhaling && exhale == nil && held == nil
+        // 倒着收回去的那口烟：吐完以后隔半秒多，散开的烟被收回嘴边
+        if isDue(.returningSmoke), isQuiet, smoke.puffs.count >= 16 {
+            let since = time - exhaleEndTime
+            if since > 0.55, since < 1.8 {
+                smoke.recall(to: mouth, seconds: 1.8)
+                show(.returningSmoke)
+            }
+        }
+        // 自己动了一下的打火机：合着、放在那没人碰的时候，盖子开一下又合上
+        if isDue(.restlessLighter), isQuiet, touch == nil, lighter.hasLid, !lighter.wantsOpen, !lighter.isLit,
+           !lighter.isBusy {
+            setLid(open: true)
+            lidShutAt = time + 0.34
+            show(.restlessLighter)
+        }
+        if let shut = lidShutAt, time >= shut {
+            lidShutAt = nil
+            if lighter.wantsOpen, !lighter.isLit, touch == nil {
+                setLid(open: false)
+            }
+        }
+        // 对面来的一口烟：自己这边安静了两秒多，从屏幕顶上往下来一口
+        if isDue(.otherBreath), isQuiet, time - exhaleEndTime > 2.2 {
+            visitor = 26
+            visitorOwed = 0
+            show(.otherBreath)
+        }
+        if visitor > 0 {
+            visitorOwed += 30 * dt
+            while visitorOwed >= 1, visitor > 0 {
+                visitorOwed -= 1
+                visitor -= 1
+                let x = Stage.width * 0.5 + random.range(-46, 46)
+                let direction: Double = Double.pi / 2 + random.range(-0.4, 0.4)
+                // 比自己吐的慢：停在画面上面那三四成，不盖到烟上
+                let speed: Double = tuning.puffSpeed * random.range(0.28, 0.5)
+                smoke.addPuff(x: x, y: -26, vx: cos(direction) * speed, vy: sin(direction) * speed,
+                              tuning: tuning, random: &random)
+            }
+        }
+        // 借来的那扇窗：到时候以后的头一口起，跟三口，吸的时候亮、松口暗
+        if isDue(.borrowedWindow), isInhaling {
+            windowBreaths = 3
+            show(.borrowedWindow)
+        }
+        let wanted: Double = windowBreaths > 0 && isInhaling ? 1 : 0
+        if wanted != windowGlow {
+            windowGlow = Noise.lerp(windowGlow, wanted, 1 - exp(-dt / (wanted > windowGlow ? 0.22 : 0.5)))
+            if abs(windowGlow - wanted) < 0.004 {
+                windowGlow = wanted
+            }
+        }
     }
 
     // MARK: - 每帧更新
@@ -892,6 +1000,12 @@ struct RitualScene: Sendable {
             wind.jet(from: mouth, direction: Self.aim, speed: 170 * (1 - 0.6 * u), reach: 420, width: 30,
                      spread: 0.25, seconds: dt)
             exhale = u >= 1 ? nil : breath
+            if u >= 1 {
+                exhaleEndTime = time
+            }
+        }
+        if oddityCue != nil || oddity != nil {
+            oddities(seconds: dt, tuning: tuning)
         }
         wind.update(seconds: dt, settle: tuning.windSettle)
 
@@ -1005,6 +1119,7 @@ struct RitualScene: Sendable {
             }
             if breath.done >= breath.total {
                 held = nil
+                exhaleEndTime = time
             } else if breath.started, breath.idle > tuning.holdBreath {
                 // 吹到一半停了：剩下的自己吐出来。一下都没吹过的不算，接着含着
                 held = breath

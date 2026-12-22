@@ -83,6 +83,8 @@ struct Debris: Sendable {
     var broke = false
     /// 碎片的灰度，0...255。
     var gray = 0.0
+    /// 掉一小截以后要在半空停多久（秒）。平常是 0；「不对劲」里那截不肯掉的灰（Oddity.hangingAsh）才有。
+    var hang = 0.0
 }
 
 /// 画面上所有的烟和碎屑。算法照抄原型的 addPuff、emitWisp、updateParticles。
@@ -104,6 +106,23 @@ struct Smoke: Sendable {
     private(set) var rings: [SmokeRing] = []
     private(set) var debris: [Debris] = []
     private var wispAcc = 0.0
+    /// 吐出去的烟正被收回去（Oddity.returningSmoke）：往哪收、收了多久、一共收多久。平常是 nil。
+    private var recalling: Recall?
+
+    private struct Recall: Sendable {
+        var x: Double
+        var y: Double
+        var age = 0.0
+        var life: Double
+    }
+
+    /// 整截的烟灰掉多久以后停在半空（秒）：比平常碎开的时候（0.14 秒）晚一点，停住的时候已经明显离开烟头了。
+    static let hangAfter = 0.22
+
+    /// 把吐出去的烟倒着收回 point 那里：seconds 秒里烟团都被往那边拉，到了就没了。
+    mutating func recall(to point: Vec, seconds: Double) {
+        recalling = Recall(x: point.x, y: point.y, life: seconds)
+    }
 
     /// 什么都没有了，画面可以停下来。
     var isEmpty: Bool {
@@ -200,6 +219,15 @@ struct Smoke: Sendable {
             }
         }
 
+        // 正在往回收的烟：拉的劲一点点加上去，这段时间里烟团不往上飘、也不怎么翻卷
+        var pull: Recall?
+        var grip = 0.0
+        if var current = recalling {
+            current.age += dt
+            recalling = current.age >= current.life ? nil : current
+            pull = current
+            grip = Noise.smooth(0, 0.35, current.age)
+        }
         puffs.removeAll { $0.age + dt >= $0.life }
         for i in puffs.indices {
             var p = puffs[i]
@@ -207,15 +235,26 @@ struct Smoke: Sendable {
             let slow = exp(-p.drag * dt)
             p.vx *= slow
             p.vy *= slow
+            // 刚喷出来的不收（收的是已经散开的那一口；这时候要是又吐了一口，新的照常出去）
+            if let pull, p.age > 0.4 {
+                let dx: Double = pull.x - p.x, dy: Double = pull.y - p.y
+                let far: Double = max(1, (dx * dx + dy * dy).squareRoot())
+                p.vx += dx / far * 1500 * grip * dt
+                p.vy += dy / far * 1500 * grip * dt
+                if far < 48 {
+                    // 收到嘴边了：没了
+                    p.age = p.life
+                }
+            }
             // 往上飘的劲朝真的上面（buoy 是负的就是往真的下面沉）
-            p.vx -= p.buoy * downX * dt
-            p.vy -= p.buoy * downY * dt
+            p.vx -= p.buoy * downX * dt * (1 - grip)
+            p.vy -= p.buoy * downY * dt * (1 - grip)
             // 翻卷：几个正弦叠出来的流场，烟团在里面被推来推去
             let swirlX: Double = sin(p.y * 0.013 + now * 0.7 + p.rot)
             let driftX: Double = sin((p.x + p.y) * 0.021 - now * 0.9)
             let swirlY: Double = cos(p.x * 0.015 - now * 0.6 + p.rot)
             let driftY: Double = sin(p.x * 0.027 + now * 0.5)
-            let tu = tuning.turbulence * Noise.smooth(0.1, 1.2, p.age)
+            let tu = tuning.turbulence * Noise.smooth(0.1, 1.2, p.age) * (1 - 0.8 * grip)
             let pushX: Double = (swirlX + driftX) * tu * 0.5 + tuning.wind * 0.6
             let pushY: Double = (swirlY + driftY) * tu * 0.35
             p.x += (p.vx + pushX) * dt
@@ -258,6 +297,17 @@ struct Smoke: Sendable {
         var flakes: [Debris] = []
         for i in debris.indices {
             var d = debris[i]
+            if d.hang > 0, d.age >= Self.hangAfter {
+                // 停在半空：不往下掉，只是极慢地转，朝真的上面浮一点点。停够了再接着掉、碎开
+                d.hang -= dt
+                d.vx = 0
+                d.vy = 0
+                d.x -= 5 * downX * dt
+                d.y -= 5 * downY * dt
+                d.rot += d.vr * 0.06 * dt
+                debris[i] = d
+                continue
+            }
             d.age += dt
             let gravity: Double
             switch d.kind {
@@ -274,7 +324,7 @@ struct Smoke: Sendable {
             d.x += d.vx * dt
             d.y += d.vy * dt
             d.rot += d.vr * dt
-            if d.kind == .chunk, !d.broke, d.age > 0.14 {
+            if d.kind == .chunk, !d.broke, d.age > 0.14, d.hang <= 0 {
                 // 掉下去一小段后碎开
                 d.broke = true
                 d.life = d.age + 0.12
