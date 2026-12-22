@@ -286,7 +286,7 @@ final class Store {
 extension Store {
     /// 云端截图用的示例数据：戒了 12 天，中间抽过一根真烟，忍住了几十次。只在内存里。
     /// 启动参数能改：「-days 30」是戒了多少天（看天色），「-trip train」是正在走一程，
-    /// 「-tripProgress 0.9」是这一程走了几成。
+    /// 「-tripProgress 0.9」是这一程走了几成，「-justSmoked YES」是一分钟前刚记了一根真烟（看撤销那一行）。
     static func sample() -> Store {
         let store = Store(fileURL: nil)
         let now = Date.now
@@ -300,10 +300,15 @@ extension Store {
         for index in 0..<count {
             // 最近的三次落在今天，其余的往前排
             let ago = index < 3 ? TimeInterval(index) * 1800 : Double(index) / Double(count) * Double(days) * day
-            journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: answers[index % answers.count]))
+            // 最近的那一根出过一样「不对劲」（记录页点开它那扇窗看得到）
+            journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: answers[index % answers.count],
+                                                      oddity: index == 0 ? Oddity.otherBreath.rawValue : nil))
         }
         if days > 5 {
             journal.realSmokes = [RealSmoke(date: now - 5 * day)]
+        }
+        if defaults.bool(forKey: "justSmoked") {
+            journal.realSmokes.append(RealSmoke(date: now - 60))
         }
         // 碰上过的几样见闻
         let seen: [Sighting] = [.shootingStar, .cat, .shootingStar, .nightFlight, .fireworks, .cat, .shootingStar]
