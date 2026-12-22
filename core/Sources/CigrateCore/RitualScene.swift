@@ -127,8 +127,6 @@ struct RitualScene: Sendable {
     private var lipsFull = 0.0
     /// 火苗被大风连着吹了多久。
     private var blowOut = 0.0
-    /// 上一次含着的烟一口都没吹、等到时间自己吐掉是什么时候。
-    private var missedBlowTime = -9.0
     /// 灭掉的这根火柴已经冒过那一小股烟了。
     private var matchSmoked = false
     /// tilt 要走到哪（tiltTarget 乘上配方里跟几成、封了顶以后的数）。
@@ -235,10 +233,14 @@ struct RitualScene: Sendable {
         time - lighter.failTime < 1.2
     }
 
-    /// 刚才含着的那一口没等到吹气，自己吐掉了（提示「没听到吹气」用）。
-    var justMissedBlow: Bool {
-        time - missedBlowTime < 3
+    /// 含着的那一口等了好一会儿，还一下都没吹（提示「没听到吹气，点一下屏幕也能吐」用）。
+    /// 麦克风没听出来、周围太吵静不下来，都会走到这里。
+    var blowIsOverdue: Bool {
+        held.map { !$0.started && $0.age > Self.blowReminder } ?? false
     }
+
+    /// 含着等了这么多秒还没听到吹气，就提醒一句。
+    static let blowReminder = 5.0
 
     /// 画面上还有东西在动。没有的话可以停下来不刷新。
     var needsAnimation: Bool {
@@ -406,13 +408,21 @@ struct RitualScene: Sendable {
         } else if onCapsule || isOnCigarette(p) {
             let origin = base
             let grab = Vec(x: p.x - origin.x, y: p.y - origin.y)
-            if phase == .smoking, !onCapsule {
+            if phase == .smoking, !onCapsule, isHolding {
+                // 含着一口、还没吹：点一下就是把它吐出来（见 letOut）
+                touch = Touch(mode: .stir, start: p)
+                letOut()
+            } else if phase == .smoking, !onCapsule {
                 // 抽着的时候按在烟上：先当吸气；还没吸够一口就拖走，才改成挪烟（见 touchMoved）
                 touch = Touch(mode: .inhale, start: p, offset: grab, onCigarette: true)
                 startInhale()
             } else {
                 touch = Touch(mode: .cigarette, start: p, offset: grab, onCigarette: true, onCapsule: onCapsule)
             }
+        } else if phase == .smoking, isHolding {
+            // 含着一口、还没吹：点一下屏幕就是把它吐出来，这一下不算吸气
+            touch = Touch(mode: .stir, start: p)
+            letOut()
         } else if phase == .smoking {
             touch = Touch(mode: .inhale, start: p)
             startInhale()
@@ -668,7 +678,7 @@ struct RitualScene: Sendable {
     }
 
     /// 松开：吸得够久（0.3 秒）才算一口，接着把烟吐出来，吸得越久吐得越多。
-    /// 在听吹气的话先含着，对着手机吹了才吐（见 update）。
+    /// 在听吹气的话先含着，对着手机吹了才吐（见 breathe）；不吹就一直含着，点一下屏幕也能吐（letOut）。
     mutating func endInhale(tuning: Tuning) {
         guard isInhaling else { return }
         isInhaling = false
@@ -685,6 +695,17 @@ struct RitualScene: Sendable {
             exhaleStart = time
             events.append(.exhale)
         }
+    }
+
+    /// 含着的那一口不等吹气了，照平常那样吐出来：还没吹的时候点一下屏幕；吹到一半停了，剩下的也走这里。
+    mutating func letOut() {
+        guard let breath = held else { return }
+        let left: Double = breath.total - breath.done
+        held = nil
+        guard left > 0 else { return }
+        exhale = Exhale(duration: max(0.4, breath.duration * left / breath.total), total: left)
+        exhaleStart = time
+        events.append(.exhale)
     }
 
     /// 从嘴的位置（屏幕底下）往上喷一团烟。power 是这一下有多使劲（1 是平常吐气的劲），
@@ -946,7 +967,9 @@ struct RitualScene: Sendable {
         }
     }
 
-    /// 对着手机吹气：含着的那一口烟被吹出来，吹得越使劲出得越快、喷得越远；一直不吹，过一会儿自己吐掉。
+    /// 对着手机吹气：含着的那一口烟被吹出来，吹得越使劲出得越快、喷得越远。**不吹就不吐**，一直含着
+    /// （2026-12-22 改的：早先含两秒半自己吐，吹不吹烟都出来，「用嘴吹」就成了摆设）；
+    /// 麦克风听不出来的时候，点一下屏幕也能吐（touchBegan、letOut）。吹到一半停了，过一会儿剩下的自己吐完。
     /// 没含着烟的时候，吹气只是一阵风，把飘着的烟吹开。
     private mutating func breathe(seconds dt: Double, tuning: Tuning) {
         // 吸着的时候不听：吸气的那一阵震动会传到麦克风里，被当成吹气。
@@ -956,7 +979,7 @@ struct RitualScene: Sendable {
         if var breath = held {
             breath.age += dt
             // 松口以后先等麦克风静下来再听：震动的余音、周围一直有的风声，都不能算成「吹了」。
-            // 一直静不下来（比如在风里）就等到时间自己吐
+            // 一直静不下来（比如在风里）就一直含着：过几秒界面会提醒点一下屏幕（blowIsOverdue）
             if !breath.armed {
                 if breath.age > 0.15, strength < 0.02 {
                     breath.armed = true
@@ -982,16 +1005,10 @@ struct RitualScene: Sendable {
             }
             if breath.done >= breath.total {
                 held = nil
-            } else if breath.idle > tuning.holdBreath {
-                // 等不到吹气：剩下的自己吐出来
-                if !breath.started {
-                    missedBlowTime = time
-                }
-                let left: Double = breath.total - breath.done
-                exhale = Exhale(duration: max(0.4, breath.duration * left / breath.total), total: left)
-                exhaleStart = time
-                events.append(.exhale)
-                held = nil
+            } else if breath.started, breath.idle > tuning.holdBreath {
+                // 吹到一半停了：剩下的自己吐出来。一下都没吹过的不算，接着含着
+                held = breath
+                letOut()
             } else {
                 held = breath
             }

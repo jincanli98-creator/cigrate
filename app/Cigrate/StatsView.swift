@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// 「记录」：顶上一幅城市的全景，天色是没抽真烟的日子走到哪了（第 30 天日出），亮着的窗是忍住的次数，
-/// 你点亮的那些窗点开能看是哪一晚；下面是省的钱、少抽的烟、忍住的次数，最近五周（一周一栋楼，一层一天）、
-/// 见闻（抽一根的时候窗外碰上的事）、身体在恢复、抽完以后的回答、一天里什么时候最想抽。
+/// 你点亮的那些窗点开能看是哪一晚；下面是忍住的次数、少抽的烟、省的钱，抽完以后的回答，
+/// 最近五周（一周一栋楼，一层一天）、身体在恢复、见闻（窗外碰上的事）、一天里什么时候最想抽。
 /// 抽了真烟也在这里记一笔（按钮就在那几个数字底下）。
+/// 顺序是 2026-12-22 调的：只有这个 App 才答得了的那一样（点完一根空的，还想不想抽）往上放，
+/// 钱是照「以前一天几根」估出来的，放在四个数的最后，不当头一样。
 struct StatsView: View {
     @Environment(Store.self) private var store
     @State private var confirmingRealSmoke = false
@@ -16,25 +18,25 @@ struct StatsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     NightHero(journal: journal, now: now)
-                    // 照以前一天抽几根算出来的，跟点了多少根虚拟烟没关系
+                    // 少抽的烟和省的钱是照以前一天抽几根算出来的，跟点了多少根空的没关系
                     StatGrid(cells: [
-                        (tr("省下的钱"), money(journal.moneySaved(now: now))),
-                        (tr("比以前少抽的烟"), String(Int(journal.cigarettesAvoided(now: now)))),
                         (tr("今天忍住的次数"), String(journal.resistedCount(on: now))),
                         (tr("一共忍住的次数"), String(journal.resistedCount)),
+                        (tr("比以前少抽的烟"), String(Int(journal.cigarettesAvoided(now: now)))),
+                        (tr("省下的钱"), money(journal.moneySaved(now: now))),
                     ])
                     // 天色、身体恢复、省的钱都靠这一笔：放在数字底下，不用往下翻
                     Button(tr("我抽了一根真烟")) {
                         confirmingRealSmoke = true
                     }
                     .buttonStyle(OutlineButtonStyle())
-                    WeekStreet(days: journal.recentDays(35, now: now))
-                    SightingsCard(journal: journal)
-                    RecoveryCard(elapsed: journal.sinceLastSmoke(now: now))
                     if let rate = journal.reliefRate {
-                        // 「现在还想抽吗」攒下来的回答：模拟抽烟到底有没有用，看这个
+                        // 「现在还想抽吗」攒下来的回答：点一根空的到底有没有用，看这个
                         CravingCard(counts: answers, rate: rate)
                     }
+                    WeekStreet(days: journal.recentDays(35, now: now))
+                    RecoveryCard(elapsed: journal.sinceLastSmoke(now: now))
+                    SightingsCard(journal: journal)
                     if journal.resistedCount > 0 {
                         ClockCard(counts: journal.resistedByHour(), peak: journal.peakHour())
                     }
@@ -443,7 +445,7 @@ private struct WeekStreet: View {
                     count(tr("真烟"), day.realSmokes, Theme.ember)
                 }
             } else {
-                Text(tr("还没开始戒"))
+                Text(tr("还没开始"))
                     .font(.caption)
                     .foregroundStyle(Theme.secondary)
             }
@@ -622,7 +624,7 @@ private struct SightingsCard: View {
     }
 }
 
-/// 抽完虚拟烟以后的回答：一条分成三段的横条，加每种回答的次数。
+/// 点完一根空的以后的回答：一条分成三段的横条，加每种回答的次数。
 private struct CravingCard: View {
     /// 不想了、好一点了、还是想各几次。
     let counts: [Int]
@@ -634,7 +636,7 @@ private struct CravingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(tr("抽完虚拟烟后没那么想抽了"))
+                Text(tr("点完一根空的，没那么想抽了"))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                 Spacer(minLength: 8)

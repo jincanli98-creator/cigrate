@@ -62,7 +62,7 @@ struct RitualView: View {
     @State private var sightingTap: (start: Double, at: Double, point: Vec)?
     /// 这一次按下去点中了窗外的小事：这一下不交给 RitualScene（不吸气、不搅烟）。
     @State private var touchIsSighting = false
-    /// 头一回碰上的那一样：顶上说一声「新的见闻」。
+    /// 头一回碰上的那一样：按钮上面那一行先说一声「新的见闻」（见 sightingLine）。
     @State private var discovery: Sighting?
     @State private var discoveryAt = Date.distantPast
     /// 标签栏还在的时候屏幕底下让出多少。点着以后标签栏收起来，烟和打火机还照原来的位置，不跟着往下挪。
@@ -396,19 +396,18 @@ struct RitualView: View {
         sightingTap = nil
     }
 
-    /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。
+    /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。头一回碰上的，开头几秒先说一声「新的见闻」。
+    /// 只在按钮上面这一行说：早先顶上另弹一块「新的见闻」，跟用时、倒计时、进度挤在一起，
+    /// 像游戏里的任务提示，抢了烟的戏（2026-12-22 去掉的）。
     private var sightingLine: String? {
         guard let slot = currentSighting?.slot else { return nil }
         if let tap = sightingTap, tap.start == slot.start, scene.smokingSeconds - tap.at < slot.sighting.reactionSeconds + 1.2 {
             return slot.sighting.reactionLine
         }
+        if discovery == slot.sighting, Date.now.timeIntervalSince(discoveryAt) < 3 {
+            return tr("新的见闻 · %@", slot.sighting.title)
+        }
         return slot.sighting.line
-    }
-
-    /// 顶上那句「新的见闻」还露着没有。
-    private var showsDiscovery: Bool {
-        guard discovery != nil, scene.phase == .smoking else { return false }
-        return PreviewScreen.requested == .sighting || Date.now.timeIntervalSince(discoveryAt) < 3.5
     }
 
     /// 画的时候用的那一份：带上现在的屏幕大小。
@@ -464,13 +463,6 @@ struct RitualView: View {
                     .allowsHitTesting(false)
             }
 
-            if showsDiscovery, let discovery {
-                discoveryChip(discovery)
-                    .padding(.top, 12)
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-            }
-
             if showsPicker, scene.phase == .ready {
                 LoadoutPanel()
                     .padding(.top, 12)
@@ -498,7 +490,6 @@ struct RitualView: View {
                 .frame(height: 50)
                 .animation(.easeOut(duration: 0.35), value: scene.phase == .smoking)
         }
-        .animation(.easeInOut(duration: 0.4), value: showsDiscovery)
         .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, RitualView.controlsBottom)
@@ -626,27 +617,6 @@ struct RitualView: View {
     /// 一阵烟瘾按多久算（秒）：点着以后那一条走满要这么久。
     private static let cravingSeconds = 180.0
 
-    /// 头一回碰上的那一样：「新的见闻」加它的名字。
-    private func discoveryChip(_ sighting: Sighting) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: sighting.icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(amberColor)
-            Text(tr("新的见闻"))
-                .font(.caption)
-                .foregroundStyle(softInkColor)
-            Text(sighting.title)
-                .font(Theme.serif(15))
-                .foregroundStyle(inkColor)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(Color.black.opacity(0.35), in: Capsule())
-        .overlay(Capsule().stroke(amberColor.opacity(0.3)))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
     private func stat(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
@@ -722,9 +692,10 @@ struct RitualView: View {
             if scene.inhaleIsFull { return tr("吸满了，松开") }
             return tr("吸气 %@ 秒", String(format: "%.1f", scene.inhaleSeconds))
         }
-        if scene.isHolding { return tr("对着手机底部吹气，把烟吐出来") }
-        // 含着的那一口没等到吹气、自己吐掉了：说一声，免得以为是坏了
-        if scene.justMissedBlow { return tr("没听到吹气，这一口自己吐了") }
+        if scene.isHolding {
+            // 不吹就一直含着。等了好一会儿还没听到：说一声，再给一条不用吹的路（麦克风听不出来的时候不至于卡住）
+            return scene.blowIsOverdue ? tr("没听到吹气。再吹一口，或者点一下屏幕") : tr("对着手机底部吹气，把烟吐出来")
+        }
         if scene.isExhaling { return tr("慢慢吐气") }
         if scene.puffs == 0 {
             return Breath.isListening ? tr("按住屏幕吸气，松开后对着手机吹气") : tr("按住屏幕吸气，松开吐气")

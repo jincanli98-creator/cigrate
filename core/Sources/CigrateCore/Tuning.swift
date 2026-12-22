@@ -120,7 +120,8 @@ struct Tuning: Codable, Equatable, Sendable {
     var blowFloor: Double = -34
     /// 多大的气流声算使足了劲吹（分贝）。
     var blowCeiling: Double = -12
-    /// 吸完以后含着烟等吹气，最多等几秒；等不到就自己吐出来。
+    /// 含着的那一口吹到一半停了，隔几秒剩下的自己吐完。（一下都没吹的不会自己吐，见 RitualScene.breathe；
+    /// 早先这个数是「含着最多等几秒」。）
     var holdBreath: Double = 2.5
     /// 手机甩多猛才算弹了一下（重力加速度的倍数）。
     var flickForce: Double = 1.8

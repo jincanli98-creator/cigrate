@@ -65,7 +65,7 @@ struct TuningView: View {
                 slider(tr("吹气的风速"), \.blowSpeed, 100...1200)
                 slider(tr("多响算在吹气（分贝）"), \.blowFloor, -60...(-10))
                 slider(tr("多响算使足了劲（分贝）"), \.blowCeiling, -40...0)
-                slider(tr("含着烟最多等几秒"), \.holdBreath, 0.5...6)
+                slider(tr("吹到一半停了，几秒后自己吐完"), \.holdBreath, 0.5...6)
                 slider(tr("甩多猛才算（重力的倍数）"), \.flickForce, 0.8...4)
                 slider(tr("跟着重力走几成"), \.tiltFollow, 0...1.5)
                 SensorReadout()

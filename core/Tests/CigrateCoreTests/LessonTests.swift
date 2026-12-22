@@ -65,15 +65,21 @@ struct LessonTests {
     @Test func aHeldBreathAsksForABlow() {
         var scene = heldScene(seed: 42)
         #expect(scene.lesson == .blow)
-        #expect(!scene.justMissedBlow)
-        // 一直没吹：到时间自己吐掉，记下「没听到吹气」
+        #expect(!scene.blowIsOverdue)
+        // 一直没吹：不会自己吐，还含着；刚过两秒多还不催
         run(&scene, seconds: 2.7, tuning: tuning)
+        #expect(scene.isHolding)
+        #expect(!scene.blowIsOverdue)
+        // 等过了 blowReminder 还没吹：提醒「没听到吹气」，示意也还在
+        run(&scene, seconds: RitualScene.blowReminder - 2, tuning: tuning)
+        #expect(scene.isHolding)
+        #expect(scene.blowIsOverdue)
+        #expect(scene.lesson == .blow)
+        // 点一下屏幕：吐出来了，不再提
+        scene.touchBegan(at: Vec(x: 60, y: 200))
+        scene.touchEnded(tuning: tuning)
         #expect(!scene.isHolding)
-        #expect(scene.justMissedBlow)
-        #expect(scene.lesson == nil)
-        // 过几秒就不再提了
-        run(&scene, seconds: 3.2, tuning: tuning)
-        #expect(!scene.justMissedBlow)
+        #expect(!scene.blowIsOverdue)
         #expect(scene.lesson == nil)
     }
 
@@ -85,9 +91,10 @@ struct LessonTests {
         run(&scene, seconds: 1, tuning: tuning)
         scene.blow = 0
         run(&scene, seconds: 3, tuning: tuning)
-        #expect(!scene.justMissedBlow)
+        #expect(!scene.isHolding)
+        #expect(!scene.blowIsOverdue)
 
-        // 只吹了一下就停了：剩下的自己吐掉，但这不算「没听到」
+        // 只吹了一下就停了：剩下的过一会儿自己吐掉，这不算「没听到」
         var half = heldScene(seed: 44)
         run(&half, seconds: 0.3, tuning: tuning)
         half.blow = 0.8
@@ -95,6 +102,8 @@ struct LessonTests {
         half.blow = 0
         #expect(!half.isHolding)
         run(&half, seconds: 2.7, tuning: tuning)
-        #expect(!half.justMissedBlow)
+        #expect(!half.blowIsOverdue)
+        run(&half, seconds: RitualScene.blowReminder, tuning: tuning)
+        #expect(!half.blowIsOverdue)
     }
 }

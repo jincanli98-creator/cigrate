@@ -45,7 +45,7 @@ struct SettingsView: View {
                                 .multilineTextAlignment(.trailing)
                                 .frame(width: 100)
                         }
-                        TextField(tr("为什么想戒"), text: reason, axis: .vertical)
+                        TextField(tr("为什么想少抽"), text: reason, axis: .vertical)
                             .lineLimit(1...3)
                     } header: {
                         Text(tr("抽烟习惯"))

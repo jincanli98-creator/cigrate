@@ -47,7 +47,7 @@ struct WelcomeView: View {
                             .accessibilityLabel(tr("一包多少钱"))
                     }
                     Divider().overlay(Theme.line).padding(.vertical, 12)
-                    Text(tr("为什么想戒"))
+                    Text(tr("为什么想少抽"))
                         .foregroundStyle(Theme.secondary)
                     TextField(tr("写一句给自己看，可以不写"), text: $reason, axis: .vertical)
                         .lineLimit(1...3)

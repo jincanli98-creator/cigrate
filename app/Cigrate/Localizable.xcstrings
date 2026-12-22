@@ -511,19 +511,18 @@
         }
       }
     },
-    "为什么想戒" : {
-      "extractionState" : "manual",
+    "为什么想少抽" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Why you want to quit"
+            "value" : "Why you want to cut down"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为什么想戒"
+            "value" : "为什么想少抽"
           }
         }
       }
@@ -696,18 +695,18 @@
         }
       }
     },
-    "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想戒的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
+    "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your records (cravings you rode out, real cigarettes you logged, trips, sightings, how many you used to smoke a day and what a pack costs, and your own reason for quitting) and your settings are stored only on this iPhone. They are never sent to us or to any third party. If you use the system's backup, they go into your own backup, according to your system settings."
+            "value" : "Your records (cravings you rode out, real cigarettes you logged, trips, sightings, how many you used to smoke a day and what a pack costs, and your own reason for cutting down) and your settings are stored only on this iPhone. They are never sent to us or to any third party. If you use the system's backup, they go into your own backup, according to your system settings."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想戒的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。"
+            "value" : "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。"
           }
         }
       }
@@ -1018,23 +1017,6 @@
         }
       }
     },
-    "含着烟最多等几秒" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Max hold before exhaling (s)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "含着烟最多等几秒"
-          }
-        }
-      }
-    },
     "吸气 %@ 秒" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1099,6 +1081,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "吸满了，松开"
+          }
+        }
+      }
+    },
+    "吹到一半停了，几秒后自己吐完" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish the puff after a pause (s)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "吹到一半停了，几秒后自己吐完"
           }
         }
       }
@@ -2405,23 +2403,6 @@
         }
       }
     },
-    "抽完虚拟烟后没那么想抽了" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Craved less after a virtual one"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽完虚拟烟后没那么想抽了"
-          }
-        }
-      }
-    },
     "抽烟习惯" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2727,19 +2708,18 @@
         }
       }
     },
-    "新的见闻" : {
-      "extractionState" : "manual",
+    "新的见闻 · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New sighting"
+            "value" : "New sighting · %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新的见闻"
+            "value" : "新的见闻 · %@"
           }
         }
       }
@@ -3048,19 +3028,18 @@
         }
       }
     },
-    "没听到吹气，这一口自己吐了" : {
-      "extractionState" : "manual",
+    "没听到吹气。再吹一口，或者点一下屏幕" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Didn't hear a blow, so this puff let itself out"
+            "value" : "Didn't hear a blow. Blow again, or tap the screen"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没听到吹气，这一口自己吐了"
+            "value" : "没听到吹气。再吹一口，或者点一下屏幕"
           }
         }
       }
@@ -3401,6 +3380,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。"
+          }
+        }
+      }
+    },
+    "点完一根空的，没那么想抽了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Craved less after an empty one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点完一根空的，没那么想抽了"
           }
         }
       }
@@ -3965,22 +3960,6 @@
         }
       }
     },
-    "空燃不收集你的任何数据。没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NotACig doesn't collect any of your data. There are no accounts, no servers of ours, no ads and no third-party analytics code."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "空燃不收集你的任何数据。没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"
-          }
-        }
-      }
-    },
     "空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4010,6 +3989,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空燃是给已经在抽烟、想少抽或者戒掉的成年人用的，不面向未成年人。"
+          }
+        }
+      }
+    },
+    "空燃自己不收集你的任何数据：没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig itself doesn't collect any of your data: there are no accounts, no servers of ours, no ads and no third-party analytics code."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃自己不收集你的任何数据：没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"
           }
         }
       }
@@ -4673,8 +4668,7 @@
         }
       }
     },
-    "还没开始戒" : {
-      "extractionState" : "manual",
+    "还没开始" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4685,7 +4679,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没开始戒"
+            "value" : "还没开始"
           }
         }
       }

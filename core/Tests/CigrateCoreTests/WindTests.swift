@@ -227,7 +227,7 @@ struct BodyControlTests {
         #expect(scene.smoke.puffs.count == blown)
     }
 
-    @Test func heldSmokeComesOutByItself() {
+    @Test func heldSmokeStaysUntilItIsLetOut() {
         var scene = RitualScene(tuning: tuning, seed: 25)
         scene.listensForBlow = true
         scene.ignite(tuning: tuning)
@@ -237,16 +237,54 @@ struct BodyControlTests {
         scene.endInhale(tuning: tuning)
         _ = scene.takeEvents()
 
-        // 等了快 2.5 秒还含着
-        run(&scene, seconds: 2.4, tuning: tuning)
+        // 一下都不吹：过了早先自己吐的那两秒半，还含着
+        run(&scene, seconds: 2.6, tuning: tuning)
         #expect(scene.isHolding)
         #expect(scene.takeEvents().isEmpty)
-        // 等不到吹气，自己吐出来
-        run(&scene, seconds: 0.2, tuning: tuning)
+        // 再等也一样：不吹就不吐，只是该提醒了
+        run(&scene, seconds: RitualScene.blowReminder, tuning: tuning)
+        #expect(scene.isHolding)
+        #expect(scene.blowIsOverdue)
+        let waited = scene.takeEvents()
+        #expect(!waited.contains(.exhale))
+        #expect(!waited.contains(.blow))
+        // 点一下屏幕：照平常那样吐出来，这一下不算吸气，口数也不多算
+        scene.touchBegan(at: Vec(x: 60, y: 200))
         #expect(!scene.isHolding)
+        #expect(!scene.isInhaling)
         #expect(scene.takeEvents() == [.exhale])
+        scene.touchEnded(tuning: tuning)
         run(&scene, seconds: 1.2, tuning: tuning)
-        #expect((44...45).contains(scene.smoke.puffs.count))
+        #expect(scene.smoke.puffs.count >= 44)
+        #expect(scene.puffs == 1)
+    }
+
+    @Test func aHalfBlownPuffFinishesByItself() {
+        var scene = RitualScene(tuning: tuning, seed: 27)
+        scene.listensForBlow = true
+        scene.ignite(tuning: tuning)
+        run(&scene, seconds: 3, tuning: tuning)
+        scene.startInhale()
+        run(&scene, seconds: 1, tuning: tuning)
+        scene.endInhale(tuning: tuning)
+        // 吹了一下就停：出来一部分
+        run(&scene, seconds: 0.3, tuning: tuning)
+        scene.blow = 0.8
+        run(&scene, seconds: 0.2, tuning: tuning)
+        scene.blow = 0
+        let partly = scene.smoke.puffs.count
+        #expect(partly > 0 && partly < 30)
+        #expect(!scene.isHolding)
+        _ = scene.takeEvents()
+        // 还没隔够 holdBreath：剩下的还含着，没有多出烟来
+        run(&scene, seconds: tuning.holdBreath - 0.3, tuning: tuning)
+        #expect(scene.smoke.puffs.count == partly)
+        #expect(!scene.takeEvents().contains(.exhale))
+        // 隔够了：剩下的自己吐完（头几团还没散，数得出来多了一大半）
+        run(&scene, seconds: 0.4, tuning: tuning)
+        #expect(scene.takeEvents().contains(.exhale))
+        run(&scene, seconds: 0.7, tuning: tuning)
+        #expect(scene.smoke.puffs.count > partly + 15)
     }
 
     @Test func noiseThatNeverStopsIsNotABlow() {

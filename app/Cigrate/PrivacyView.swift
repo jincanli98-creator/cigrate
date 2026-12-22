@@ -6,12 +6,12 @@ import SwiftUI
 struct PrivacyView: View {
     /// 最后一次改这份说明是哪天。
     private static let revised = DateComponents(calendar: Calendar(identifier: .gregorian),
-                                                year: 2026, month: 12, day: 20).date ?? .now
+                                                year: 2026, month: 12, day: 22).date ?? .now
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                Text(tr("空燃不收集你的任何数据。没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"))
+                Text(tr("空燃自己不收集你的任何数据：没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"))
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.text)
                 ForEach(parts.indices, id: \.self) { index in
@@ -42,7 +42,7 @@ struct PrivacyView: View {
     private var parts: [(title: String, body: String)] {
         [
             (tr("记录存在哪"),
-             tr("你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想戒的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。")),
+             tr("你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。")),
             (tr("导出的文件"),
              tr("你可以在设置里把记录导出成一个文件。存到哪里、给不给别人，由你决定。")),
             (tr("麦克风"),
