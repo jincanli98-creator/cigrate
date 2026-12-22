@@ -88,7 +88,7 @@ struct RitualView: View {
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
                 }
-                hud
+                hud(hintLift: hintLift(full: full, bottom: insets.bottom))
                 if scene.phase == .done {
                     endCard
                         .transition(.opacity)
@@ -434,7 +434,8 @@ struct RitualView: View {
 
     // MARK: - 画面上面的文字和按钮
 
-    private var hud: some View {
+    /// hintLift 是按钮上面那行提示要往上让多少（见 hintLift(full:bottom:)）。
+    private func hud(hintLift: CGFloat) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 28) {
                 Group {
@@ -497,7 +498,7 @@ struct RitualView: View {
                 }
             }
             .frame(height: 22)
-            .padding(.bottom, 16)
+            .padding(.bottom, 16 + hintLift)
             .animation(.easeInOut(duration: 0.3), value: hint == nil)
             .allowsHitTesting(false)
 
@@ -508,6 +509,19 @@ struct RitualView: View {
         .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, RitualView.controlsBottom)
+    }
+
+    /// 按钮上面那行提示要是正好压在脚下那一道的亮边上（女儿墙的压顶、窗台、椅背的上沿），往上让一让，
+    /// 让到亮边上面：不然字被横着切一刀（天台上抽着的时候正好压着）。不碰着就不动。
+    private func hintLift(full: CGSize, bottom: CGFloat) -> CGFloat {
+        let unit: Double = max(Double(full.width), 1) / Stage.width
+        guard let ledge = BackdropPainter.ledge(store.place, height: Double(full.height) / unit) else { return 0 }
+        let top: Double = ledge.top * unit, cap: Double = ledge.cap * unit
+        // 那行字的中线在哪：按钮（高 50）上面隔 16，自己占 22 高
+        let middle: Double = Double(full.height - bottom - RitualView.controlsBottom) - 50 - 16 - 11
+        let half = 11.0
+        guard middle + half > top - 4, middle - half < top + cap + 2 else { return 0 }
+        return CGFloat(middle + half - (top - 6))
     }
 
     /// 右上角的按钮：打开、收起选款的面板。只在还没点着的时候有。
@@ -646,9 +660,9 @@ struct RitualView: View {
     }
 
     /// 现在要在画面上演示的那一步手势：还没做成过的才演示。
-    /// 开着旁白的时候不画：画面是看不见的，底下换成了「点火」按钮。
+    /// 开着旁白的时候不画：画面是看不见的，底下换成了「点火」按钮。选款的面板开着的时候也不画：人在挑款式，不是在学手势。
     private var shownLesson: Lesson? {
-        guard !voiceOver, let lesson = scene.lesson, !learned.contains(lesson) else { return nil }
+        guard !voiceOver, !showsPicker, let lesson = scene.lesson, !learned.contains(lesson) else { return nil }
         return lesson
     }
 
@@ -952,7 +966,8 @@ struct RitualView: View {
         next.stage = stage
         // 身体的动作：对着手机吹气有多使劲、手机是不是被甩了一下、手机拿歪了多少
         next.listensForBlow = Breath.isListening
-        next.blow = Breath.strength(floor: tuning.blowFloor, ceiling: tuning.blowCeiling, seconds: seconds)
+        next.blow = Breath.strength(floor: tuning.blowFloor, ceiling: tuning.blowCeiling, seconds: seconds,
+                                    deaf: next.isDeafToBlow)
         if Motion.takeFlick(force: tuning.flickForce) {
             next.flick()
         }
@@ -1071,7 +1086,12 @@ struct RitualView: View {
         // 这一程到点了：手上没有点着的烟的时候，把到站的卡片拿出来
         if isVisible, !showsArrival, !showsTrip, scene.phase == .ready,
            let trip = store.journal.activeTrip, trip.hasArrived(at: .now) {
-            showsArrival = true
+            if trip.isStale(at: .now) {
+                // 到站好几个小时了才回来：人早就下车了，这一程悄悄记完，不再说「下车后的第一根」
+                store.endTrip()
+            } else {
+                showsArrival = true
+            }
         }
         // 抽着、手指没按着屏幕（刚抬起来也不算）：留意手机有没有贴到嘴边
         if isVisible, scenePhase == .active, scene.phase == .smoking, !isTouching, Date.now >= lipsResumeAt {

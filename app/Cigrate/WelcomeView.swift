@@ -5,7 +5,7 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(Store.self) private var store
     @State private var perDay = Profile.usualPerDay
-    @State private var packPrice = 25.0
+    @State private var packPrice = Money.usualPackPrice
     @State private var reason = ""
     /// 点了「开始」。
     var onDone: () -> Void
@@ -38,6 +38,10 @@ struct WelcomeView: View {
                         Text(tr("一包多少钱"))
                             .foregroundStyle(Theme.secondary)
                         Spacer(minLength: 8)
+                        // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
+                        Text(Money.symbol)
+                            .foregroundStyle(Theme.secondary)
+                            .accessibilityHidden(true)
                         TextField("", value: $packPrice, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -87,7 +91,8 @@ struct WelcomeView: View {
             // 以前填过的（老用户更新上来）先带出来
             let profile = store.journal.profile
             perDay = max(1, profile.perDay)
-            packPrice = profile.packPrice
+            // 还没填过的（价钱还是出厂的那个数）：先填上这个地区大致的价钱
+            packPrice = profile == Profile() ? Money.usualPackPrice : profile.packPrice
             reason = store.journal.reason ?? ""
         }
     }

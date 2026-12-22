@@ -23,13 +23,25 @@ struct StatsView: View {
                         (tr("今天忍住的次数"), String(journal.resistedCount(on: now))),
                         (tr("一共忍住的次数"), String(journal.resistedCount)),
                         (tr("比以前少抽的烟"), String(Int(journal.cigarettesAvoided(now: now)))),
-                        (tr("省下的钱"), money(journal.moneySaved(now: now))),
+                        (tr("省下的钱"), Money.text(journal.moneySaved(now: now))),
                     ])
                     // 天色、身体恢复、省的钱都靠这一笔：放在数字底下，不用往下翻
                     Button(tr("我抽了一根真烟")) {
                         confirmingRealSmoke = true
                     }
                     .buttonStyle(OutlineButtonStyle())
+                    if journal.undoableRealSmoke(now: now) != nil {
+                        // 刚记下的那一根，十分钟里能撤：手滑记错了，天色、身体恢复、省的钱都跟着变，得有一条退路
+                        HStack(spacing: 8) {
+                            Text(tr("刚记了一根真烟。"))
+                                .foregroundStyle(Theme.secondary)
+                            Button(tr("记错了，撤销")) {
+                                store.undoRealSmoke()
+                            }
+                            .foregroundStyle(Theme.amber)
+                        }
+                        .font(.footnote)
+                    }
                     if let rate = journal.reliefRate {
                         // 「现在还想抽吗」攒下来的回答：点一根空的到底有没有用，看这个
                         CravingCard(counts: answers, rate: rate)
@@ -61,11 +73,6 @@ struct StatsView: View {
                 Text(tr("今晚会下一场雨。亮过的窗、熬过的日子都还在。"))
             }
         }
-    }
-
-    /// 金额按手机所在地区的货币显示，查不到就按人民币。
-    private func money(_ amount: Double) -> String {
-        amount.formatted(.currency(code: Locale.current.currency?.identifier ?? "CNY"))
     }
 
     /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
@@ -115,7 +122,8 @@ private struct NightHero: View {
                         .font(Theme.serif(64))
                         .monospacedDigit()
                         .foregroundStyle(Theme.text)
-                    Text(tr("没抽真烟的日子"))
+                    // 头一天是 0（当天不算）：说一声过了今晚就算，不然只有一个干巴巴的 0
+                    Text(journal.isFirstDay(now: now) ? tr("没抽真烟的日子，过了今晚算头一天") : tr("没抽真烟的日子"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.text.opacity(0.85))
                 }
@@ -195,6 +203,12 @@ private struct NightHero: View {
             Text(smoke.craving.map { tr("当时：%@", $0.title) } ?? tr("没回答"))
                 .font(.caption)
                 .foregroundStyle(Theme.text.opacity(0.75))
+            if let odd = smoke.oddity.flatMap(Oddity.init(rawValue:)) {
+                // 那一根里出过一样「不对劲」：在它点亮的这扇窗上也写一笔
+                Text(tr("这一根有点不对劲：%@", odd.title))
+                    .font(.caption)
+                    .foregroundStyle(Theme.text.opacity(0.75))
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -511,18 +525,22 @@ private struct WeekStreet: View {
     }
 
     /// 一层的五扇窗：忍住几次亮几扇，亮度各不一样；五次以上整层亮、更亮一点。
+    /// 抽了真烟的那天，亮过的窗照样亮着，只是暗一点（那天在下雨），左边另有一道红（2026-12-22 改的：
+    /// 早先整层全黑，白天忍住五次、晚上记了一根真烟，五扇窗一下子全灭，等于罚老实记的人，
+    /// 也跟记真烟时说的「亮过的窗都还在」对不上）。
     private func drawWindows(_ context: GraphicsContext, day: DayRecord, slab: CGRect, seed: Int) {
         let gap: CGFloat = 3
         let count = WeekStreet.windows
         let wide = (slab.width - gap * CGFloat(count + 1)) / CGFloat(count)
-        let lit = day.realSmokes > 0 ? 0 : min(day.resisted, count)
+        let lit = min(day.resisted, count)
+        let dim: Double = day.realSmokes > 0 ? 0.6 : 1
         for k in 0..<count {
             let frame = CGRect(x: slab.minX + gap + CGFloat(k) * (wide + gap), y: slab.minY + 3, width: wide,
                                height: slab.height - 6)
             let color: Color
             if k < lit {
                 let glow = 0.6 + 0.4 * Noise.hash(Double(seed * 7 + k))
-                color = day.resisted > count ? Color(hex: 0xFFD89A) : Theme.amber.opacity(glow)
+                color = day.resisted > count ? Color(hex: 0xFFD89A).opacity(dim) : Theme.amber.opacity(glow * dim)
             } else {
                 color = WeekStreet.dark
             }

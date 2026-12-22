@@ -44,7 +44,8 @@ struct LoadoutPanel: View {
             }
         }
         .padding(16)
-        .background(Color(hex: 0x14100C).opacity(0.86), in: RoundedRectangle(cornerRadius: 22))
+        // 几乎不透：早先是 0.86，天台的月亮正好透在「火苗」那个标签上，像一个卡住的指印；烟头也戳进最底下那一行
+        .background(Color(hex: 0x14100C).opacity(0.96), in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(panelAmber.opacity(0.3), lineWidth: 1))
     }
 

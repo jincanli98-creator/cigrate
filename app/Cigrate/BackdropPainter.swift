@@ -26,6 +26,22 @@ struct BackdropPainter {
         Stage.width
     }
 
+    /// 脚下那一道（女儿墙、窗台、前面的椅背）被光照着的上沿在哪：从 top 往下 cap 那么厚。没有这一道的地方是 nil。
+    /// 「抽一根」按钮上面那行提示照这个躲开它（RitualView.hintLift），不然字被横着切一刀。
+    /// 这几个数跟 drawRooftop、drawTrain、drawPlane 里 drawLedge 用的是同一套：改一边要改另一边。
+    static func ledge(_ place: Backdrop, height: Double) -> (top: Double, cap: Double)? {
+        switch place {
+        case .rooftop:
+            return (top: height * 0.86, cap: 9.0)
+        case .train:
+            return (top: height * 0.8 + 8, cap: 12.0)
+        case .plane:
+            return (top: height * 0.82, cap: 14.0)
+        case .dark, .rain, .sea:
+            return nil
+        }
+    }
+
     func draw(_ context: GraphicsContext) {
         switch scenery.place {
         case .dark:

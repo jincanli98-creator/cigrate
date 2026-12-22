@@ -669,6 +669,8 @@ struct ScenePainter: Sendable {
 
     /// 细烟：沿着一条会摆动的曲线密密地盖柔和的小圆点，连起来就是一缕烟。
     /// 每个点左右偏多少，由它冒出来那一刻的噪声决定，升得越高偏得越多，所以波纹是跟着烟一起往上走的。
+    /// 被风带着跑得快的那一段（刚吐完气、手指划过、手机歪着），点和点会隔开，看着是一串珠子不是一缕烟：
+    /// 挨着的两个点隔得比点的亮芯还远，就在中间补几个，这一段的浓淡摊给补上的点（2026-12-22 加的，原型里还没有）。
     private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double, heat: Heat, mint: Double) {
         var images: [(pixels: Double, tints: Tints)] = []
         for level in textures.wisps {
@@ -680,6 +682,8 @@ struct ScenePainter: Sendable {
         let now = scene.time
         for stream in 0..<3 {
             let points = scene.smoke.wisps[stream]
+            // 挨着的上一个点画在哪；上一个没画（太淡、隔着画的）就是 nil，不往回补
+            var last: (x: Double, y: Double)?
             for (index, p) in points.enumerated() {
                 let u = p.age / p.life
                 let size: Double = max(smallest, Noise.lerp(tuning.wispWidth0, tuning.wispWidth1, u * u) * 2)
@@ -689,18 +693,42 @@ struct ScenePainter: Sendable {
                 let fadeOut: Double = pow(1 - u, 1.2)
                 let thin: Double = min(1, pow(7 / size, 0.35))
                 let alpha: Double = density * fadeIn * fadeOut * thin
-                if alpha < 0.003 { continue }
+                if alpha < 0.003 {
+                    last = nil
+                    continue
+                }
                 // 散开以后的点又大又淡，隔几个画一个就够了，看不出差别，能省掉大部分绘制
                 let skip = size > 44 ? 4 : size > 20 ? 2 : 1
-                if index % skip != 0 { continue }
+                if index % skip != 0 {
+                    last = nil
+                    continue
+                }
                 let full: Double = size * 2.1
                 let x: Double = Smoke.wispX(p, stream: stream, now: now, tuning: tuning)
                 // 挑一份不比画出来小的贴图
                 let drawn: Double = full * pixelsPerUnit
                 let image = images.first { $0.pixels >= drawn } ?? largest
-                stamp(&layer, image.tints, in: box(x - full / 2, p.y - full / 2, full, full),
-                      alpha: min(1, alpha * Double(skip)), warmth: heat.warmth(x, p.y), mint: mint,
-                      shade: shade(x, p.y))
+                // 跟上一个点隔得远了：中间补上，补几个看隔了几个亮芯那么远（亮芯的直径就是 size）。
+                // 隔得太远的是断开的两截（中间停过），不补
+                var copies = 1
+                var back: (x: Double, y: Double) = (x, p.y)
+                if skip == 1, let from = last {
+                    let gap: Double = hypot(x - from.x, p.y - from.y)
+                    let reach: Double = size * 0.6
+                    if gap > reach, gap < size * 8 {
+                        copies = min(6, Int((gap / reach).rounded(.up)))
+                        back = from
+                    }
+                }
+                for copy in 0..<copies {
+                    let t: Double = Double(copy) / Double(copies)
+                    let cx: Double = x + (back.x - x) * t
+                    let cy: Double = p.y + (back.y - p.y) * t
+                    stamp(&layer, image.tints, in: box(cx - full / 2, cy - full / 2, full, full),
+                          alpha: min(1, alpha * Double(skip) / Double(copies)), warmth: heat.warmth(cx, cy),
+                          mint: mint, shade: shade(cx, cy))
+                }
+                last = (x, p.y)
             }
         }
     }

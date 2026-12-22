@@ -76,6 +76,8 @@ jobs:
             set -- $args
             set +f
             case " $* " in *" -AppleLanguages "*) ;; *) set -- "$@" -AppleLanguages "(zh-Hans)" ;; esac
+            # 中文的截图照中国地区来（钱显示成 ¥）：云端模拟器的地区是美国，不说的话是 $
+            case " $* " in *" -AppleLocale "*) ;; *"(zh-Hans)"*) set -- "$@" -AppleLocale zh_CN ;; esac
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" "$@" < /dev/null
             sleep "$WAIT"
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null

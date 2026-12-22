@@ -912,6 +912,23 @@
         }
       }
     },
+    "刚记了一根真烟。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged one real cigarette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚记了一根真烟。"
+          }
+        }
+      }
+    },
     "到站了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1179,6 +1196,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"
+          }
+        }
+      }
+    },
+    "周围平常的低频响度（分贝）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambient low-frequency level (dB)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周围平常的低频响度（分贝）"
           }
         }
       }
@@ -3224,6 +3258,23 @@
         }
       }
     },
+    "没抽真烟的日子，过了今晚算头一天" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoke-free days. Tonight makes the first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没抽真烟的日子，过了今晚算头一天"
+          }
+        }
+      }
+    },
     "流星" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4520,6 +4571,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "记录存在哪"
+          }
+        }
+      }
+    },
+    "记错了，撤销" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged by mistake? Undo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记错了，撤销"
           }
         }
       }

@@ -30,6 +30,10 @@ final class Store {
             // 桌面上的小组件看的是交过去的那份摘要：启动的时候先交一次
             // （装了新版、换了语言以后对得上；重装以后把钥匙串里留下的旧摘要盖掉）
             WidgetShare.publish(journal: loaded, language: AppLanguage.chosen?.rawValue)
+            if let trip = loaded.activeTrip, trip.isStale(at: .now) {
+                // 上次那一程到站好几个小时了才又打开：悄悄记完，不再摆着车窗、弹「到站了」
+                endTrip()
+            }
         }
     }
 
@@ -72,6 +76,13 @@ final class Store {
     /// 抽了一根真烟：只记一笔。
     func addRealSmoke() {
         journal.realSmokes.append(RealSmoke(date: .now))
+        save()
+    }
+
+    /// 刚记的那根真烟记错了：撤销。只有刚记下的那一会儿能撤（Journal.undoWindow）。
+    func undoRealSmoke() {
+        guard let last = journal.undoableRealSmoke(now: .now) else { return }
+        journal.realSmokes.removeAll { $0.id == last.id }
         save()
     }
 

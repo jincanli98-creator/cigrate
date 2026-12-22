@@ -210,8 +210,6 @@ struct RitualScene: Sendable {
         /// 含了多久了；多久没吹了。
         var age = 0.0
         var idle = 0.0
-        /// 麦克风静下来过了，可以开始听吹气了。
-        var armed = false
         /// 已经开始往外吹了。
         var started = false
     }
@@ -261,8 +259,18 @@ struct RitualScene: Sendable {
         held.map { !$0.started && $0.age > Self.blowReminder } ?? false
     }
 
-    /// 含着等了这么多秒还没听到吹气，就提醒一句。
-    static let blowReminder = 5.0
+    /// 含着等了这么多秒还没听到吹气，就提醒一句（吹一口用不了这么久：到这时候还没出烟，就是没听出来）。
+    static let blowReminder = 3.5
+
+    /// 刚松口的这一小会儿不听吹气：吸气那一阵震动的余音还在麦克风里。
+    static let deafAfterInhale = 0.25
+
+    /// 这会儿麦克风的读数不能信，不该听吹气：正吸着（手机在震）、防风或电弧的火开着（喇叭一直在响）、刚松口。
+    /// 界面每一帧拿它去告诉听麦克风的那一边（BlowGauge）：这时候不听，也不算进「周围有多响」。
+    var isDeafToBlow: Bool {
+        guard phase == .ready || phase == .smoking, !isInhaling, !lighter.hums else { return true }
+        return held.map { $0.age < Self.deafAfterInhale } ?? false
+    }
 
     /// 画面上还有东西在动。没有的话可以停下来不刷新。
     var needsAnimation: Bool {
@@ -878,7 +886,8 @@ struct RitualScene: Sendable {
     private mutating func oddities(seconds dt: Double, tuning: Tuning) {
         let isQuiet = !isInhaling && exhale == nil && held == nil
         // 倒着收回去的那口烟：吐完以后隔半秒多，散开的烟被收回嘴边
-        if isDue(.returningSmoke), isQuiet, smoke.puffs.count >= 16 {
+        // （极细的烟、吸得短的人，一口吐出来只有十来团：门槛定得高了这一样就永远出不来）
+        if isDue(.returningSmoke), isQuiet, smoke.puffs.count >= 8 {
             let since = time - exhaleEndTime
             if since > 0.55, since < 1.8 {
                 smoke.recall(to: mouth, seconds: 1.8)
@@ -1121,12 +1130,10 @@ struct RitualScene: Sendable {
         var strength: Double = canBlow ? Noise.clamp(blow, 0, 1) : 0
         if var breath = held {
             breath.age += dt
-            // 松口以后先等麦克风静下来再听：震动的余音、周围一直有的风声，都不能算成「吹了」。
-            // 一直静不下来（比如在风里）就一直含着：过几秒界面会提醒点一下屏幕（blowIsOverdue）
-            if !breath.armed {
-                if breath.age > 0.15, strength < 0.02 {
-                    breath.armed = true
-                }
+            // 刚松口的那一小会儿不听（震动的余音）；过了就听，松手就接着吹的那一口也算。
+            // 早先要等麦克风静下来一下才开始听：松手马上吹，整口都不算，得停下来再吹一次；周围吵的地方永远等不到。
+            // 周围一直有的风声现在归 BlowGauge 管：它记着周围平常有多响，比那再响才算吹
+            if breath.age < Self.deafAfterInhale {
                 strength = 0
             }
             if strength > 0.02 {

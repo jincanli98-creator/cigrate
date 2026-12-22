@@ -138,4 +138,15 @@ struct JourneyTests {
             #expect(!place.isTravel)
         }
     }
+
+    @Test func aTripLeftForHoursGoesStale() {
+        let trip = Trip(kind: .train, start: date(12, 1, 9), arrival: date(12, 1, 13))
+        // 刚到站、到站一两个小时：还弹「到站了」
+        #expect(!trip.isStale(at: date(12, 1, 12)))
+        #expect(!trip.isStale(at: date(12, 1, 13)))
+        #expect(!trip.isStale(at: date(12, 1, 15, 59)))
+        // 过了三个小时才回来：人早就下车了
+        #expect(trip.isStale(at: date(12, 1, 16, 1)))
+        #expect(trip.isStale(at: date(12, 4)))
+    }
 }

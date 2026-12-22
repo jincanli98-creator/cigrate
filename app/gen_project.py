@@ -17,7 +17,7 @@ DEPLOYMENT_TARGET = "17.0"
 LANGUAGES = ["en", "zh-Hans"]
 
 APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Sounds.swift", "Flashlight.swift",
-             "Breath.swift", "Motion.swift", "Store.swift",
+             "Breath.swift", "Motion.swift", "Store.swift", "Money.swift",
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "TripSheet.swift", "LoadoutPanel.swift",
              "ScenePainter.swift", "LighterPainter.swift", "GuidePainter.swift", "BackdropPainter.swift", "SkylineView.swift",
              "SceneTextures.swift", "WidgetFace.swift", "WidgetGallery.swift",
@@ -32,7 +32,7 @@ assert set(SHARED_FILES) <= set(APP_FILES)
 CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Lighters.swift",
               "Smoke.swift",
               "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Lesson.swift", "Journal.swift", "Journey.swift",
-              "Recovery.swift", "WidgetDigest.swift", "Skyline.swift", "Sighting.swift", "Oddity.swift"]
+              "Recovery.swift", "WidgetDigest.swift", "Skyline.swift", "Sighting.swift", "Oddity.swift", "BlowGauge.swift"]
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 # 隐私清单：申报 App 用了哪几类苹果要求说明理由的系统接口（现在只有存设置的 UserDefaults），没有它提交审核会被挡。

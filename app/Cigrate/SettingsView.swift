@@ -41,6 +41,9 @@ struct SettingsView: View {
                         HStack {
                             Text(tr("一包多少钱"))
                             Spacer()
+                            Text(Money.symbol)
+                                .foregroundStyle(Theme.secondary)
+                                .accessibilityHidden(true)
                             TextField("", value: packPrice, format: .number)
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)

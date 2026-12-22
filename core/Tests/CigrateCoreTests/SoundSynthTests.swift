@@ -127,4 +127,24 @@ struct SoundSynthTests {
     @Test func ambienceIsTheSameEveryTime() {
         #expect(SoundSynth.ambience(.rain) == SoundSynth.ambience(.rain))
     }
+
+    @Test func boostedSoundsAreSquashedNotClipped() {
+        // 0.6 以下原样
+        #expect(SoundSynth.limit(0.3) == 0.3)
+        #expect(SoundSynth.limit(-0.6) == -0.6)
+        // 再往上越压越狠：一直在涨，但永远到不了 1；正负对称
+        var last: Float = 0.6
+        for step in 1...60 {
+            let loud = 0.6 + Float(step) * 0.1
+            let shaped = SoundSynth.limit(loud)
+            #expect(shaped >= last)
+            #expect(shaped <= 1)
+            #expect(SoundSynth.limit(-loud) == -shaped)
+            last = shaped
+        }
+        // 原来正好顶到 1 的，现在留了一点余量；大了好几倍的也不超
+        #expect(SoundSynth.limit(1) < 0.95)
+        #expect(SoundSynth.limit(1) > 0.85)
+        #expect(SoundSynth.limit(12) <= 1)
+    }
 }

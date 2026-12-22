@@ -141,6 +141,7 @@ private struct SensorReadout: View {
             VStack(alignment: .leading, spacing: 6) {
                 row(tr("麦克风低频响度（分贝）"), heard.map { $0.low })
                 row(tr("麦克风整体响度（分贝）"), heard.map { $0.all })
+                row(tr("周围平常的低频响度（分贝）"), heard.flatMap { $0.ambient })
                 row(tr("刚才甩的力度（重力的倍数）"), Motion.recentPush())
                 row(tr("手机歪了多少（度）"), Motion.tiltDegrees())
             }

@@ -162,6 +162,21 @@ extension Journal {
         realSmokes.contains { calendar.isDate($0.date, inSameDayAs: now) }
     }
 
+    /// 今天是头一天，而且还没抽真烟：天数是 0（当天不算），记录页要说一声「过了今晚就算」，不然只有一个干巴巴的 0。
+    func isFirstDay(now: Date, calendar: Calendar = .current) -> Bool {
+        calendar.isDate(startDate, inSameDayAs: now) && !smokedToday(now: now, calendar: calendar)
+    }
+
+    /// 刚记下的那根真烟还能撤销多少秒：手滑记错了，天色、身体恢复、省的钱都跟着变，得有一条退路。
+    static let undoWindow = 600.0
+
+    /// 刚记下的那根真烟（最后一根，记下还不到 undoWindow）；没有、或者过了时候是 nil。
+    func undoableRealSmoke(now: Date) -> RealSmoke? {
+        guard let last = realSmokes.max(by: { $0.date < $1.date }) else { return nil }
+        let age = now.timeIntervalSince(last.date)
+        return age >= 0 && age <= Self.undoWindow ? last : nil
+    }
+
     /// 忍住这么多次，城里能亮的窗就都亮了（一天八次的话，正好一个月）。
     static let fullyLit = 240
 

@@ -393,7 +393,7 @@ enum Sounds {
         humLoops[.arc] = buffer(SoundSynth.arcLoop(), boost: 1)
     }
 
-    /// 把一段采样装进播放器认的缓冲里，响度乘上 boost（超出去的削平）。
+    /// 把一段采样装进播放器认的缓冲里，响度乘上 boost（超出去的那一截慢慢压下来，不直接削平：SoundSynth.limit）。
     private static func buffer(_ samples: [Float], boost: Float) -> AVAudioPCMBuffer? {
         guard let mono = format, !samples.isEmpty,
               let made = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(samples.count)),
@@ -401,7 +401,7 @@ enum Sounds {
         made.frameLength = AVAudioFrameCount(samples.count)
         let channel = channels[0]
         for index in samples.indices {
-            channel[index] = min(1, max(-1, samples[index] * boost))
+            channel[index] = SoundSynth.limit(samples[index] * boost)
         }
         return made
     }

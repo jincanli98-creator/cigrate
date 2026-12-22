@@ -287,26 +287,27 @@ struct BodyControlTests {
         #expect(scene.smoke.puffs.count > partly + 15)
     }
 
-    @Test func noiseThatNeverStopsIsNotABlow() {
+    @Test func aBlowRightAfterLettingGoCounts() {
         var scene = RitualScene(tuning: tuning, seed: 30)
         scene.listensForBlow = true
         scene.ignite(tuning: tuning)
         run(&scene, seconds: 3, tuning: tuning)
+        #expect(!scene.isDeafToBlow)
         scene.startInhale()
-        // 吸着的时候麦克风就一直有声音（震动传进去了，或者在风里）
+        // 吸着的时候不听：手机在震，麦克风的读数不能信
         scene.blow = 0.6
         run(&scene, seconds: 1, tuning: tuning)
+        #expect(scene.isDeafToBlow)
         scene.endInhale(tuning: tuning)
         _ = scene.takeEvents()
-        // 松口以后声音没停过：不算吹，烟还含着
-        run(&scene, seconds: 1, tuning: tuning)
+        // 松手就接着吹。刚松口的那一小会儿还不听（震动的余音）：烟还含着
+        #expect(scene.isDeafToBlow)
+        run(&scene, seconds: RitualScene.deafAfterInhale - 0.05, tuning: tuning)
         #expect(scene.isHolding)
         #expect(scene.smoke.puffs.isEmpty)
-        // 静下来一下再吹，才算
-        scene.blow = 0
-        run(&scene, seconds: 0.1, tuning: tuning)
-        scene.blow = 0.6
-        run(&scene, seconds: 0.2, tuning: tuning)
+        // 过了那一小会儿，这一口照算：不用先停下来再吹一次
+        run(&scene, seconds: 0.3, tuning: tuning)
+        #expect(!scene.isDeafToBlow)
         #expect(!scene.isHolding)
         #expect(scene.takeEvents() == [.blow])
         #expect(!scene.smoke.puffs.isEmpty)

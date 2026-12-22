@@ -200,4 +200,29 @@ struct JournalTests {
         #expect(next.goal == 730)
         #expect(abs(next.progress - 35.0 / 365) < 1e-9)
     }
+
+    @Test func aRealSmokeCanBeTakenBackForAWhile() {
+        var journal = Journal(startDate: date(12, 1))
+        #expect(journal.undoableRealSmoke(now: date(12, 5)) == nil)
+        journal.realSmokes = [RealSmoke(date: date(12, 3, 9)), RealSmoke(date: date(12, 5, 20))]
+        let logged = date(12, 5, 20)
+        // 刚记下的十分钟里能撤，撤的是最后记的那一根
+        #expect(journal.undoableRealSmoke(now: logged)?.date == logged)
+        #expect(journal.undoableRealSmoke(now: logged + Journal.undoWindow - 1)?.date == logged)
+        // 过了就不给撤了；早先的那几根更不行
+        #expect(journal.undoableRealSmoke(now: logged + Journal.undoWindow + 1) == nil)
+        #expect(journal.undoableRealSmoke(now: date(12, 6)) == nil)
+    }
+
+    @Test func theFirstDayIsOnlyTheFirstDay() {
+        var journal = Journal(startDate: date(12, 1, 8))
+        // 头一天：天数是 0，要说一声「过了今晚就算」
+        #expect(journal.cleanDays(now: date(12, 1, 23), calendar: calendar) == 0)
+        #expect(journal.isFirstDay(now: date(12, 1, 23), calendar: calendar))
+        // 过了零点就不是了
+        #expect(!journal.isFirstDay(now: date(12, 2, 1), calendar: calendar))
+        // 头一天就抽了真烟：这一天不算，也就不说那句话
+        journal.realSmokes = [RealSmoke(date: date(12, 1, 20))]
+        #expect(!journal.isFirstDay(now: date(12, 1, 23), calendar: calendar))
+    }
 }

@@ -37,6 +37,14 @@ struct Trip: Codable, Equatable, Sendable, Identifiable {
         now >= arrival
     }
 
+    /// 到站以后过了这么久才回来看的，不再弹「到站了」的卡片：人早就下车了，过了几天再说「下车后的第一根」对不上。
+    static let staleAfter = 3 * 3600.0
+
+    /// 到站已经很久了。
+    func isStale(at now: Date) -> Bool {
+        now.timeIntervalSince(arrival) > Self.staleAfter
+    }
+
     /// 这一程走了多久（秒）：结束了算到结束，还在路上算到 now。
     func duration(until now: Date) -> Double {
         max(0, (end ?? now).timeIntervalSince(start))

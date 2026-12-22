@@ -10,6 +10,16 @@ enum SoundSynth {
     /// 噼啪声做几种不一样的，放的时候随便挑。
     static let crackleVariants = 6
 
+    /// 放的时候响度要乘一个倍数（Sounds 里的 boost），乘完超出去的那一截怎么收：0.6 以下原样，
+    /// 再往上越压越狠，永远到不了 1。早先是直接削平（超过 1 的都算 1），倍数大的那几声会削出方波，听着发破。
+    static func limit(_ sample: Float) -> Float {
+        let knee: Float = 0.6
+        let size: Float = abs(sample)
+        guard size > knee else { return sample }
+        let shaped: Float = knee + (1 - knee) * tanh((size - knee) / (1 - knee))
+        return sample < 0 ? -shaped : shaped
+    }
+
     /// 开盖：清脆的「叮」，带一点金属的余音。
     static func lidOpen() -> [Float] {
         var track = Track(seconds: 0.52, seed: 11)

@@ -6,6 +6,7 @@ import AVFoundation
 /// 怎么分辨是吹气：气流打在麦克风上是一片很低的轰轰声（两百赫兹以下最响），而且比说话响得多；
 /// 手机自己放的声音主要都在这上面（小喇叭放不出这么低的声音），所以只量低频那一段有多响。
 /// 多响算在吹、多响算使足了劲，是配方里的 blowFloor、blowCeiling：真机上在调参面板里看着读数调。
+/// 读数怎么变成力度在 core 的 BlowGauge 里（周围本来就吵的话，要比周围再响一截才算）。
 ///
 /// 开着麦克风就得用能录音的声音会话（Sounds.setRecording），它不跟手机的静音开关走：设置里写明了。
 /// 只在「抽一根」开着的时候听，离开这一页、退到后台就停（屏幕顶上那个橙色的点也跟着灭）。云端截图时不听。
@@ -21,8 +22,8 @@ enum Breath {
 
     private static var engine: AVAudioEngine?
     private static let meter = BreathMeter()
-    /// 平滑过的吹气力度，0...1。
-    private static var shown = 0.0
+    /// 读数变成力度的那一步：记着周围平常有多响、平滑过的力度。
+    private static var gauge = BlowGauge()
     /// 上一次试着重新开引擎是什么时候（被电话、换耳机打断以后要重开，别每一帧都试）。
     private static var lastRetry = 0.0
 
@@ -71,7 +72,7 @@ enum Breath {
             return
         }
         engine = made
-        shown = 0
+        gauge = BlowGauge()
     }
 
     /// 停下不听。forGood 是设置里关掉了：声音会话也换回平常的那一种（重新跟着静音开关走）。
@@ -81,7 +82,7 @@ enum Breath {
             running.stop()
             engine = nil
         }
-        shown = 0
+        gauge = BlowGauge()
         meter.clear()
         if forGood {
             Sounds.setRecording(false)
@@ -89,7 +90,8 @@ enum Breath {
     }
 
     /// 现在吹得有多使劲，0...1。floor、ceiling 是配方里的两个门槛（分贝），seconds 是这一帧有多长。
-    static func strength(floor: Double, ceiling: Double, seconds: Double) -> Double {
+    /// deaf 是这会儿读数不能信（RitualScene.isDeafToBlow：正吸着手机在震、刚松口……）：不听，回 0。
+    static func strength(floor: Double, ceiling: Double, seconds: Double, deaf: Bool) -> Double {
         guard let running = engine else { return 0 }
         if !running.isRunning {
             // 被电话、换耳机之类打断了：隔一秒试着重开一次
@@ -98,26 +100,21 @@ enum Breath {
                 lastRetry = now
                 try? running.start()
             }
-            shown = 0
-            return 0
+            return gauge.hear(low: -120, all: -120, fresh: false, deaf: true, floor: floor, ceiling: ceiling,
+                              seconds: seconds)
         }
         let heard = meter.read()
-        var target = 0.0
-        // 半秒没有新的读数就当没在吹（引擎卡住了）；低频要占到一成以上才算，不然是别的声音
-        if heard.age < 0.5, heard.low > heard.all - 10 {
-            target = Noise.clamp((heard.low - floor) / max(ceiling - floor, 1), 0, 1)
-        }
-        // 麦克风一秒只报十来次，中间平滑一下，烟才不会一顿一顿的；起得快，落得慢一点
-        let pace: Double = target > shown ? 18 : 9
-        shown += (target - shown) * (1 - exp(-pace * seconds))
-        return shown < 0.02 ? 0 : shown
+        // 半秒没有新的读数就当没在吹（引擎卡住了）
+        return gauge.hear(low: heard.low, all: heard.all, fresh: heard.age < 0.5, deaf: deaf, floor: floor,
+                          ceiling: ceiling, seconds: seconds)
     }
 
-    /// 麦克风现在的读数：低频那一段、全部，各有多响（分贝）。调参面板里显示，好对着调门槛。
-    static var reading: (low: Double, all: Double)? {
+    /// 麦克风现在的读数：低频那一段、全部，各有多响（分贝），还有记着的「周围平常有多响」。
+    /// 调参面板里显示，好对着调门槛。
+    static var reading: (low: Double, all: Double, ambient: Double?)? {
         guard let running = engine, running.isRunning else { return nil }
         let heard = meter.read()
-        return heard.age < 0.5 ? (low: heard.low, all: heard.all) : nil
+        return heard.age < 0.5 ? (low: heard.low, all: heard.all, ambient: gauge.ambient) : nil
     }
 
     /// 装在麦克风上的那一段：系统在声音线程上叫它，所以不能是主线程的东西。
