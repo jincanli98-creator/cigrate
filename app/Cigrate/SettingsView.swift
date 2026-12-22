@@ -40,10 +40,10 @@ struct SettingsView: View {
                         Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
                         HStack {
                             Text(tr("一包多少钱"))
-                            Spacer()
                             Text(Money.symbol)
                                 .foregroundStyle(Theme.secondary)
                                 .accessibilityHidden(true)
+                            Spacer()
                             TextField("", value: packPrice, format: .number)
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)

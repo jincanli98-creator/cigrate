@@ -46,7 +46,7 @@
 - 第一次用的引导：按钮上面一直有一行文字提示；另外第一次用的时候，画面上该碰的地方有一个示意的指印把动作演示一遍
   （点打火机、搓火轮、把火苗拖到烟头、对着底部吹气）。按住吸气不演示（2026-12-19 用户说那个转圈的一直在，人自然会去按）。该演示哪一步是 `RitualScene.lesson` 算的，
   画法在 `GuidePainter`；每一步做成过一次就不再演示（存在 UserDefaults 的 `learned`），设置里能让它从头再来。
-  含着的那一口等了五秒还没听到吹气，提示会说「没听到吹气。再吹一口，或者点一下屏幕」（`blowIsOverdue`）。
+  含着的那一口等了三秒半还没听到吹气，提示会说「没听到吹气。再吹一口，或者点一下屏幕」（`blowIsOverdue`）。
 - 备份：设置里能把全部记录导出成一个 JSON 文件（存到「文件」），也能从这样的文件恢复（先问一句，旧的那份另存着）。
   记录在 Application Support 里，系统备份换手机时会跟着走；删掉 App 就没了，所以给了导出。
 - 爆珠：按一下滤嘴捏破，震一下，之后的烟带薄荷色；不捏就是普通的烟。配方里的 `capsule` 是开关。
@@ -80,7 +80,9 @@
   - 烟能搅：手指划过、吹气、吐烟都会带起一股气流，细烟、烟团、烟圈跟着走；火苗会被吹歪，风大了会灭。
   - 对着手机吹气把烟吐出来：吸完先含着，吹了才吐，吹得越使劲吐得越快越远。**不吹就不吐**（2026-12-22 改的：
     早先含两秒半自己吐，吹不吹烟都出来，这个玩法就成了摆设）；麦克风听不出来的时候点一下屏幕也能吐，
-    含了五秒还没听到，提示会说一声（`RitualScene.blowIsOverdue`、`letOut`）。吹到一半停了，隔两秒多剩下的自己吐完。要麦克风权限
+    含了三秒半还没听到，提示会说一声（`RitualScene.blowIsOverdue`、`letOut`）。吹到一半停了，隔两秒多剩下的自己吐完。
+    松手就接着吹也算：只有刚松口的 0.25 秒不听（吸气那阵震动的余音，`deafAfterInhale`）；周围本来就吵的地方，
+    要比周围再响一截才算吹（core 的 `BlowGauge` 记着周围平常有多响）。要麦克风权限
     （右上角「用嘴吹」的按钮，或者设置里），只量气流声有多大，不录音。没给权限就跟原来一样松手就吐。
   - 手机顶部贴近嘴边就是吸（距离传感器，屏幕会暗下来），拿开就是松口。
   - 甩一下手机：抽着的时候弹烟灰，没点着的时候开合打火机的盖子。
@@ -120,14 +122,15 @@
   - **全屏**：点着以后标签栏收起来、底下才出「弹灰、吐烟圈、掐灭」，没点着的时候底下什么都不摆。
     标签栏收起来会让出底下那一截，烟和打火机还照收起来之前的位置（`readyInset`），不跟着往下挪。
   - **记录页**：四个数并成一张卡片；「最近五周」是五栋楼，一周一栋、一层一天，那天忍住几次亮几扇窗
-    （一层五扇），抽了真烟的那层黑着、左边一道红，点一层写着是哪天。
+    （一层五扇），抽了真烟的那层窗照样亮着、只是暗一点，左边一道红（早先整层全黑，等于罚老实记的人），点一层写着是哪天。
   - **字**：大数字和标题用系统自带的衬线字（`Theme.serif`，New York），每页顶上的大标题也是（`CigrateApp` 里设的）。
 - 小组件（2026-12-16 加的）：桌面上小号、中号，锁屏上圆形、长方形。写的是没抽真烟的日子有多少天、离天亮还有几天
   （中号多两个数：今天忍住的次数、省下的钱），桌面上的拿天台那片城市做底，天色跟记录页顶上是同一幅。
   只是看的，点了就是打开 App。每天零点自己换一格；App 里记录一变也叫它重画。设置里有一组告诉人怎么加。
 
 放到第二版：手表、更多款式加内购（StoreKit 2 一次性买断，不放广告）、火柴、
-「此刻多少人也在忍」（要后端）。
+「此刻多少人也在忍」（要后端）、走一程的时候锁屏上的实时活动（Live Activities：锁着屏看一眼离到站多久、这一程忍住几次，
+不用服务器；2026-12-22 Gemini 提的，比手表更该先做）。
 
 还想做的：给朋友「递一根」（分享）、把省的钱换算成想买的东西。
 
@@ -239,7 +242,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `Recovery`（身体恢复的时间线）、`Lesson`（第一次用的时候该指给人看哪一步）、
   `WidgetDigest`（交给小组件的那份摘要）、`Skyline`（天台那片城的楼和窗、你的窗）、
   `Sighting`（窗外的小事、一根烟里排哪几件、在画面上的位置；车窗和舷窗的玻璃在哪 `Pane`）、
-  `Oddity`（偶尔有一根烟出的那一样「不对劲」、哪一根有）。有测试。
+  `Oddity`（偶尔有一根烟出的那一样「不对劲」、哪一根有）、
+  `BlowGauge`（麦克风的读数怎么变成吹得有多使劲、周围平常有多响）。有测试。
   源码直接编进 App，不走 SPM。
 - `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RitualView` 抽一根（画法在 `ScenePainter`，打火机和火的画法在 `LighterPainter`（选款面板的小样 `LighterThumb` 也用它），
   贴图在 `SceneTextures`，
@@ -247,7 +251,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   出发和在路上的面板是 `TripSheet`），
   `WelcomeView` 第一次打开的那一页，`SkylineView` 城市全景，`WidgetFace` 小组件长什么样（也编进扩展），
   `WidgetGallery` 给云端截图看小组件用的一页，`Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，
-  `Breath` 用麦克风听吹气，`Motion` 管甩手机和贴近嘴边，
+  `Breath` 用麦克风听吹气，`Motion` 管甩手机和贴近嘴边，`Money` 钱照哪种货币显示、货币符号，
   `StatsView` 记录，`SettingsView` 设置，`PrivacyView` 隐私说明（设置最底下点进去），`TuningView` 调参面板（只有测试版有）。
   `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
   `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据），
@@ -294,6 +298,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `gh workflow run app-shots.yml -f shots=$'名字|启动参数\n名字|启动参数'`（启动参数跟上面那些一样），图在附件 `app-shots` 里。
   「不对劲」的五样是 `-previewScreen oddity -oddity hangingAsh`（另四个：`returningSmoke`、`restlessLighter`、`otherBreath`、
   `borrowedWindow`），画面停在看得最清楚的那一下；`-previewScreen asking -oddity otherBreath` 是抽完的卡片上说它叫什么。
+  中文的截图在这个流程里照中国地区来（钱显示成 ¥；整套预览没改，云端模拟器的地区是美国，钱显示成 $）。
+  `-previewScreen stats -justSmoked YES` 是示例数据里一分钟前刚记了一根真烟，看撤销那一行。
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
   仓库密钥 `ASC_KEY_P8` 是从网页粘贴的，格式容易走样（第一次就漏了开头结尾两行），
   所以先由 `.github/scripts/write_api_key.py` 整理成标准的 .p8 再给 Xcode。
@@ -346,7 +352,9 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   烟的后四种（`CigaretteLook` 的 `filterColor`、`trim`、`perforated`、`isRolled`）、烟雾的颜色（`SmokeTint`）也是这边先做的；
   **烧着的那一圈和烟灰的画法**（`ScenePainter` 的 `drawBurnRim`、`drawAsh`）2026-12-19 在这边改过了，原型里还是原来那截直的灰柱子：
   原型补上以前，这一块以 Swift 为准（只是画法，算法和数值没动）。翻盖打火机的拉丝、反光、铰链（`LighterPainter` 的
-  `drawBrushed`、`drawSheen`）也是。
+  `drawBrushed`、`drawSheen`）也是。细烟的点隔得远了在中间补上（`drawWisps`，2026-12-22：被风拉开的那一段原来是一串珠子）也是。
+  脚下那一道的上沿在哪另记在 `BackdropPainter.ledge` 里（按钮上面那行提示照它躲开亮边，`RitualView.hintLift`），
+  跟 `drawRooftop`、`drawTrain`、`drawPlane` 里画的是同一套数：**改一边要改另一边**。
   跟着重力走（`RitualScene.tiltTarget`、`tilt`、`ashHold`，`Lighter.tilt`、`flameTurn`、`sloshRest`，`Smoke.update` 的 `tilt`，
   配方里的 `tiltFollow`）也是这边先做的：正的是右边低，屏幕上的「下」是 (sin, cos)；**手机竖直拿着（tilt 是 0）的时候，
   算出来的跟原型一模一样**（`TiltTests`）。火苗不是压扁了歪过去，是整个绕着根转过去（画的时候转画布，`heats` 里把烟头转回去比）。

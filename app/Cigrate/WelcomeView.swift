@@ -37,11 +37,11 @@ struct WelcomeView: View {
                     HStack {
                         Text(tr("一包多少钱"))
                             .foregroundStyle(Theme.secondary)
-                        Spacer(minLength: 8)
                         // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
                         Text(Money.symbol)
                             .foregroundStyle(Theme.secondary)
                             .accessibilityHidden(true)
+                        Spacer(minLength: 8)
                         TextField("", value: $packPrice, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)

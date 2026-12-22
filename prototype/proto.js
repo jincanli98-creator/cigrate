@@ -322,7 +322,9 @@
     wispAcc += P.wispRate * dt;            // 点数不变；浓淡靠每个点的权重 w（吸气时变淡，刚吸完变浓），否则烟会断成虚线
     const wx = Math.cos(CA), wy = Math.sin(CA), n = Math.floor(wispAcc); wispAcc -= n;
     for (let j = 0; j < n; j++) {
-      const age = dt * (j + 0.5) / n;      // 同一帧里冒出来的点沿路径错开，不然会挤成一颗一颗的珠子
+      // 每个点照它真正该冒出来的那一刻算（一秒 wispRate 个，匀着冒），不是把这一帧的几个点在这一帧里摊开：
+      // 摊开的话，帧率跟 wispRate 对不上时点和点一会儿近一会儿远，一缕烟上隔一段就有一道缺口，看着是一串珠子
+      const age = (wispAcc + (n - 1 - j)) / P.wispRate;
       for (let s = 0; s < 3; s++) {
         const off = (s - 1) * 4, y0 = e.y + wy * off, k = WK[s], v = P.wispRise * k * 0.5;
         wisps[s].push({ x0: e.x + wx * off, y0, y: y0 - v * age, age, te: S.t - age, life: P.wispLife * (1 + (s - 1) * 0.06), k, dr: 0, v, w: rateMul });

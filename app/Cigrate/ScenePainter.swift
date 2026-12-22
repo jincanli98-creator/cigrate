@@ -669,8 +669,9 @@ struct ScenePainter: Sendable {
 
     /// 细烟：沿着一条会摆动的曲线密密地盖柔和的小圆点，连起来就是一缕烟。
     /// 每个点左右偏多少，由它冒出来那一刻的噪声决定，升得越高偏得越多，所以波纹是跟着烟一起往上走的。
-    /// 被风带着跑得快的那一段（刚吐完气、手指划过、手机歪着），点和点会隔开，看着是一串珠子不是一缕烟：
-    /// 挨着的两个点隔得比点的亮芯还远，就在中间补几个，这一段的浓淡摊给补上的点（2026-12-22 加的，原型里还没有）。
+    /// 点的亮芯很细（半高的地方只有 size 的三分之一宽），升得快的那一段、被风带着跑的那一段，点和点隔得比亮芯还远，
+    /// 看着就是一串珠子不是一缕烟：挨着的两个点隔得远了，就在中间补几个，这一段的浓淡摊给补上的点
+    /// （2026-12-22 加的，原型里还没有；点冒出来的时刻不匀是另一半原因，那一半在 Smoke.emitWisp 里改了，原型也改了）。
     private func drawWisps(_ layer: inout GraphicsContext, pixelsPerUnit: Double, heat: Heat, mint: Double) {
         var images: [(pixels: Double, tints: Tints)] = []
         for level in textures.wisps {
@@ -708,15 +709,15 @@ struct ScenePainter: Sendable {
                 // 挑一份不比画出来小的贴图
                 let drawn: Double = full * pixelsPerUnit
                 let image = images.first { $0.pixels >= drawn } ?? largest
-                // 跟上一个点隔得远了：中间补上，补几个看隔了几个亮芯那么远（亮芯的直径就是 size）。
+                // 跟上一个点隔得远了：中间补上，补几个看隔了几个亮芯那么远。
                 // 隔得太远的是断开的两截（中间停过），不补
                 var copies = 1
                 var back: (x: Double, y: Double) = (x, p.y)
                 if skip == 1, let from = last {
                     let gap: Double = hypot(x - from.x, p.y - from.y)
-                    let reach: Double = size * 0.6
+                    let reach: Double = size * 0.3
                     if gap > reach, gap < size * 8 {
-                        copies = min(6, Int((gap / reach).rounded(.up)))
+                        copies = min(8, Int((gap / reach).rounded(.up)))
                         back = from
                     }
                 }

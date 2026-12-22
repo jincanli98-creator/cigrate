@@ -164,8 +164,11 @@ struct Smoke: Sendable {
         guard count > 0 else { return }
         let wx = cos(angle), wy = sin(angle)
         for j in 0..<count {
-            // 同一帧里冒出来的点沿路径错开，不然会挤成一颗一颗的珠子
-            let age = dt * (Double(j) + 0.5) / Double(count)
+            // 每个点照它真正该冒出来的那一刻算（一秒 wispRate 个，匀着冒），不是把这一帧的几个点在这一帧里摊开。
+            // 摊开的话，帧率跟 wispRate 对不上的时候（一秒 60 帧、50 个点：六帧里有一帧一个点都没有），
+            // 点和点一会儿近一会儿远，一缕烟上每隔十分之一秒的路就有一道缺口，看着是一串珠子（2026-12-22 改的）。
+            // 剩在 wispAcc 里的零头，就是最后那个点冒出来以后又过了多久
+            let age = (wispAcc + Double(count - 1 - j)) / tuning.wispRate
             for s in 0..<3 {
                 let off = Double(s - 1) * 4
                 let y0 = ember.y + wy * off

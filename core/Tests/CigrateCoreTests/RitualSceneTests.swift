@@ -51,6 +51,23 @@ struct RitualSceneTests {
         #expect(abs(scene.smokingSeconds - 2) < 1e-6)
     }
 
+    @Test func wispPointsComeOutEvenly() {
+        // 一秒 60 帧、50 个点：六帧里有一帧一个点都没有。点冒出来的时刻还是得匀（隔 1/wispRate 秒一个），
+        // 不然一缕烟上隔一段就有一道缺口，看着是一串珠子
+        var scene = RitualScene(tuning: tuning, seed: 3)
+        scene.ignite(tuning: tuning)
+        for _ in 0..<120 {
+            scene.update(seconds: 1.0 / 60, tuning: tuning)
+        }
+        for stream in scene.smoke.wisps {
+            #expect(stream.count > 90)
+            for index in 1..<stream.count {
+                let gap: Double = stream[index].te - stream[index - 1].te
+                #expect(abs(gap - 1 / tuning.wispRate) < 1e-9)
+            }
+        }
+    }
+
     @Test func aDragIsExhaledAsPuffs() {
         var scene = RitualScene(tuning: tuning, seed: 2)
         scene.ignite(tuning: tuning)
