@@ -63,7 +63,7 @@ struct BackdropPainter {
     /// 这是「长的一程」的主场，天色跟着没抽真烟的日子走：头三天（和抽了真烟的那天）下雨，第 7 天月亮出来，
     /// 过了 14 天天边一点点变白，第 30 天日出。每忍住一次，楼里多亮一扇窗。
     private func drawRooftop(_ c: GraphicsContext) {
-        let horizon: Double = height * 0.64
+        let horizon: Double = height * Skyline.horizonShare
         // 0 是夜里，1 是日出
         let dawn: Double = Noise.smooth(14, 30, scenery.days)
         let wet = scenery.isRaining

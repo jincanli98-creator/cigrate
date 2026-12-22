@@ -405,8 +405,10 @@ struct RitualView: View {
             return nil
         }
         let day = Int(Date.now.timeIntervalSince1970 / 86_400)
+        // 上一根出过的话，这一根不安排
         return OddityPlan.cue(count: store.journal.resistedCount, day: day, place: store.place,
-                              hasLid: lighter.hasLid, seen: store.journal.oddKinds)
+                              hasLid: lighter.hasLid, seen: store.journal.oddKinds,
+                              justHad: store.journal.virtualSmokes.last?.oddity != nil)
     }
 
     /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。头一回碰上的，开头几秒先说一声「新的见闻」。
@@ -1180,7 +1182,7 @@ struct RitualView: View {
             next.stage = stage
             next.ignite(tuning: tuning)
             let kind = Oddity(rawValue: UserDefaults.standard.string(forKey: "oddity") ?? "") ?? .hangingAsh
-            next.oddityCue = OddityCue(kind: kind, after: 0)
+            next.oddityCue = OddityCue(kind: kind, after: 0, window: store.journal.resistedCount)
             // 每一样：先吸几秒、等几秒、弹不弹灰，出来以后再走几秒停下
             var inhale = 0.0, wait = 0.0, hold = 0.0
             var dropsAsh = false

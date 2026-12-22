@@ -35,28 +35,36 @@ enum Oddity: String, CaseIterable, Sendable {
 struct OddityCue: Equatable, Sendable {
     var kind: Oddity
     var after: Double
+    /// 这一根抽完会亮的是第几扇「你的窗」（就是以前忍住过几次）：跟着吸气亮的那扇窗从它起找一扇还黑着、看得见的。
+    var window = 0
 }
 
 /// 哪一根有、有哪一样。照第几根、哪一天定的，同一根每次算出来的一样。
 enum OddityPlan {
-    /// 头一回是第几根（从 0 数）：头两根什么都没有，先让人知道平常是什么样；第三根一定有一样。
+    /// 头一回是第几根（从 0 数）：头两根什么都没有，先让人知道平常是什么样；第三根一定安排一样。
+    /// 安排了不一定出得来（见 OddityCue），所以一样都没碰上过的时候，后面每一根都安排，直到碰上头一样。
     static let firstAt = 2
-    /// 之后每一根有几成会有。
-    static let chance = 0.34
+    /// 碰上过头一样以后：上一根没有的时候，这一根有几成会有。连着两根不会都有，所以长远看是三成上下。
+    static let chance = 0.45
 
     /// 这一根有没有「不对劲」、是哪一样。count 是以前一共忍住过几次（这是第 count + 1 根），
-    /// day 是从 1970 年数的第几天，seen 是碰上过哪几样：还没碰上过的先来。
-    static func cue(count: Int, day: Int, place: Backdrop, hasLid: Bool, seen: Set<Oddity>) -> OddityCue? {
-        guard count >= firstAt else { return nil }
-        var random = SeededRandom(seed: UInt64(truncatingIfNeeded: day &* 131 &+ count &* 7919 &+ 17))
+    /// day 是从 1970 年数的第几天，seen 是碰上过哪几样（还没碰上过的先来），justHad 是上一根出过没有。
+    static func cue(count: Int, day: Int, place: Backdrop, hasLid: Bool, seen: Set<Oddity>,
+                    justHad: Bool = false) -> OddityCue? {
+        guard count >= firstAt, !justHad else { return nil }
+        // 天数和根数各乘一个大数再合起来当种子：直接拿小数字相加的话，挨着的几根掷出来的数会扎堆
+        // （试过：会连着十根都有）
+        let dayPart: UInt64 = UInt64(truncatingIfNeeded: day) &* 0x9E37_79B9_7F4A_7C15
+        let countPart: UInt64 = UInt64(truncatingIfNeeded: count) &* 0xD1B5_4A32_D192_ED03
+        var random = SeededRandom(seed: dayPart &+ countPart &+ 17)
         let roll = random.unit()
-        guard count == firstAt || roll < chance else { return nil }
+        guard count == firstAt || seen.isEmpty || roll < chance else { return nil }
         let windowIsFree = count < Skyline.mine.count
         let possible = Oddity.allCases.filter { $0.canHappen(place: place, hasLid: hasLid, windowIsFree: windowIsFree) }
         let fresh = possible.filter { !seen.contains($0) }
         let pool = fresh.isEmpty ? possible : fresh
         guard !pool.isEmpty else { return nil }
         let pick = min(pool.count - 1, Int(random.unit() * Double(pool.count)))
-        return OddityCue(kind: pool[pick], after: random.range(18, 40))
+        return OddityCue(kind: pool[pick], after: random.range(18, 40), window: count)
     }
 }

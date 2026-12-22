@@ -123,6 +123,8 @@ struct RitualScene: Sendable {
     private(set) var oddity: Oddity?
     /// 借来的那扇窗现在多亮，0...1（Oddity.borrowedWindow：跟着吸气亮、松口暗）。画背景的看它。
     private(set) var windowGlow = 0.0
+    /// 借的是第几扇「你的窗」；没借是 nil。
+    private(set) var breathWindow: Int?
 
     /// 借来的那扇窗还跟几口。
     private var windowBreaths = 0
@@ -826,6 +828,7 @@ struct RitualScene: Sendable {
         oddityCue = nil
         oddity = nil
         windowGlow = 0
+        breathWindow = nil
         windowBreaths = 0
         lidShutAt = nil
         visitor = 0
@@ -846,6 +849,30 @@ struct RitualScene: Sendable {
         events.append(.oddity)
     }
 
+    /// 借哪一扇窗：从这一根抽完会亮的那一扇起往后找，头一扇没被打火机、烟挡住的（挡住了看不见它亮；
+    /// 云端截图里头一回正好在打火机后面）。旁边留出几个点。往后四十扇都挡着（不会）就用头一扇。
+    private func clearWindow(from first: Int) -> Int {
+        let horizon: Double = stage.height * Skyline.horizonShare
+        let last = min(Skyline.mine.count, first + 40)
+        guard first < last else { return first }
+        for rank in first..<last {
+            let corner = Skyline.origin(of: Skyline.mine[rank])
+            let x: Double = corner.x + Skyline.windowWidth / 2
+            let y: Double = horizon + corner.y + Skyline.windowHeight / 2
+            var isHidden = false
+            for offset in [-8.0, 0, 8] {
+                let spot = Vec(x: x + offset, y: y)
+                if lighter.contains(spot) || isOnCigarette(spot) {
+                    isHidden = true
+                }
+            }
+            if !isHidden {
+                return rank
+            }
+        }
+        return first
+    }
+
     /// 每一帧：安排的那一样到了时候，等到合适的那一下就让它出来；已经出来的接着演完。
     /// （不肯掉的烟灰在 dropAsh 里。）
     private mutating func oddities(seconds dt: Double, tuning: Tuning) {
@@ -862,7 +889,8 @@ struct RitualScene: Sendable {
         if isDue(.restlessLighter), isQuiet, touch == nil, lighter.hasLid, !lighter.wantsOpen, !lighter.isLit,
            !lighter.isBusy {
             setLid(open: true)
-            lidShutAt = time + 0.34
+            // 开着停半拍再合上：太快了像闪了一下，看不清
+            lidShutAt = time + 0.5
             show(.restlessLighter)
         }
         if let shut = lidShutAt, time >= shut {
@@ -893,6 +921,7 @@ struct RitualScene: Sendable {
         // 借来的那扇窗：到时候以后的头一口起，跟三口，吸的时候亮、松口暗
         if isDue(.borrowedWindow), isInhaling {
             windowBreaths = 3
+            breathWindow = clearWindow(from: oddityCue?.window ?? 0)
             show(.borrowedWindow)
         }
         let wanted: Double = windowBreaths > 0 && isInhaling ? 1 : 0

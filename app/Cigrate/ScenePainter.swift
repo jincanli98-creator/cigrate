@@ -42,9 +42,9 @@ struct ScenePainter: Sendable {
             if scene.cigarette.isLit {
                 backdrop.ember = (scene.emberPosition, scene.cigarette.glow)
             }
-            if scene.windowGlow > 0 {
-                // 借的是这一根抽完会亮的那一扇（现在还黑着）
-                backdrop.breathWindow = (scenery.resisted, scene.windowGlow)
+            if scene.windowGlow > 0, let window = scene.breathWindow {
+                // 借的是一扇还黑着的「你的窗」：通常就是这一根抽完会亮的那一扇，被打火机、烟挡住了就往后换一扇
+                backdrop.breathWindow = (window, scene.windowGlow)
             }
             backdrop.draw(context)
         }

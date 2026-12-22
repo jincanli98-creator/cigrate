@@ -69,6 +69,8 @@ enum Skyline {
     static let baseShare = 0.06
     /// 「你的窗」只挑这一条以上的（从地平线往下量）：记录页顶上、小组件里的画面矮，再往下会被截掉。
     static let mineLimit = 40.0
+    /// 地平线在画面高的几成处（BackdropPainter 画天台照这个数；RitualScene 算一扇窗在画面上哪里也用它）。
+    static let horizonShare = 0.64
 
     /// 三排楼，从左到右。
     static let buildings: [[Building]] = rows.indices.map(layout)

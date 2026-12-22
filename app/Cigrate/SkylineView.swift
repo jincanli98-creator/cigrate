@@ -44,7 +44,7 @@ struct SkylineView: View {
                 guard let onPick else { return }
                 let unit = Double(proxy.size.width) / Stage.width
                 guard unit > 0 else { return }
-                let horizon: Double = SkylineView.height(proxy.size) * 0.64
+                let horizon: Double = SkylineView.height(proxy.size) * Skyline.horizonShare
                 onPick(Skyline.nearestMine(x: Double(location.x) / unit, y: Double(location.y) / unit - horizon,
                                            resisted: scenery.resisted, reach: 14))
             }

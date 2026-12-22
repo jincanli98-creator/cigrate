@@ -37,18 +37,39 @@ struct OddityTests {
     }
 
     @Test func mostCigarettesHaveNone() {
-        var met = 0
+        // 碰上过头一样以后，一根接一根抽三百根（每一根安排了的都出来了）
+        var met = 0, justHad = false, longest = 0, streak = 0
         for count in 3..<303 {
-            let first = OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true, seen: [])
+            let first = OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true,
+                                       seen: [.hangingAsh], justHad: justHad)
             // 同一根每次算出来的一样
-            #expect(first == OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true, seen: []))
+            #expect(first == OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true,
+                                            seen: [.hangingAsh], justHad: justHad))
             if let cue = first {
                 met += 1
                 #expect(cue.after >= 18 && cue.after < 40)
             }
+            justHad = first != nil
+            streak = justHad ? 0 : streak + 1
+            longest = max(longest, streak)
         }
-        // 三成多：有，但不是每一根都有
-        #expect(met > 60 && met < 150)
+        // 三成上下：有，但大多数的烟没有；也不会一连几十根都没有
+        #expect(met > 60 && met < 130)
+        #expect(longest < 20)
+    }
+
+    @Test func neverTwoInARow() {
+        for count in 2..<200 {
+            #expect(OddityPlan.cue(count: count, day: 20_150, place: .rooftop, hasLid: true, seen: [],
+                                   justHad: true) == nil)
+        }
+    }
+
+    @Test func theFirstOneKeepsComingUntilItIsMet() {
+        // 安排了不一定出得来（比如一直没弹灰）：一样都没碰上过的时候，后面每一根都安排
+        for count in 2..<60 {
+            #expect(OddityPlan.cue(count: count, day: 20_160, place: .sea, hasLid: false, seen: []) != nil)
+        }
     }
 
     @Test func theOnesNotMetYetComeFirst() {
@@ -183,7 +204,7 @@ struct OddityTests {
         #expect(opening.contains(.oddity))
         #expect(opening.contains(.lidOpen))
         // 开一下又自己合上，没有打着火
-        run(&scene, seconds: 0.5, tuning: tuning)
+        run(&scene, seconds: 0.7, tuning: tuning)
         #expect(!scene.lighter.wantsOpen)
         #expect(!scene.lighter.isLit)
         #expect(scene.takeEvents().contains(.lidClose))
@@ -229,6 +250,28 @@ struct OddityTests {
         run(&scene, seconds: 0.9, tuning: tuning)
         #expect(scene.windowGlow == 0)
         scene.endInhale(tuning: tuning)
+    }
+
+    @Test func theWindowIsOneYouCanSee() {
+        // 不管这一根抽完会亮的是第几扇，借来跟着亮的那一扇都不在打火机、烟的后面（往后换一扇看得见的）
+        for first in stride(from: 0, to: 300, by: 7) {
+            var scene = RitualScene(tuning: tuning, seed: 68)
+            scene.ignite(tuning: tuning)
+            scene.oddityCue = OddityCue(kind: .borrowedWindow, after: 0, window: first)
+            scene.startInhale()
+            run(&scene, seconds: 0.3, tuning: tuning)
+            #expect(scene.oddity == .borrowedWindow)
+            guard let window = scene.breathWindow else {
+                Issue.record("没借到窗")
+                continue
+            }
+            // 是一扇还黑着的（不在已经亮了的里面），也没跑太远
+            #expect(window >= first && window < first + 40)
+            let corner = Skyline.origin(of: Skyline.mine[window])
+            let spot = Vec(x: corner.x + Skyline.windowWidth / 2,
+                           y: scene.stage.height * Skyline.horizonShare + corner.y + Skyline.windowHeight / 2)
+            #expect(!scene.lighter.contains(spot))
+        }
     }
 
     @Test func oldRecordsStillRead() throws {

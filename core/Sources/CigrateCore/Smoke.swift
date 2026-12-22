@@ -116,8 +116,9 @@ struct Smoke: Sendable {
         var life: Double
     }
 
-    /// 整截的烟灰掉多久以后停在半空（秒）：比平常碎开的时候（0.14 秒）晚一点，停住的时候已经明显离开烟头了。
-    static let hangAfter = 0.22
+    /// 整截的烟灰掉多久以后停在半空（秒）：比平常碎开的时候（0.14 秒）晚，这时候已经掉下去五十来个点，
+    /// 明显离开烟头了（早先是 0.22 秒，才二十来个点，云端截图里看着像还粘在烟头旁边）。
+    static let hangAfter = 0.34
 
     /// 把吐出去的烟倒着收回 point 那里：seconds 秒里烟团都被往那边拉，到了就没了。
     mutating func recall(to point: Vec, seconds: Double) {
@@ -298,12 +299,14 @@ struct Smoke: Sendable {
         for i in debris.indices {
             var d = debris[i]
             if d.hang > 0, d.age >= Self.hangAfter {
-                // 停在半空：不往下掉，只是极慢地转，朝真的上面浮一点点。停够了再接着掉、碎开
+                // 停在半空：像被什么接住了，一下子刹住（十来个点以内），然后只是极慢地转、朝真的上面浮一点点。
+                // 停够了再碎开落下去
                 d.hang -= dt
-                d.vx = 0
-                d.vy = 0
-                d.x -= 5 * downX * dt
-                d.y -= 5 * downY * dt
+                let brake = exp(-30 * dt)
+                d.vx *= brake
+                d.vy *= brake
+                d.x += (d.vx - 5 * downX) * dt
+                d.y += (d.vy - 5 * downY) * dt
                 d.rot += d.vr * 0.06 * dt
                 debris[i] = d
                 continue
