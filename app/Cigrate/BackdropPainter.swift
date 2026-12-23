@@ -140,10 +140,13 @@ struct BackdropPainter {
             // 一扇还黑着的窗跟着吸气亮起来：比别的窗亮，带一圈光，松口就暗下去
             let corner = Skyline.origin(of: Skyline.mine[breathWindow.window])
             let x: Double = corner.x + Skyline.windowWidth / 2, y: Double = horizon + corner.y + Skyline.windowHeight / 2
+            // 圣诞那几天它亮的就是抽完以后那种彩色（Scenery.festive）
+            let festive: [Double]? = scenery.isChristmas ? BackdropPainter.festiveColor(breathWindow.window) : nil
+            let pane: [Double] = festive.map { mix($0, [255, 255, 255], 0.35) } ?? [255, 232, 186]
             if y < height * 0.86 {
-                drawGlow(c, x, y, 26, [255, 196, 120], 0.55 * breathWindow.glow)
+                drawGlow(c, x, y, 26, festive ?? [255, 196, 120], 0.55 * breathWindow.glow)
                 fill(c, corner.x - 0.4, horizon + corner.y - 0.4, Skyline.windowWidth + 0.8, Skyline.windowHeight + 0.8,
-                     .color(rgba(255, 232, 186, breathWindow.glow)))
+                     .color(tint(pane, breathWindow.glow)))
             }
         }
         if wet {
