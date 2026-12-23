@@ -121,7 +121,7 @@ struct BackdropPainter {
         }
         if isSnowy {
             // 远处的雪落在楼后面
-            drawSnow(c, count: grey ? 200 : 40, near: false, alpha: grey ? 0.5 : 0.42, seed: 0)
+            drawSnow(c, count: grey ? 340 : 40, near: false, alpha: grey ? 0.5 : 0.42, seed: 0)
         }
         let haze: Double = dawn * 0.55
         drawSkyline(c, row: 0, horizon: horizon, dawn: dawn, shade: tint(mix([20, 26, 48], [112, 92, 104], haze)))
@@ -130,7 +130,7 @@ struct BackdropPainter {
         }
         drawSkyline(c, row: 1, horizon: horizon, dawn: dawn, shade: tint(mix([13, 17, 34], [58, 48, 62], haze)))
         if isSnowy, grey {
-            drawSnow(c, count: 110, near: false, alpha: 0.42, seed: 300)
+            drawSnow(c, count: 190, near: false, alpha: 0.42, seed: 400)
         }
         drawSkyline(c, row: 2, horizon: horizon, dawn: dawn, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)))
         if let highlight {
@@ -160,7 +160,7 @@ struct BackdropPainter {
         if isSnowy {
             drawLedgeSnow(c, top: ledge, dawn: dawn)
             drawLights(c, top: ledge)
-            drawSnow(c, count: grey ? 70 : 14, near: true, alpha: grey ? 0.62 : 0.5, seed: 600)
+            drawSnow(c, count: grey ? 110 : 14, near: true, alpha: grey ? 0.62 : 0.5, seed: 600)
         }
     }
 
