@@ -253,7 +253,7 @@ struct BackdropPainter {
             if building.isTower {
                 // 最高的几栋顶上有一盏红灯，一闪一闪（积了雪就架在雪上面）
                 let blink: Double = sin(time * 2.1 + building.seed) > 0.2 ? 0.9 : 0.15
-                let lamp: Double = roof - (scenery.isChristmas ? 4.6 : 3)
+                let lamp: Double = roof - (scenery.isChristmas ? (scenery.isRaining ? 4.2 : 3.6) : 3)
                 c.fill(circle(building.x + building.wide / 2, lamp, 1.6), with: .color(rgba(255, 70, 50, blink)))
             }
         }
@@ -1494,8 +1494,11 @@ struct BackdropPainter {
 
     /// 雪橇那一队的影子，照线的粗细分成几笔，三头鹿画在同一笔里。
     private struct Team {
-        /// 填满的：鹿的身子、雪橇、一袋东西、赶车的人。
+        /// 填满的：鹿的身子、一袋东西、赶车的人。
         var solid = Path()
+        /// 也是填满的：雪橇的座位、尖帽子。跟上面那些分开填：转的方向相反的两块叠在一条路径里，
+        /// 重叠的地方会互相抵消，漏出一道缝。
+        var boards = Path()
         var necks = Path()
         var heads = Path()
         var antlers = Path()
@@ -1563,6 +1566,7 @@ struct BackdropPainter {
         }
         c.stroke(team.reins, with: .color(color), style: pen(0.5))
         c.fill(team.solid, with: .color(color))
+        c.fill(team.boards, with: .color(color))
         c.stroke(team.necks, with: .color(color), style: pen(1.7 * k))
         c.stroke(team.heads, with: .color(color), style: pen(1.5 * k))
         c.stroke(team.antlers, with: .color(color), style: pen(0.62 * k))
@@ -1639,7 +1643,7 @@ struct BackdropPainter {
         seat.addLine(to: at(-3.4, -1.2))
         seat.addQuadCurve(to: at(-7, -4.6), control: at(-5.6, -1.8))
         seat.closeSubpath()
-        team.solid.addPath(seat)
+        team.boards.addPath(seat)
         team.solid.addPath(oval(-3.6, -3.4, 3.3, 3.1), transform: place)
         team.solid.addPath(oval(1.7, -3, 1.9, 2.6), transform: place)
         team.solid.addPath(circle(2.2, -6.2, 1.35), transform: place)
@@ -1648,7 +1652,7 @@ struct BackdropPainter {
         hat.addLine(to: at(3.4, -7.1))
         hat.addLine(to: at(0.3, -9.3))
         hat.closeSubpath()
-        team.solid.addPath(hat)
+        team.boards.addPath(hat)
         team.solid.addPath(circle(0.2, -9.2, 0.6), transform: place)
         // 底下的滑板，前头翘起来；两根撑子
         team.limbs.move(to: at(-7, 4))
