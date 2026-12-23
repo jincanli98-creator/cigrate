@@ -346,6 +346,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 `The job was not acquired by Runner of type hosted even after multiple attempts`（2026-12-22 碰上过一次）。
 这也不是代码的问题，`gh run rerun 运行号` 重跑就行（重跑不换运行号，传 TestFlight 的 build 号也就不变；
 同一天下午传 0.1 (14) 连着三次都这样，第四次才排上，前后等了四十五分钟）。
+别干等那十五分钟：排了三五分钟还没动，就取消掉再起一次，往往马上就排上（2026-12-23 试了两次，都是一换就上）。
+传 TestFlight 的也能这样，只是 build 号会往后跳一个。
 
 **仓库现在是公开的**（2026-12-13 用户决定的，为了云端编译不花钱：公开仓库用标准的云端机器免费。
 改完以后重跑的编译和测试都能启动、都通过；用量是不是真的不再涨，要用户在 GitHub 的 Billing 里看，这边读不到）。
