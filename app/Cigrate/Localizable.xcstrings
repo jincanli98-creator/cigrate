@@ -593,6 +593,23 @@
         }
       }
     },
+    "今晚会下一场大雪。亮过的窗、熬过的日子都还在。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will snow hard tonight. The windows you lit and the days you made it through are still there."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚会下一场大雪。亮过的窗、熬过的日子都还在。"
+          }
+        }
+      }
+    },
     "今晚会下一场雨。亮过的窗、熬过的日子都还在。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1268,6 +1285,40 @@
         }
       }
     },
+    "圣诞节，城里又亮了一扇窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christmas Day. One more window lit in the city"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圣诞节，城里又亮了一扇窗"
+          }
+        }
+      }
+    },
+    "圣诞节，熬过了一阵" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got through a craving on Christmas Day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圣诞节，熬过了一阵"
+          }
+        }
+      }
+    },
     "在哪" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1348,6 +1399,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"
+          }
+        }
+      }
+    },
+    "城里又亮了一扇彩色的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One more window lit in the city, in color"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "城里又亮了一扇彩色的窗"
           }
         }
       }
@@ -1551,6 +1619,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大小"
+          }
+        }
+      }
+    },
+    "天上飞过一架雪橇——点一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sleigh is crossing the sky. Tap it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天上飞过一架雪橇——点一下"
           }
         }
       }
@@ -1937,6 +2022,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已经到了"
+          }
+        }
+      }
+    },
+    "平安夜，城里又亮了一扇窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christmas Eve. One more window lit in the city"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平安夜，城里又亮了一扇窗"
+          }
+        }
+      }
+    },
+    "平安夜，熬过了一阵" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got through a craving on Christmas Eve"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平安夜，熬过了一阵"
           }
         }
       }
@@ -5217,6 +5336,23 @@
         }
       }
     },
+    "铃铛响了，撒下来一把亮光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bells ring, and a handful of light falls"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "铃铛响了，撒下来一把亮光"
+          }
+        }
+      }
+    },
     "银色火焰" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5348,6 +5484,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雨夜"
+          }
+        }
+      }
+    },
+    "雪橇" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleigh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雪橇"
           }
         }
       }

@@ -24,6 +24,8 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
     case storm
     /// 飞机：极光。少见。
     case aurora
+    /// 圣诞那几天（Christmas）：天上飞过一架雪橇。看得见天的地方都有：天台、海边、车窗、舷窗。
+    case sleigh
 
     /// 从出现到走完几秒。
     var duration: Double {
@@ -41,6 +43,7 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         case .bridge: 12
         case .storm: 15
         case .aurora: 22
+        case .sleigh: 12
         }
     }
 
@@ -60,6 +63,7 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         case .bridge: 2
         case .storm: 3
         case .aurora: 1
+        case .sleigh: 4
         }
     }
 
@@ -71,10 +75,10 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// 来的时候手上有没有一阵震动（对面来车那一阵风、进隧道那一下闷响、过桥的咣当声）。
+    /// 来的时候手上有没有一阵震动（对面来车那一阵风、进隧道那一下闷响、过桥的咣当声、雪橇远远的铃铛）。
     var isFelt: Bool {
         switch self {
-        case .passingTrain, .tunnel, .bridge: true
+        case .passingTrain, .tunnel, .bridge, .sleigh: true
         default: false
         }
     }
@@ -86,24 +90,32 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         case .boat: 1.8
         case .storm: 1.6
         case .aurora: 2.6
+        case .sleigh: 2.2
         default: 1.4
         }
     }
 
     /// 在这儿、这种天气会不会碰上。天台上看天色：星星和孔明灯要夜里，鸟要天快亮了；下雨的时候猫不出来。
     /// 高铁上是对面来车、隧道、过江，天上偶尔一颗流星；飞机上是雷暴云、极光、别的飞机、流星。
+    /// 圣诞那几天该下雨的日子下的是大雪：天还是阴的，但是猫出来，也不打闪。
     func canHappen(in scenery: Scenery) -> Bool {
-        let wet = scenery.isRaining
+        if self == .sleigh {
+            // 看得见天的地方都有，下着大雪也飞
+            return scenery.isChristmas && scenery.place != .dark && scenery.place != .rain
+        }
+        let grey = scenery.isRaining
+        let wet = grey && !scenery.isChristmas
         switch scenery.place {
         case .rooftop:
             switch self {
-            case .shootingStar: return !wet && scenery.days < 24
-            case .cat, .fireworks: return !wet
+            case .shootingStar: return !grey && scenery.days < 24
+            case .cat: return !wet
+            case .fireworks: return !grey
             case .nightFlight: return true
-            case .lantern: return !wet && scenery.days < 28
-            case .birds: return !wet && scenery.days >= 16
+            case .lantern: return !grey && scenery.days < 28
+            case .birds: return !grey && scenery.days >= 16
             case .lightning: return wet
-            case .boat, .passingTrain, .tunnel, .bridge, .storm, .aurora: return false
+            case .boat, .passingTrain, .tunnel, .bridge, .storm, .aurora, .sleigh: return false
             }
         case .sea:
             return self == .shootingStar || self == .nightFlight || self == .boat
@@ -157,6 +169,30 @@ struct Pane: Equatable, Sendable {
     }
 }
 
+/// 月亮在画面上的哪儿、多大（原型画面的单位，height 是画面多高）；看不见月亮的地方是 nil。
+/// BackdropPainter 照它画月亮，雪橇照它飞（正好从月亮前面过）。
+struct Moon: Equatable, Sendable {
+    let x: Double
+    let y: Double
+    let radius: Double
+
+    static func of(_ place: Backdrop, height: Double) -> Moon? {
+        switch place {
+        case .rooftop:
+            // 中间偏右、往下一点：左上角是数字，右上角是按钮，别压着
+            return Moon(x: Stage.width * 0.56, y: height * 0.215, radius: 12)
+        case .sea:
+            return Moon(x: Stage.width * 0.66, y: height * 0.2, radius: 21)
+        case .plane:
+            // 舷窗的右上：左边是离到站还有多久的那一条
+            guard let pane = Pane.of(.plane, height: height) else { return nil }
+            return Moon(x: pane.left + pane.width * 0.66, y: pane.top + pane.height * 0.24, radius: 8)
+        case .dark, .rain, .train:
+            return nil
+        }
+    }
+}
+
 /// 一根烟里的见闻：点着以后第几秒碰上哪一件。点着的时候排好，同样的编号、同样的窗外排出来总是一样。
 /// 一根最多两件：第一件在点着以后十几到三十几秒，第二件（不一定有）在一分多钟到两分钟。
 struct SightingPlan: Equatable, Sendable {
@@ -180,7 +216,8 @@ struct SightingPlan: Equatable, Sendable {
 
     /// seed 是这一根的编号（比如一共忍住了几次），scenery 是窗外的样子。
     /// isFirstEver：这是头一根。碰得上流星的话，头一根先给一颗流星。
-    init(seed: Int, scenery: Scenery, isFirstEver: Bool = false) {
+    /// owed：该先给的那一样（圣诞那几天还没碰上过的雪橇），碰得上的话排在头一件，比流星还先。
+    init(seed: Int, scenery: Scenery, isFirstEver: Bool = false, owed: Sighting? = nil) {
         let pool = Sighting.allCases.filter { $0.canHappen(in: scenery) }
         guard !pool.isEmpty else {
             slots = []
@@ -189,7 +226,9 @@ struct SightingPlan: Equatable, Sendable {
         let n = Double(seed)
         var picked: [Slot] = []
         var first = SightingPlan.pick(from: pool, dice: Noise.hash(n * 1.31 + 0.7))
-        if isFirstEver, pool.contains(.shootingStar) {
+        if let owed, pool.contains(owed) {
+            first = owed
+        } else if isFirstEver, pool.contains(.shootingStar) {
             first = .shootingStar
         }
         picked.append(Slot(sighting: first, start: 14 + Noise.hash(n * 2.17 + 0.3) * 20, seed: n * 3.1 + 1))
@@ -326,6 +365,20 @@ struct SightingFrame: Equatable, Sendable {
         return Stage.width + 30 - u * (Stage.width + 60)
     }
 
+    /// 雪橇：头一头鹿这一刻横着在哪。从左边飞进来；飞到头的时候，整队连后面撒的碎光都出了右边。
+    var sleighFront: Double {
+        let from: Double = (pane?.left ?? 0) - 10
+        let to: Double = (pane?.right ?? Stage.width) + 150
+        return Noise.lerp(from, to, progress)
+    }
+
+    /// 雪橇飞的那条线：横着在 x 的时候竖着在哪。一起一伏、慢慢往上爬；有月亮的地方正好从月亮前面过。
+    func sleighHeight(at x: Double) -> Double {
+        let moon = Moon.of(place, height: height)
+        let across: Double = (x - (moon?.x ?? Stage.width / 2)) / Stage.width
+        return (moon?.y ?? height * 0.17) - 34 * across + 4 * sin(across * 12.6)
+    }
+
     /// 烟花：第 index 朵在哪开、什么时候开（progress 上的起点）。一共三朵。
     func burst(_ index: Int) -> (center: Vec, start: Double) {
         let k = Double(index)
@@ -380,6 +433,10 @@ struct SightingFrame: Equatable, Sendable {
         case .aurora:
             // 挂在云海上面的那一片天里
             return Vec(x: Stage.width / 2 - 14, y: height * 0.26)
+        case .sleigh:
+            // 整队的中间：前面是鹿，后面是雪橇
+            let x: Double = sleighFront - 34
+            return Vec(x: x, y: sleighHeight(at: x))
         }
     }
 
@@ -394,6 +451,7 @@ struct SightingFrame: Equatable, Sendable {
         case .cat: reach = 42
         case .storm: reach = 56
         case .aurora: reach = 100
+        case .sleigh: reach = 54
         default: reach = 34
         }
         let center = position

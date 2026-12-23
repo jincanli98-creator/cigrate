@@ -29,10 +29,12 @@ struct BackdropPainter {
     /// 脚下那一道（女儿墙、窗台、前面的椅背）被光照着的上沿在哪：从 top 往下 cap 那么厚。没有这一道的地方是 nil。
     /// 「抽一根」按钮上面那行提示照这个躲开它（RitualView.hintLift），不然字被横着切一刀。
     /// 这几个数跟 drawRooftop、drawTrain、drawPlane 里 drawLedge 用的是同一套：改一边要改另一边。
-    static func ledge(_ place: Backdrop, height: Double) -> (top: Double, cap: Double)? {
+    /// isChristmas：圣诞那几天女儿墙的压顶上积着雪，亮的地方高出来一截（drawLedgeSnow），底下还挂着一串灯（drawLights）。
+    static func ledge(_ place: Backdrop, height: Double, isChristmas: Bool = false) -> (top: Double, cap: Double)? {
         switch place {
         case .rooftop:
-            return (top: height * 0.86, cap: 9.0)
+            let snow: Double = isChristmas ? 4 : 0
+            return (top: height * 0.86 - snow, cap: (isChristmas ? 13.0 : 9.0) + snow)
         case .train:
             return (top: height * 0.8 + 8, cap: 12.0)
         case .plane:
@@ -78,46 +80,59 @@ struct BackdropPainter {
     /// 天台：头顶是星星，远处三排楼亮着窗，脚下是一道女儿墙。
     /// 这是「长的一程」的主场，天色跟着没抽真烟的日子走：头三天（和抽了真烟的那天）下雨，第 7 天月亮出来，
     /// 过了 14 天天边一点点变白，第 30 天日出。每忍住一次，楼里多亮一扇窗。
+    /// 圣诞那几天（Christmas）：该下雨的日子下大雪，别的日子飘一点小雪；楼顶、女儿墙上积着雪，墙上挂着彩灯，
+    /// 城里立着一棵亮着的树。天色还是那个意思，不变。
     private func drawRooftop(_ c: GraphicsContext) {
         let horizon: Double = height * Skyline.horizonShare
         // 0 是夜里，1 是日出
         let dawn: Double = Noise.smooth(14, 30, scenery.days)
-        let wet = scenery.isRaining
+        // 阴着天：平常是下雨，圣诞那几天是下大雪
+        let isSnowy = scenery.isChristmas
+        let grey = scenery.isRaining
+        let wet = grey && !isSnowy
+        // 阴天蒙的那层灰：下大雪的亮一点（雪把城里的光映回天上）
+        let veil: [Double]? = grey ? (isSnowy ? [40, 42, 58] : [22, 26, 34]) : nil
         fill(c, 0, 0, width, height, vertical(0, height, [
-            stop(0, sky(dawn, wet, [4, 6, 14], [12, 22, 48], [56, 92, 150])),
-            stop(0.45, sky(dawn, wet, [10, 16, 36], [44, 46, 86], [150, 150, 184])),
-            stop(0.64, sky(dawn, wet, [29, 24, 48], [150, 84, 80], [255, 190, 120])),
-            stop(1, sky(dawn, wet, [10, 10, 18], [13, 12, 20], [22, 18, 24])),
+            stop(0, sky(dawn, veil, [4, 6, 14], [12, 22, 48], [56, 92, 150])),
+            stop(0.45, sky(dawn, veil, [10, 16, 36], [44, 46, 86], [150, 150, 184])),
+            stop(0.64, sky(dawn, veil, [29, 24, 48], [150, 84, 80], [255, 190, 120])),
+            stop(1, sky(dawn, veil, [10, 10, 18], [13, 12, 20], [22, 18, 24])),
         ]))
         drawStars(c, count: 70, left: 0, top: 0, wide: width, tall: horizon * 0.9,
-                  dim: pow(1 - dawn, 1.5) * (wet ? 0.1 : 1))
-        if !wet {
-            let moon: Double = Noise.smooth(6, 8, scenery.days) * (1 - 0.8 * dawn)
-            if moon > 0.01 {
-                // 月亮放在中间偏右、往下一点：左上角是数字，右上角是按钮，别压着
-                let moonX: Double = width * 0.56, moonY: Double = height * 0.215
-                drawGlow(c, moonX, moonY, 90, [244, 236, 214], 0.2 * moon)
-                c.fill(circle(moonX, moonY, 12), with: .color(rgba(244, 236, 214, 0.95 * moon)))
-            }
+                  dim: pow(1 - dawn, 1.5) * (grey ? 0.1 : 1))
+        if let moon = Moon.of(.rooftop, height: height), moonShare > 0.01 {
+            drawGlow(c, moon.x, moon.y, 90, [244, 236, 214], 0.2 * moonShare)
+            c.fill(circle(moon.x, moon.y, moon.radius), with: .color(rgba(244, 236, 214, 0.95 * moonShare)))
         }
         // 地平线上的光：夜里是城市映上来的，越到后面越是天亮的那一片
         let band: Double = 150 + 170 * dawn
-        let warmth: Double = (wet ? 0.07 : 0.13) + 0.3 * dawn
+        let glow: Double = wet ? 0.07 : (grey ? 0.16 : 0.13)
+        let warmth: Double = glow + 0.3 * dawn
         fill(c, 0, horizon - band, width, band + 40, vertical(horizon - band, horizon + 40, [
             stop(0, rgba(255, 150, 80, 0)), stop(0.8, rgba(255, 150 + 30 * dawn, 80 + 30 * dawn, warmth)),
             stop(1, rgba(255, 150, 80, 0.04)),
         ]))
         // 太阳从楼后面升起来
         let rise: Double = Noise.smooth(0.7, 1, dawn)
-        if rise > 0.01, !wet {
+        if rise > 0.01, !grey {
             let sunX: Double = width * 0.68, sunY: Double = horizon + 26 - 70 * rise
             drawGlow(c, sunX, sunY, 190, [255, 200, 130], 0.55 * rise)
             c.fill(circle(sunX, sunY, 19), with: .color(rgba(255, 226, 170, rise)))
         }
+        if isSnowy {
+            // 远处的雪落在楼后面
+            drawSnow(c, count: grey ? 200 : 40, near: false, alpha: grey ? 0.5 : 0.42, seed: 0)
+        }
         let haze: Double = dawn * 0.55
-        drawSkyline(c, row: 0, horizon: horizon, shade: tint(mix([20, 26, 48], [112, 92, 104], haze)))
-        drawSkyline(c, row: 1, horizon: horizon, shade: tint(mix([13, 17, 34], [58, 48, 62], haze)))
-        drawSkyline(c, row: 2, horizon: horizon, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)))
+        drawSkyline(c, row: 0, horizon: horizon, dawn: dawn, shade: tint(mix([20, 26, 48], [112, 92, 104], haze)))
+        if isSnowy {
+            drawTree(c, horizon: horizon, dawn: dawn)
+        }
+        drawSkyline(c, row: 1, horizon: horizon, dawn: dawn, shade: tint(mix([13, 17, 34], [58, 48, 62], haze)))
+        if isSnowy, grey {
+            drawSnow(c, count: 110, near: false, alpha: 0.42, seed: 300)
+        }
+        drawSkyline(c, row: 2, horizon: horizon, dawn: dawn, shade: tint(mix([7, 9, 15], [24, 20, 28], haze)))
         if let highlight {
             drawHighlight(c, window: highlight.window, seconds: highlight.seconds, horizon: horizon)
         }
@@ -142,6 +157,18 @@ struct BackdropPainter {
             // 下着雨，压顶上湿的，反着一道光
             fill(c, 0, ledge + 1.5, width, 1.4, .color(rgba(170, 190, 230, 0.22)))
         }
+        if isSnowy {
+            drawLedgeSnow(c, top: ledge, dawn: dawn)
+            drawLights(c, top: ledge)
+            drawSnow(c, count: grey ? 70 : 14, near: true, alpha: grey ? 0.62 : 0.5, seed: 600)
+        }
+    }
+
+    /// 月亮这会儿有多亮（0...1）。天台上第 7 天才出来，天亮了淡下去，阴着天看不见；海边、舷窗里一直有。
+    private var moonShare: Double {
+        guard scenery.place == .rooftop else { return 1 }
+        guard !scenery.isRaining else { return 0 }
+        return Noise.smooth(6, 8, scenery.days) * (1 - 0.8 * Noise.smooth(14, 30, scenery.days))
     }
 
     /// 脚下（手边）的一道台面：女儿墙、窗台、前面的椅背。不画成一块平平的黑：
@@ -207,28 +234,33 @@ struct BackdropPainter {
         fill(c, 0, front, width, 5, vertical(front, front + 5, [stop(0, rgba(0, 0, 0, 0.55)), stop(1, rgba(0, 0, 0, 0))]))
     }
 
-    /// 天空某一处的颜色：夜里、天刚亮、日出三个颜色之间照 dawn 过渡；下雨的时候蒙一层灰。
-    private func sky(_ dawn: Double, _ wet: Bool, _ night: [Double], _ first: [Double], _ sun: [Double]) -> Color {
+    /// 天空某一处的颜色：夜里、天刚亮、日出三个颜色之间照 dawn 过渡；阴天蒙一层灰（veil，晴天是 nil）。
+    private func sky(_ dawn: Double, _ veil: [Double]?, _ night: [Double], _ first: [Double], _ sun: [Double]) -> Color {
         let clear: [Double] = dawn < 0.5 ? mix(night, first, dawn * 2) : mix(first, sun, dawn * 2 - 1)
-        return tint(wet ? mix(clear, [22, 26, 34], 0.55) : clear)
+        guard let veil else { return tint(clear) }
+        return tint(mix(clear, veil, 0.55))
     }
 
     /// 一排楼：从左到右一栋挨一栋，楼摆在哪、高矮宽窄照编号定（Skyline，竖着从地平线量）。
-    private func drawSkyline(_ c: GraphicsContext, row: Int, horizon: Double, shade: Color) {
+    private func drawSkyline(_ c: GraphicsContext, row: Int, horizon: Double, dawn: Double, shade: Color) {
         for building in Skyline.buildings[row] {
             let roof: Double = horizon + building.roof
             fill(c, building.x, roof, building.wide, height - roof, .color(shade))
             drawCityWindows(c, building, horizon: horizon, bottom: min(height * 0.86, roof + Skyline.windowDepth))
+            if scenery.isChristmas {
+                drawRoofSnow(c, building, roof: roof, dawn: dawn)
+            }
             if building.isTower {
-                // 最高的几栋顶上有一盏红灯，一闪一闪
+                // 最高的几栋顶上有一盏红灯，一闪一闪（积了雪就架在雪上面）
                 let blink: Double = sin(time * 2.1 + building.seed) > 0.2 ? 0.9 : 0.15
-                c.fill(circle(building.x + building.wide / 2, roof - 3, 1.6), with: .color(rgba(255, 70, 50, blink)))
+                let lamp: Double = roof - (scenery.isChristmas ? 4.6 : 3)
+                c.fill(circle(building.x + building.wide / 2, lamp, 1.6), with: .color(rgba(255, 70, 50, blink)))
             }
         }
     }
 
     /// 天台那片城里一栋楼的窗：哪一扇亮看 Skyline.isLit（你的窗照忍住了几次，别的照亮了几成）。
-    /// 大多是暖黄的，少数是冷白的，亮度各不一样。
+    /// 大多是暖黄的，少数是冷白的，亮度各不一样。圣诞那几天忍住点亮的那几扇是彩色的（Scenery.festive）。
     private func drawCityWindows(_ c: GraphicsContext, _ building: Skyline.Building, horizon: Double, bottom: Double) {
         let columns = building.columns
         guard columns > 0 else { return }
@@ -239,6 +271,14 @@ struct BackdropPainter {
                 let window = Skyline.Window(row: building.row, building: building.index, column: column, floor: floor)
                 guard Skyline.isLit(window, building: building, lit: scenery.lit, resisted: scenery.resisted)
                 else { continue }
+                if !scenery.festive.isEmpty, let rank = Skyline.mineRank[window], scenery.festive.contains(rank) {
+                    let color = BackdropPainter.festiveColor(rank)
+                    let x: Double = building.x + 4 + Double(column) * 6
+                    drawGlow(c, x + Skyline.windowWidth / 2, y + Skyline.windowHeight / 2, 7, color, 0.5)
+                    fill(c, x, y, Skyline.windowWidth, Skyline.windowHeight,
+                         .color(tint(mix(color, [255, 255, 255], 0.25), 0.95)))
+                    continue
+                }
                 let dice = building.dice(column: column, floor: floor)
                 let isWarm = Noise.hash(dice * 91.7) > 0.25
                 let glow: Double = 0.35 + Noise.hash(dice * 53.1) * 0.5
@@ -256,9 +296,13 @@ struct BackdropPainter {
         let x: Double = corner.x + Skyline.windowWidth / 2, y: Double = horizon + corner.y + Skyline.windowHeight / 2
         guard y < height * 0.86 else { return }
         let appear: Double = Noise.smooth(0, 0.7, seconds)
-        drawGlow(c, x, y, 30, [255, 200, 120], 0.5 * appear)
+        // 圣诞那几天忍住的那一扇是彩色的，圈出来的光也跟着它的颜色
+        let isFestive = scenery.festive.contains(rank)
+        let color: [Double] = isFestive ? BackdropPainter.festiveColor(rank) : [255, 200, 120]
+        let pane: [Double] = isFestive ? mix(color, [255, 255, 255], 0.35) : [255, 228, 175]
+        drawGlow(c, x, y, 30, color, 0.5 * appear)
         fill(c, corner.x - 0.4, horizon + corner.y - 0.4, Skyline.windowWidth + 0.8, Skyline.windowHeight + 0.8,
-             .color(rgba(255, 228, 175, appear)))
+             .color(tint(pane, appear)))
         // 亮起来的那一下：一圈光散开
         let burst: Double = Noise.clamp(seconds / 1.3, 0, 1)
         if burst < 1 {
@@ -381,16 +425,17 @@ struct BackdropPainter {
 
     /// 夜里的海边：月亮、海面上一道碎碎的月光，浪六秒一道地推过来（跟海浪的声音一个节奏）。
     private func drawSea(_ c: GraphicsContext) {
+        guard let moon = Moon.of(.sea, height: height) else { return }
         let horizon: Double = height * 0.56
         let shore: Double = height * 0.86
         fill(c, 0, 0, width, horizon, vertical(0, horizon, [stop(0, hex(0x04060D)), stop(1, hex(0x0C1730))]))
         drawStars(c, count: 46, left: 0, top: 0, wide: width, tall: horizon * 0.92, dim: 1)
 
-        let moonX: Double = width * 0.66, moonY: Double = height * 0.2
+        let moonX: Double = moon.x, moonY: Double = moon.y
         let halo = Gradient(stops: [stop(0, rgba(244, 236, 214, 0.2)), stop(1, rgba(244, 236, 214, 0))])
         c.fill(circle(moonX, moonY, 130), with: .radialGradient(halo, center: point(moonX, moonY),
                                                                startRadius: 16, endRadius: 130))
-        c.fill(circle(moonX, moonY, 21), with: .color(rgba(244, 236, 214, 0.95)))
+        c.fill(circle(moonX, moonY, moon.radius), with: .color(rgba(244, 236, 214, 0.95)))
 
         fill(c, 0, horizon, width, height - horizon, vertical(horizon, height, [
             stop(0, hex(0x0B1424)), stop(1, hex(0x04070D)),
@@ -448,6 +493,11 @@ struct BackdropPainter {
             }
         }
         c.stroke(foam, with: .color(rgba(220, 232, 250, 0.1 + 0.28 * reach)), lineWidth: 1.5 + 1.5 * reach)
+        if scenery.isChristmas {
+            // 圣诞那几天：海上飘着小雪
+            drawSnow(c, count: 56, near: false, alpha: 0.42, seed: 0)
+            drawSnow(c, count: 16, near: true, alpha: 0.5, seed: 600)
+        }
     }
 
     // MARK: - 高铁上
@@ -467,6 +517,8 @@ struct BackdropPainter {
 
         // 远处的山：慢慢往后退
         var ridge = Path()
+        // 山顶的那条线：圣诞那几天积着雪，描一道亮边
+        var crest = Path()
         ridge.move(to: point(0, sill))
         for step in 0...26 {
             let x: Double = width * Double(step) / 26
@@ -475,11 +527,20 @@ struct BackdropPainter {
             let f: Double = u - cell
             let ease: Double = f * f * (3 - 2 * f)
             let bump: Double = Noise.hash(cell * 1.3 + 40) * (1 - ease) + Noise.hash((cell + 1) * 1.3 + 40) * ease
-            ridge.addLine(to: point(x, horizon - 4 - 30 * bump))
+            let peak = point(x, horizon - 4 - 30 * bump)
+            ridge.addLine(to: peak)
+            if step == 0 {
+                crest.move(to: peak)
+            } else {
+                crest.addLine(to: peak)
+            }
         }
         ridge.addLine(to: point(width, sill))
         ridge.closeSubpath()
         g.fill(ridge, with: .color(hex(0x070B17)))
+        if scenery.isChristmas {
+            g.stroke(crest, with: .color(rgba(150, 170, 215, 0.34)), lineWidth: 1.6)
+        }
 
         // 快到站了：远处出现一片城市
         let city: Double = Noise.smooth(0.6, 0.95, scenery.progress)
@@ -520,6 +581,9 @@ struct BackdropPainter {
             let x: Double = wrap(Noise.hash(n * 4.9 + 70) * 1100 - time * 260, 1100) - 150
             let big: Double = 26 + Noise.hash(n * 6.3 + 71) * 44
             g.fill(oval(x, sill - 26 - big * 0.2, big * 1.5, big), with: .color(rgba(3, 5, 9, 0.92)))
+        }
+        if scenery.isChristmas {
+            drawPassingSnow(g, top: top, bottom: sill)
         }
 
         // 接触网：上面两道电线，杆子一根一根飞快地扫过去
@@ -588,9 +652,10 @@ struct BackdropPainter {
         ]))
         drawStars(g, count: 60, left: left, top: top, wide: wide, tall: tall * 0.55, dim: 1)
         // 月亮在窗的右上：左边是离到站还有多久的那一条
-        let moonX: Double = left + wide * 0.66, moonY: Double = top + tall * 0.24
-        drawGlow(g, moonX, moonY, 70, [244, 236, 214], 0.16)
-        g.fill(circle(moonX, moonY, 8), with: .color(rgba(244, 236, 214, 0.92)))
+        if let moon = Moon.of(.plane, height: height) {
+            drawGlow(g, moon.x, moon.y, 70, [244, 236, 214], 0.16)
+            g.fill(circle(moon.x, moon.y, moon.radius), with: .color(rgba(244, 236, 214, 0.92)))
+        }
 
         // 快到了：云底下透出城市的灯（九盏一簇）
         let city: Double = Noise.smooth(0.6, 0.95, scenery.progress)
@@ -756,6 +821,8 @@ struct BackdropPainter {
             if let pane {
                 drawAurora(c, s, pane: pane, fade: fade, reacting: reacting)
             }
+        case .sleigh:
+            drawSleigh(c, s, fade: fade, reacting: reacting)
         }
     }
 
@@ -1145,6 +1212,20 @@ struct BackdropPainter {
         head.addPath(ears)
         c.fill(head, with: .color(ink))
         c.stroke(head, with: .color(rim), lineWidth: 0.8)
+        if scenery.isChristmas {
+            // 圣诞那几天：戴着一顶小红帽，帽尖耷拉在脑后
+            var hat = Path()
+            hat.move(to: point(x(8.3), y(-9)))
+            hat.addQuadCurve(to: point(x(6.2), y(-15.6)), control: point(x(9.6), y(-14.6)))
+            hat.addQuadCurve(to: point(x(13.7), y(-9.2)), control: point(x(12.6), y(-17)))
+            hat.closeSubpath()
+            c.fill(hat, with: .color(rgba(170, 42, 42, fade)))
+            var brim = Path()
+            brim.move(to: point(x(7.8), y(-8.7)))
+            brim.addQuadCurve(to: point(x(14.2), y(-8.9)), control: point(x(11), y(-10)))
+            c.stroke(brim, with: .color(rgba(208, 214, 228, fade)), style: StrokeStyle(lineWidth: 1.9 * k, lineCap: .round))
+            c.fill(circle(x(5.8), y(-15), 1.35 * k), with: .color(rgba(216, 222, 236, fade)))
+        }
         if reacting > 0 {
             // 回头看你：两只眼睛亮一下
             let open: Double = min(1, reacting * 3)
@@ -1202,6 +1283,382 @@ struct BackdropPainter {
         }
         drawGlow(c, top.x, (top.y + bottom) / 2, 90, [200, 215, 255], 0.25 * flash)
         c.stroke(bolt, with: .color(rgba(240, 244, 255, 0.9 * flash)), lineWidth: 1.4)
+    }
+
+    // MARK: - 圣诞那几天
+
+    /// 彩灯、树上的小灯、彩色的窗：红、金、绿、蓝轮着来。
+    private static let festival: [[Double]] = [[255, 92, 78], [255, 200, 104], [98, 220, 140], [120, 178, 255]]
+
+    private static func festiveColor(_ index: Int) -> [Double] {
+        festival[abs(index) % festival.count]
+    }
+
+    /// 正在吸气的那股劲，0...1：彩灯、树跟着更亮。没点着、小组件和记录页里是 0。
+    private var pull: Double {
+        guard let ember else { return 0 }
+        return Noise.smooth(0.45, 1, ember.glow)
+    }
+
+    /// 雪：一片一片慢慢飘，各自左右晃，落到底了从顶上再来。near 是近处的，大一点、快一点。
+    /// 手机拿歪了，还是朝真的下面落（跟 drawStreaks 的雨一样）。seed 让几层雪错开。画面矮的话片数跟着少。
+    private func drawSnow(_ c: GraphicsContext, count: Int, near: Bool, alpha: Double, seed: Double) {
+        let drift: Double = tan(Noise.clamp(tilt, -1.2, 1.2)) - (near ? 0.1 : 0.06)
+        let span: Double = width + 60
+        let travel: Double = height + 20
+        let flakes: Int = Int(Double(count) * Noise.clamp(height / 844, 0.5, 1))
+        var snow = Path()
+        for index in 0..<flakes {
+            let n: Double = seed + Double(index)
+            let quick: Double = Noise.hash(n * 2.3 + 9)
+            let speed: Double = near ? 46 + quick * 34 : 22 + quick * 18
+            let big: Double = pow(Noise.hash(n * 4.7 + 8), 1.6)
+            let size: Double = near ? 1.05 + big * 1.25 : 0.5 + big * 0.6
+            let fall: Double = (Noise.hash(n * 6.1 + 7) * travel + time * speed).truncatingRemainder(dividingBy: travel)
+            let pace: Double = 0.5 + Noise.hash(n * 3.9 + 4) * 0.8
+            let sway: Double = sin(time * pace + n * 1.7) * (near ? 9 : 5)
+            let x: Double = wrap(Noise.hash(n * 8.9 + 6) * span + fall * drift + sway, span) - 30
+            let y: Double = fall - 10
+            snow.addEllipse(in: CGRect(x: x - size, y: y - size, width: size * 2, height: size * 2))
+        }
+        c.fill(snow, with: .color(rgba(228, 236, 255, alpha)))
+    }
+
+    /// 高铁窗外的雪：车开得快，雪是横着往后掠过去的一道道细线，近的长、快。
+    private func drawPassingSnow(_ c: GraphicsContext, top: Double, bottom: Double) {
+        let span: Double = width + 80
+        var streaks = Path()
+        for index in 0..<54 {
+            let n = Double(index)
+            let depth: Double = Noise.hash(n * 2.9 + 120)
+            let long: Double = 4 + depth * 17
+            let way: Double = Noise.hash(n * 5.3 + 121) * span + time * (230 + depth * 520)
+            // 每从左边出去一趟，再进来的时候换一个高矮
+            let lap: Double = (way / span).rounded(.down)
+            let x: Double = width + 40 - (way - lap * span)
+            let y: Double = top + Noise.hash2(n + 0.5, lap) * (bottom - top)
+            streaks.move(to: point(x, y))
+            streaks.addLine(to: point(x + long, y - long * 0.12))
+        }
+        c.stroke(streaks, with: .color(rgba(220, 230, 255, 0.32)), lineWidth: 1)
+    }
+
+    /// 楼顶上积的雪：薄薄一层，两头收圆，中间高矮不一；近的一排亮一点，天亮了染上一点暖色。
+    private func drawRoofSnow(_ c: GraphicsContext, _ building: Skyline.Building, roof: Double, dawn: Double) {
+        let deep: Double = (scenery.isRaining ? 3 : 2.1) + Noise.hash(building.seed * 5.1 + 2) * 0.9
+        let left: Double = building.x - 0.6, wide: Double = building.wide + 1.2
+        let steps = max(3, Int(building.wide / 7))
+        var snow = Path()
+        snow.move(to: point(left, roof + 1))
+        for step in 0...steps {
+            let u: Double = Double(step) / Double(steps)
+            let edge: Double = min(1, min(u, 1 - u) * 6)
+            let bump: Double = 0.72 + 0.28 * Noise.hash(building.seed * 2.3 + Double(step))
+            snow.addLine(to: point(left + wide * u, roof - deep * (0.35 + 0.65 * edge) * bump))
+        }
+        snow.addLine(to: point(left + wide, roof + 1))
+        snow.closeSubpath()
+        let near: Double = Double(building.row) / 2
+        let cold = mix([96, 112, 152], [134, 150, 188], near)
+        c.fill(snow, with: .color(tint(mix(cold, [255, 226, 206], dawn * 0.6), 0.62 + 0.18 * near)))
+    }
+
+    /// 女儿墙压顶上积的雪：上沿一起一伏，盖住压顶的上半截。高出压顶多少跟 ledge(_:height:isChristmas:) 对得上。
+    private func drawLedgeSnow(_ c: GraphicsContext, top: Double, dawn: Double) {
+        let deep: Double = scenery.isRaining ? 3.4 : 2.6
+        let steps = 65
+        var snow = Path()
+        for step in 0...steps {
+            let x: Double = width * Double(step) / Double(steps)
+            let y: Double = top - deep - 1.5 * Noise.value(x / 23 + 4) - 0.8 * Noise.value(x / 7 + 40)
+            if step == 0 {
+                snow.move(to: point(x, y))
+            } else {
+                snow.addLine(to: point(x, y))
+            }
+        }
+        for step in (0...steps).reversed() {
+            let x: Double = width * Double(step) / Double(steps)
+            snow.addLine(to: point(x, top + 1.4 + 1.8 * Noise.value(x / 11 + 70)))
+        }
+        snow.closeSubpath()
+        c.fill(snow, with: vertical(top - 5, top + 4, [
+            stop(0, tint(mix([176, 190, 226], [255, 232, 212], dawn), 0.95)),
+            stop(1, tint(mix([92, 106, 146], [196, 164, 150], dawn), 0.95)),
+        ]))
+    }
+
+    /// 女儿墙上的彩灯：一根细线贴着压顶一小段一小段地垂着，四种颜色轮着来，慢慢地亮、慢慢地暗；吸气的时候都更亮。
+    /// 贴得紧是因为记录页、抽完的卡片、小组件里，压顶往下只露出来一小条。
+    private func drawLights(_ c: GraphicsContext, top: Double) {
+        let span = 65.0
+        let gap: Double = span / 4
+        // 线在 x 那儿垂到哪
+        func wire(_ x: Double) -> Double {
+            let u: Double = (x / span).truncatingRemainder(dividingBy: 1)
+            return top + 2.2 + 20.8 * u * (1 - u)
+        }
+        var line = Path()
+        line.move(to: point(0, wire(0)))
+        for step in 1...130 {
+            let x: Double = width * Double(step) / 130
+            line.addLine(to: point(x, wire(x)))
+        }
+        c.stroke(line, with: .color(rgba(8, 14, 14, 0.9)), lineWidth: 0.9)
+        let strong: Double = pull
+        for index in 0..<24 {
+            let x: Double = gap * (Double(index) + 0.5)
+            let y: Double = wire(x) + 2
+            let color = BackdropPainter.festiveColor(index)
+            let beat: Double = 0.5 + 0.5 * sin(time * 1.5 - Double(index % 4) * Double.pi / 2)
+            let on: Double = min(1, 0.3 + 0.62 * beat + 0.5 * strong)
+            drawGlow(c, x, y, 13 + 6 * strong, color, 0.42 * on)
+            let dark = mix(color, [16, 14, 20], 0.62), lit = mix(color, [255, 255, 255], 0.12)
+            c.fill(oval(x, y + 0.4, 1.55, 2.1), with: .color(tint(mix(dark, lit, on))))
+            c.fill(circle(x - 0.35, y - 0.2, 0.75), with: .color(rgba(255, 255, 255, 0.75 * on * on)))
+        }
+    }
+
+    /// 城里的那棵树：立在最远一排的一栋楼顶上（Christmas.treeFoot），五层枝子，压着一点雪，
+    /// 挂满小灯各自慢慢地闪，顶上一颗星。
+    private func drawTree(_ c: GraphicsContext, horizon: Double, dawn: Double) {
+        let spot = Christmas.treeFoot
+        let tall = Christmas.treeTall
+        let x: Double = spot.x, foot: Double = horizon + spot.y - 1.2
+        let top: Double = foot - tall
+        // 枝子从顶上到最底下那一层有多高；u 是从上往下走了几成，half(u) 是那儿有多宽的一半
+        let crown: Double = tall - 4
+        func half(_ u: Double) -> Double {
+            Christmas.treeWide / 2 * u
+        }
+        drawGlow(c, x, foot - tall * 0.42, tall * 0.95, [255, 190, 110], 0.13 + 0.05 * pull)
+        fill(c, x - 1.6, foot - 4, 3.2, 5, .color(rgba(26, 20, 20)))
+
+        let tiers = 5
+        var edge: [Vec] = []
+        for tier in 1...tiers {
+            let u: Double = Double(tier) / Double(tiers)
+            edge.append(Vec(x: half(u) * 1.02 + 0.8, y: top + crown * u + 0.6))
+            edge.append(Vec(x: half(u) * 0.62, y: top + crown * (u - 0.015)))
+        }
+        var body = Path()
+        body.move(to: point(x, top))
+        for corner in edge {
+            body.addLine(to: point(x + corner.x, corner.y))
+        }
+        for corner in edge.reversed() {
+            body.addLine(to: point(x - corner.x, corner.y))
+        }
+        body.closeSubpath()
+        c.fill(body, with: vertical(top, foot, [
+            stop(0, tint(mix([30, 66, 54], [40, 60, 52], dawn))), stop(1, tint(mix([12, 34, 32], [24, 36, 36], dawn))),
+        ]))
+        // 每一层枝子上压着的雪：左右各一小道
+        var snow = Path()
+        for tier in 1...tiers {
+            let u: Double = Double(tier) / Double(tiers)
+            let y: Double = top + crown * u - 1.6, wide: Double = half(u)
+            snow.move(to: point(x - wide * 0.86, y + 1.1))
+            snow.addQuadCurve(to: point(x - wide * 0.12, y - 0.4), control: point(x - wide * 0.5, y - 1.4))
+            snow.move(to: point(x + wide * 0.3, y - 0.2))
+            snow.addQuadCurve(to: point(x + wide * 0.9, y + 1.2), control: point(x + wide * 0.62, y - 1.2))
+        }
+        c.stroke(snow, with: .color(rgba(200, 214, 240, 0.42)), style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+        // 小灯：绕着树一圈一圈往下
+        for index in 0..<34 {
+            let n = Double(index)
+            let u: Double = 0.14 + 0.82 * pow((n + 0.5) / 34, 0.72)
+            let lampX: Double = x + half(u) * 0.84 * sin(n * 2.4 + u * 5), lampY: Double = top + crown * u
+            let color = BackdropPainter.festiveColor(index * 7 + index / 3)
+            let beat: Double = 0.5 + 0.5 * sin(time * (1.1 + Noise.hash(n * 3.3) * 1.3) + n * 2.1)
+            let on: Double = min(1, 0.45 + 0.55 * pow(beat, 1.5) + 0.2 * pull)
+            drawGlow(c, lampX, lampY, 4.6, color, 0.5 * on)
+            c.fill(circle(lampX, lampY, 0.85), with: .color(tint(mix(color, [255, 255, 255], 0.35), 0.5 + 0.5 * on)))
+        }
+        // 顶上的星
+        drawGlow(c, x, top - 1.5, 17, [255, 222, 150], 0.55 * (0.85 + 0.15 * sin(time * 2.3)))
+        var star = Path()
+        for corner in 0..<10 {
+            let angle: Double = -Double.pi / 2 + Double(corner) * Double.pi / 5
+            let reach: Double = corner % 2 == 0 ? 4.2 : 1.75
+            let tip = point(x + cos(angle) * reach, top - 1.5 + sin(angle) * reach)
+            if corner == 0 {
+                star.move(to: tip)
+            } else {
+                star.addLine(to: tip)
+            }
+        }
+        star.closeSubpath()
+        c.fill(star, with: .color(rgba(255, 240, 200)))
+    }
+
+    /// 雪橇那一队的影子，照线的粗细分成几笔，三头鹿画在同一笔里。
+    private struct Team {
+        /// 填满的：鹿的身子、雪橇、一袋东西、赶车的人。
+        var solid = Path()
+        var necks = Path()
+        var heads = Path()
+        var antlers = Path()
+        /// 腿、尾巴、雪橇底下的滑板、拉着缰绳的手。
+        var limbs = Path()
+        var reins = Path()
+    }
+
+    /// 雪橇画多大（1 是照最初画的单位）。
+    private static let sleighScale = 1.15
+
+    /// 雪橇：三头鹿一前一后拉着，从左往右飞过去，一路撒下来一点碎光。远远的一小队，淡金色；
+    /// 从月亮前面过的时候是黑影，天快亮了也是（亮的天上看不见金色）。点中了往上一蹿，撒出来一把彩色的光。
+    private func drawSleigh(_ c: GraphicsContext, _ s: SightingFrame, fade: Double, reacting: Double) {
+        let k = BackdropPainter.sleighScale
+        let front: Double = s.sleighFront
+        let since: Double = 1 - reacting
+        let hop: Double = reacting > 0 ? 8 * sin(Double.pi * since) : 0
+        let day: Double = scenery.place == .rooftop ? Noise.smooth(20, 26, scenery.days) : 0
+
+        // 撒在后面的碎光：离得越远越往下散、越暗
+        let tail: Double = front - 50 * k
+        for index in 0..<46 {
+            let n = Double(index)
+            let back: Double = Noise.hash(n * 3.7 + 1)
+            let x: Double = tail - back * 120
+            let y: Double = s.sleighHeight(at: x) + 2 + back * back * 26 + (Noise.hash(n * 5.1 + 2) - 0.5) * 10
+            let twinkle: Double = 0.35 + 0.65 * abs(sin(time * 5 + n * 1.9))
+            let alpha: Double = 0.8 * pow(1 - back, 1.3) * twinkle * fade
+            c.fill(circle(x, y, 0.55 + 0.5 * Noise.hash(n * 7.7)), with: .color(rgba(255, 226, 160, alpha)))
+        }
+
+        let centerX: Double = front - 34 * k
+        let centerY: Double = s.sleighHeight(at: centerX) - 2 - hop
+        drawGlow(c, centerX, centerY, 44, [255, 214, 140], 0.16 * fade * (1 - 0.6 * day))
+        if reacting > 0 {
+            drawGlow(c, centerX, centerY, 64, [255, 222, 150], 0.4 * reacting * fade)
+            for index in 0..<30 {
+                let n = Double(index)
+                let angle: Double = n / 30 * 2 * Double.pi + Noise.hash(n * 2.9 + 5) * 0.4
+                let reach: Double = (14 + 42 * Noise.hash(n * 4.3 + 6)) * pow(since, 0.6)
+                let x: Double = centerX + cos(angle) * reach * 1.4
+                let y: Double = centerY + sin(angle) * reach * 0.7 + 26 * since * since
+                let alpha: Double = reacting * fade * (0.5 + 0.5 * abs(sin(time * 9 + n)))
+                let color: [Double] = index % 3 == 0 ? [255, 255, 255] : BackdropPainter.festiveColor(index)
+                c.fill(circle(x, y, 0.7 + 0.8 * Noise.hash(n * 6.1)), with: .color(tint(color, alpha)))
+            }
+        }
+
+        let team = sleighTeam(s, hop: hop)
+        draw(team, on: c, color: tint(mix([255, 228, 176], [40, 32, 46], day), 0.92 * fade))
+        // 从月亮前面过：裁到月亮那个圆里，再盖一遍黑影
+        if let moon = Moon.of(scenery.place, height: height), moonShare > 0.3,
+           front > moon.x - moon.radius, front - 80 * k < moon.x + moon.radius {
+            var disc = c
+            disc.clip(to: circle(moon.x, moon.y, moon.radius))
+            draw(team, on: disc, color: rgba(24, 26, 40, fade))
+        }
+    }
+
+    private func draw(_ team: Team, on c: GraphicsContext, color: Color) {
+        let k = BackdropPainter.sleighScale
+        func pen(_ width: Double) -> StrokeStyle {
+            StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+        }
+        c.stroke(team.reins, with: .color(color), style: pen(0.5))
+        c.fill(team.solid, with: .color(color))
+        c.stroke(team.necks, with: .color(color), style: pen(1.7 * k))
+        c.stroke(team.heads, with: .color(color), style: pen(1.5 * k))
+        c.stroke(team.antlers, with: .color(color), style: pen(0.62 * k))
+        c.stroke(team.limbs, with: .color(color), style: pen(0.8 * k))
+    }
+
+    private func sleighTeam(_ s: SightingFrame, hop: Double) -> Team {
+        let k = BackdropPainter.sleighScale
+        let gap: Double = 15 * k
+        let front: Double = s.sleighFront
+        let seat: Double = front - gap * 3 - 5 * k
+        func high(_ x: Double) -> Double {
+            s.sleighHeight(at: x) - hop
+        }
+        var team = Team()
+        team.reins.move(to: point(front + 2 * k, high(front) - 1.2 * k))
+        for index in 0..<3 {
+            let x: Double = front - gap * Double(index)
+            if index > 0 {
+                team.reins.addLine(to: point(x + 2 * k, high(x) - 1.2 * k))
+            }
+            addDeer(to: &team, x: x, y: high(x), k: k, gait: time * 9 + Double(index) * 1.1)
+        }
+        team.reins.addLine(to: point(seat + 6 * k, high(seat) - 3 * k))
+        addSled(to: &team, x: seat, y: high(seat), k: k)
+        return team
+    }
+
+    /// 一头鹿，头朝右，(x, y) 是身子的中间。gait 是跑到哪一步了。
+    private func addDeer(to team: inout Team, x: Double, y: Double, k: Double, gait: Double) {
+        func at(_ dx: Double, _ dy: Double) -> CGPoint {
+            point(x + dx * k, y + dy * k)
+        }
+        team.solid.addPath(oval(x, y, 4.3 * k, 1.75 * k))
+        team.necks.move(to: at(3.2, -0.6))
+        team.necks.addLine(to: at(5.6, -4))
+        team.heads.move(to: at(5.7, -4.2))
+        team.heads.addLine(to: at(8, -3.7))
+        // 两只角，各带一个小杈
+        team.antlers.move(to: at(5.4, -4.9))
+        team.antlers.addQuadCurve(to: at(4.2, -8.6), control: at(3.7, -6.3))
+        team.antlers.move(to: at(4.1, -6.6))
+        team.antlers.addLine(to: at(2.7, -7.6))
+        team.antlers.move(to: at(5.9, -5))
+        team.antlers.addQuadCurve(to: at(7.2, -8.7), control: at(5.6, -7))
+        team.antlers.move(to: at(6, -7))
+        team.antlers.addLine(to: at(7.4, -7.1))
+        // 腿：两前两后，跑着
+        let first: Double = sin(gait), second: Double = sin(gait + 0.7)
+        let legs: [(hip: Double, swing: Double)] = [(2.9, first), (2.2, second), (-3, -second), (-3.7, -first)]
+        for leg in legs {
+            let ankle: Double = leg.hip > 0 ? 0.5 : -0.6
+            team.limbs.move(to: at(leg.hip, 1))
+            team.limbs.addLine(to: at(leg.hip + 1.5 * leg.swing, 3))
+            team.limbs.addLine(to: at(leg.hip + 2.9 * leg.swing + ankle, 5 - abs(leg.swing) * 0.8))
+        }
+        team.limbs.move(to: at(-4.1, -0.8))
+        team.limbs.addLine(to: at(-5.2, -1.7))
+    }
+
+    /// 雪橇：翘着头的滑板，座上一袋东西、一个戴尖帽子赶车的人。(x, y) 是座位的中间。
+    private func addSled(to team: inout Team, x: Double, y: Double, k: Double) {
+        func at(_ dx: Double, _ dy: Double) -> CGPoint {
+            point(x + dx * k, y + dy * k)
+        }
+        var seat = Path()
+        seat.move(to: at(-7, -4.6))
+        seat.addQuadCurve(to: at(-2.5, 1.8), control: at(-6.6, 1.6))
+        seat.addLine(to: at(3.4, 1.8))
+        seat.addQuadCurve(to: at(6.2, -2.6), control: at(6.6, 1.4))
+        seat.addQuadCurve(to: at(2, -1.2), control: at(4.4, -0.6))
+        seat.addLine(to: at(-3.4, -1.2))
+        seat.addQuadCurve(to: at(-7, -4.6), control: at(-5.6, -1.8))
+        seat.closeSubpath()
+        team.solid.addPath(seat)
+        team.solid.addPath(oval(x - 3.6 * k, y - 3.4 * k, 3.3 * k, 3.1 * k))
+        team.solid.addPath(oval(x + 1.7 * k, y - 3 * k, 1.9 * k, 2.6 * k))
+        team.solid.addPath(circle(x + 2.2 * k, y - 6.2 * k, 1.35 * k))
+        var hat = Path()
+        hat.move(to: at(0.9, -6.7))
+        hat.addLine(to: at(3.4, -7.1))
+        hat.addLine(to: at(0.3, -9.3))
+        hat.closeSubpath()
+        team.solid.addPath(hat)
+        team.solid.addPath(circle(x + 0.2 * k, y - 9.2 * k, 0.6 * k))
+        // 底下的滑板，前头翘起来；两根撑子
+        team.limbs.move(to: at(-7, 4))
+        team.limbs.addLine(to: at(5.4, 4))
+        team.limbs.addQuadCurve(to: at(8, 1), control: at(8.6, 3.8))
+        for post in [-4.0, 2.6] {
+            team.limbs.move(to: at(post, 1.8))
+            team.limbs.addLine(to: at(post, 4))
+        }
+        // 拉着缰绳的手
+        team.limbs.move(to: at(2.4, -3.8))
+        team.limbs.addLine(to: at(5, -3.6))
     }
 
     // MARK: - 小工具

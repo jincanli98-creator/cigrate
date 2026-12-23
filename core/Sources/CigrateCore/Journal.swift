@@ -214,11 +214,14 @@ extension Journal {
     }
 
     /// 窗外现在是什么样。place 是在哪：正在走一程的话是那一程的车窗、舷窗，不然是用户选的地方。
+    /// 圣诞那几天（Christmas）也照 now 算：小组件提前排好的后面几天，到了日子自己会换。
     func scenery(place: Backdrop, now: Date, calendar: Calendar = .current) -> Scenery {
         let days = cleanDays(now: now, calendar: calendar)
         return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days), lit: litShare,
                        isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
-                       progress: activeTrip?.progress(at: now) ?? 0, resisted: resistedCount)
+                       progress: activeTrip?.progress(at: now) ?? 0, resisted: resistedCount,
+                       isChristmas: Christmas.isOn(now, calendar: calendar),
+                       festive: christmasWindows(calendar: calendar))
     }
 
     /// 一天里每个钟点各忍住了几次：24 个数，下标是几点。打开 App 点虚拟烟的时刻，就是犯烟瘾的时刻。

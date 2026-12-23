@@ -70,8 +70,19 @@ struct StatsView: View {
                 }
                 Button(tr("取消"), role: .cancel) {}
             } message: {
-                Text(tr("今晚会下一场雨。亮过的窗、熬过的日子都还在。"))
+                // 圣诞那几天下的是雪
+                Text(Christmas.isOn(.now) ? tr("今晚会下一场大雪。亮过的窗、熬过的日子都还在。")
+                    : tr("今晚会下一场雨。亮过的窗、熬过的日子都还在。"))
             }
+        }
+    }
+
+    /// 点开一扇窗，那一次叫什么：平时是「熬过了一阵」，平安夜、圣诞节那两天写明是哪天。
+    fileprivate static func occasion(_ date: Date) -> String {
+        switch Christmas.feast(on: date) {
+        case .eve: tr("平安夜，熬过了一阵")
+        case .day: tr("圣诞节，熬过了一阵")
+        case nil: tr("熬过了一阵")
         }
     }
 
@@ -197,7 +208,7 @@ private struct NightHero: View {
             Text(smoke.date.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(AppLanguage.locale)))
                 .font(Theme.serif(16))
                 .foregroundStyle(Theme.text)
-            Text(tr("熬过了一阵"))
+            Text(StatsView.occasion(smoke.date))
                 .font(.caption)
                 .foregroundStyle(Theme.amber)
             Text(smoke.craving.map { tr("当时：%@", $0.title) } ?? tr("没回答"))
@@ -594,21 +605,27 @@ private struct SightingsCard: View {
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
+    /// 列出来的那几样。雪橇一年只有圣诞那几天碰得上：没碰上过的话平时不列，不然那一格影子要空等一年。
+    private var listed: [Sighting] {
+        Sighting.allCases.filter { $0 != .sleigh || journal.timesSeen($0) > 0 || Christmas.isOn(.now) }
+    }
+
     var body: some View {
-        let seen = Sighting.allCases.filter { journal.timesSeen($0) > 0 }.count
+        let listed = self.listed
+        let seen = listed.filter { journal.timesSeen($0) > 0 }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(tr("见闻"))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                 Spacer(minLength: 8)
-                Text(String(seen) + " / " + String(Sighting.allCases.count))
+                Text(String(seen) + " / " + String(listed.count))
                     .font(Theme.serif(17))
                     .monospacedDigit()
                     .foregroundStyle(Theme.text)
             }
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Sighting.allCases, id: \.self) { sighting in
+                ForEach(listed, id: \.self) { sighting in
                     cell(sighting, times: journal.timesSeen(sighting))
                 }
             }

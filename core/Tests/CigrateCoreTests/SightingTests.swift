@@ -47,7 +47,7 @@ struct SightingTests {
         for seed in 0..<400 {
             for scenery in [rooftop(days: 10), rooftop(days: 20), rooftop(days: 2, raining: true),
                             Scenery(place: .sea), Scenery(place: .rain), Scenery(place: .train),
-                            Scenery(place: .plane)] {
+                            Scenery(place: .plane), Scenery(place: .rooftop, days: 10, isChristmas: true)] {
                 let plan = SightingPlan(seed: seed, scenery: scenery)
                 #expect(!plan.slots.isEmpty)
                 #expect(plan.slots.count <= 2)
@@ -82,6 +82,8 @@ struct SightingTests {
         // 新的见闻加在后面：前面八样的先后不动，天台、海边、雨夜排出来的见闻跟原来一样
         #expect(Array(Sighting.allCases.prefix(8))
             == [.shootingStar, .cat, .nightFlight, .lantern, .fireworks, .birds, .boat, .lightning])
+        // 路上的五样也一样；圣诞的雪橇在最后，平常的日子不进来凑数，排出来的跟原来一样
+        #expect(Array(Sighting.allCases.dropFirst(8)) == [.passingTrain, .tunnel, .bridge, .storm, .aurora, .sleigh])
     }
 
     @Test func onTheWayTheSkyIsSmaller() {

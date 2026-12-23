@@ -63,10 +63,14 @@ struct Scenery: Equatable, Sendable {
     var days = 0.0
     /// 城里的窗亮了几成，0...1：每忍住一次多亮一扇。
     var lit = 0.1
-    /// 在下雨：刚开始的头三天，或者今天抽过真烟。
+    /// 在下雨：刚开始的头三天，或者今天抽过真烟。圣诞那几天下的是大雪（isChristmas）。
     var isRaining = false
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
     /// 一共忍住了几次：天台上亮着几扇「你的窗」（Skyline.mine 排在前这么多扇的）。
     var resisted = 0
+    /// 正赶上圣诞那几天（Christmas）：天台下雪、挂彩灯、城里立着一棵树，窗外会飞过一架雪橇。
+    var isChristmas = false
+    /// 圣诞那几天忍住的那几次点亮的是第几扇「你的窗」：这几扇是彩色的，过了节也留着。
+    var festive: Set<Int> = []
 }

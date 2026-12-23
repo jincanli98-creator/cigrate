@@ -325,6 +325,8 @@ struct RitualView: View {
             case .birds: 0.7
             // 雷暴云停在刚亮过一下的地方
             case .storm: 0.46
+            // 雪橇停在正从月亮前面过的地方
+            case .sleigh: 0.51
             default: 0.45
             }
             return (slot, progress)
@@ -364,6 +366,7 @@ struct RitualView: View {
         // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
         if !scene.isHolding {
             Haptics.sighting(slot.sighting)
+            Sounds.sighting(slot.sighting, isTapped: true)
         }
         return true
     }
@@ -374,10 +377,11 @@ struct RitualView: View {
             return
         }
         noticed.insert(slot.start)
-        // 路上的那几样来的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当）。
+        // 路上的那几样来的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当），雪橇是远远的一串铃铛。
         // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
         if slot.sighting.isFelt, !scene.isHolding {
             Haptics.arrival(slot.sighting)
+            Sounds.sighting(slot.sighting, isTapped: false)
         }
         let isNew = store.journal.timesSeen(slot.sighting) == 0
         store.addSighting(slot.sighting)
@@ -387,11 +391,13 @@ struct RitualView: View {
         }
     }
 
-    /// 点着了：排好这一根里窗外会碰上什么。同一天里一根一根不一样，第一根先给一颗流星。
+    /// 点着了：排好这一根里窗外会碰上什么。同一天里一根一根不一样，第一根先给一颗流星；
+    /// 圣诞那几天还没碰上过雪橇的话，先给雪橇。
     private func planSightings() {
         let day = Int(Date.now.timeIntervalSince1970 / 86_400)
         let count = store.journal.resistedCount
-        sightings = SightingPlan(seed: day * 31 + count, scenery: store.scenery(), isFirstEver: count == 0)
+        sightings = SightingPlan(seed: day * 31 + count, scenery: store.scenery(), isFirstEver: count == 0,
+                                 owed: store.journal.owesSleigh(now: .now) ? .sleigh : nil)
         noticed = []
         sightingTap = nil
     }
@@ -515,7 +521,8 @@ struct RitualView: View {
     /// 让到亮边上面：不然字被横着切一刀（天台上抽着的时候正好压着）。不碰着就不动。
     private func hintLift(full: CGSize, bottom: CGFloat) -> CGFloat {
         let unit: Double = max(Double(full.width), 1) / Stage.width
-        guard let ledge = BackdropPainter.ledge(store.place, height: Double(full.height) / unit) else { return 0 }
+        guard let ledge = BackdropPainter.ledge(store.place, height: Double(full.height) / unit,
+                                                isChristmas: Christmas.isOn(.now)) else { return 0 }
         let top: Double = ledge.top * unit, cap: Double = ledge.cap * unit
         // 那行字的中线在哪：按钮（高 50）上面隔 16，自己占 22 高
         let middle: Double = Double(full.height - bottom - RitualView.controlsBottom) - 50 - 16 - 11
@@ -821,7 +828,7 @@ struct RitualView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.1)))
                         .padding(.top, 16)
                 }
-                Text(tr("城里又亮了一扇窗"))
+                Text(RitualView.windowLine(window, at: .now))
                     .font(.footnote)
                     .foregroundStyle(softInkColor)
                     .multilineTextAlignment(.center)
@@ -873,7 +880,22 @@ struct RitualView: View {
     private func litScenery(_ resisted: Int) -> Scenery {
         var view = store.journal.scenery(place: .rooftop, now: .now)
         view.resisted = resisted
+        if view.isChristmas {
+            // 圣诞那几天：这一根的那一扇是彩色的
+            view.festive.insert(resisted - 1)
+        }
         return view
+    }
+
+    /// 抽完的卡片上，城里亮了一扇窗的那句话。window 是第几扇你的窗：圣诞那几天亮的是彩色的，
+    /// 平安夜、圣诞节当天单说一声。
+    private static func windowLine(_ window: Int, at now: Date) -> String {
+        guard Christmas.isOn(now), window < Skyline.mine.count else { return tr("城里又亮了一扇窗") }
+        switch Christmas.feast(on: now) {
+        case .eve: return tr("平安夜，城里又亮了一扇窗")
+        case .day: return tr("圣诞节，城里又亮了一扇窗")
+        case nil: return tr("城里又亮了一扇彩色的窗")
+        }
     }
 
     /// 这一程到站了：走了多久、路上忍住了几次，再轻轻提一句下车后的那一根。
@@ -1402,6 +1424,7 @@ extension Sighting {
         case .bridge: tr("过江")
         case .storm: tr("远处的雷暴")
         case .aurora: tr("极光")
+        case .sleigh: tr("雪橇")
         }
     }
 
@@ -1421,6 +1444,7 @@ extension Sighting {
         case .bridge: "water.waves"
         case .storm: "cloud.bolt.rain.fill"
         case .aurora: "rainbow"
+        case .sleigh: "gift.fill"
         }
     }
 
@@ -1440,6 +1464,7 @@ extension Sighting {
         case .bridge: tr("过江了")
         case .storm: tr("远处的云里在打闪")
         case .aurora: tr("窗外有极光")
+        case .sleigh: tr("天上飞过一架雪橇——点一下")
         }
     }
 
@@ -1457,6 +1482,7 @@ extension Sighting {
         case .passingTrain, .tunnel, .bridge: line
         case .storm: tr("它又亮了一下")
         case .aurora: tr("极光亮了起来")
+        case .sleigh: tr("铃铛响了，撒下来一把亮光")
         }
     }
 }

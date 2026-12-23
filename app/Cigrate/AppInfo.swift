@@ -32,6 +32,8 @@ enum AppSettings {
     /// 只给云端截图用：假装手机右边低了这么多度（Double），比如「-previewTilt 35」；启动参数里写不了负号，
     /// 过了 180 算往左（「-previewTilt 325」是左边低 35 度）。真机上读的是传感器。
     static let previewTilt = "previewTilt"
+    // 「-christmas NO」「-christmas YES」「-christmas eve」「-christmas day」也只给云端截图用：不管今天几号，
+    // 照平常日子、圣诞那几天、平安夜、圣诞节当天的样子来（在 core 的 Christmas 里读，只有调试编译认）。
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步的手势已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再演示。

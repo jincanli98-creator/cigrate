@@ -13,6 +13,8 @@ enum Sounds {
         case lidOpen, lidClose, strike, ignite, ash, stub, ring, capsule
         // 别的几类打火机
         case plasticStrike, gasIgnite, click, torchIgnite, zap, matchScrape, matchFlare, snuff
+        // 圣诞那几天的雪橇：点中了的一串铃铛、远远飞来的那一串
+        case bells, farBells
 
         /// 放的时候响度乘几倍。SoundSynth 里的响度是原型的（在电脑上调的，喇叭大得多），
         /// 照那个响度在手机上几乎听不见，尤其是吐气、烟圈这几种很轻的。倍数是照「最响的地方到满刻度的五到九成」定的。
@@ -34,6 +36,9 @@ enum Sounds {
             case .matchScrape: 3
             case .matchFlare: 3
             case .snuff: 4
+            // 铃铛很尖，手机的小喇叭正好最响在这一段：放得比别的轻
+            case .bells: 1.1
+            case .farBells: 0.4
             }
         }
     }
@@ -141,6 +146,12 @@ enum Sounds {
         // 对着手机吹气：吹气的声音是真的，不用再放。「不对劲」不出声（打火机自己开合的那两声是盖子的）
         case .cigLit, .inhale, .full, .blow, .oddity: break
         }
+    }
+
+    /// 窗外的小事里有声音的（现在只有圣诞的雪橇）：飞来的时候远远一串铃铛，点中了近一点、响一点。
+    static func sighting(_ sighting: Sighting, isTapped: Bool) {
+        guard sighting == .sleigh else { return }
+        start(isTapped ? .bells : .farBells)
     }
 
     /// 烟丝烧着的一声噼啪（正在点、正在吸的时候零星地响）。
@@ -376,6 +387,7 @@ enum Sounds {
             (.click, SoundSynth.click()), (.torchIgnite, SoundSynth.torchIgnite()), (.zap, SoundSynth.zap()),
             (.matchScrape, SoundSynth.matchScrape()), (.matchFlare, SoundSynth.matchFlare()),
             (.snuff, SoundSynth.snuff()),
+            (.bells, SoundSynth.bells(shakes: 7)), (.farBells, SoundSynth.bells(shakes: 12)),
         ]
         for source in sources {
             clips[source.clip] = buffer(source.samples, boost: source.clip.boost)

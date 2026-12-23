@@ -16,6 +16,8 @@ struct WidgetDigest: Codable, Equatable, Sendable {
     var resisted: [Date]
     /// 一共忍住了几次：天台上亮几扇「你的窗」看它。早先的摘要里没有这一项。
     var total: Int?
+    /// 没带过来的那些次里，圣诞那几天忍住的是第几次（从 0 数）：它们点亮的窗是彩色的，过了多久都是。没有是 nil。
+    var festive: [Int]?
 
     init(_ journal: Journal, calendar: Calendar = .current) {
         startDate = journal.startDate
@@ -27,6 +29,9 @@ struct WidgetDigest: Codable, Equatable, Sendable {
         realCount = journal.realSmokes.count
         resisted = Array(journal.virtualSmokes.map(\.date).sorted().suffix(Journal.fullyLit))
         total = journal.virtualSmokes.count
+        let missing = journal.virtualSmokes.count - resisted.count
+        let early = journal.christmasWindows(calendar: calendar).filter { $0 < missing }.sorted()
+        festive = early.isEmpty ? nil : early
     }
 
     /// 照摘要还原出来的记录：只有算小组件上那几样用得着的部分。
@@ -40,8 +45,27 @@ struct WidgetDigest: Codable, Equatable, Sendable {
         }
         // 没带过来的那些次：哪一刻用不着，次数要对（放在很早以前，不算进哪一天）
         let missing = max(0, (total ?? resisted.count) - resisted.count)
-        journal.virtualSmokes = Array(repeating: VirtualSmoke(date: .distantPast), count: missing)
-            + resisted.map { VirtualSmoke(date: $0) }
+        journal.virtualSmokes = longAgo(missing).map { VirtualSmoke(date: $0) } + resisted.map { VirtualSmoke(date: $0) }
         return journal
+    }
+
+    /// 给没带过来的那些次编的时刻，从早到晚：很早以前，一年一次，放在年中；圣诞那几天忍住的放在那一年的圣诞里，
+    /// 照它还原出来，那几扇窗还是彩色的。排在你的窗以外的那些不看是哪天，都放在最后那一年。
+    private func longAgo(_ count: Int) -> [Date] {
+        guard let festive, !festive.isEmpty else {
+            return Array(repeating: .distantPast, count: count)
+        }
+        let bright = Set(festive)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let far = Skyline.mine.count
+        let last = calendar.date(from: DateComponents(year: far + 1, month: 6, day: 1)) ?? .distantPast
+        return (0..<count).map { index in
+            guard index < far else { return last }
+            let isBright = bright.contains(index)
+            // 圣诞的放在 23 日中午：手机在哪个时区都还在那几天里
+            return calendar.date(from: DateComponents(year: index + 1, month: isBright ? 12 : 6, day: isBright ? 23 : 1,
+                                                      hour: 12)) ?? .distantPast
+        }
     }
 }

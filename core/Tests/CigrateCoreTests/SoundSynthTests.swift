@@ -8,7 +8,7 @@ struct SoundSynthTests {
             ("lidOpen", SoundSynth.lidOpen()), ("lidClose", SoundSynth.lidClose()), ("strike", SoundSynth.strike()),
             ("ignite", SoundSynth.ignite()), ("exhale", SoundSynth.exhale(duration: 1.5)), ("ash", SoundSynth.ash()),
             ("stub", SoundSynth.stub()), ("ring", SoundSynth.ring()), ("capsule", SoundSynth.capsule()),
-            ("inhaleLoop", SoundSynth.inhaleLoop()),
+            ("inhaleLoop", SoundSynth.inhaleLoop()), ("bells", SoundSynth.bells(shakes: 6)),
         ]
         for variant in 0..<SoundSynth.crackleVariants {
             all.append(("crackle \(variant)", SoundSynth.crackle(variant: variant)))
@@ -62,6 +62,18 @@ struct SoundSynthTests {
         let early = short.prefix(400).map { abs($0) }.max() ?? 0
         let later = short.dropFirst(6000).prefix(12000).map { abs($0) }.max() ?? 0
         #expect(early < later * 0.2)
+    }
+
+    @Test func theBellsAreHighAndDieAway() {
+        let few = SoundSynth.bells(shakes: 2), many = SoundSynth.bells(shakes: 10)
+        #expect(many.count > few.count)
+        #expect(many == SoundSynth.bells(shakes: 10))
+        // 小铃铛很尖：手机的小喇叭放得出来，也不会被当成吹气（那边只听两百赫兹以下）
+        #expect(crossings(many) > 5000)
+        // 摇完了就静下来
+        let tail = many.suffix(2000).map { abs($0) }.max() ?? 1
+        let loudest = many.map { abs($0) }.max() ?? 0
+        #expect(tail < loudest * 0.05)
     }
 
     @Test func cracklesAreNotAllTheSame() {

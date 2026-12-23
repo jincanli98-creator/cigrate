@@ -78,19 +78,34 @@ enum Haptics {
         }
     }
 
-    /// 点中了窗外的一件小事。猫是一阵轻轻的呼噜，别的是轻轻一下。
+    /// 点中了窗外的一件小事。猫是一阵轻轻的呼噜，雪橇是一串细细脆脆的铃铛，别的是轻轻一下。
     static func sighting(_ sighting: Sighting) {
         guard isOn else { return }
-        let beats: [Beat] = sighting == .cat
-            ? (0..<9).map { Beat(at: Double($0) * 0.12, intensity: 0.3, sharpness: 0.05, duration: 0.07) }
-            : [Beat(at: 0, intensity: 0.42, sharpness: 0.6)]
+        let beats: [Beat]
+        switch sighting {
+        case .cat:
+            beats = (0..<9).map { Beat(at: Double($0) * 0.12, intensity: 0.3, sharpness: 0.05, duration: 0.07) }
+        case .sleigh:
+            beats = jingle(shakes: 5, intensity: 0.5)
+        default:
+            beats = [Beat(at: 0, intensity: 0.42, sharpness: 0.6)]
+        }
         if !run(beats) {
             impact(.soft, 0.6)
         }
     }
 
+    /// 一串铃铛：跟着铃声一下一下地摇（间隔跟 SoundSynth.bells 一样），一重一轻，很轻很脆。
+    private static func jingle(shakes: Int, intensity: Float) -> [Beat] {
+        (0..<shakes).map { index in
+            Beat(at: Double(index) * SoundSynth.bellGap, intensity: index % 2 == 0 ? intensity : intensity * 0.6,
+                 sharpness: 1)
+        }
+    }
+
     /// 路上的见闻来了，手上跟着一阵：对面来车是「砰」的一下加两三秒越来越轻的轰隆，
-    /// 进隧道是闷闷的一下加一小阵低低的嗡，过桥是钢梁一格一格的咣当。别的见闻来的时候不震。
+    /// 进隧道是闷闷的一下加一小阵低低的嗡，过桥是钢梁一格一格的咣当。圣诞的雪橇是远远的几下铃铛，很轻。
+    /// 别的见闻来的时候不震。
     static func arrival(_ sighting: Sighting) {
         guard isOn else { return }
         let beats: [Beat]
@@ -119,11 +134,13 @@ enum Haptics {
                 clacks.append(Beat(at: at + 0.11, intensity: 0.4, sharpness: 0.3))
             }
             beats = clacks
+        case .sleigh:
+            beats = jingle(shakes: 4, intensity: 0.28)
         default:
             return
         }
         if !run(beats) {
-            impact(.medium, 0.8)
+            impact(sighting == .sleigh ? .light : .medium, sighting == .sleigh ? 0.5 : 0.8)
         }
     }
 

@@ -187,6 +187,28 @@ enum SoundSynth {
         return track.samples
     }
 
+    /// 雪橇的铃铛隔多久摇一下（秒）。震动照它一下一下地跟（Haptics）。
+    static let bellGap = 0.19
+
+    /// 雪橇上的一串铃铛，摇几下（圣诞那几天的见闻，原型里没有）：每一下是好几个小铃一起响，音高挤在三千到七千赫兹，
+    /// 很快就收。每一下的音高、响度、间隔都差一点，听着才像手摇的。
+    static func bells(shakes: Int) -> [Float] {
+        let count = max(1, shakes)
+        var track = Track(seconds: Double(count - 1) * bellGap + 0.6, seed: 61)
+        var dice = SeededRandom(seed: 610)
+        for index in 0..<count {
+            let at: Double = Double(index) * bellGap + dice.range(0, 0.018)
+            // 一重一轻
+            let weight: Double = index % 2 == 0 ? 1 : 0.62
+            for pitch in [3050.0, 3720, 4480, 5350, 6700] {
+                let level: Double = weight * dice.range(0.045, 0.085) * (3050 / pitch).squareRoot()
+                track.tone(pitch * dice.range(0.985, 1.015), dice.range(0.24, 0.46), level, at: at)
+            }
+            track.noise(0.03, filter: .highpass, from: 5200, gain: 0.12 * weight, at: at)
+        }
+        return track.samples
+    }
+
     /// 防风打火机喷火时一直有的「嘶——」：两秒，首尾接得上（响度跟环境声一样调过）。
     static func jetLoop() -> [Float] {
         looped(seconds: 2, seed: 49) { track in
