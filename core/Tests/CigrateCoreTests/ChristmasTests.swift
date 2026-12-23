@@ -215,6 +215,11 @@ struct ChristmasTests {
                 }
                 let frame = SightingFrame(sighting: .sleigh, progress: 0.5, seed: 1, height: height, place: place)
                 #expect(abs(frame.sleighHeight(at: moon.x) - moon.y) < 1e-9)
+                // 往上爬着过去的，抬头不超过三十度
+                #expect(frame.sleighHeight(at: moon.x - 120) > frame.sleighHeight(at: moon.x + 80))
+                for x in stride(from: 0.0, through: Stage.width, by: 13) {
+                    #expect(abs(frame.sleighSlope(at: x)) < .pi / 6)
+                }
             }
             for place in [Backdrop.rooftop, .sea, .train, .plane] {
                 let pane = Pane.of(place, height: height)

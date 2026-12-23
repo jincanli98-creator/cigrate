@@ -1574,29 +1574,31 @@ struct BackdropPainter {
         let gap: Double = 15 * k
         let front: Double = s.sleighFront
         let seat: Double = front - gap * 3 - 5 * k
-        func high(_ x: Double) -> Double {
-            s.sleighHeight(at: x) - hop
+        // 每一头鹿、雪橇各自照那条线在那儿的高矮和斜度摆
+        func spot(_ x: Double) -> CGAffineTransform {
+            CGAffineTransform(translationX: x, y: s.sleighHeight(at: x) - hop)
+                .rotated(by: s.sleighSlope(at: x)).scaledBy(x: k, y: k)
         }
         var team = Team()
-        team.reins.move(to: point(front + 2 * k, high(front) - 1.2 * k))
+        team.reins.move(to: point(2, -1.2).applying(spot(front)))
         for index in 0..<3 {
-            let x: Double = front - gap * Double(index)
+            let place = spot(front - gap * Double(index))
             if index > 0 {
-                team.reins.addLine(to: point(x + 2 * k, high(x) - 1.2 * k))
+                team.reins.addLine(to: point(2, -1.2).applying(place))
             }
-            addDeer(to: &team, x: x, y: high(x), k: k, gait: time * 9 + Double(index) * 1.1)
+            addDeer(to: &team, at: place, gait: time * 9 + Double(index) * 1.1)
         }
-        team.reins.addLine(to: point(seat + 6 * k, high(seat) - 3 * k))
-        addSled(to: &team, x: seat, y: high(seat), k: k)
+        team.reins.addLine(to: point(6, -3).applying(spot(seat)))
+        addSled(to: &team, at: spot(seat))
         return team
     }
 
-    /// 一头鹿，头朝右，(x, y) 是身子的中间。gait 是跑到哪一步了。
-    private func addDeer(to team: inout Team, x: Double, y: Double, k: Double, gait: Double) {
+    /// 一头鹿，头朝右，原点是身子的中间；place 把它摆到天上。gait 是跑到哪一步了。
+    private func addDeer(to team: inout Team, at place: CGAffineTransform, gait: Double) {
         func at(_ dx: Double, _ dy: Double) -> CGPoint {
-            point(x + dx * k, y + dy * k)
+            point(dx, dy).applying(place)
         }
-        team.solid.addPath(oval(x, y, 4.3 * k, 1.75 * k))
+        team.solid.addPath(oval(0, 0, 4.3, 1.75), transform: place)
         team.necks.move(to: at(3.2, -0.6))
         team.necks.addLine(to: at(5.6, -4))
         team.heads.move(to: at(5.7, -4.2))
@@ -1623,10 +1625,10 @@ struct BackdropPainter {
         team.limbs.addLine(to: at(-5.2, -1.7))
     }
 
-    /// 雪橇：翘着头的滑板，座上一袋东西、一个戴尖帽子赶车的人。(x, y) 是座位的中间。
-    private func addSled(to team: inout Team, x: Double, y: Double, k: Double) {
+    /// 雪橇：翘着头的滑板，座上一袋东西、一个戴尖帽子赶车的人。原点是座位的中间；place 把它摆到天上。
+    private func addSled(to team: inout Team, at place: CGAffineTransform) {
         func at(_ dx: Double, _ dy: Double) -> CGPoint {
-            point(x + dx * k, y + dy * k)
+            point(dx, dy).applying(place)
         }
         var seat = Path()
         seat.move(to: at(-7, -4.6))
@@ -1638,16 +1640,16 @@ struct BackdropPainter {
         seat.addQuadCurve(to: at(-7, -4.6), control: at(-5.6, -1.8))
         seat.closeSubpath()
         team.solid.addPath(seat)
-        team.solid.addPath(oval(x - 3.6 * k, y - 3.4 * k, 3.3 * k, 3.1 * k))
-        team.solid.addPath(oval(x + 1.7 * k, y - 3 * k, 1.9 * k, 2.6 * k))
-        team.solid.addPath(circle(x + 2.2 * k, y - 6.2 * k, 1.35 * k))
+        team.solid.addPath(oval(-3.6, -3.4, 3.3, 3.1), transform: place)
+        team.solid.addPath(oval(1.7, -3, 1.9, 2.6), transform: place)
+        team.solid.addPath(circle(2.2, -6.2, 1.35), transform: place)
         var hat = Path()
         hat.move(to: at(0.9, -6.7))
         hat.addLine(to: at(3.4, -7.1))
         hat.addLine(to: at(0.3, -9.3))
         hat.closeSubpath()
         team.solid.addPath(hat)
-        team.solid.addPath(circle(x + 0.2 * k, y - 9.2 * k, 0.6 * k))
+        team.solid.addPath(circle(0.2, -9.2, 0.6), transform: place)
         // 底下的滑板，前头翘起来；两根撑子
         team.limbs.move(to: at(-7, 4))
         team.limbs.addLine(to: at(5.4, 4))

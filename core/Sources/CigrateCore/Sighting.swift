@@ -373,10 +373,17 @@ struct SightingFrame: Equatable, Sendable {
     }
 
     /// 雪橇飞的那条线：横着在 x 的时候竖着在哪。一起一伏、慢慢往上爬；有月亮的地方正好从月亮前面过。
+    /// 路上左上角挂着「离到站」那几条字，别钻到它们后面去：高铁上飞低一点，舷窗里从底下斜着爬上去。
     func sleighHeight(at x: Double) -> Double {
         let moon = Moon.of(place, height: height)
         let across: Double = (x - (moon?.x ?? Stage.width / 2)) / Stage.width
-        return (moon?.y ?? height * 0.17) - 34 * across + 4 * sin(across * 12.6)
+        let climb: Double = place == .plane ? 140 : 34
+        return (moon?.y ?? height * 0.3) - climb * across + 4 * sin(across * 12.6)
+    }
+
+    /// 那条线在 x 那儿有多斜（弧度，往上爬是负的）：雪橇和鹿跟着它抬头、低头。
+    func sleighSlope(at x: Double) -> Double {
+        atan2(sleighHeight(at: x + 2) - sleighHeight(at: x - 2), 4)
     }
 
     /// 烟花：第 index 朵在哪开、什么时候开（progress 上的起点）。一共三朵。
