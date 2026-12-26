@@ -86,4 +86,16 @@ enum OddityPlan {
         let pick = min(pool.count - 1, Int(random.unit() * Double(pool.count)))
         return OddityCue(kind: pool[pick], after: random.range(18, 40), window: count)
     }
+
+    /// 点名要的，点着以后几秒就来：试的时候不想干等。
+    static let requestedAfter = 4.0
+
+    /// 测试版里点名要看的那一样（设置 → 测试版 →「下一根出哪样」）：不碰运气，也不看是第几根、上一根出过没有。
+    /// 在这个地方、手上是这种打火机出不来的话是 nil：这一根什么都不出，等换好了再来。
+    static func requested(_ kind: Oddity, count: Int, place: Backdrop, lighter: LighterSpec = LighterSpec(),
+                          tint: FlameTint = .natural) -> OddityCue? {
+        let windowIsFree = count < Skyline.mine.count
+        guard kind.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree) else { return nil }
+        return OddityCue(kind: kind, after: requestedAfter, window: count)
+    }
 }

@@ -108,6 +108,42 @@ struct OddityTests {
         }
     }
 
+    // MARK: - 测试版里点名要的
+
+    @Test func aRequestedOneComesRightAway() {
+        for kind in Oddity.allCases {
+            // 头一根就有，不碰运气；点着几秒就来
+            let cue = OddityPlan.requested(kind, count: 0, place: .rooftop)
+            #expect(cue == OddityCue(kind: kind, after: OddityPlan.requestedAfter, window: 0))
+        }
+        #expect(OddityPlan.requestedAfter < 10)
+        // 借的那扇窗还是这一根抽完会亮的那一扇
+        #expect(OddityPlan.requested(.borrowedWindow, count: 7, place: .rooftop)?.window == 7)
+    }
+
+    @Test func aRequestedOneStillNeedsTheRightThings() {
+        // 手上的打火机、火的颜色、站的地方不对：这一根什么都不出
+        #expect(OddityPlan.requested(.restlessLighter, count: 3, place: .rooftop, lighter: LighterKind.torch.spec) == nil)
+        #expect(OddityPlan.requested(.lateFlame, count: 3, place: .rooftop, lighter: LighterKind.plastic.spec) == nil)
+        #expect(OddityPlan.requested(.strangeFlame, count: 3, place: .rooftop, tint: .rainbow) == nil)
+        #expect(OddityPlan.requested(.borrowedWindow, count: 3, place: .sea) == nil)
+        #expect(OddityPlan.requested(.borrowedWindow, count: Skyline.mine.count, place: .rooftop) == nil)
+        // 别的不挑
+        #expect(OddityPlan.requested(.phantomPuff, count: 3, place: .train, lighter: LighterKind.match.spec,
+                                     tint: .rainbow) != nil)
+    }
+
+    @Test func aRequestedOneReallyShowsUp() {
+        // 点着以后不碰它：没人吸的那一口，十秒里自己来
+        var scene = RitualScene(tuning: tuning, seed: 90)
+        scene.ignite(tuning: tuning)
+        scene.oddityCue = OddityPlan.requested(.phantomPuff, count: 0, place: .rooftop)
+        run(&scene, seconds: 3, tuning: tuning)
+        #expect(scene.oddity == nil)
+        run(&scene, seconds: 7, tuning: tuning)
+        #expect(scene.oddity == .phantomPuff)
+    }
+
     // MARK: - 在画面里
 
     @Test func withoutACueNothingOddHappens() {

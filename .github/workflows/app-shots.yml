@@ -17,6 +17,11 @@ on:
         required: false
         default: "6"
         type: string
+      frames:
+        description: "每张截完以后隔一秒接着再截几张（名字后面加 -1、-2…），看动起来的样子"
+        required: false
+        default: "0"
+        type: string
       phone:
         description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下）；空着、找不到就用普通的"
         required: false
@@ -73,8 +78,10 @@ jobs:
         env:
           SHOTS: ${{ inputs.shots }}
           WAIT: ${{ inputs.wait }}
+          FRAMES: ${{ inputs.frames }}
         run: |
           case "$WAIT" in ''|*[!0-9]*) WAIT=6 ;; esac
+          case "$FRAMES" in ''|*[!0-9]*) FRAMES=0 ;; esac
           printf '%s\n' "$SHOTS" | while IFS='|' read -r name args; do
             # 名字只留字母、数字、点、横线、下划线；空行跳过
             name=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')
@@ -91,6 +98,12 @@ jobs:
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" "$@" < /dev/null
             sleep "$WAIT"
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null
+            frame=1
+            while [ "$frame" -le "$FRAMES" ]; do
+              sleep 1
+              xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name-$frame.png" < /dev/null
+              frame=$((frame + 1))
+            done
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" < /dev/null || true
           done
 

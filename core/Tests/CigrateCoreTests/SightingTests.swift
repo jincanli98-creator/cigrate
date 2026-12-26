@@ -187,6 +187,12 @@ struct SightingTests {
         calm.lightsCanFail = false
         #expect(calm.blackout == 0)
         #expect(SightingFrame(sighting: .bridge, progress: 0.5, seed: 3, height: 844, place: .train).blackout == 0)
+
+        // 测试版里点名要看的那一条隧道：点着几秒就来，窗外只有这一件，灯一定灭
+        let requested = SightingPlan.darkTunnel.slots
+        #expect(requested.count == 1)
+        #expect(requested[0].sighting == .tunnel && requested[0].start < 10)
+        #expect(tunnel(requested[0].seed, 0.5).blackout == 1)
     }
 
     @Test func theFirstEverIsAShootingStar() {

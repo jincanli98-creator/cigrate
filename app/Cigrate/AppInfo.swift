@@ -29,6 +29,8 @@ enum AppSettings {
     static let tilt = "tilt"
     /// 偶尔有一根烟有点不对劲（Oddity，Bool）。没设过算开着。
     static let oddities = "oddities"
+    /// 只有测试版里会设：点名要下一根出的那一样（OddityPick 存的名字），出过就清掉。平时没有这个键。
+    static let nextOddity = "nextOddity"
     /// 只给云端截图用：假装手机右边低了这么多度（Double），比如「-previewTilt 35」；启动参数里写不了负号，
     /// 过了 180 算往左（「-previewTilt 325」是左边低 35 度）。真机上读的是传感器。
     static let previewTilt = "previewTilt"
@@ -120,6 +122,9 @@ enum PreviewScreen: String {
     /// 「抽一根」，对着手机把一口烟吹出来，停在吹完那一下不动。吹得多使劲当启动参数传：「-blow 0.15」轻轻吹、
     /// 「-blow 1」使劲吹（烟灰也吹掉）；「-swipe YES」是没开麦克风、松手时往上一划的那一口。
     case blow
+    /// 「设置」里只有测试版有的那一页「下一根出哪样」。再加「-nextOddity lateFlame」是挑好了一样的样子。
+    /// （「-previewScreen smoking -nextOddity strangeFlame」是自己演示的那一根里真的出这一样。）
+    case oddityPicker
 
     static let requested: PreviewScreen? = {
         #if DEBUG

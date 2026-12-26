@@ -264,6 +264,10 @@ struct SightingPlan: Equatable, Sendable {
 
     /// 什么都不会碰上。
     static let none = SightingPlan(slots: [])
+
+    /// 测试版里点名要看隧道灭灯（设置 → 测试版 →「下一根出哪样」）：点着几秒就进隧道，编号 3 的隧道灯一定灭
+    /// （SightingFrame.blackout）。
+    static let darkTunnel = SightingPlan(slots: [Slot(sighting: .tunnel, start: 5, seed: 3)])
 }
 
 /// 一件见闻这一刻在画面上的样子。坐标是原型画面里的（宽 390），height 是画面多高；

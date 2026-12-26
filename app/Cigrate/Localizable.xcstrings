@@ -409,6 +409,23 @@
         }
       }
     },
+    "下一根出哪样" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next odd thing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一根出哪样"
+          }
+        }
+      }
+    },
     "下车后的第一根，也可以先点一根空的。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -811,6 +828,74 @@
         }
       }
     },
+    "先吸一口，手拿开，看那个打火机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a draw, let go, and watch the lighter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先吸一口，手拿开，看那个打火机"
+          }
+        }
+      }
+    },
+    "先坐上高铁：「窗边」右上角的车厢按钮" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board the train first: the carriage button at the top right of Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先坐上高铁：「窗边」右上角的车厢按钮"
+          }
+        }
+      }
+    },
+    "先换到天台" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to the rooftop first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先换到天台"
+          }
+        }
+      }
+    },
+    "先换成翻盖的打火机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to a flip lighter first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先换成翻盖的打火机"
+          }
+        }
+      }
+    },
     "再多记几次，就能看出什么时候最容易想抽" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1151,6 +1236,23 @@
         }
       }
     },
+    "吸一大口，吐完先别动，看那团烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a long draw, breathe out, then hold still and watch the smoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "吸一大口，吐完先别动，看那团烟"
+          }
+        }
+      }
+    },
     "吸气 %@ 秒" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1422,6 +1524,23 @@
         }
       }
     },
+    "在天台上吸一口，看对面那片城" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the rooftop, take a draw and watch the city"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在天台上吸一口，看对面那片城"
+          }
+        }
+      }
+    },
     "在火轮上往下搓" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1485,6 +1604,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "场景自己的风（几成）"
+          }
+        }
+      }
+    },
+    "坐着高铁点一根，过几秒就进隧道" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light one on the train; the tunnel comes a few seconds later"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐着高铁点一根，过几秒就进隧道"
           }
         }
       }
@@ -2163,6 +2299,23 @@
         }
       }
     },
+    "平时就是这样，大约五根里出一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The usual: about one in five"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平时就是这样，大约五根里出一根"
+          }
+        }
+      }
+    },
     "平时火星亮度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2244,6 +2397,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "彩虹"
+          }
+        }
+      }
+    },
+    "彩虹的火变不出来，先换个颜色" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can't happen with a rainbow flame. Pick another color first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彩虹的火变不出来，先换个颜色"
           }
         }
       }
@@ -2452,6 +2622,40 @@
         }
       }
     },
+    "手拿开，等几秒，看屏幕顶上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go, wait a few seconds, and watch the top of the screen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手拿开，等几秒，看屏幕顶上"
+          }
+        }
+      }
+    },
+    "手拿开，等几秒，看烟头" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go, wait a few seconds, and watch the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手拿开，等几秒，看烟头"
+          }
+        }
+      }
+    },
     "手指带动空气的劲" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2600,6 +2804,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打火机和火苗"
+          }
+        }
+      }
+    },
+    "打着火，先别点烟，看火苗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light the lighter and watch the flame before using it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打着火，先别点烟，看火苗"
           }
         }
       }
@@ -2876,6 +3097,23 @@
         }
       }
     },
+    "挑一样，回「窗边」点一根，它就会出来。出过一次，又变回碰运气。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick one, go back to Window and light up, and it will happen. After that it's left to chance again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挑一样，回「窗边」点一根，它就会出来。出过一次，又变回碰运气。"
+          }
+        }
+      }
+    },
     "捏住火柴，在火柴盒侧面往下划" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2944,6 +3182,23 @@
         }
       }
     },
+    "搓一下火轮就松手，等它自己着" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strike the wheel once, let go, and wait for it to light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搓一下火轮就松手，等它自己着"
+          }
+        }
+      }
+    },
     "摆动幅度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2974,6 +3229,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "摆动快慢"
+          }
+        }
+      }
+    },
+    "攒一截烟灰，点「弹灰」，看它往下掉" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let some ash build up, tap Flick ash, and watch it fall"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "攒一截烟灰，点「弹灰」，看它往下掉"
           }
         }
       }
@@ -4194,6 +4466,40 @@
         }
       }
     },
+    "现在出不来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not possible right now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在出不来"
+          }
+        }
+      }
+    },
+    "现在的打火机没有盖子，先换一个" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This lighter has no lid. Switch to another one first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在的打火机没有盖子，先换一个"
+          }
+        }
+      }
+    },
     "现在还想抽吗？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4461,6 +4767,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "真烟"
+          }
+        }
+      }
+    },
+    "碰上过" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "碰上过"
+          }
+        }
+      }
+    },
+    "碰运气" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By chance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "碰运气"
           }
         }
       }
@@ -5809,6 +6149,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隧道"
+          }
+        }
+      }
+    },
+    "隧道里灭灯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lights out in the tunnel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隧道里灭灯"
           }
         }
       }

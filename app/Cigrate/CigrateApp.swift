@@ -33,6 +33,12 @@ struct CigrateApp: App {
                 // 云端截图：六种烟雾的颜色
                 SmokeGallery()
                     .environment(store)
+            } else if PreviewScreen.requested == .oddityPicker {
+                // 云端截图：测试版里挑「下一根出哪样」的那一页
+                NavigationStack {
+                    OddityPickerView()
+                }
+                .environment(store)
             } else {
                 RootView()
                     .environment(store)

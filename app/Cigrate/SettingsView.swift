@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；测试版多一个调参面板。
+/// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
+/// 测试版多两样：挑下一根出哪样「不对劲」、调参面板。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
@@ -17,6 +18,8 @@ struct SettingsView: View {
     @AppStorage(AppSettings.flick) private var flickOn = true
     @AppStorage(AppSettings.tilt) private var tiltOn = true
     @AppStorage(AppSettings.oddities) private var odditiesOn = true
+    /// 测试版里点名要下一根出的那一样（OddityPick 存的名字），出过就空了。
+    @AppStorage(AppSettings.nextOddity) private var nextOddity = ""
     @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
     /// 点过「再演示一遍怎么抽」了：按钮换成一句话。
@@ -151,6 +154,12 @@ struct SettingsView: View {
 
                     if isTestBuild {
                         Section(tr("测试版")) {
+                            NavigationLink {
+                                OddityPickerView()
+                            } label: {
+                                LabeledContent(tr("下一根出哪样"),
+                                               value: OddityPick(stored: nextOddity)?.title ?? tr("碰运气"))
+                            }
                             NavigationLink(tr("调参面板")) {
                                 TuningView()
                             }

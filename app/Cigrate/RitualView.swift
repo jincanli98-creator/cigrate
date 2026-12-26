@@ -346,7 +346,8 @@ struct RitualView: View {
         let slot = current.slot
         var frame = SightingFrame(sighting: slot.sighting, progress: current.progress, seed: slot.seed, height: height,
                                   place: store.place)
-        frame.lightsCanFail = odditiesAreOn
+        // 测试版里点名要看隧道灭灯的，「不对劲」关着也灭
+        frame.lightsCanFail = odditiesAreOn || sightings == .darkTunnel
         if let tap = sightingTap, tap.start == slot.start {
             let since = scene.smokingSeconds - tap.at
             if since < slot.sighting.reactionSeconds {
@@ -394,6 +395,9 @@ struct RitualView: View {
         scene.nudge(slot.sighting.shove)
         let isNew = store.journal.timesSeen(slot.sighting) == 0
         store.addSighting(slot.sighting)
+        if sightings == .darkTunnel {
+            OddityPick.happened(.darkTunnel)
+        }
         if isNew {
             discovery = slot.sighting
             discoveryAt = .now
@@ -403,12 +407,17 @@ struct RitualView: View {
     /// 点着了：排好这一根里窗外会碰上什么。同一天里一根一根不一样，第一根先给一颗流星；
     /// 圣诞那几天还没碰上过雪橇的话，先给雪橇。
     private func planSightings() {
+        noticed = []
+        sightingTap = nil
+        if OddityPick.current == .darkTunnel, store.place == .train {
+            // 测试版里点名要看隧道灭灯：这一根的窗外就这一件
+            sightings = .darkTunnel
+            return
+        }
         let day = Int(Date.now.timeIntervalSince1970 / 86_400)
         let count = store.journal.resistedCount
         sightings = SightingPlan(seed: day * 31 + count, scenery: store.scenery(), isFirstEver: count == 0,
                                  owed: store.journal.owesSleigh(now: .now) ? .sleigh : nil)
-        noticed = []
-        sightingTap = nil
     }
 
     /// 设置里开着「偶尔有一根不对劲」（没设过算开着）。
@@ -419,11 +428,19 @@ struct RitualView: View {
 
     /// 这一根有没有「不对劲」、是哪一样（大多数时候没有，见 OddityPlan）：头一回碰打火机的时候看一次，点着了再看一次，
     /// 算出来总是一样的。设置里能关；开着旁白的时候不安排（都是看的）。
+    /// 测试版里点名要了哪一样（OddityPick）：不碰运气，这一根就出它，别的都不出。
     private func plannedOddity(lighter: Lighter) -> OddityCue? {
-        guard PreviewScreen.requested == nil, !voiceOver, odditiesAreOn else { return nil }
+        guard !voiceOver else { return nil }
+        let count = store.journal.resistedCount
+        if let pick = OddityPick.current {
+            guard let kind = pick.oddity else { return nil }
+            return OddityPlan.requested(kind, count: count, place: store.place, lighter: lighter.spec,
+                                        tint: store.recipe.flameTint)
+        }
+        guard PreviewScreen.requested == nil, odditiesAreOn else { return nil }
         let day = Int(Date.now.timeIntervalSince1970 / 86_400)
         // 上一根出过的话，这一根不安排
-        return OddityPlan.cue(count: store.journal.resistedCount, day: day, place: store.place,
+        return OddityPlan.cue(count: count, day: day, place: store.place,
                               lighter: lighter.spec, tint: store.recipe.flameTint, seen: store.journal.oddKinds,
                               justHad: store.journal.virtualSmokes.last?.oddity != nil)
     }
@@ -1033,8 +1050,10 @@ struct RitualView: View {
         }
         let events = next.takeEvents()
         learn(from: events)
-        if next.phase == .ready, next.oddityCue == nil, next.oddity == nil, !events.isEmpty {
-            // 这一根头一回碰打火机（开盖、搓火轮、打着了）：出在打火机上的那两样，点着以前就得排好
+        if next.phase == .ready, next.oddity == nil, !events.isEmpty,
+           next.oddityCue == nil || OddityPick.current != nil {
+            // 这一根头一回碰打火机（开盖、搓火轮、打着了）：出在打火机上的那两样，点着以前就得排好。
+            // 测试版里点名要的，每碰一下都再看一次：开了盖子才想起来去设置里挑的，这一根也算数
             next.oddityCue = plannedOddity(lighter: next.lighter).flatMap { $0.kind.comesBeforeLighting ? $0 : nil }
         }
         if events.contains(.cigLit) {
@@ -1049,6 +1068,7 @@ struct RitualView: View {
         if events.contains(.oddity), let kind = next.oddity {
             // 这一根里的那一样「不对劲」出来了：记进记录。画面上不出字，抽完的卡片上才说它叫什么
             store.addOddity(kind)
+            OddityPick.happened(.oddity(kind))
         }
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
