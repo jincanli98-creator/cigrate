@@ -98,7 +98,7 @@ struct SettingsView: View {
                     Section {
                         Toggle(tr("偶尔有一根不对劲"), isOn: $odditiesOn)
                     } footer: {
-                        Text(tr("有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。"))
+                        Text(tr("有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。"))
                     }
                     .tint(Theme.ember)
 

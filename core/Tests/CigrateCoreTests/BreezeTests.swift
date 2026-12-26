@@ -34,6 +34,23 @@ struct BreezeTests {
         }
     }
 
+    /// 天台正来着大风的时候换到暗处：风停下来以前画面不能停，不然那阵风（还有风声）就卡在半路上。
+    @Test func movingIndoorsLetsTheWindDieDown() {
+        let roof = recipe(.rooftop), dark = recipe(.dark)
+        var scene = RitualScene(tuning: roof, seed: 3)
+        var waited = 0.0
+        while scene.draft.gust < 0.5, waited < 60 {
+            scene.update(seconds: frame, tuning: roof)
+            waited += frame
+        }
+        #expect(scene.draft.gust >= 0.5)
+        scene.reset(tuning: dark)
+        #expect(scene.needsAnimation)
+        run(&scene, seconds: 4, tuning: dark)
+        #expect(scene.draft == Draft())
+        #expect(!scene.needsAnimation)
+    }
+
     @Test func theDarkIsStillThePrototype() {
         // 暗处：场景的风开着、关着，算出来的一模一样
         var still = recipe(.dark)

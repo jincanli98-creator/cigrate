@@ -375,6 +375,8 @@ struct RitualScene: Sendable {
         if phase == .smoking || phase == .ending || touch != nil || lighter.isBusy { return true }
         // 还有风没停，或者正对着手机吹气
         if !wind.isCalm || held != nil || blow > 0.02 { return true }
+        // 刚换到没有风的地方，原来那阵风还没停下来：停了才能不刷新，不然风（还有风声）就卡在半路上
+        if breeze.air == Air(), draft != Draft() { return true }
         // 没点着的烟头被烤红了，还在凉下去
         if phase == .ready, cigarette.lightProgress > 0 || cigarette.glow > 0 { return true }
         // 刚捏破爆珠，那一圈光还没散完；或者烟的颜色还在变

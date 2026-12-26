@@ -744,18 +744,19 @@
         }
       }
     },
-    "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
+    "你的记录（忍住的次数、每一根空的抽完留下的那几行、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your records (cravings you rode out, real cigarettes you logged, trips, sightings, how many you used to smoke a day and what a pack costs, and your own reason for cutting down) and your settings are stored only on this iPhone. They are never sent to us or to any third party. If you use the system's backup, they go into your own backup, according to your system settings."
+            "value" : "Your records (cravings you rode out, the short note kept for each empty one, real cigarettes you logged, trips, sightings, how many you used to smoke a day and what a pack costs, and your own reason for cutting down) and your settings are stored only on this iPhone. They are never sent to us or to any third party. If you use the system's backup, they go into your own backup, according to your system settings."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。"
+            "value" : "你的记录（忍住的次数、每一根空的抽完留下的那几行、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。"
           }
         }
       }
@@ -3160,18 +3161,19 @@
         }
       }
     },
-    "有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。" : {
+    "有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Once in a while something small and impossible happens while you're at the window. What you've come across is kept in Progress."
+            "value" : "Once in a while something small and impossible happens while you're at the window. What you've come across is kept in Progress. On a train, the lights may also go out in a tunnel for a few seconds."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有的烟抽着抽着，会出一点不合常理的小事。碰上过的记在「记录」里。"
+            "value" : "有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。"
           }
         }
       }
