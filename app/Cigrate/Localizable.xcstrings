@@ -1403,6 +1403,23 @@
         }
       }
     },
+    "场景自己的风（几成）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind of each place (share)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场景自己的风（几成）"
+          }
+        }
+      }
+    },
     "城里又亮了一扇彩色的窗" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -383,6 +383,8 @@ struct RitualView: View {
             Haptics.arrival(slot.sighting)
             Sounds.sighting(slot.sighting, isTapped: false)
         }
+        // 车厢里的空气也被推了一把：手上的烟晃两下
+        scene.nudge(slot.sighting.shove)
         let isNew = store.journal.timesSeen(slot.sighting) == 0
         store.addSighting(slot.sighting)
         if isNew {
@@ -1011,6 +1013,8 @@ struct RitualView: View {
         if events.contains(.cigLit) {
             planSightings()
             next.oddityCue = plannedOddity(lighter: next.lighter)
+            // 天台上下着雨（圣诞那几天是大雪）：隔一阵有一滴打在烟头上。一根烟的工夫里天气不会变，点着的时候看一次就够
+            next.isWet = isWetOutside
         }
         if events.contains(.oddity), let kind = next.oddity {
             // 这一根里的那一样「不对劲」出来了：记进记录。画面上不出字，抽完的卡片上才说它叫什么
@@ -1028,6 +1032,8 @@ struct RitualView: View {
         }
         // 防风打火机喷着火、电弧开着：一直嘶嘶、嗡嗡地响
         Sounds.hum(next.lighter.spec.flame, level: next.lighter.isLit ? next.lighter.flame : 0)
+        // 天台上来了一阵大风。含着那一口、在听吹气的时候不出声：麦克风会把喇叭里的风当成人在吹
+        Sounds.gust(level: next.isHolding ? 0 : next.draft.gust)
         notice()
         if crackles > 0, Double.random(in: 0..<1) < seconds * crackles {
             Sounds.crackle()
@@ -1036,6 +1042,11 @@ struct RitualView: View {
         // 吸气的气流声和那一阵震动：按住的时候一直有，越吸越重
         Sounds.breathe(next.isInhaling, seconds: seconds)
         Haptics.breathe(next.isInhaling, level: next.inhaleSeconds / max(tuning.inhaleMax, 0.1))
+    }
+
+    /// 站在露天的地方淋着雨（雪）没有：只有天台。「雨夜」是隔着玻璃看雨，淋不着。
+    private var isWetOutside: Bool {
+        store.place == .rooftop && store.scenery().isRaining
     }
 
     /// 吸气的声音和震动马上停（这一根抽完了、切到别的页了：每一帧的 tick 不一定还在跑）。

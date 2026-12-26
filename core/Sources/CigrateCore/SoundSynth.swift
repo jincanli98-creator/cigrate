@@ -209,6 +209,38 @@ enum SoundSynth {
         return track.samples
     }
 
+    /// 一滴雨打在烟头上：很短的一声「嗞」（原型里没有）。
+    static func hiss() -> [Float] {
+        var track = Track(seconds: 0.34, seed: 62)
+        track.noise(0.01, filter: .highpass, from: 2600, gain: 0.3)
+        track.noise(0.3, filter: .highpass, from: 4300, gain: 0.17, attack: 0.008, at: 0.006)
+        return track.samples
+    }
+
+    /// 飞机颠了一下：脚底下闷闷的一声，头顶的行李架跟着咔哒几下（原型里没有）。
+    static func bump() -> [Float] {
+        var track = Track(seconds: 0.6, seed: 63)
+        track.tone(64, 0.4, 0.4)
+        track.noise(0.32, filter: .lowpass, from: 320, to: 110, gain: 0.4, attack: 0.01)
+        for index in 0..<4 {
+            let n = Double(index)
+            track.noise(0.018, from: index % 2 == 0 ? 1700 : 2200, q: 2.5, gain: 0.24 - 0.045 * n, at: 0.1 + n * 0.075)
+        }
+        return track.samples
+    }
+
+    /// 天台上来的那一阵大风：四秒，首尾接得上，放多响跟着风走（Sounds.gust）。从楼缝里钻过去，带一点哨音。
+    /// 低的那一截留得很少：麦克风听吹气听的就是低频（BlowGauge），别让它把喇叭里的风当成人在吹。
+    static func gustLoop() -> [Float] {
+        looped(seconds: 4, seed: 36) { track in
+            let turn = 2 * Double.pi
+            track.wash(q: 1.7, pitch: { 1050 + 330 * sin(turn * $0 / 4) }, level: { 0.8 + 0.15 * sin(turn * $0 / 2) })
+            track.wash(q: 10, pitch: { 980 + 190 * sin(turn * $0 / 4 + 1.3) },
+                       level: { 0.7 + 0.4 * sin(turn * $0 / 2 + 0.6) })
+            track.wash(filter: .highpass, q: 0, pitch: { _ in 3600 }, level: { _ in 0.035 })
+        }
+    }
+
     /// 防风打火机喷火时一直有的「嘶——」：两秒，首尾接得上（响度跟环境声一样调过）。
     static func jetLoop() -> [Float] {
         looped(seconds: 2, seed: 49) { track in

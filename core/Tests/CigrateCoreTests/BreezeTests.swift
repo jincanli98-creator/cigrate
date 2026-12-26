@@ -45,6 +45,8 @@ struct BreezeTests {
             var one = scene == 0 ? first : second
             one.ignite(tuning: tuning)
             run(&one, seconds: 3, tuning: tuning)
+            // 没人动它的时候，烟一点都不歪（吐气带起来的那股气流是另一回事）
+            #expect(one.smoke.wisps.allSatisfy { $0.allSatisfy { $0.dr == 0 } })
             one.startInhale()
             run(&one, seconds: 1, tuning: tuning)
             one.endInhale(tuning: tuning)
@@ -62,7 +64,6 @@ struct BreezeTests {
             #expect(a.x == b.x && a.y == b.y)
         }
         for stream in 0..<3 {
-            #expect(first.smoke.wisps[stream].allSatisfy { $0.dr == 0 })
             for (a, b) in zip(first.smoke.wisps[stream], second.smoke.wisps[stream]) {
                 #expect(a.y == b.y && a.dr == b.dr)
             }

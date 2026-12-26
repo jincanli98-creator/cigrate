@@ -704,7 +704,8 @@ struct LighterPainter {
         let context = turned(context, around: base)
         let now = time
         let colors = tuning.flameTint.colors(for: .soft, time: now)
-        let flicker = tuning.flameFlicker
+        // 有风的时候抖得更凶（Lighter.flutter，没风是 1）
+        let flicker: Double = tuning.flameFlicker * lighter.flutter
         let tall: Double = 1 + flicker * Noise.fbm(now * 8.3)
         let h: Double = tuning.flameHeight * k * tall
         let wide: Double = 1 + flicker * 0.5 * Noise.fbm(now * 6.1 + 50)
@@ -763,7 +764,7 @@ struct LighterPainter {
         // 喷火只跟着重力偏一点（见 Lighter.flameTurn）
         let context = turned(context, around: base)
         let colors = tuning.flameTint.colors(for: .jet, time: time)
-        let flutter: Double = 1 + tuning.flameFlicker * Noise.fbm(time * 21)
+        let flutter: Double = 1 + tuning.flameFlicker * lighter.flutter * Noise.fbm(time * 21)
         let h: Double = tuning.flameHeight * k * flutter
         let w: Double = tuning.flameWidth * (0.75 + 0.25 * k)
         let lean: Double = lighter.flameLean(tuning: tuning) + Noise.fbm(time * 13 + 7) * w * 0.25

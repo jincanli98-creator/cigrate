@@ -9,6 +9,7 @@ struct SoundSynthTests {
             ("ignite", SoundSynth.ignite()), ("exhale", SoundSynth.exhale(duration: 1.5)), ("ash", SoundSynth.ash()),
             ("stub", SoundSynth.stub()), ("ring", SoundSynth.ring()), ("capsule", SoundSynth.capsule()),
             ("inhaleLoop", SoundSynth.inhaleLoop()), ("bells", SoundSynth.bells(shakes: 6)),
+            ("hiss", SoundSynth.hiss()), ("bump", SoundSynth.bump()), ("gustLoop", SoundSynth.gustLoop()),
         ]
         for variant in 0..<SoundSynth.crackleVariants {
             all.append(("crackle \(variant)", SoundSynth.crackle(variant: variant)))
@@ -74,6 +75,24 @@ struct SoundSynthTests {
         let tail = many.suffix(2000).map { abs($0) }.max() ?? 1
         let loudest = many.map { abs($0) }.max() ?? 0
         #expect(tail < loudest * 0.05)
+    }
+
+    @Test func theGustIsNotMistakenForABlow() {
+        // 麦克风听吹气听的是两百赫兹以下（BlowGauge）：喇叭里放的这一阵风，低的那一截要少得多
+        let loop = SoundSynth.gustLoop()
+        #expect(loop.count == Int(4 * SoundSynth.sampleRate))
+        var low = 0.0, below = 0.0, whole = 0.0
+        // 一阶低通，截在两百赫兹
+        let share: Double = 1 - exp(-2 * Double.pi * 200 / SoundSynth.sampleRate)
+        for sample in loop {
+            low += (Double(sample) - low) * share
+            below += low * low
+            whole += Double(sample) * Double(sample)
+        }
+        #expect(below / whole < 0.12)
+        // 雨滴是尖的「嗞」，颠的那一下是低的
+        #expect(crossings(SoundSynth.hiss()) > 5000)
+        #expect(crossings(SoundSynth.bump()) < 2500)
     }
 
     @Test func cracklesAreNotAllTheSame() {

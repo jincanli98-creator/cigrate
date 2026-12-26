@@ -4,7 +4,7 @@ import UIKit
 /// 调参面板，只有测试版有（设置 → 测试版）。
 /// 手感要在真机上反复试，每改一个数就等一次云端编译太慢：这里拖滑块，回「抽一根」马上能试，
 /// 试好了点「复制数值」发给开发，写进 Tuning 的默认值（原型里的默认值也跟着改）。
-/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；爆珠、气流和用身体来抽这两组原型里还没有。
+/// 分组、名字和范围照抄原型（prototype/proto.js 的 SCHEMA）；爆珠、气流和用身体来抽这两组、「场景自己的风」原型里还没有。
 /// 最后那一组底下有麦克风和加速度现在的读数：对着手机吹气、甩一下，看读数是多少，再把门槛调到合适。
 struct TuningView: View {
     @Environment(Store.self) private var store
@@ -73,6 +73,7 @@ struct TuningView: View {
 
             Section(tr("环境")) {
                 slider(tr("横向风"), \.wind, -60...60)
+                slider(tr("场景自己的风（几成）"), \.breeze, 0...2)
                 slider(tr("燃烧快进倍数"), \.timeScale, 1...20)
             }
 

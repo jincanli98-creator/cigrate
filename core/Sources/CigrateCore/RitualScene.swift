@@ -125,7 +125,7 @@ struct RitualScene: Sendable {
     private(set) var breeze: Breeze
     /// 这一刻的风：烟跟着它走，火苗被它吹歪。暗处一直是没有风，那时候算出来的跟原型一模一样。
     private(set) var draft = Draft()
-    /// 天上正掉着雨（雪）、又没有东西挡着：偶尔有一滴打在烟头上。界面每一帧告诉它（只有天台上才会）。
+    /// 天上正掉着雨（雪）、又没有东西挡着：偶尔有一滴打在烟头上。点着的时候界面告诉它（只有天台上才会）。
     var isWet = false
     /// 刚挨了一滴雨：1 慢慢回到 0，这一会儿烟头暗着。
     private(set) var damp = 0.0

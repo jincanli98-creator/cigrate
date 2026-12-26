@@ -262,6 +262,16 @@ enum Haptics {
         case .oddity:
             // 有点不对劲：很闷、很轻的两下，像隔着什么敲了敲。不能是一阵：含着烟在听吹气的时候，麦克风会把震动当成吹气
             return [Beat(at: 0, intensity: 0.32, sharpness: 0.05), Beat(at: 0.16, intensity: 0.2, sharpness: 0.05)]
+        case .hiss:
+            // 一滴雨打在烟头上：很轻、很脆的一下
+            return [Beat(at: 0, intensity: 0.3, sharpness: 0.9)]
+        case .bump:
+            // 飞机颠了一下：沉沉的一下，座位往下一落，再回来轻轻一下
+            return [
+                Beat(at: 0, intensity: 0.85, sharpness: 0.12),
+                Beat(at: 0.02, intensity: 0.5, sharpness: 0, duration: 0.22),
+                Beat(at: 0.3, intensity: 0.4, sharpness: 0.12),
+            ]
         }
     }
 
@@ -357,6 +367,8 @@ enum Haptics {
         case .blow: impact(.soft, 0.5)
         case .flameOut: impact(.soft, 0.4)
         case .oddity: impact(.soft, 0.4)
+        case .hiss: impact(.light, 0.4)
+        case .bump: impact(.heavy, 0.8)
         }
     }
 
