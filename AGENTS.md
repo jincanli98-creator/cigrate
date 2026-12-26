@@ -133,6 +133,9 @@
     变了颜色的火（打着以后火苗变成另一种颜色，一动不动停两秒，又变回来；火选了彩虹的没有）。后两样出在点烟以前，
     头一回碰打火机的时候就排好（`Oddity.comesBeforeLighting`）。**出来的时候不出字不弹东西**，只有很轻的两下震动；
     抽完的卡片上才说它叫什么，记录页碰上过一样以后多一张「不对劲的事」（没碰上的只有问号，不说是什么）。设置里能关。
+    测试版里能点名（2026-12-26 加的，不然想挨个看得抽几十根）：设置 → 测试版 →「下一根出哪样」（`OddityPickerView`），
+    挑一样，下一根点着四秒以后就出它（`OddityPlan.requested`），出过一次又回到碰运气；隧道灭灯也在里面。
+    点名的存在 UserDefaults 的 `nextOddity`，只有那一页会设它，正式版里永远是空的。
     挑的规矩：要一眼看得出是故意的。「烟不跟着重力走」「火星倒着烧」这类像出毛病的不做，不然分不清是玩法还是坏了；
     不做怪物、不吓人、不打分。方案里别的几条的去向见「还没定的」。
     隧道有一半会**灭灯**（`SightingFrame.blackout`）：车厢的灯闪两下就灭，四秒里全黑，只剩烟头照着周围一小圈，吸一口那圈光变大，
@@ -187,7 +190,7 @@
   bundle ID 要一致，所以中文名要先定死）。
 - 苹果审核 1.4.3 不许「鼓励吸烟」，执行偏严：分类选健康健美不选医疗，年龄分级照实填（主画面是点着的烟，18+），
   不出现真实品牌和电子烟，不写疗效，商店截图少放正在抽的画面，开头和商店描述里各放一句「不鼓励吸烟、不是医疗手段」
-  （这一句还没加）。没有证据说明模拟抽烟对烟瘾是帮忙还是添乱，文案只站在「熬过这一阵」这一边。
+  （App 里加了，商店描述还没填）。没有证据说明模拟抽烟对烟瘾是帮忙还是添乱，文案只站在「熬过这一阵」这一边。
 
 **参考过的开源项目**（2026-12-15 在 GitHub 上找的，同类的都是零星的网页小玩具）：47096/puff（对着麦克风吹气）、
 angpeiying/smoke_break_fun_animation（用嘴型吐烟）、HaydenHuang1020/fakerette（场景、递烟）、
@@ -333,7 +336,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `WelcomeView` 第一次打开的那一页，`SmokeNoteView` 抽完的卡片上那几行、记录页点开一扇窗看到的那张，`SkylineView` 城市全景，`WidgetFace` 小组件长什么样（也编进扩展），
   `WidgetGallery` 给云端截图看小组件用的一页，`Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，
   `Breath` 用麦克风听吹气，`Motion` 管甩手机和贴近嘴边，`Money` 钱照哪种货币显示、货币符号，
-  `StatsView` 记录，`SettingsView` 设置，`PrivacyView` 隐私说明（设置最底下点进去），`TuningView` 调参面板（只有测试版有）。
+  `StatsView` 记录，`SettingsView` 设置，`PrivacyView` 隐私说明（设置最底下点进去），`TuningView` 调参面板、`OddityPickerView` 点名下一根出哪样「不对劲」（这两页只有测试版有）。
   `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
   `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据），
   另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`BackdropPainter`、`Theme`）、`core/` 的全部和两份文字。
@@ -382,6 +385,10 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   「不对劲」的几样是 `-previewScreen oddity -oddity hangingAsh`（另外几个：`returningSmoke`、`restlessLighter`、`otherBreath`、
   `borrowedWindow`、`phantomPuff`、`lateFlame`、`strangeFlame`），画面停在看得最清楚的那一下；
   `-previewScreen asking -oddity otherBreath -seen shootingStar,cat` 是抽完的记录卡，这一根里出过这一样、窗外碰上过这几件。
+  想看动起来的样子，加 `-f frames=16`：每张截完以后隔一秒接着再截十六张（名字后面加 -1、-2…），
+  配 `-f wait=3 -previewScreen smoking`（自己演示的那一根）用。再加「-nextOddity strangeFlame」，这一根里就真的出这一样，
+  走的是真机上那条路（`-previewScreen oddity` 是摆出来停在那一下的）；`-nextOddity darkTunnel -trip train` 是隧道灭灯。
+  点名的那一页本身是 `-previewScreen oddityPicker`。
   吹气的轻重是 `-previewScreen blow -blow 0.15`（0.45、1），`-swipe YES` 是松手往上一划的那一口。
   隧道默认是灭灯的那一种，`-sightingSeed 2` 是不灭的。
   看小屏的手机上放不放得下，加 `-f phone='iPhone SE.*|iPhone \d+e'`（手机名字的正则；云端没有的话还用普通的那台，
@@ -391,8 +398,9 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 - `app-testflight.yml`：手动触发，签名后传 TestFlight，build 号 = run 号。别和「一滑长图」的上传同时跑。
   仓库密钥 `ASC_KEY_P8` 是从网页粘贴的，格式容易走样（第一次就漏了开头结尾两行），
   所以先由 `.github/scripts/write_api_key.py` 整理成标准的 .p8 再给 Xcode。
-- `app-testflight-status.yml`：手动触发，查传上去的版本苹果处理到哪了（处理完才能在手机的 TestFlight 里装）。
-  只读，在 Linux 上跑，结果在日志里。
+- `app-testflight-status.yml`：手动触发，查传上去的版本苹果处理到哪了（处理完才能在手机的 TestFlight 里装）；
+  后半截（`store_status.py`）是商店页哪些填了、哪些还空着，和每个测试版装过几次、打开过几次、闪退过几次。
+  只读，在 Linux 上跑，结果在日志里。日志是公开的，所以只写填没填，别把填的内容（联系方式这些）打印出来。
 
 每个流程都设了 `timeout-minutes`：云端的模拟器偶尔会卡住不动（平时十来分钟的预览卡过四十多分钟），
 不设的话会空跑到 6 小时。新加流程也要设。
