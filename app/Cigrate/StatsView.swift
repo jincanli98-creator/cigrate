@@ -133,6 +133,8 @@ private struct NightHero: View {
                         .foregroundStyle(Theme.text.opacity(0.85))
                 }
                 .shadow(color: .black.opacity(0.75), radius: 8, y: 1)
+                // 左下角也有你的窗：点开一扇的时候数字淡下去，圈出来的那扇才看得见
+                .opacity(picked == nil ? 1 : 0.3)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 14)
                 .allowsHitTesting(false)
@@ -179,6 +181,10 @@ private struct NightHero: View {
             if PreviewScreen.requested == .statsWindow {
                 picked = lit > 0 ? lit - 1 : nil
             }
+        }
+        .onDisappear {
+            // 离开这一页就收起来（点天上、再点一下那扇窗也收）：回来先看到的还是那个数字
+            picked = nil
         }
     }
 
