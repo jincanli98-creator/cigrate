@@ -257,17 +257,22 @@ struct RitualScene: Sendable {
         var life = 1.0
         var size = 1.0
         var alpha = 1.0
+        /// 刚喷出来的那一团多大。冲得快的，前后两团离得远：不大一点、浓一点，看着是断断续续的几截，不是一道。
+        var start = 1.0
+        /// 含着的那一口出得多快（只有对着手机吹的看它）。
+        var pace = 1.0
         /// 自己往上飘的劲。
         var buoy = 14.0
 
         /// 松手就吐的：push 是松手的时候往上划得多猛，0...1。没划就是平常的样子。
         init(push: Double) {
             guard push > 0 else { return }
-            power = 1 + 0.5 * push
-            spread = 1 - 0.55 * push
-            life = 1 - 0.4 * push
-            size = 1 - 0.35 * push
-            alpha = 1 + 0.1 * push
+            power = 1 + 0.55 * push
+            spread = 1 - 0.6 * push
+            life = 1 - 0.52 * push
+            size = 1 - 0.32 * push
+            alpha = 1 + 0.6 * push
+            start = 1 + 0.4 * push
         }
 
         /// 对着手机吹出来的：strength 是吹得多使劲，0...1。0.45 上下是平常的样子。
@@ -275,10 +280,12 @@ struct RitualScene: Sendable {
             let hard: Double = Noise.smooth(0.45, 0.95, strength)
             let soft: Double = 1 - Noise.smooth(0.1, 0.45, strength)
             power = 0.55 + 0.75 * strength - 0.08 * soft + 0.25 * hard
-            spread = 1 + 1.5 * soft - 0.6 * hard
-            life = 1 + 0.3 * soft - 0.45 * hard
-            size = 1 + 0.15 * soft - 0.4 * hard
-            alpha = 1 + 0.2 * soft + 0.1 * hard
+            spread = 1 + 1.5 * soft - 0.62 * hard
+            life = 1 + 0.3 * soft - 0.55 * hard
+            size = 1 + 0.15 * soft - 0.32 * hard
+            alpha = 1 + 0.2 * soft + 0.7 * hard
+            start = 1 + 0.45 * hard
+            pace = 0.5 + 1.5 * strength + 0.6 * hard
             buoy = 14 + 12 * soft
         }
     }
@@ -870,8 +877,9 @@ struct RitualScene: Sendable {
         let speed: Double = tuning.puffSpeed * random.range(0.45, 1) * slowdown * plume.power
         let x = Stage.width * 0.5 + random.range(-12, 12)
         smoke.addPuff(x: x, y: stage.height + 26, vx: cos(direction) * speed, vy: sin(direction) * speed,
-                      life: tuning.puffLife * plume.life, s1: tuning.puffSize1 * plume.size,
-                      a: tuning.puffAlpha * plume.alpha, buoy: plume.buoy, tuning: tuning, random: &random)
+                      life: tuning.puffLife * plume.life, s0: tuning.puffSize0 * plume.start,
+                      s1: tuning.puffSize1 * plume.size, a: tuning.puffAlpha * plume.alpha, buoy: plume.buoy,
+                      tuning: tuning, random: &random)
     }
 
     /// 多长的烟灰吹得动（点）。太短的贴在火星上，吹不掉。
@@ -1455,9 +1463,8 @@ struct RitualScene: Sendable {
                     events.append(.blow)
                 }
                 breath.idle = 0
-                let pace: Double = breath.total / breath.duration * (0.5 + 1.5 * strength)
-                breath.owed += pace * dt
                 let plume = Plume(blown: strength)
+                breath.owed += breath.total / breath.duration * plume.pace * dt
                 while breath.owed >= 1, breath.done < breath.total {
                     breath.owed -= 1
                     breath.done += 1

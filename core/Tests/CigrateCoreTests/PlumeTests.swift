@@ -71,6 +71,23 @@ struct PlumeTests {
         #expect(hard.blown == 1)
     }
 
+    /// 使劲吹的是连着的一道，不是断断续续的几截：冲得快，就得出得密，刚出来就又大又浓。
+    @Test func aHardBlowIsOneThickStream() {
+        var middle = held(seed: 79), hard = held(seed: 79)
+        middle.blow = 0.45
+        hard.blow = 1
+        run(&middle, seconds: 0.5)
+        run(&hard, seconds: 0.5)
+        let some = middle.smoke.puffs, many = hard.smoke.puffs
+        #expect(Double(many.count) > Double(some.count) * 1.8)
+        let faint: Double = some.map(\.a).reduce(0, +) / Double(max(some.count, 1))
+        let thick: Double = many.map(\.a).reduce(0, +) / Double(max(many.count, 1))
+        #expect(thick > faint * 1.4)
+        let small: Double = some.map(\.s0).reduce(0, +) / Double(max(some.count, 1))
+        let large: Double = many.map(\.s0).reduce(0, +) / Double(max(many.count, 1))
+        #expect(large > small * 1.2)
+    }
+
     @Test func aHardBlowTakesTheAshOff() {
         var scene = held(seed: 72, wait: 14)
         #expect(scene.cigarette.ashLength > RitualScene.looseAsh)
