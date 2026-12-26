@@ -23,7 +23,7 @@ on:
         default: "0"
         type: string
       phone:
-        description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下）；空着、找不到就用普通的"
+        description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下；iPad.* 是审核员拿 iPad 开的样子）；空着、找不到就用普通的"
         required: false
         default: ""
         type: string
@@ -58,12 +58,13 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           d = json.load(sys.stdin)["devices"]
-          phones = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]]
+          devices = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k]]
+          phones = [x for x in devices if "iPhone" in x["name"]]
           plain = [x for x in phones if re.fullmatch(r"iPhone \d+( Pro)?", x["name"])]
           want = os.environ.get("PHONE", "")
-          named = [x for x in phones if want and re.fullmatch(want, x["name"])]
+          named = [x for x in devices if want and re.fullmatch(want, x["name"])]
           pick = (named or plain or phones)[0]
-          print("all:", sorted({x["name"] for x in phones}), file=sys.stderr)
+          print("all:", sorted({x["name"] for x in devices}), file=sys.stderr)
           print("simulator:", pick["name"], file=sys.stderr)
           print(pick["udid"])')
           xcrun simctl boot "$udid"
