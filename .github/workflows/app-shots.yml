@@ -17,6 +17,11 @@ on:
         required: false
         default: "6"
         type: string
+      phone:
+        description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下）；空着、找不到就用普通的"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   shots:
@@ -42,13 +47,18 @@ jobs:
 
       # 挑的模拟器跟 app-preview.yml 一样：最新系统里一台普通的 iPhone
       - name: Boot a simulator and install the app
+        env:
+          PHONE: ${{ inputs.phone }}
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
-          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           d = json.load(sys.stdin)["devices"]
           phones = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if "iPhone" in x["name"]]
           plain = [x for x in phones if re.fullmatch(r"iPhone \d+( Pro)?", x["name"])]
-          pick = (plain or phones)[0]
+          want = os.environ.get("PHONE", "")
+          named = [x for x in phones if want and re.fullmatch(want, x["name"])]
+          pick = (named or plain or phones)[0]
+          print("all:", sorted({x["name"] for x in phones}), file=sys.stderr)
           print("simulator:", pick["name"], file=sys.stderr)
           print(pick["udid"])')
           xcrun simctl boot "$udid"

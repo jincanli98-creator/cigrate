@@ -822,78 +822,89 @@ struct RitualView: View {
     /// 几口、多久、什么风、窗外碰上了什么、哪里不对劲（SmokeNoteRows）；开头写的那句为什么想戒；问一句还想不想抽。
     /// 不说「你没有真的抽」、不写「+1」（2026-12-26 改的）：是把这一根记下来，不是给人打分。
     private var endCard: some View {
-        // 这一根点亮的是第几扇你的窗（回答了才记下来，所以这会儿还没算进去）
-        let window = store.journal.resistedCount
-        return ZStack {
+        ZStack {
             Rectangle()
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea()
             Color(hex: 0x060403)
                 .opacity(0.5)
                 .ignoresSafeArea()
-            VStack(spacing: 0) {
-                Text(finishedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale)))
-                    .font(Theme.serif(44))
-                    .monospacedDigit()
-                    .foregroundStyle(inkColor)
-                Text(finishedAt.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
-                    .locale(AppLanguage.locale)) + " · " + store.place.title)
-                    .font(.footnote)
-                    .foregroundStyle(amberColor)
-                    .padding(.top, 2)
-                    .padding(.bottom, 14)
-                if window < Skyline.mine.count {
-                    // 跟记录页顶上是同一片城：新亮的那一扇圈出来
-                    // 高矮不能再少：你的窗最靠下的那几扇要露在女儿墙上面（Skyline.mineLimit）
-                    SkylineView(scenery: litScenery(window + 1), highlight: window)
-                        .frame(height: 142)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.1)))
+            // 小屏的手机、字调大了的，一屏放不下就能往下滑：回答的按钮在最底下，不能够不着
+            ViewThatFits(in: .vertical) {
+                recordCard
+                ScrollView {
+                    recordCard
                 }
-                Text(RitualView.windowLine(window, at: finishedAt))
-                    .font(.footnote)
-                    .foregroundStyle(softInkColor)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-                // 抽着的时候「不对劲」什么都没说，这会儿才告诉你它叫什么
-                SmokeNoteRows(note: note, oddity: scene.oddity)
-                    .padding(.vertical, 12)
-                    .overlay(alignment: .top) { divider }
-                    .overlay(alignment: .bottom) { divider }
-                if let reason = store.journal.reason {
-                    // 开头自己写的那句「为什么想戒」
-                    Text(reason)
-                        .font(Theme.serif(16, .regular))
-                        .italic()
-                        .foregroundStyle(inkColor)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .padding(.top, 10)
-                }
-                Text(tr("现在还想抽吗？"))
-                    .font(.subheadline)
-                    .foregroundStyle(hintColor)
-                    .padding(.top, 16)
-                    .padding(.bottom, 10)
-                HStack(spacing: 8) {
-                    ForEach(Craving.allCases, id: \.self) { craving in
-                        Button(craving.title) {
-                            record(craving)
-                        }
-                        .buttonStyle(StageButtonStyle(height: 46))
-                    }
-                }
-                Button(tr("跳过")) {
-                    record(nil)
-                }
-                .font(.subheadline)
-                .foregroundStyle(softInkColor)
-                .padding(.top, 14)
+                .scrollIndicators(.hidden)
             }
-            .frame(maxWidth: 320)
-            .padding(24)
         }
+    }
+
+    private var recordCard: some View {
+        // 这一根点亮的是第几扇你的窗（回答了才记下来，所以这会儿还没算进去）
+        let window = store.journal.resistedCount
+        return VStack(spacing: 0) {
+            Text(finishedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale)))
+                .font(Theme.serif(44))
+                .monospacedDigit()
+                .foregroundStyle(inkColor)
+            Text(finishedAt.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
+                .locale(AppLanguage.locale)) + " · " + store.place.title)
+                .font(.footnote)
+                .foregroundStyle(amberColor)
+                .padding(.top, 2)
+                .padding(.bottom, 14)
+            if window < Skyline.mine.count {
+                // 跟记录页顶上是同一片城：新亮的那一扇圈出来
+                // 高矮不能再少：你的窗最靠下的那几扇要露在女儿墙上面（Skyline.mineLimit）
+                SkylineView(scenery: litScenery(window + 1), highlight: window)
+                    .frame(height: 142)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.1)))
+            }
+            Text(RitualView.windowLine(window, at: finishedAt))
+                .font(.footnote)
+                .foregroundStyle(softInkColor)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+            // 抽着的时候「不对劲」什么都没说，这会儿才告诉你它叫什么
+            SmokeNoteRows(note: note, oddity: scene.oddity)
+                .padding(.vertical, 12)
+                .overlay(alignment: .top) { divider }
+                .overlay(alignment: .bottom) { divider }
+            if let reason = store.journal.reason {
+                // 开头自己写的那句「为什么想戒」
+                Text(reason)
+                    .font(Theme.serif(16, .regular))
+                    .italic()
+                    .foregroundStyle(inkColor)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .padding(.top, 10)
+            }
+            Text(tr("现在还想抽吗？"))
+                .font(.subheadline)
+                .foregroundStyle(hintColor)
+                .padding(.top, 16)
+                .padding(.bottom, 10)
+            HStack(spacing: 8) {
+                ForEach(Craving.allCases, id: \.self) { craving in
+                    Button(craving.title) {
+                        record(craving)
+                    }
+                    .buttonStyle(StageButtonStyle(height: 46))
+                }
+            }
+            Button(tr("跳过")) {
+                record(nil)
+            }
+            .font(.subheadline)
+            .foregroundStyle(softInkColor)
+            .padding(.top, 14)
+        }
+        .frame(maxWidth: 320)
+        .padding(24)
     }
 
     /// 天台的样子，亮着 resisted 扇你的窗（抽完的卡片上：把这一根的那一扇也算进去）。

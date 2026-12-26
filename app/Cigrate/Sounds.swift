@@ -86,6 +86,8 @@ enum Sounds {
     private static var gustPlayer: AVAudioPlayerNode?
     private static var gustLoop: AVAudioPCMBuffer?
     private static var isGusting = false
+    /// 风声现在放到几成了：慢半拍地跟着风走。
+    private static var gustLevel = 0.0
     /// 做好的环境声；正在后台做的是哪一个。
     private static var ambientLoops: [Backdrop: AVAudioPCMBuffer] = [:]
     private static var ambientMaking: Backdrop?
@@ -220,7 +222,9 @@ enum Sounds {
     /// 每一帧调一次：这个地方正来着一阵大风（level 是多猛，0...1，见 Draft.gust），风声跟着它起来、落下去。
     /// 含着那一口、在听吹气的时候传 0：别让麦克风把喇叭里的风当成人在吹。
     static func gust(level: Double) {
-        let isBlowing = level > 0.02
+        // 不是一下子就掐断：手一松、刚好在刮大风的话会「啪」一声
+        gustLevel += (min(1, max(0, level)) - gustLevel) * 0.2
+        let isBlowing = gustLevel > 0.02
         guard isBlowing || isGusting else { return }
         guard ready(), let player = gustPlayer, let loop = gustLoop else {
             isGusting = false
@@ -235,7 +239,7 @@ enum Sounds {
             player.stop()
             isGusting = false
         }
-        player.volume = Float(min(1, max(0, level)) * gustVolume)
+        player.volume = Float(gustLevel * gustVolume)
     }
 
     /// 离开「抽一根」、App 退到后台：一直响着的吸气声、喷火声、风声马上停。
@@ -248,6 +252,7 @@ enum Sounds {
             gustPlayer?.stop()
             isGusting = false
         }
+        gustLevel = 0
         guard isBreathing else { return }
         breath?.stop()
         isBreathing = false
