@@ -84,6 +84,18 @@ def main():
     print("  价格：", mark(get(f"v1/apps/{app}/appPriceSchedule", token)))
     print("  在哪些地区卖：", mark(get(f"v1/apps/{app}/appAvailabilityV2", token)))
 
+    print("== 测试版在手机上用得怎么样（苹果记的，要过一阵才有数）")
+    for build in get("v1/builds", token, **{"filter[app]": app, "sort": "-uploadedDate", "limit": 8}) or []:
+        counts = {}
+        for group in get(f"v1/builds/{build['id']}/metrics/betaBuildUsages", token) or []:
+            for point in group.get("dataPoints") or []:
+                for name, value in (point.get("values") or {}).items():
+                    counts[name] = counts.get(name, 0) + (value or 0)
+        words = " · ".join(f"{text} {counts[name]}" for name, text in
+                           [("installCount", "装过"), ("sessionCount", "打开"), ("crashCount", "闪退"),
+                            ("feedbackCount", "反馈")] if name in counts)
+        print(f"  ({attributes(build).get('version')}) {words or '还没有数'}")
+
     print("== TestFlight 外部测试（给外人试，要先过一次苹果的测试版审核）")
     groups = get(f"v1/apps/{app}/betaGroups", token) or []
     outside = [g for g in groups if not attributes(g).get("isInternalGroup")]
