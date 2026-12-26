@@ -18,6 +18,47 @@ struct VirtualSmoke: Codable, Equatable, Sendable, Identifiable {
     var craving: Craving?
     /// 这一根里出过的那一样「不对劲」（Oddity 的 rawValue）；大多数的烟没有，是 nil。早先的存档里没有这一项。
     var oddity: String?
+    /// 这一根是怎么抽的（抽完那张记录卡上写的几行）。2026-12-26 以前的存档里没有这一项。
+    var note: SmokeNote?
+}
+
+/// 一根烟抽完留下的那几行：在哪、什么风、几口、多久、几口是使劲吹出去的、窗外碰上了什么。
+/// 抽完的卡片上写的就是它，记录页点开它点亮的那扇窗，看到的还是它。
+/// 名字都存成文字（rawValue），道理跟 SightingRecord 一样：退回旧版本也不至于整份记录读不出来。
+struct SmokeNote: Codable, Equatable, Sendable {
+    /// 在哪抽的（Backdrop 的 rawValue）。
+    var place: String
+    /// 风从左边来（true）还是右边来（false）；那儿没有一直往一边吹的风是 nil（Breeze.isFromLeft）。
+    var windFromLeft: Bool?
+    /// 吸了几口、用了多久（秒）、其中几口是自己使劲吹出去的。
+    var puffs: Int
+    var seconds: Double
+    var blown = 0
+    /// 窗外碰上的（Sighting 的 rawValue），按先后。
+    var seen: [String] = []
+    /// 那一样「不对劲」是第几口出来的（0 是还没吸第一口）；没出过是 nil。
+    var oddPuff: Int?
+
+    init(place: Backdrop, windFromLeft: Bool? = nil, stats: RitualScene.Stats, seen: [Sighting] = [],
+         oddPuff: Int? = nil) {
+        self.place = place.rawValue
+        self.windFromLeft = windFromLeft
+        puffs = stats.puffs
+        seconds = stats.seconds
+        blown = stats.blown
+        self.seen = seen.map(\.rawValue)
+        self.oddPuff = oddPuff
+    }
+
+    /// 在哪；这个版本不认识的是 nil。
+    var backdrop: Backdrop? {
+        Backdrop(rawValue: place)
+    }
+
+    /// 窗外碰上的几样，这个版本不认识的跳过。
+    var sightings: [Sighting] {
+        seen.compactMap(Sighting.init(rawValue:))
+    }
 }
 
 /// 抽了一根真烟。只记一笔，别的记录都不动。

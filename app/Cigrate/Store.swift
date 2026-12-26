@@ -55,9 +55,10 @@ final class Store {
     // MARK: - 记录
 
     /// 抽完一根虚拟烟：记一次「忍住了」。craving 是「现在还想抽吗」的回答，跳过是 nil；
-    /// oddity 是这一根里出过的那一样「不对劲」，大多数时候没有。
-    func addVirtualSmoke(craving: Craving?, oddity: Oddity? = nil) {
-        journal.virtualSmokes.append(VirtualSmoke(date: .now, craving: craving, oddity: oddity?.rawValue))
+    /// oddity 是这一根里出过的那一样「不对劲」，大多数时候没有；note 是抽完的卡片上写的那几行。
+    /// date 是抽完的那一刻：卡片摆着过一会儿才回答的，也算在抽完的时候（跟卡片上写的一样）。
+    func addVirtualSmoke(craving: Craving?, oddity: Oddity? = nil, note: SmokeNote? = nil, date: Date = .now) {
+        journal.virtualSmokes.append(VirtualSmoke(date: date, craving: craving, oddity: oddity?.rawValue, note: note))
         save()
     }
 
@@ -300,9 +301,15 @@ extension Store {
         for index in 0..<count {
             // 最近的三次落在今天，其余的往前排
             let ago = index < 3 ? TimeInterval(index) * 1800 : Double(index) / Double(count) * Double(days) * day
-            // 最近的那一根出过一样「不对劲」（记录页点开它那扇窗看得到）
-            journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: answers[index % answers.count],
-                                                      oddity: index == 0 ? Oddity.otherBreath.rawValue : nil))
+            // 最近的那一根出过一样「不对劲」，也有抽完留下的那几行（记录页点开它那扇窗看得到）
+            var smoke = VirtualSmoke(date: now - ago, craving: answers[index % answers.count])
+            if index == 0 {
+                smoke.oddity = Oddity.otherBreath.rawValue
+                smoke.note = SmokeNote(place: .rooftop, windFromLeft: true,
+                                       stats: RitualScene.Stats(puffs: 7, seconds: 272, blown: 3),
+                                       seen: [.shootingStar, .cat], oddPuff: 4)
+            }
+            journal.virtualSmokes.append(smoke)
         }
         if days > 5 {
             journal.realSmokes = [RealSmoke(date: now - 5 * day)]

@@ -77,15 +77,6 @@ struct StatsView: View {
         }
     }
 
-    /// 点开一扇窗，那一次叫什么：平时是「熬过了一阵」，平安夜、圣诞节那两天写明是哪天。
-    fileprivate static func occasion(_ date: Date) -> String {
-        switch Christmas.feast(on: date) {
-        case .eve: tr("平安夜，熬过了一阵")
-        case .day: tr("圣诞节，熬过了一阵")
-        case nil: tr("熬过了一阵")
-        }
-    }
-
     /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
     private static var previewAnchor: UnitPoint? {
         switch PreviewScreen.requested {
@@ -111,7 +102,8 @@ private struct PageGlow: View {
 /// 顶上的全景：天台上看出去的那片城市（跟「抽一根」的天台是同一幅）。天色是没抽真烟的日子走到哪了，
 /// 第 30 天日出；亮着的窗是忍住的次数；刚开始的头三天和抽了真烟的那天在下雨。
 /// 左下角是没抽真烟的日子有多少天，右上角是离天亮还有几天。
-/// 你点亮的那些窗（每忍住一次一扇）点一下，左上角写着是哪一晚、当时还想不想抽。
+/// 你点亮的那些窗（每忍住一次一扇）点一下，城底下出来那一根留下的几行（WindowNote）：哪一晚、在哪、什么风、
+/// 几口、碰上了什么；还能一根一根往前翻。
 private struct NightHero: View {
     let journal: Journal
     let now: Date
@@ -120,6 +112,8 @@ private struct NightHero: View {
 
     var body: some View {
         let scenery = journal.scenery(place: .rooftop, now: now)
+        // 有窗可以点开的有几根
+        let lit = min(journal.resistedCount, Skyline.mine.count)
         VStack(alignment: .leading, spacing: 8) {
             SkylineView(scenery: scenery, highlight: picked) { window in
                 withAnimation(.easeInOut(duration: 0.25)) {
@@ -153,27 +147,36 @@ private struct NightHero: View {
                     .allowsHitTesting(false)
                     .accessibilityElement(children: .combine)
             }
-            .overlay(alignment: .topLeading) {
-                if let picked, let smoke = journal.resist(lighting: picked) {
-                    diary(smoke)
-                        .padding(12)
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                }
-            }
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-            if journal.resistedCount > 0 {
-                Text(tr("点一扇亮着的窗，看是哪一晚点亮的"))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                    .padding(.horizontal, 4)
-                    .accessibilityHidden(true)
+            if let picked, let smoke = journal.resist(lighting: picked) {
+                WindowNote(smoke: smoke, hasOlder: picked > 0, hasNewer: picked + 1 < lit) { step in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        self.picked = picked + step
+                    }
+                }
+                .padding(.top, 4)
+                .transition(.opacity)
+            } else if lit > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(tr("点一扇亮着的窗，看是哪一晚点亮的"))
+                        .foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    // 窗很小，不想找的话从最近的一根看起
+                    Button(tr("看最近的一根")) {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            picked = lit - 1
+                        }
+                    }
+                    .foregroundStyle(Theme.amber)
+                }
+                .font(.footnote)
+                .padding(.horizontal, 4)
             }
         }
         .onAppear {
             if PreviewScreen.requested == .statsWindow {
-                let lit = min(journal.resistedCount, Skyline.mine.count)
                 picked = lit > 0 ? lit - 1 : nil
             }
         }
@@ -200,32 +203,6 @@ private struct NightHero: View {
             }
             .font(.subheadline.weight(.semibold))
         }
-    }
-
-    /// 左上角：点开的那扇窗是哪一晚点亮的，当时还想不想抽。
-    private func diary(_ smoke: VirtualSmoke) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(smoke.date.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(AppLanguage.locale)))
-                .font(Theme.serif(16))
-                .foregroundStyle(Theme.text)
-            Text(StatsView.occasion(smoke.date))
-                .font(.caption)
-                .foregroundStyle(Theme.amber)
-            Text(smoke.craving.map { tr("当时：%@", $0.title) } ?? tr("没回答"))
-                .font(.caption)
-                .foregroundStyle(Theme.text.opacity(0.75))
-            if let odd = smoke.oddity.flatMap(Oddity.init(rawValue:)) {
-                // 那一根里出过一样「不对劲」：在它点亮的这扇窗上也写一笔
-                Text(tr("这一根有点不对劲：%@", odd.title))
-                    .font(.caption)
-                    .foregroundStyle(Theme.text.opacity(0.75))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.amber.opacity(0.35)))
-        .accessibilityElement(children: .combine)
     }
 }
 

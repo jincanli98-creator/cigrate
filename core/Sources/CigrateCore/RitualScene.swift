@@ -152,6 +152,8 @@ struct RitualScene: Sendable {
     var oddityCue: OddityCue?
     /// 这一根里已经出来了的那一样；还没出来是 nil。界面看到 Event.oddity 来读它、记下来。
     private(set) var oddity: Oddity?
+    /// 它是第几口出来的（正吸着的那口也算；0 是还没吸第一口）。抽完的卡片上写。
+    private(set) var oddityPuff = 0
     /// 借来的那扇窗现在多亮，0...1（Oddity.borrowedWindow：跟着吸气亮、松口暗）。画背景的看它。
     private(set) var windowGlow = 0.0
     /// 借的是第几扇「你的窗」；没借是 nil。
@@ -847,7 +849,7 @@ struct RitualScene: Sendable {
     }
 
     /// 多长的烟灰吹得动（点）。太短的贴在火星上，吹不掉。
-    static let looseAsh = 10.0
+    static let looseAsh = 12.0
     /// 吹到多使劲算使足了劲；这么使劲连着吹多久（秒），烟灰就掉。
     static let hardest = 0.7
     static let ashHolds = 0.2
@@ -970,6 +972,7 @@ struct RitualScene: Sendable {
         phase = .ready
         oddityCue = nil
         oddity = nil
+        oddityPuff = 0
         windowGlow = 0
         breathWindow = nil
         windowBreaths = 0
@@ -1064,6 +1067,7 @@ struct RitualScene: Sendable {
     /// 这一样出来了：记下来，告诉界面。
     private mutating func show(_ kind: Oddity) {
         oddity = kind
+        oddityPuff = puffs + (isInhaling ? 1 : 0)
         events.append(.oddity)
     }
 

@@ -62,6 +62,8 @@ struct RitualView: View {
     @State private var sightingTap: (start: Double, at: Double, point: Vec)?
     /// 这一次按下去点中了窗外的小事：这一下不交给 RitualScene（不吸气、不搅烟）。
     @State private var touchIsSighting = false
+    /// 这一根是什么时候抽完的：卡片上写的就是它，回答得晚了也记在这一刻。
+    @State private var finishedAt = Date.now
     /// 头一回碰上的那一样：按钮上面那一行先说一声「新的见闻」（见 sightingLine）。
     @State private var discovery: Sighting?
     @State private var discoveryAt = Date.distantPast
@@ -159,6 +161,7 @@ struct RitualView: View {
             }
             .onChange(of: scene.phase) { _, phase in
                 if phase == .done {
+                    finishedAt = .now
                     hush()
                     // 抽完的卡片上，城里为这一根亮了一扇窗
                     Haptics.window()
@@ -448,7 +451,7 @@ struct RitualView: View {
             HStack(alignment: .top, spacing: 28) {
                 Group {
                     if scene.cigarette.isLit {
-                        stat(RitualView.clock(scene.smokingSeconds), tr("用时"))
+                        stat(SmokeNoteRows.clock(scene.smokingSeconds), tr("用时"))
                         stat(String(scene.puffs), tr("口"))
                     } else {
                         stat(String(store.journal.resistedCount(on: .now)), tr("今天忍住的次数"))
@@ -792,8 +795,18 @@ struct RitualView: View {
         }
     }
 
-    /// 这一根结束以后盖在画面上的那张卡片：吸了几口、用了多久；城里为这一根亮了一扇窗（圈出来）；
-    /// 开头写的那句为什么想戒；问一句还想不想抽。
+    /// 这一根留下的那几行：抽完的卡片上写的，回答了以后跟着这一次记下来。
+    private var note: SmokeNote {
+        let stats = scene.endStats ?? RitualScene.Stats(puffs: scene.puffs, seconds: scene.smokingSeconds,
+                                                        blown: scene.blown)
+        let seen = sightings.slots.filter { noticed.contains($0.start) }.map(\.sighting)
+        return SmokeNote(place: store.place, windFromLeft: scene.breeze.isFromLeft, stats: stats, seen: seen,
+                         oddPuff: scene.oddity == nil ? nil : scene.oddityPuff)
+    }
+
+    /// 这一根结束以后盖在画面上的那张记录卡：几点抽完的、在哪；城里为这一根亮了一扇窗（圈出来）；
+    /// 几口、多久、什么风、窗外碰上了什么、哪里不对劲（SmokeNoteRows）；开头写的那句为什么想戒；问一句还想不想抽。
+    /// 不说「你没有真的抽」、不写「+1」（2026-12-26 改的）：是把这一根记下来，不是给人打分。
     private var endCard: some View {
         // 这一根点亮的是第几扇你的窗（回答了才记下来，所以这会儿还没算进去）
         let window = store.journal.resistedCount
@@ -805,24 +818,16 @@ struct RitualView: View {
                 .opacity(0.5)
                 .ignoresSafeArea()
             VStack(spacing: 0) {
-                Text(tr("这一根"))
-                    .font(.footnote)
-                    .tracking(4)
-                    .foregroundStyle(amberColor)
-                Text(tr("你没有真的抽"))
-                    .font(Theme.serif(27))
+                Text(finishedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale)))
+                    .font(Theme.serif(44))
+                    .monospacedDigit()
                     .foregroundStyle(inkColor)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-                HStack(spacing: 0) {
-                    endStat(String(scene.endStats?.puffs ?? 0), tr("口"))
-                    endStat(RitualView.clock(scene.endStats?.seconds ?? 0), tr("用时"))
-                    endStat("+1", tr("忍住"))
-                }
-                .padding(.vertical, 10)
-                .overlay(alignment: .top) { divider }
-                .overlay(alignment: .bottom) { divider }
+                Text(finishedAt.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
+                    .locale(AppLanguage.locale)) + " · " + store.place.title)
+                    .font(.footnote)
+                    .foregroundStyle(amberColor)
+                    .padding(.top, 2)
+                    .padding(.bottom, 14)
                 if window < Skyline.mine.count {
                     // 跟记录页顶上是同一片城：新亮的那一扇圈出来
                     // 高矮不能再少：你的窗最靠下的那几扇要露在女儿墙上面（Skyline.mineLimit）
@@ -830,21 +835,18 @@ struct RitualView: View {
                         .frame(height: 142)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.1)))
-                        .padding(.top, 16)
                 }
-                Text(RitualView.windowLine(window, at: .now))
+                Text(RitualView.windowLine(window, at: finishedAt))
                     .font(.footnote)
                     .foregroundStyle(softInkColor)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 10)
-                if let odd = scene.oddity {
-                    // 这一根里出过一样「不对劲」：抽着的时候什么都没说，这会儿才告诉你它叫什么
-                    Text(tr("这一根有点不对劲：%@", odd.title))
-                        .font(.footnote)
-                        .foregroundStyle(amberColor)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 6)
-                }
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+                // 抽着的时候「不对劲」什么都没说，这会儿才告诉你它叫什么
+                SmokeNoteRows(note: note, oddity: scene.oddity)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { divider }
+                    .overlay(alignment: .bottom) { divider }
                 if let reason = store.journal.reason {
                     // 开头自己写的那句「为什么想戒」
                     Text(reason)
@@ -858,7 +860,7 @@ struct RitualView: View {
                 Text(tr("现在还想抽吗？"))
                     .font(.subheadline)
                     .foregroundStyle(hintColor)
-                    .padding(.top, 20)
+                    .padding(.top, 16)
                     .padding(.bottom, 10)
                 HStack(spacing: 8) {
                     ForEach(Craving.allCases, id: \.self) { craving in
@@ -964,12 +966,6 @@ struct RitualView: View {
         Rectangle()
             .fill(Color.white.opacity(0.14))
             .frame(height: 1)
-    }
-
-    /// 比如「1:05」。
-    private static func clock(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds))
-        return String(total / 60) + ":" + String(format: "%02d", total % 60)
     }
 
     // MARK: - 流程
@@ -1140,7 +1136,7 @@ struct RitualView: View {
 
     /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
     private func record(_ craving: Craving?) {
-        store.addVirtualSmoke(craving: craving, oddity: scene.oddity)
+        store.addVirtualSmoke(craving: craving, oddity: scene.oddity, note: note, date: finishedAt)
         scene.reset(tuning: store.recipe)
         sightings = .none
         discovery = nil
@@ -1231,6 +1227,13 @@ struct RitualView: View {
             }
             _ = next.takeEvents()
             scene = next
+            // 「-seen shootingStar,cat」：这一根里窗外碰上过这几样
+            let seen = (UserDefaults.standard.string(forKey: "seen") ?? "").split(separator: ",")
+                .compactMap { Sighting(rawValue: String($0)) }
+            sightings = SightingPlan(slots: seen.enumerated().map { index, kind in
+                SightingPlan.Slot(sighting: kind, start: Double(index), seed: 1)
+            })
+            noticed = Set(sightings.slots.map(\.start))
         case .oddity:
             // 自己抽上几秒，让要看的那一样「不对劲」出来，停在看得最清楚的那一下（tick 里不再往前走）
             var next = scene

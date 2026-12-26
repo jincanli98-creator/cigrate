@@ -51,6 +51,40 @@ struct JournalTests {
         #expect(journal.profile.packPrice == 30)
     }
 
+    @Test func whatWasWrittenAboutASmokeIsKept() throws {
+        var journal = Journal(startDate: date(12, 1))
+        let stats = RitualScene.Stats(puffs: 7, seconds: 272, blown: 3)
+        let note = SmokeNote(place: .rooftop, windFromLeft: true, stats: stats, seen: [.shootingStar, .cat], oddPuff: 4)
+        journal.virtualSmokes = [VirtualSmoke(date: date(12, 2), craving: .gone, oddity: Oddity.otherBreath.rawValue,
+                                              note: note)]
+        let saved = try JSONEncoder().encode(journal)
+        let loaded = try JSONDecoder().decode(Journal.self, from: saved)
+        #expect(loaded == journal)
+        let kept = try #require(loaded.virtualSmokes.first?.note)
+        #expect(kept.backdrop == .rooftop)
+        #expect(kept.sightings == [.shootingStar, .cat])
+        #expect(kept.puffs == 7 && kept.blown == 3 && kept.oddPuff == 4)
+        // 这个版本不认识的地方、见闻：跳过，别的照样读得出来
+        var strange = kept
+        strange.place = "moon"
+        strange.seen = ["cat", "whale"]
+        #expect(strange.backdrop == nil)
+        #expect(strange.sightings == [.cat])
+    }
+
+    @Test func aSaveWithoutTheNotesStillLoads() throws {
+        // 早先的存档：忍住的那几次没有留下几行
+        let json = #"""
+            {"profile": {"packPrice": 30, "packSize": 20}, "startDate": 0, "realSmokes": [],
+             "virtualSmokes": [{"id": "6F9619FF-8B86-D011-B42D-00C04FC964FF", "date": 60, "craving": "less"}]}
+            """#
+        let journal = try JSONDecoder().decode(Journal.self, from: Data(json.utf8))
+        #expect(journal.virtualSmokes.count == 1)
+        #expect(journal.virtualSmokes[0].note == nil)
+        #expect(journal.virtualSmokes[0].oddity == nil)
+        #expect(journal.virtualSmokes[0].craving == .less)
+    }
+
     @Test func countsByHourOfDay() {
         var journal = Journal(startDate: date(12, 1))
         journal.virtualSmokes = [

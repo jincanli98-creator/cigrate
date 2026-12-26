@@ -443,6 +443,23 @@
         }
       }
     },
+    "不对劲" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odd"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不对劲"
+          }
+        }
+      }
+    },
     "不对劲的事" : {
       "localizations" : {
         "en" : {
@@ -727,23 +744,6 @@
         }
       }
     },
-    "你没有真的抽" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You didn't really smoke"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你没有真的抽"
-          }
-        }
-      }
-    },
     "你的记录（忍住的次数、记下的真烟、走过的一程、碰上的见闻、你填的一天几根和一包多少钱、为什么想少抽的那句话）和设置只存在这台手机上，不会发给我们，也不会发给任何第三方。用系统的备份时它们会进你自己的备份里，那照你在系统里的设置来。" : {
       "localizations" : {
         "en" : {
@@ -963,6 +963,23 @@
         }
       }
     },
+    "前一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前一根"
+          }
+        }
+      }
+    },
     "午夜蓝" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1065,6 +1082,23 @@
         }
       }
     },
+    "后一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后一根"
+          }
+        }
+      }
+    },
     "吐出的烟" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1163,6 +1197,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "吸满了，松开"
+          }
+        }
+      }
+    },
+    "吹出去" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blown out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "吹出去"
           }
         }
       }
@@ -1704,6 +1755,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "天台上的那片城市：天亮到哪了，一眼看得见。"
+          }
+        }
+      }
+    },
+    "头顶出风口的风" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The air vent overhead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头顶出风口的风"
           }
         }
       }
@@ -3225,6 +3293,40 @@
         }
       }
     },
+    "楼间风，从右边来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rooftop wind, from the right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楼间风，从右边来"
+          }
+        }
+      }
+    },
+    "楼间风，从左边来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rooftop wind, from the left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楼间风，从左边来"
+          }
+        }
+      }
+    },
     "横向风" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3428,6 +3530,57 @@
         }
       }
     },
+    "没有风" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wind"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有风"
+          }
+        }
+      }
+    },
+    "没有风，空气很潮" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wind, damp air"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有风，空气很潮"
+          }
+        }
+      }
+    },
+    "没有风，车在轻轻地晃" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wind, just the train swaying"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有风，车在轻轻地晃"
+          }
+        }
+      }
+    },
     "流星" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3543,6 +3696,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "海边"
+          }
+        }
+      }
+    },
+    "海风，从右边来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sea breeze, from the right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海风，从右边来"
+          }
+        }
+      }
+    },
+    "海风，从左边来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sea breeze, from the left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海风，从左边来"
           }
         }
       }
@@ -4208,6 +4395,23 @@
         }
       }
     },
+    "看最近的一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the latest one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看最近的一根"
+          }
+        }
+      }
+    },
     "真烟" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4325,6 +4529,23 @@
         }
       }
     },
+    "窗外" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗外"
+          }
+        }
+      }
+    },
     "窗外有极光" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4354,6 +4575,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "窗边"
+          }
+        }
+      }
+    },
+    "第 %@ 口，%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puff %@: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %@ 口，%@"
           }
         }
       }
@@ -5083,23 +5321,6 @@
         }
       }
     },
-    "这一根" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This one"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这一根"
-          }
-        }
-      }
-    },
     "这一根有点不对劲：%@" : {
       "localizations" : {
         "en" : {
@@ -5603,6 +5824,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "颜色"
+          }
+        }
+      }
+    },
+    "风" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风"
           }
         }
       }
