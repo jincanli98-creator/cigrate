@@ -29,10 +29,10 @@ struct OddityTests {
 
     @Test func theFirstOnesAreOrdinary() {
         for day in [20_000, 20_001, 20_002] {
-            #expect(OddityPlan.cue(count: 0, day: day, place: .rooftop, hasLid: true, seen: []) == nil)
-            #expect(OddityPlan.cue(count: 1, day: day, place: .rooftop, hasLid: true, seen: []) == nil)
+            #expect(OddityPlan.cue(count: 0, day: day, place: .rooftop, seen: []) == nil)
+            #expect(OddityPlan.cue(count: 1, day: day, place: .rooftop, seen: []) == nil)
             // 第三根一定有一样
-            #expect(OddityPlan.cue(count: OddityPlan.firstAt, day: day, place: .rooftop, hasLid: true, seen: []) != nil)
+            #expect(OddityPlan.cue(count: OddityPlan.firstAt, day: day, place: .rooftop, seen: []) != nil)
         }
     }
 
@@ -40,10 +40,10 @@ struct OddityTests {
         // 碰上过头一样以后，一根接一根抽三百根（每一根安排了的都出来了）
         var met = 0, justHad = false, longest = 0, streak = 0
         for count in 3..<303 {
-            let first = OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true,
+            let first = OddityPlan.cue(count: count, day: 20_100, place: .rooftop,
                                        seen: [.hangingAsh], justHad: justHad)
             // 同一根每次算出来的一样
-            #expect(first == OddityPlan.cue(count: count, day: 20_100, place: .rooftop, hasLid: true,
+            #expect(first == OddityPlan.cue(count: count, day: 20_100, place: .rooftop,
                                             seen: [.hangingAsh], justHad: justHad))
             if let cue = first {
                 met += 1
@@ -53,14 +53,14 @@ struct OddityTests {
             streak = justHad ? 0 : streak + 1
             longest = max(longest, streak)
         }
-        // 三成上下：有，但大多数的烟没有；也不会一连几十根都没有
-        #expect(met > 60 && met < 130)
-        #expect(longest < 20)
+        // 两成上下：有，但大多数的烟没有；也不会一连几十根都没有
+        #expect(met > 45 && met < 90)
+        #expect(longest < 25)
     }
 
     @Test func neverTwoInARow() {
         for count in 2..<200 {
-            #expect(OddityPlan.cue(count: count, day: 20_150, place: .rooftop, hasLid: true, seen: [],
+            #expect(OddityPlan.cue(count: count, day: 20_150, place: .rooftop, seen: [],
                                    justHad: true) == nil)
         }
     }
@@ -68,31 +68,41 @@ struct OddityTests {
     @Test func theFirstOneKeepsComingUntilItIsMet() {
         // 安排了不一定出得来（比如一直没弹灰）：一样都没碰上过的时候，后面每一根都安排
         for count in 2..<60 {
-            #expect(OddityPlan.cue(count: count, day: 20_160, place: .sea, hasLid: false, seen: []) != nil)
+            #expect(OddityPlan.cue(count: count, day: 20_160, place: .sea, lighter: LighterKind.torch.spec,
+                                    seen: []) != nil)
         }
     }
 
     @Test func theOnesNotMetYetComeFirst() {
         let all = Set(Oddity.allCases)
         for missing in Oddity.allCases {
-            let cue = OddityPlan.cue(count: OddityPlan.firstAt, day: 20_200, place: .rooftop, hasLid: true,
+            let cue = OddityPlan.cue(count: OddityPlan.firstAt, day: 20_200, place: .rooftop,
                                      seen: all.subtracting([missing]))
             #expect(cue?.kind == missing)
         }
         // 都碰上过了：还会再来
-        #expect(OddityPlan.cue(count: OddityPlan.firstAt, day: 20_200, place: .rooftop, hasLid: true, seen: all) != nil)
+        #expect(OddityPlan.cue(count: OddityPlan.firstAt, day: 20_200, place: .rooftop, seen: all) != nil)
     }
 
     @Test func onlyWhatCanHappenHere() {
         for count in 2..<200 {
-            // 没有盖子的打火机不会自己开盖；不在天台没有那片城的窗
-            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, hasLid: false, seen: []) {
+            // 没有盖子的打火机不会自己开盖，不搓火轮的没有「迟到的火」；不在天台没有那片城的窗；
+            // 彩虹的火本来就一直在变颜色，变不出来
+            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, lighter: LighterKind.torch.spec,
+                                        tint: .rainbow, seen: []) {
                 #expect(cue.kind != .restlessLighter)
                 #expect(cue.kind != .borrowedWindow)
+                #expect(cue.kind != .lateFlame)
+                #expect(cue.kind != .strangeFlame)
+            }
+            // 电弧的有盖子，可是按按钮的
+            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, lighter: LighterKind.arc.spec,
+                                        seen: []) {
+                #expect(cue.kind != .lateFlame)
             }
             // 你的窗都亮完了：没有窗可借
             let late = Skyline.mine.count + count
-            if let cue = OddityPlan.cue(count: late, day: 20_300, place: .rooftop, hasLid: true, seen: []) {
+            if let cue = OddityPlan.cue(count: late, day: 20_300, place: .rooftop, seen: []) {
                 #expect(cue.kind != .borrowedWindow)
             }
         }
@@ -272,6 +282,172 @@ struct OddityTests {
                            y: scene.stage.height * Skyline.horizonShare + corner.y + Skyline.windowHeight / 2)
             #expect(!scene.lighter.contains(spot))
         }
+    }
+
+    @Test func theEmberDrawsByItself() {
+        var scene = lit(with: .phantomPuff, seed: 71)
+        var plain = RitualScene(tuning: tuning, seed: 71)
+        plain.ignite(tuning: tuning)
+        run(&scene, seconds: 1.2, tuning: tuning)
+        run(&plain, seconds: 1.2, tuning: tuning)
+        #expect(scene.oddity == .phantomPuff)
+        #expect(scene.takeEvents().contains(.oddity))
+        // 没人碰：不算一口，可是烟头跟有人在吸一样亮，烧得也一样快
+        #expect(scene.isPhantomPuff)
+        #expect(!scene.isInhaling && scene.puffs == 0)
+        #expect(scene.cigarette.glow > plain.cigarette.glow + 0.2)
+        #expect(scene.cigarette.burn > plain.cigarette.burn * 2)
+        // 两秒不到就过去了，没有吐气
+        run(&scene, seconds: 1.2, tuning: tuning)
+        #expect(!scene.isPhantomPuff)
+        #expect(!scene.isExhaling && scene.puffs == 0)
+        #expect(!scene.takeEvents().contains(.exhale))
+    }
+
+    @Test func yourOwnPuffTakesOver() {
+        var scene = lit(with: .phantomPuff, seed: 72)
+        run(&scene, seconds: 0.5, tuning: tuning)
+        #expect(scene.isPhantomPuff)
+        // 你一吸，它就让给你
+        scene.startInhale()
+        #expect(!scene.isPhantomPuff)
+        run(&scene, seconds: 1, tuning: tuning)
+        scene.endInhale(tuning: tuning)
+        #expect(scene.puffs == 1)
+        run(&scene, seconds: 6, tuning: tuning)
+        #expect(!scene.isPhantomPuff)
+    }
+
+    @Test func theFlameComesLate() {
+        var sure = tuning
+        sure.igniteChance = 1
+        var scene = RitualScene(tuning: sure, seed: 73)
+        scene.oddityCue = OddityCue(kind: .lateFlame, after: 0)
+        scene.setLid(open: true)
+        run(&scene, seconds: 0.6, tuning: sure)
+        _ = scene.takeEvents()
+        // 本来一搓就着的：这一下只蹦火星
+        scene.strike(tuning: sure)
+        #expect(!scene.lighter.isLit)
+        #expect(!scene.lighter.sparks.isEmpty)
+        run(&scene, seconds: 0.4, tuning: sure)
+        #expect(!scene.lighter.isLit)
+        #expect(scene.oddity == nil)
+        #expect(scene.takeEvents() == [.wheel])
+        // 手拿开了，它自己着了
+        run(&scene, seconds: 0.4, tuning: sure)
+        #expect(scene.lighter.isLit)
+        #expect(scene.oddity == .lateFlame)
+        #expect(scene.takeEvents() == [.ignite, .oddity])
+        // 灭了再搓：照平常的来，不再迟到
+        scene.setLid(open: false)
+        run(&scene, seconds: 0.6, tuning: sure)
+        scene.setLid(open: true)
+        run(&scene, seconds: 0.6, tuning: sure)
+        scene.strike(tuning: sure)
+        #expect(scene.lighter.isLit)
+    }
+
+    @Test func aHurriedThumbStillGetsAFlame() {
+        // 一直不停手地搓：头三下只蹦火星，第四下照平常着，不会一直打不着
+        var sure = tuning
+        sure.igniteChance = 1
+        var scene = RitualScene(tuning: sure, seed: 74)
+        scene.oddityCue = OddityCue(kind: .lateFlame, after: 0)
+        scene.setLid(open: true)
+        run(&scene, seconds: 0.6, tuning: sure)
+        for _ in 0..<3 {
+            scene.strike(tuning: sure)
+            #expect(!scene.lighter.isLit)
+            run(&scene, seconds: 0.25, tuning: sure)
+        }
+        scene.strike(tuning: sure)
+        #expect(scene.lighter.isLit)
+        run(&scene, seconds: 1, tuning: sure)
+        #expect(scene.oddity == nil)
+        // 盖子合上了，等着自己着的那一下也不来
+        var closed = RitualScene(tuning: sure, seed: 75)
+        closed.oddityCue = OddityCue(kind: .lateFlame, after: 0)
+        closed.setLid(open: true)
+        run(&closed, seconds: 0.6, tuning: sure)
+        closed.strike(tuning: sure)
+        closed.setLid(open: false)
+        run(&closed, seconds: 1.5, tuning: sure)
+        #expect(!closed.lighter.isLit)
+        #expect(closed.oddity == nil)
+    }
+
+    @Test func theFlameTurnsAnotherColour() {
+        var sure = tuning
+        sure.igniteChance = 1
+        var scene = RitualScene(tuning: sure, seed: 76)
+        scene.oddityCue = OddityCue(kind: .strangeFlame, after: 0)
+        scene.setLid(open: true)
+        run(&scene, seconds: 0.6, tuning: sure)
+        scene.strike(tuning: sure)
+        run(&scene, seconds: 0.3, tuning: sure)
+        // 先照平常烧一小会儿
+        #expect(scene.lighter.isLit)
+        #expect(scene.lighter.strange == 0)
+        #expect(scene.lighter.flutter == 1)
+        run(&scene, seconds: 1, tuning: sure)
+        #expect(scene.oddity == .strangeFlame)
+        #expect(scene.takeEvents().contains(.oddity))
+        // 变过去了，一动不动
+        #expect(scene.lighter.strange > 0.99)
+        #expect(scene.lighter.flutter < 0.01)
+        // 又变回来，火一直着着
+        run(&scene, seconds: 3, tuning: sure)
+        #expect(scene.lighter.strange == 0)
+        #expect(scene.lighter.flutter == 1)
+        #expect(scene.lighter.isLit)
+        // 点着以后这一根还记着出过它，不再出别的
+        scene.ignite(tuning: sure)
+        #expect(scene.oddity == .strangeFlame && scene.oddityPuff == 0)
+        // 换一根，干干净净的
+        scene.finish(.stub, tuning: sure)
+        run(&scene, seconds: 2, tuning: sure)
+        scene.reset(tuning: sure)
+        #expect(scene.oddity == nil && scene.lighter.strange == 0)
+    }
+
+    @Test func theStrangeColourIsFarFromTheUsualOne() {
+        for tint in FlameTint.allCases {
+            guard let stranger = tint.stranger else {
+                #expect(tint == .rainbow)
+                continue
+            }
+            for style in [LighterSpec.Flame.soft, .jet, .arc] {
+                let usual = tint.colors(for: style, time: 0), odd = stranger.colors(for: style, time: 0)
+                let red: Double = abs(usual.low.r - odd.low.r), green: Double = abs(usual.low.g - odd.low.g)
+                let blue: Double = abs(usual.low.b - odd.low.b)
+                #expect(red + green + blue > 150)
+                // 还没换是原来的，换过去一半在中间，换到头就是那一种
+                #expect(usual.mixed(with: odd, share: 0) == usual)
+                #expect(abs(usual.mixed(with: odd, share: 0.5).low.r - (usual.low.r + odd.low.r) / 2) < 1e-9)
+                let whole = usual.mixed(with: odd, share: 1)
+                #expect(abs(whole.low.g - odd.low.g) < 1e-9 && abs(whole.glow.b - odd.glow.b) < 1e-9)
+            }
+        }
+    }
+
+    @Test func whichPuffItCameOn() {
+        // 第二口吸着的时候出来的，记成第 2 口；一口都没吸就出来的是 0
+        var scene = RitualScene(tuning: tuning, seed: 77)
+        scene.ignite(tuning: tuning)
+        scene.startInhale()
+        run(&scene, seconds: 1, tuning: tuning)
+        scene.endInhale(tuning: tuning)
+        run(&scene, seconds: 3, tuning: tuning)
+        scene.oddityCue = OddityCue(kind: .borrowedWindow, after: 0)
+        scene.startInhale()
+        run(&scene, seconds: 0.2, tuning: tuning)
+        #expect(scene.oddity == .borrowedWindow)
+        #expect(scene.oddityPuff == 2)
+        var early = lit(with: .otherBreath, seed: 78)
+        run(&early, seconds: 0.2, tuning: tuning)
+        #expect(early.oddity == .otherBreath)
+        #expect(early.oddityPuff == 0)
     }
 
     @Test func oldRecordsStillRead() throws {

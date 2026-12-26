@@ -55,6 +55,9 @@ struct Lighter: Sendable {
     /// 这个地方自己的风横着有多快（Breeze；RitualScene 每帧告诉它）。只把火苗吹歪、吹得抖，**不会吹灭**：
     /// 手指扇的、嘴吹的才灭得了火。暗处没有风，是 0。原型里还没有。
     var breeze = 0.0
+    /// 火苗变成另一种颜色几成了，0...1（Oddity.strangeFlame；RitualScene 每帧告诉它）：变过去以后一动不动。
+    /// 平常是 0。变成哪一种看 FlameTint.stranger。
+    var strange = 0.0
     /// 手机歪了多少（弧度，正的是屏幕上的「下」偏向右边；RitualScene 每帧告诉它）。火苗朝上、火星往下掉、
     /// 塑料打火机里的液面找平，都看它。原型里还没有；是 0 的时候跟原型一模一样。
     var tilt = 0.0
@@ -187,9 +190,10 @@ struct Lighter: Sendable {
         return (Noise.clamp(dragged, -34, 34) + blown + tuning.wind * 0.25 + leaning) * spec.leanScale
     }
 
-    /// 火苗抖得厉害几倍：场景里有风就抖得凶。喷火只跟着抖一点，电弧不抖。没有风是 1。
+    /// 火苗抖得厉害几倍：场景里有风就抖得凶。喷火只跟着抖一点，电弧不抖。没有风是 1；
+    /// 变了颜色的火（strange）一动不动，是 0。
     var flutter: Double {
-        1 + 1.3 * min(1, abs(breeze) / 60) * min(1, spec.leanScale)
+        (1 + 1.3 * min(1, abs(breeze) / 60) * min(1, spec.leanScale)) * (1 - Noise.clamp(strange, 0, 1))
     }
 
     /// 这个点（烟头）在不在火里：火苗的上半段、喷火的那一道，或者电弧的正中间。
@@ -271,14 +275,19 @@ struct Lighter: Sendable {
             }
         }
         if random.unit() < tuning.igniteChance {
-            isLit = true
-            failTime = -9
-            burn = 0
-            flash = 1
+            light()
             return .caught
         }
         failTime = now
         return .sparked
+    }
+
+    /// 火着了。平常是搓着了（strike）；没人搓、自己着的是「迟到的火」（Oddity.lateFlame）。
+    mutating func light() {
+        isLit = true
+        failTime = -9
+        burn = 0
+        flash = 1
     }
 
     // MARK: - 每帧更新

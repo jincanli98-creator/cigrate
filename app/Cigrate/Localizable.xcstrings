@@ -1048,6 +1048,23 @@
         }
       }
     },
+    "变了颜色的火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The flame that changed color"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变了颜色的火"
+          }
+        }
+      }
+    },
     "变暗用时（秒）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3412,6 +3429,23 @@
         }
       }
     },
+    "没人吸的那一口" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The drag nobody took"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没人吸的那一口"
+          }
+        }
+      }
+    },
     "没划着，再划一下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5186,6 +5220,23 @@
         }
       }
     },
+    "车厢的灯灭了，只剩你手里这一点光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lights went out. Yours is the only one left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "车厢的灯灭了，只剩你手里这一点光"
+          }
+        }
+      }
+    },
     "轻点打火机，或者甩一下手机，打开盖子" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5519,6 +5570,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远处的雷暴"
+          }
+        }
+      }
+    },
+    "迟到的火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The late flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迟到的火"
           }
         }
       }

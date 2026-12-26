@@ -192,6 +192,18 @@ enum FlameTint: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// 「变了颜色的火」（Oddity.strangeFlame）变成哪一种：跟本来的差得远的，一眼看得出变了。
+    /// 彩虹的本来就一直在变，变不出来，是 nil。
+    var stranger: FlameTint? {
+        switch self {
+        case .natural, .violet: .emerald
+        case .emerald: .violet
+        case .ice: .crimson
+        case .crimson: .ice
+        case .rainbow: nil
+        }
+    }
+
     /// 色相 hue（0...1 转一圈）、饱和度 saturation、最亮的颜色，0...255。烟雾的彩虹也用它。
     static func rainbow(_ hue: Double, saturation: Double) -> (Double, Double, Double) {
         let h: Double = (hue - hue.rounded(.down)) * 6
@@ -225,6 +237,12 @@ struct FlameColors: Equatable, Sendable {
             self.g = g
             self.b = b
             self.a = a
+        }
+
+        /// 往 other 那边走 share 那么多（0 是自己，1 是它）。
+        func mixed(with other: Shade, share: Double) -> Shade {
+            Shade(Noise.lerp(r, other.r, share), Noise.lerp(g, other.g, share), Noise.lerp(b, other.b, share),
+                  Noise.lerp(a, other.a, share))
         }
     }
 
@@ -267,6 +285,20 @@ struct FlameColors: Equatable, Sendable {
         self.glowMid = glowMid
         self.glowEdge = glowEdge
         self.halo = halo
+    }
+
+    /// 往另一种火的颜色走 share 那么多（0 是自己，1 是它）：火苗变颜色的时候一层一层地换过去。
+    func mixed(with other: FlameColors, share: Double) -> FlameColors {
+        FlameColors(root: root.mixed(with: other.root, share: share), low: low.mixed(with: other.low, share: share),
+                    mid: mid.mixed(with: other.mid, share: share), high: high.mixed(with: other.high, share: share),
+                    tip: tip.mixed(with: other.tip, share: share),
+                    coreRoot: coreRoot.mixed(with: other.coreRoot, share: share),
+                    core: core.mixed(with: other.core, share: share),
+                    coreTip: coreTip.mixed(with: other.coreTip, share: share),
+                    glow: glow.mixed(with: other.glow, share: share),
+                    glowMid: glowMid.mixed(with: other.glowMid, share: share),
+                    glowEdge: glowEdge.mixed(with: other.glowEdge, share: share),
+                    halo: halo.mixed(with: other.halo, share: share))
     }
 
     /// 照一个主色（main）和根上的深色（deep）配出整团火：越往上、越往里越接近白。

@@ -18,20 +18,35 @@ enum Oddity: String, CaseIterable, Sendable {
     case otherBreath
     /// 城里一扇还没亮的窗，跟着你吸气一下一下地亮（天台上才有；就是这一根抽完会亮的那一扇）。
     case borrowedWindow
+    // 2026-12-26 加的三样
+    /// 没人在吸，烟头自己亮起来、烧下去一小截，像有人替你吸了一口。
+    case phantomPuff
+    /// 搓了一下只蹦火星，手拿开了，火自己着了（开盖搓火轮的那种才有）。
+    case lateFlame
+    /// 打着的火苗变成另一种颜色，一动不动地停两秒，又变回来。
+    case strangeFlame
 
-    /// 在这个地方、手上是这种打火机的时候，这一样出不出得来。
+    /// 在这个地方、手上是这种打火机、火是这种颜色的时候，这一样出不出得来。
     /// windowIsFree 是「你的窗」还有没亮的（borrowedWindow 借的是下一扇）。
-    func canHappen(place: Backdrop, hasLid: Bool, windowIsFree: Bool) -> Bool {
+    func canHappen(place: Backdrop, lighter: LighterSpec, tint: FlameTint, windowIsFree: Bool) -> Bool {
         switch self {
-        case .hangingAsh, .returningSmoke, .otherBreath: true
-        case .restlessLighter: hasLid
+        case .hangingAsh, .returningSmoke, .otherBreath, .phantomPuff: true
+        case .restlessLighter: lighter.lidHeight > 0
         case .borrowedWindow: place == .rooftop && windowIsFree
+        case .lateFlame: lighter.ignition == .wheel
+        case .strangeFlame: tint.stranger != nil
         }
+    }
+
+    /// 出在打火机上、点着烟以前就来的（别的都是点着以后才等时候）：这一根头一回碰打火机的时候就得排好。
+    var comesBeforeLighting: Bool {
+        self == .lateFlame || self == .strangeFlame
     }
 }
 
 /// 这一根里安排的那一样，和最早什么时候来（点着以后的秒数）。到了时候还要等合适的那一下
 /// （下一次弹灰、下一口吐完、下一次吸气），所以不一定真的出得来：这一根没等到就算了。
+/// 出在打火机上的那两样（comesBeforeLighting）不看 after：头一回打火就来。
 struct OddityCue: Equatable, Sendable {
     var kind: Oddity
     var after: Double
@@ -44,13 +59,15 @@ enum OddityPlan {
     /// 头一回是第几根（从 0 数）：头两根什么都没有，先让人知道平常是什么样；第三根一定安排一样。
     /// 安排了不一定出得来（见 OddityCue），所以一样都没碰上过的时候，后面每一根都安排，直到碰上头一样。
     static let firstAt = 2
-    /// 碰上过头一样以后：上一根没有的时候，这一根有几成会有。连着两根不会都有，所以长远看是三成上下。
-    static let chance = 0.45
+    /// 碰上过头一样以后：上一根没有的时候，这一根有几成会有。连着两根不会都有，所以长远看是两成上下
+    /// （2026-12-26 从 0.45 调低的：样数多了，还是要大多数的烟什么都没有）。
+    static let chance = 0.28
 
     /// 这一根有没有「不对劲」、是哪一样。count 是以前一共忍住过几次（这是第 count + 1 根），
-    /// day 是从 1970 年数的第几天，seen 是碰上过哪几样（还没碰上过的先来），justHad 是上一根出过没有。
-    static func cue(count: Int, day: Int, place: Backdrop, hasLid: Bool, seen: Set<Oddity>,
-                    justHad: Bool = false) -> OddityCue? {
+    /// day 是从 1970 年数的第几天，lighter、tint 是手上的打火机和火的颜色，
+    /// seen 是碰上过哪几样（还没碰上过的先来），justHad 是上一根出过没有。
+    static func cue(count: Int, day: Int, place: Backdrop, lighter: LighterSpec = LighterSpec(),
+                    tint: FlameTint = .natural, seen: Set<Oddity>, justHad: Bool = false) -> OddityCue? {
         guard count >= firstAt, !justHad else { return nil }
         // 天数和根数各乘一个大数再合起来当种子：直接拿小数字相加的话，挨着的几根掷出来的数会扎堆
         // （试过：会连着十根都有）
@@ -60,7 +77,9 @@ enum OddityPlan {
         let roll = random.unit()
         guard count == firstAt || seen.isEmpty || roll < chance else { return nil }
         let windowIsFree = count < Skyline.mine.count
-        let possible = Oddity.allCases.filter { $0.canHappen(place: place, hasLid: hasLid, windowIsFree: windowIsFree) }
+        let possible = Oddity.allCases.filter {
+            $0.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree)
+        }
         let fresh = possible.filter { !seen.contains($0) }
         let pool = fresh.isEmpty ? possible : fresh
         guard !pool.isEmpty else { return nil }

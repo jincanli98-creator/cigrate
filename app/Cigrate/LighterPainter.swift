@@ -651,13 +651,20 @@ struct LighterPainter {
     private func flameLight(_ c: GraphicsContext, at spot: Vec, radius: Double) {
         let warm = min(1, lighter.flame)
         guard warm > 0.01 else { return }
-        let colors = tuning.flameTint.colors(for: spec.flame, time: time)
+        let colors = flameColors(spec.flame, time: time)
         drawGlow(c, at: spot, radius: radius, blend: .plusLighter, stops: [
             stop(0, color(colors.glow, 0.45 * warm)), stop(1, color(colors.glowEdge)),
         ])
     }
 
     // MARK: - 火
+
+    /// 这种火这一刻的几层颜色：平常照选的那一种；「变了颜色的火」出来的时候换成另一种（Lighter.strange 是换过去几成）。
+    private func flameColors(_ style: LighterSpec.Flame, time: Double) -> FlameColors {
+        let usual = tuning.flameTint.colors(for: style, time: time)
+        guard lighter.strange > 0, let stranger = tuning.flameTint.stranger else { return usual }
+        return usual.mixed(with: stranger.colors(for: style, time: time), share: lighter.strange)
+    }
 
     /// 火：点着那一下先闪一下，然后是火苗（翻盖、塑料、火柴）、喷火（防风）或者电弧。
     func drawFlame(_ context: GraphicsContext) {
@@ -673,7 +680,7 @@ struct LighterPainter {
     private func drawFlash(_ context: GraphicsContext) {
         let flash = lighter.flash
         guard flash > 0.02 else { return }
-        let colors = tuning.flameTint.colors(for: spec.flame, time: time)
+        let colors = flameColors(spec.flame, time: time)
         let spread: Double = 1 - flash
         drawGlow(context, at: lighter.flameBase, radius: 140 + 180 * spread, blend: .plusLighter, stops: [
             stop(0, color(colors.glow, 0.5 * flash)), stop(0.45, color(colors.glowMid, 0.25 * flash)),
@@ -703,7 +710,7 @@ struct LighterPainter {
         // 手机拿歪了，火苗还是朝真的上面：画布绕着火苗的根转过去，下面照原样画
         let context = turned(context, around: base)
         let now = time
-        let colors = tuning.flameTint.colors(for: .soft, time: now)
+        let colors = flameColors(.soft, time: now)
         // 有风的时候抖得更凶（Lighter.flutter，没风是 1）
         let flicker: Double = tuning.flameFlicker * lighter.flutter
         let tall: Double = 1 + flicker * Noise.fbm(now * 8.3)
@@ -763,7 +770,7 @@ struct LighterPainter {
         let x = base.x, y = base.y
         // 喷火只跟着重力偏一点（见 Lighter.flameTurn）
         let context = turned(context, around: base)
-        let colors = tuning.flameTint.colors(for: .jet, time: time)
+        let colors = flameColors(.jet, time: time)
         let flutter: Double = 1 + tuning.flameFlicker * lighter.flutter * Noise.fbm(time * 21)
         let h: Double = tuning.flameHeight * k * flutter
         let w: Double = tuning.flameWidth * (0.75 + 0.25 * k)
@@ -822,7 +829,7 @@ struct LighterPainter {
         let k = min(1, lighter.flame)
         guard k > 0.02 else { return }
         let c = bodyFrame(context)
-        let colors = tuning.flameTint.colors(for: .arc, time: time)
+        let colors = flameColors(.arc, time: time)
         // 选款面板里调的大小：电弧的长短是电极定的，调的是粗细和光
         let scale: Double = Noise.clamp(tuning.flameHeight / 62, 0.5, 2)
         let flicker: Double = 0.82 + 0.18 * Noise.signed(time * 47)

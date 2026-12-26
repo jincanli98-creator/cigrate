@@ -809,6 +809,27 @@ struct ScenePainter: Sendable {
         }
     }
 
+    /// 隧道里车厢的灯灭了（SightingFrame.blackout）：什么都看不见，只有烟头照亮自己周围那一小圈。
+    /// 吸一口，那圈光跟着变大、变亮。盖在最上面，数字和按钮不归它管。
+    func drawBlackout(_ context: GraphicsContext) {
+        guard let dark = sighting?.blackout, dark > 0.01 else { return }
+        let ember = scene.emberPosition
+        let glow: Double = Noise.clamp(scene.cigarette.glow, 0, 1.2)
+        let reach: Double = 90 + 210 * glow
+        let center = point(ember.x, ember.y)
+        let shade = Gradient(stops: [
+            stop(0, rgba(0, 0, 0, 0)), stop(0.18, rgba(0, 0, 0, 0.06 * dark)), stop(0.5, rgba(0, 0, 0, 0.55 * dark)),
+            stop(0.8, rgba(0, 0, 0, 0.88 * dark)), stop(1, rgba(0, 0, 0, 0.965 * dark)),
+        ])
+        context.fill(rect(0, 0, Stage.width, scene.stage.height),
+                     with: .radialGradient(shade, center: center, startRadius: 0, endRadius: reach))
+        // 火星照出来的那一圈是暖的
+        drawGlow(context, at: ember, radius: reach * 0.8, blend: .plusLighter, stops: [
+            stop(0, rgba(255, 120, 40, 0.2 * glow * dark)), stop(0.5, rgba(255, 90, 20, 0.07 * glow * dark)),
+            stop(1, rgba(255, 90, 20, 0)),
+        ])
+    }
+
     /// 吸气进度圈：围着火头的一圈，吸多久走多少。
     func drawInhaleRing(_ context: GraphicsContext) {
         let shown = scene.inhaleRing

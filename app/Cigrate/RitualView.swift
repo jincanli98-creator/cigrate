@@ -91,6 +91,8 @@ struct RitualView: View {
                         .allowsHitTesting(false)
                 }
                 hud(hintLift: hintLift(full: full, bottom: insets.bottom))
+                    .opacity(isDark ? 0.45 : 1)
+                    .animation(.easeInOut(duration: 0.25), value: isDark)
                 if scene.phase == .done {
                     endCard
                         .transition(.opacity)
@@ -235,6 +237,7 @@ struct RitualView: View {
                     let unit = Double(size.width) / Stage.width
                     context.scaleBy(x: unit, y: unit)
                     painter.drawDebris(context)
+                    painter.drawBlackout(context)
                     painter.drawInhaleRing(context)
                     if let lesson {
                         guide.draw(context, lesson: lesson)
@@ -343,6 +346,7 @@ struct RitualView: View {
         let slot = current.slot
         var frame = SightingFrame(sighting: slot.sighting, progress: current.progress, seed: slot.seed, height: height,
                                   place: store.place)
+        frame.lightsCanFail = odditiesAreOn
         if let tap = sightingTap, tap.start == slot.start {
             let since = scene.smokingSeconds - tap.at
             if since < slot.sighting.reactionSeconds {
@@ -407,19 +411,26 @@ struct RitualView: View {
         sightingTap = nil
     }
 
-    /// 点着了：这一根有没有「不对劲」、是哪一样（大多数时候没有，见 OddityPlan）。设置里能关；
-    /// 开着旁白的时候不安排（都是看的）。
-    private func plannedOddity(lighter: Lighter) -> OddityCue? {
+    /// 设置里开着「偶尔有一根不对劲」（没设过算开着）。
+    private var odditiesAreOn: Bool {
         let defaults = UserDefaults.standard
-        guard PreviewScreen.requested == nil, !voiceOver,
-              defaults.object(forKey: AppSettings.oddities) == nil || defaults.bool(forKey: AppSettings.oddities) else {
-            return nil
-        }
+        return defaults.object(forKey: AppSettings.oddities) == nil || defaults.bool(forKey: AppSettings.oddities)
+    }
+
+    /// 这一根有没有「不对劲」、是哪一样（大多数时候没有，见 OddityPlan）：头一回碰打火机的时候看一次，点着了再看一次，
+    /// 算出来总是一样的。设置里能关；开着旁白的时候不安排（都是看的）。
+    private func plannedOddity(lighter: Lighter) -> OddityCue? {
+        guard PreviewScreen.requested == nil, !voiceOver, odditiesAreOn else { return nil }
         let day = Int(Date.now.timeIntervalSince1970 / 86_400)
         // 上一根出过的话，这一根不安排
         return OddityPlan.cue(count: store.journal.resistedCount, day: day, place: store.place,
-                              hasLid: lighter.hasLid, seen: store.journal.oddKinds,
+                              lighter: lighter.spec, tint: store.recipe.flameTint, seen: store.journal.oddKinds,
                               justHad: store.journal.virtualSmokes.last?.oddity != nil)
+    }
+
+    /// 隧道里车厢的灯这会儿灭着：画面上只剩烟头那点光，数字和按钮也暗下去。
+    private var isDark: Bool {
+        (sightingFrame(height: Stage().height)?.blackout ?? 0) > 0.95
     }
 
     /// 窗外那件小事的那一行字：被点中了说它怎么了，没点说是什么。头一回碰上的，开头几秒先说一声「新的见闻」。
@@ -429,6 +440,9 @@ struct RitualView: View {
         guard let slot = currentSighting?.slot else { return nil }
         if let tap = sightingTap, tap.start == slot.start, scene.smokingSeconds - tap.at < slot.sighting.reactionSeconds + 1.2 {
             return slot.sighting.reactionLine
+        }
+        if isDark {
+            return tr("车厢的灯灭了，只剩你手里这一点光")
         }
         if discovery == slot.sighting, Date.now.timeIntervalSince(discoveryAt) < 3 {
             return tr("新的见闻 · %@", slot.sighting.title)
@@ -1008,9 +1022,16 @@ struct RitualView: View {
         }
         let events = next.takeEvents()
         learn(from: events)
+        if next.phase == .ready, next.oddityCue == nil, next.oddity == nil, !events.isEmpty {
+            // 这一根头一回碰打火机（开盖、搓火轮、打着了）：出在打火机上的那两样，点着以前就得排好
+            next.oddityCue = plannedOddity(lighter: next.lighter).flatMap { $0.kind.comesBeforeLighting ? $0 : nil }
+        }
         if events.contains(.cigLit) {
             planSightings()
-            next.oddityCue = plannedOddity(lighter: next.lighter)
+            if next.oddity == nil {
+                // 一根最多一样：打火的时候已经出过了，就不再安排别的
+                next.oddityCue = plannedOddity(lighter: next.lighter)
+            }
             // 天台上下着雨（圣诞那几天是大雪）：隔一阵有一滴打在烟头上。一根烟的工夫里天气不会变，点着的时候看一次就够
             next.isWet = isWetOutside
         }
@@ -1020,7 +1041,8 @@ struct RitualView: View {
         }
         // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响（原型 update 里的 SFX.crackle，一秒大概 9 下、14 下）
         let isCatching = !next.cigarette.isLit && next.cigarette.lightProgress > scene.cigarette.lightProgress
-        let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : 0)
+        // 没人吸、烟头自己亮起来的那一口（Oddity.phantomPuff）也有
+        let crackles: Double = isCatching ? 9 : (next.isInhaling ? 14 : (next.isPhantomPuff ? 11 : 0))
         scene = next
         let body = next.lighter.spec.body
         for event in events {
@@ -1038,7 +1060,7 @@ struct RitualView: View {
             Haptics.crackle()
         }
         // 吸气的气流声和那一阵震动：按住的时候一直有，越吸越重
-        Sounds.breathe(next.isInhaling, seconds: seconds)
+        Sounds.breathe(next.isInhaling || next.isPhantomPuff, seconds: seconds)
         Haptics.breathe(next.isInhaling, level: next.inhaleSeconds / max(tuning.inhaleMax, 0.1))
     }
 
@@ -1205,7 +1227,9 @@ struct RitualView: View {
             _ = next.takeEvents()
             scene = next
             let kind = Sighting(rawValue: UserDefaults.standard.string(forKey: "sighting") ?? "") ?? .cat
-            sightings = SightingPlan(slots: [SightingPlan.Slot(sighting: kind, start: 0, seed: 3)])
+            // 「-sightingSeed 1」换一种摆法：编号 3 的隧道里灯会灭，编号 2 的不会
+            let seed = UserDefaults.standard.double(forKey: "sightingSeed")
+            sightings = SightingPlan(slots: [SightingPlan.Slot(sighting: kind, start: 0, seed: seed > 0 ? seed : 3)])
             discovery = kind
         case .asking:
             // 先自己抽上十几秒再掐灭，停在问「现在还想抽吗」的地方
@@ -1238,9 +1262,21 @@ struct RitualView: View {
             // 自己抽上几秒，让要看的那一样「不对劲」出来，停在看得最清楚的那一下（tick 里不再往前走）
             var next = scene
             next.stage = stage
-            next.ignite(tuning: tuning)
             let kind = Oddity(rawValue: UserDefaults.standard.string(forKey: "oddity") ?? "") ?? .hangingAsh
             next.oddityCue = OddityCue(kind: kind, after: 0, window: store.journal.resistedCount)
+            if kind.comesBeforeLighting {
+                // 出在打火机上的：开盖、搓一下，停在火自己着了、变了颜色的那一下
+                var sure = tuning
+                sure.igniteChance = 1
+                next.setLid(open: true)
+                RitualView.advance(&next, seconds: 0.6, tuning: sure)
+                next.strike(tuning: sure)
+                RitualView.advance(&next, seconds: kind == .lateFlame ? 1 : 1.6, tuning: sure)
+                _ = next.takeEvents()
+                scene = next
+                return
+            }
+            next.ignite(tuning: tuning)
             // 每一样：先吸几秒、等几秒、弹不弹灰，出来以后再走几秒停下
             var inhale = 0.0, wait = 0.0, hold = 0.0
             var dropsAsh = false
@@ -1260,8 +1296,12 @@ struct RitualView: View {
                 hold = 1.3
             case .borrowedWindow:
                 wait = 0.5
+            case .phantomPuff:
+                hold = 1.3
+            case .lateFlame, .strangeFlame:
+                break
             }
-            if kind != .restlessLighter, kind != .otherBreath {
+            if kind != .restlessLighter, kind != .otherBreath, kind != .phantomPuff {
                 RitualView.advance(&next, seconds: 1, tuning: tuning)
             }
             if inhale > 0 {
@@ -1431,6 +1471,9 @@ extension Oddity {
         case .restlessLighter: tr("自己动的打火机")
         case .otherBreath: tr("对面的一口烟")
         case .borrowedWindow: tr("跟着你亮的窗")
+        case .phantomPuff: tr("没人吸的那一口")
+        case .lateFlame: tr("迟到的火")
+        case .strangeFlame: tr("变了颜色的火")
         }
     }
 
@@ -1442,6 +1485,9 @@ extension Oddity {
         case .restlessLighter: "flame"
         case .otherBreath: "wind"
         case .borrowedWindow: "lightbulb.fill"
+        case .phantomPuff: "person.fill.questionmark"
+        case .lateFlame: "hourglass"
+        case .strangeFlame: "paintpalette.fill"
         }
     }
 }

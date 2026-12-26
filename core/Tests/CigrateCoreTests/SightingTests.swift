@@ -161,6 +161,34 @@ struct SightingTests {
         #expect(tunnel(1).tunnelEdge < 0 && tunnel(1).tunnelIsLeaving)
     }
 
+    @Test func inSomeTunnelsTheLightsGoOut() {
+        func tunnel(_ seed: Double, _ progress: Double) -> SightingFrame {
+            SightingFrame(sighting: .tunnel, progress: progress, seed: seed, height: 844, place: .train)
+        }
+        var dark = 0
+        for index in 0..<400 {
+            let seed = Double(index) * 3.1 + 1
+            let middle = tunnel(seed, 0.5).blackout
+            #expect(middle == 0 || middle == 1)
+            dark += middle == 1 ? 1 : 0
+            // 进洞的时候、快出洞的时候灯都亮着
+            for progress in [0, 0.1, 0.25, 0.71, 0.9, 1] {
+                #expect(tunnel(seed, progress).blackout == 0)
+            }
+            // 灭着的不超过四秒多
+            let share = (0..<200).filter { tunnel(seed, Double($0) / 200).blackout > 0.95 }.count
+            #expect(Double(share) / 200 * Sighting.tunnel.duration < 4.5)
+        }
+        // 一半的隧道有
+        #expect(dark > 150 && dark < 250)
+        // 关了「不对劲」就不灭；别的见闻没有这回事
+        var calm = tunnel(Double(3), 0.5)
+        #expect(calm.blackout == 1)
+        calm.lightsCanFail = false
+        #expect(calm.blackout == 0)
+        #expect(SightingFrame(sighting: .bridge, progress: 0.5, seed: 3, height: 844, place: .train).blackout == 0)
+    }
+
     @Test func theFirstEverIsAShootingStar() {
         for seed in 0..<20 {
             let plan = SightingPlan(seed: seed, scenery: rooftop(days: 0.5), isFirstEver: true)

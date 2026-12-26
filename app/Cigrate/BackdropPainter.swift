@@ -942,17 +942,19 @@ struct BackdropPainter {
         // 玻璃成了镜子：整个进了洞才映得出来
         let mirror: Double = Noise.smooth(0.035, 0.09, p) * (1 - Noise.smooth(0.91, 0.965, p))
         guard mirror > 0.01 else { return }
+        // 车厢里的灯灭着的时候，玻璃上只映着烟头那一点
+        let lamps: Double = mirror * (1 - s.blackout)
         // 车厢顶上的一条灯，底下糊开一片暖光
         let lightY: Double = pane.top + pane.height * 0.085
         let bar = Path(roundedRect: CGRect(x: pane.left + 46, y: lightY, width: pane.width - 92, height: 7),
                        cornerRadius: 3.5)
-        g.fill(bar, with: .color(rgba(255, 236, 205, 0.2 * mirror)))
+        g.fill(bar, with: .color(rgba(255, 236, 205, 0.2 * lamps)))
         fill(g, pane.left, lightY - 30, pane.width, 110, vertical(lightY - 30, lightY + 80, [
-            stop(0, rgba(255, 220, 175, 0)), stop(0.3, rgba(255, 220, 175, 0.075 * mirror)),
+            stop(0, rgba(255, 220, 175, 0)), stop(0.3, rgba(255, 220, 175, 0.075 * lamps)),
             stop(1, rgba(255, 220, 175, 0)),
         ]))
         // 行李架的一道边
-        fill(g, pane.left, lightY + 40, pane.width, 1.2, .color(rgba(255, 230, 200, 0.07 * mirror)))
+        fill(g, pane.left, lightY + 40, pane.width, 1.2, .color(rgba(255, 230, 200, 0.07 * lamps)))
         // 烟头的火星：双层玻璃映出一深一浅两个，吸一口跟着亮
         if let ember {
             let bright: Double = (0.35 + 0.65 * Noise.clamp(ember.glow, 0, 1)) * mirror

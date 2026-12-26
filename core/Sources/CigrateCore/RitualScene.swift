@@ -166,6 +166,13 @@ struct RitualScene: Sendable {
     /// 对面来的那口烟还有几团没出来；零头攒在 visitorOwed 里。
     private var visitor = 0
     private var visitorOwed = 0.0
+    /// 没人吸的那一口还要亮几秒（Oddity.phantomPuff）。
+    private var phantom = 0.0
+    /// 迟到的火什么时候自己着；已经有几下是只蹦了火星、故意没着的（Oddity.lateFlame）。
+    private var lateFlameAt: Double?
+    private var heldStrikes = 0
+    /// 火苗是什么时候开始变颜色的（Oddity.strangeFlame）。
+    private var strangeAt: Double?
     /// 上一口烟是什么时候吐完的。
     private var exhaleEndTime = -9.0
 
@@ -319,6 +326,11 @@ struct RitualScene: Sendable {
         held.map { !$0.started } ?? false
     }
 
+    /// 没人在吸，烟头自己亮着（Oddity.phantomPuff）。界面放噼啪声、吸气声看它。
+    var isPhantomPuff: Bool {
+        phantom > 0
+    }
+
     /// 有手指按在画面上。
     var isTouched: Bool {
         touch != nil
@@ -354,7 +366,7 @@ struct RitualScene: Sendable {
     /// 这会儿麦克风的读数不能信，不该听吹气：正吸着（手机在震）、防风或电弧的火开着（喇叭一直在响）、刚松口。
     /// 界面每一帧拿它去告诉听麦克风的那一边（BlowGauge）：这时候不听，也不算进「周围有多响」。
     var isDeafToBlow: Bool {
-        guard phase == .ready || phase == .smoking, !isInhaling, !lighter.hums else { return true }
+        guard phase == .ready || phase == .smoking, !isInhaling, !isPhantomPuff, !lighter.hums else { return true }
         return held.map { $0.age < Self.deafAfterInhale } ?? false
     }
 
@@ -715,6 +727,17 @@ struct RitualScene: Sendable {
     /// 搓一下火轮（按一下按钮、划一下火柴）。盖子没开搓不了；有一定的概率打不着。
     /// 防风、电弧的火开着的时候，再按一下是关掉。
     mutating func strike(tuning: Tuning) {
+        if holdsBackFlame {
+            // 迟到的火：这一下只蹦火星，过一会儿它自己着（见 oddities）
+            var never = tuning
+            never.igniteChance = 0
+            _ = lighter.strike(now: time, tuning: never, random: &random)
+            events.append(.wheel)
+            heldStrikes += 1
+            lateFlameAt = time + Self.lateBy
+            return
+        }
+        lateFlameAt = nil
         switch lighter.strike(now: time, tuning: tuning, random: &random) {
         case .blocked:
             break
@@ -784,6 +807,7 @@ struct RitualScene: Sendable {
         inhaleIsFull = false
         exhale = nil
         held = nil
+        phantom = 0
         // 开始抽了，打火机自己合上（关掉）、回去；火柴甩灭了扔掉，过一会儿盒子里冒出新的一根
         if lighter.wantsOpen {
             setLid(open: false)
@@ -932,6 +956,7 @@ struct RitualScene: Sendable {
         isAtLips = false
         exhale = nil
         held = nil
+        phantom = 0
         endStats = Stats(puffs: puffs, seconds: time - litTime, blown: blown)
         phase = .ending
         endKind = kind
@@ -979,6 +1004,11 @@ struct RitualScene: Sendable {
         lidShutAt = nil
         visitor = 0
         visitorOwed = 0
+        phantom = 0
+        lateFlameAt = nil
+        heldStrikes = 0
+        strangeAt = nil
+        lighter.strange = 0
         damp = 0
         jolt = 0
         dropAt = nil
@@ -1071,6 +1101,16 @@ struct RitualScene: Sendable {
         events.append(.oddity)
     }
 
+    /// 迟到的火隔多久才着（秒）：手刚从火轮上拿开的那会儿。
+    static let lateBy = 0.6
+
+    /// 这一下该不该只蹦火星、把火留到后头自己着（Oddity.lateFlame）。搓得急的人不停手，一直等不到那个空当：
+    /// 连着三下都没着就算了，后面照平常来。
+    private var holdsBackFlame: Bool {
+        oddityCue?.kind == .lateFlame && oddity == nil && phase == .ready && heldStrikes < 3
+            && lighter.spec.ignition == .wheel && lighter.canStrike && !lighter.isLit
+    }
+
     /// 借哪一扇窗：从这一根抽完会亮的那一扇起往后找，头一扇没被打火机、烟挡住的（挡住了看不见它亮；
     /// 云端截图里头一回正好在打火机后面）。旁边留出几个点。往后四十扇都挡着（不会）就用头一扇。
     private func clearWindow(from first: Int) -> Int {
@@ -1147,6 +1187,42 @@ struct RitualScene: Sendable {
             breathWindow = clearWindow(from: oddityCue?.window ?? 0)
             show(.borrowedWindow)
         }
+        // 没人吸的那一口：安静了三秒多、没人碰，烟头自己亮起来，烧下去一小截（烧得多快跟吸着的时候一样）
+        if isDue(.phantomPuff), isQuiet, touch == nil, time - exhaleEndTime > 3 {
+            phantom = 1.9
+            show(.phantomPuff)
+        }
+        if phantom > 0 {
+            phantom -= dt
+            if phantom <= 0 {
+                phantom = 0
+                // 跟真的吸完一样，细烟浓一小会儿
+                boost = 1
+            }
+        }
+        // 迟到的火：手拿开了，它自己着了
+        if let due = lateFlameAt, time >= due {
+            lateFlameAt = nil
+            if phase == .ready, lighter.wantsOpen, !lighter.isLit {
+                lighter.light()
+                events.append(.ignite)
+                show(.lateFlame)
+            }
+        }
+        // 变了颜色的火：打着以后先照平常烧一小会儿，再变过去、一动不动地停两秒，又变回来
+        if oddityCue?.kind == .strangeFlame, oddity == nil, phase == .ready || phase == .smoking,
+           lighter.isLit, lighter.burn > 0.45 {
+            strangeAt = time
+            show(.strangeFlame)
+        }
+        if let since = strangeAt {
+            let age: Double = time - since
+            lighter.strange = Noise.smooth(0, 0.35, age) * (1 - Noise.smooth(2.5, 3.1, age))
+            if age > 3.1 || (!lighter.isLit && lighter.flame < 0.02) {
+                strangeAt = nil
+                lighter.strange = 0
+            }
+        }
         let wanted: Double = windowBreaths > 0 && isInhaling ? 1 : 0
         if wanted != windowGlow {
             windowGlow = Noise.lerp(windowGlow, wanted, 1 - exp(-dt / (wanted > windowGlow ? 0.22 : 0.5)))
@@ -1201,7 +1277,7 @@ struct RitualScene: Sendable {
             }
             // 刚挨了一滴雨：暗着，慢慢亮回来
             flicker *= 1 - 0.8 * damp
-            cigarette.step(seconds: dt, inhaling: isInhaling, tuning: tuning,
+            cigarette.step(seconds: dt, inhaling: isInhaling || isPhantomPuff, tuning: tuning,
                            flicker: flicker)
             if isInhaling {
                 inhaleSeconds = min(tuning.inhaleMax, inhaleSeconds + dt)
@@ -1279,7 +1355,7 @@ struct RitualScene: Sendable {
 
         // 烟头自己冒的细烟：吸气时被吸走大半，刚吸完的一小会儿更浓
         if cigarette.isLit, phase == .smoking || (phase == .ending && endTime < 0.35) {
-            let weight: Double = isInhaling ? 0.25 : 1 + 0.9 * boost
+            let weight: Double = isInhaling || isPhantomPuff ? 0.25 : 1 + 0.9 * boost
             smoke.emitWisp(seconds: dt, ember: emberPosition, angle: Self.angle, now: time, weight: weight,
                            tuning: tuning)
         }

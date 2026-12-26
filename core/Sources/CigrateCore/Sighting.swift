@@ -281,6 +281,8 @@ struct SightingFrame: Equatable, Sendable {
     var reaction: Double?
     /// 点在哪了（烟花在那儿再放一朵）。
     var tap: Vec?
+    /// 隧道里的灯会不会灭（blackout）。设置里关了「不对劲」的就不灭。
+    var lightsCanFail = true
 
     init(sighting: Sighting, progress: Double, seed: Double, height: Double, place: Backdrop = .rooftop,
          reaction: Double? = nil, tap: Vec? = nil) {
@@ -363,6 +365,25 @@ struct SightingFrame: Equatable, Sendable {
         }
         let u: Double = Noise.clamp(progress / sweep, 0, 1)
         return Stage.width + 30 - u * (Stage.width + 60)
+    }
+
+    /// 隧道里车厢的灯灭了几成，0...1：有一半的隧道，走到一小半的时候灯闪两下就灭了，过四秒又闪着亮回来。
+    /// 灭着的时候唯一的光就是烟头那点火星（画法在 ScenePainter.drawBlackout）。
+    var blackout: Double {
+        guard sighting == .tunnel, lightsCanFail, dice(9) < 0.5 else { return 0 }
+        switch progress {
+        // 闪两下，灭
+        case 0.26..<0.272: return 0.7
+        case 0.272..<0.286: return 0.15
+        case 0.286..<0.292: return 0.85
+        case 0.292..<0.3: return 0.35
+        case 0.3..<0.66: return 1
+        // 闪一下，亮回来
+        case 0.66..<0.668: return 0.4
+        case 0.668..<0.682: return 0.9
+        case 0.682..<0.7: return 0.25
+        default: return 0
+        }
     }
 
     /// 雪橇：头一头鹿这一刻横着在哪。从左边飞进来；飞到头的时候，整队连后面撒的碎光都出了右边。

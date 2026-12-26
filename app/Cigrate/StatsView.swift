@@ -646,21 +646,25 @@ private struct OdditiesCard: View {
     let journal: Journal
 
     var body: some View {
-        let met = journal.oddKinds.count
+        let met = Oddity.allCases.filter { journal.timesMet($0) > 0 }
+        let left = Oddity.allCases.count - met.count
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(tr("不对劲的事"))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                 Spacer(minLength: 8)
-                Text(String(met) + " / " + String(Oddity.allCases.count))
+                Text(String(met.count) + " / " + String(Oddity.allCases.count))
                     .font(Theme.serif(17))
                     .monospacedDigit()
                     .foregroundStyle(Theme.text)
             }
             VStack(spacing: 8) {
-                ForEach(Oddity.allCases, id: \.self) { oddity in
+                ForEach(met, id: \.self) { oddity in
                     row(oddity, times: journal.timesMet(oddity))
+                }
+                if left > 0 {
+                    unmet(left)
                 }
             }
             Text(tr("有的烟抽着抽着，有一点不对劲。碰上了才知道是什么。"))
@@ -672,25 +676,43 @@ private struct OdditiesCard: View {
         .card()
     }
 
+    /// 碰上过的一样：图标、名字、碰上过几次。
     private func row(_ oddity: Oddity, times: Int) -> some View {
-        let isMet = times > 0
-        return HStack(spacing: 12) {
-            Image(systemName: isMet ? oddity.icon : "questionmark")
+        HStack(spacing: 12) {
+            Image(systemName: oddity.icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(isMet ? Theme.amber : Theme.line)
+                .foregroundStyle(Theme.amber)
                 .frame(width: 24)
-            Text(isMet ? oddity.title : tr("还没碰上"))
+            Text(oddity.title)
                 .font(.subheadline)
-                .foregroundStyle(isMet ? Theme.text : Theme.secondary.opacity(0.7))
+                .foregroundStyle(Theme.text)
             Spacer(minLength: 8)
-            if isMet {
-                Text(String(times))
-                    .font(Theme.serif(15))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondary)
-            }
+            Text(String(times))
+                .font(Theme.serif(15))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
         }
         .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(Theme.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 还没碰上的几样并成一行：几个问号，不说是什么。
+    private func unmet(_ count: Int) -> some View {
+        HStack(spacing: 9) {
+            ForEach(0..<count, id: \.self) { _ in
+                Image(systemName: "questionmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.line)
+            }
+            Spacer(minLength: 8)
+            Text(tr("还没碰上"))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary.opacity(0.7))
+        }
+        .padding(.leading, 19)
+        .padding(.trailing, 12)
         .frame(height: 40)
         .background(Theme.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
