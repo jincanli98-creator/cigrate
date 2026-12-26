@@ -86,9 +86,12 @@ struct OddityPickerView: View {
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.nextOddity) private var stored = ""
 
-    /// 后加的排在前头：先要试的多半是它们。
-    private static let picks: [OddityPick] = Oddity.allCases.reversed().map { OddityPick.oddity($0) }
-        + [OddityPick.darkTunnel]
+    /// 后加的排在前头：先要试的多半是它们。隧道灭灯跟最后加的那三样是一起做的，排在它们后面。
+    private static let picks: [OddityPick] = {
+        var picks: [OddityPick] = Oddity.allCases.reversed().map { OddityPick.oddity($0) }
+        picks.insert(.darkTunnel, at: 3)
+        return picks
+    }()
 
     var body: some View {
         let picked = OddityPick(stored: stored)
