@@ -3124,6 +3124,23 @@
         }
       }
     },
+    "松手时往上一划，烟吐得更远" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up as you let go to blow the smoke farther"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松手时往上一划，烟吐得更远"
+          }
+        }
+      }
+    },
     "极光" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4961,6 +4978,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轻点打火机，打开盖子"
+          }
+        }
+      }
+    },
+    "轻轻吹、使劲吹，烟不一样" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blow softly, blow hard — the smoke is different"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻轻吹、使劲吹，烟不一样"
           }
         }
       }

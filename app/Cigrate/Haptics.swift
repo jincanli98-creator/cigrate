@@ -28,11 +28,22 @@ enum Haptics {
     }
 
     /// lighter 是哪一类打火机：打火、点着的手感跟着它（搓火轮、按按钮、划火柴不一样）。
-    static func play(_ event: RitualScene.Event, lighter: LighterSpec.Body = .flip) {
+    /// force 是这一口吐得多使劲（0...1，只有吐气用得上）。
+    static func play(_ event: RitualScene.Event, force: Double = 0, lighter: LighterSpec.Body = .flip) {
         guard isOn else { return }
-        if !run(beats(for: event, lighter: lighter)) {
+        let wanted = event == .exhale && force > 0 ? puff(force: Float(min(1, force))) : beats(for: event, lighter: lighter)
+        if !run(wanted) {
             fallback(event)
         }
+    }
+
+    /// 松手的时候往上一划、使劲吐出去的那一口：开头顶一下，后面那一阵比平常吐气重，也收得快。
+    private static func puff(force: Float) -> [Beat] {
+        [
+            Beat(at: 0, intensity: 0.35 + 0.35 * force, sharpness: 0.25),
+            Beat(at: 0.01, intensity: 0.4 + 0.4 * force, sharpness: 0.1, duration: 0.16),
+            Beat(at: 0.17, intensity: 0.2 + 0.2 * force, sharpness: 0.05, duration: 0.16),
+        ]
     }
 
     /// 烟丝噼啪响的时候，手上跟着很轻很脆的一下。
@@ -272,6 +283,12 @@ enum Haptics {
                 Beat(at: 0.02, intensity: 0.5, sharpness: 0, duration: 0.22),
                 Beat(at: 0.3, intensity: 0.4, sharpness: 0.12),
             ]
+        case .ashBlown:
+            // 烟灰被吹散了：细细碎碎的几下。不能是一阵：正对着麦克风吹，它会把震动也当成吹气
+            return [
+                Beat(at: 0, intensity: 0.45, sharpness: 0.75), Beat(at: 0.04, intensity: 0.3, sharpness: 0.9),
+                Beat(at: 0.09, intensity: 0.2, sharpness: 0.9),
+            ]
         }
     }
 
@@ -369,6 +386,7 @@ enum Haptics {
         case .oddity: impact(.soft, 0.4)
         case .hiss: impact(.light, 0.4)
         case .bump: impact(.heavy, 0.8)
+        case .ashBlown: impact(.light, 0.7)
         }
     }
 

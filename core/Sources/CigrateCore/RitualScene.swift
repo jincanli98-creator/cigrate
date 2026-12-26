@@ -57,12 +57,15 @@ struct RitualScene: Sendable {
         case hiss
         /// 飞机颠了一下，手上的烟跟着抖（原型里没有）。
         case bump
+        /// 使劲一吹（或者松手时往上猛地一划），烟灰等不到弹就被吹散了（原型里没有）。
+        case ashBlown
     }
 
-    /// 这一根吸了几口、用了多久。
+    /// 这一根吸了几口、用了多久、有几口是自己使劲吹出去的。
     struct Stats: Equatable, Sendable {
         var puffs: Int
         var seconds: Double
+        var blown = 0
     }
 
     /// 烟的倾角（原型里的 CA）：滤嘴在右下，烟头朝左上。
@@ -85,6 +88,8 @@ struct RitualScene: Sendable {
     private(set) var lighter: Lighter
     /// 吸了几口。
     private(set) var puffs = 0
+    /// 其中几口是自己使劲吐出去的：对着手机吹的，或者松手时往上一划的。
+    private(set) var blown = 0
     /// 弹烟灰时抖的那一下，1 慢慢回到 0。
     private(set) var kick = 0.0
     /// 掐灭时往下按了多少，0...1。
@@ -163,6 +168,10 @@ struct RitualScene: Sendable {
     private var exhaleEndTime = -9.0
 
     private var litTime = 0.0
+    /// 这一刻有多大的一股气吹在烟头上，0...1：火星被吹亮。没人吹是 0。
+    private var blast = 0.0
+    /// 使足了劲连着吹了多久（够久了，烟灰就吹掉）。
+    private var hardBlow = 0.0
     private var exhale: Exhale?
     private var exhaleStart = -9.0
     private var endTime = 0.0
@@ -205,6 +214,8 @@ struct RitualScene: Sendable {
         var point = Vec(x: 0, y: 0)
         /// 上一帧手指在哪（算它带起多大的风用）；这一次按下去还没过一帧就是 nil。
         var swept: Vec?
+        /// 手指这一刻往上走得多快（点每秒，平滑过；往下走是负的）。松手的时候看它：往上一划就是使劲吐。
+        var lift = 0.0
         /// 按下去的位置离打火机（或者滤嘴底）差多少，拖的时候保持不变。
         var offset = Vec(x: 0, y: 0)
         var isDragging = false
@@ -224,6 +235,43 @@ struct RitualScene: Sendable {
         var duration: Double
         var total: Double
         var done = 0.0
+        /// 松手的时候往上划得多猛，0...1：0 是平常那样松开（原型里只有这一种）。
+        var push = 0.0
+    }
+
+    /// 一口烟吐出来是什么样子，各样都是平常吐气的几倍（全是 1 就是原型里的那一口）。
+    /// 轻轻吹，烟又宽又厚，慢慢漫开、停在眼前；使劲吹，一道又窄又快的烟，冲上去就散了。
+    private struct Plume {
+        /// 冲得多快、散得多开、停得多久、散开以后多大、多浓。
+        var power = 1.0
+        var spread = 1.0
+        var life = 1.0
+        var size = 1.0
+        var alpha = 1.0
+        /// 自己往上飘的劲。
+        var buoy = 14.0
+
+        /// 松手就吐的：push 是松手的时候往上划得多猛，0...1。没划就是平常的样子。
+        init(push: Double) {
+            guard push > 0 else { return }
+            power = 1 + 0.5 * push
+            spread = 1 - 0.55 * push
+            life = 1 - 0.4 * push
+            size = 1 - 0.35 * push
+            alpha = 1 + 0.1 * push
+        }
+
+        /// 对着手机吹出来的：strength 是吹得多使劲，0...1。0.45 上下是平常的样子。
+        init(blown strength: Double) {
+            let hard: Double = Noise.smooth(0.45, 0.95, strength)
+            let soft: Double = 1 - Noise.smooth(0.1, 0.45, strength)
+            power = 0.55 + 0.75 * strength - 0.08 * soft + 0.25 * hard
+            spread = 1 + 1.5 * soft - 0.6 * hard
+            life = 1 + 0.3 * soft - 0.45 * hard
+            size = 1 + 0.15 * soft - 0.4 * hard
+            alpha = 1 + 0.2 * soft + 0.1 * hard
+            buoy = 14 + 12 * soft
+        }
     }
 
     /// 吸完含在嘴里、还没吐完的一口烟：一共 total 团，平常的劲要 duration 秒吐完。
@@ -277,6 +325,11 @@ struct RitualScene: Sendable {
     /// 这一口要吐多久（原型 endInhale 里的 d）；没在吐就是 0。吐气的那一声照这个长短做。
     var exhaleDuration: Double {
         exhale?.duration ?? 0
+    }
+
+    /// 正在吐的这一口使了多大劲，0...1：平常那样松手是 0，松手时往上猛地一划是 1。吐气的声音和震动看它。
+    var exhaleForce: Double {
+        exhale?.push ?? 0
     }
 
     /// 刚才那一下没打着（提示「再搓一下」用）。
@@ -600,7 +653,9 @@ struct RitualScene: Sendable {
                 popCapsule()
             }
         case .inhale:
-            endInhale(tuning: tuning)
+            // 没在听吹气的时候，松手往上一划就是使劲吐：划得越猛，烟冲得越远
+            let push: Double = listensForBlow ? 0 : Noise.clamp((current.lift - 250) / 1100, 0, 1)
+            endInhale(tuning: tuning, push: push)
         case .stir:
             break
         }
@@ -742,7 +797,8 @@ struct RitualScene: Sendable {
 
     /// 松开：吸得够久（0.3 秒）才算一口，接着把烟吐出来，吸得越久吐得越多。
     /// 在听吹气的话先含着，对着手机吹了才吐（见 breathe）；不吹就一直含着，点一下屏幕也能吐（letOut）。
-    mutating func endInhale(tuning: Tuning) {
+    /// push 是松手的时候往上划得多猛（0...1）：没开麦克风的人使劲吐一口，走的是这条路。0 就跟原型一样。
+    mutating func endInhale(tuning: Tuning, push: Double = 0) {
         guard isInhaling else { return }
         isInhaling = false
         isAtLips = false
@@ -757,8 +813,11 @@ struct RitualScene: Sendable {
         if listensForBlow {
             held = Held(total: total, duration: duration)
         } else {
-            exhale = Exhale(duration: duration, total: total)
+            exhale = Exhale(duration: duration / (1 + 0.6 * push), total: total, push: push)
             exhaleStart = time
+            if push > 0.35 {
+                blown += 1
+            }
             events.append(.exhale)
         }
     }
@@ -774,16 +833,56 @@ struct RitualScene: Sendable {
         events.append(.exhale)
     }
 
-    /// 从嘴的位置（屏幕底下）往上喷一团烟。power 是这一下有多使劲（1 是平常吐气的劲），
+    /// 从嘴的位置（屏幕底下）往上喷一团烟。plume 是这一口的样子（多使劲），
     /// late 是这一口吐到哪了（0...1，越往后越慢）。
-    private mutating func puffOut(power: Double, late: Double, tuning: Tuning) {
-        let spread: Double = random.range(-1, 1) * tuning.puffSpread * random.range(0.3, 1)
+    private mutating func puffOut(_ plume: Plume, late: Double, tuning: Tuning) {
+        let spread: Double = random.range(-1, 1) * tuning.puffSpread * random.range(0.3, 1) * plume.spread
         let direction: Double = spread - Double.pi / 2 - 0.1
         let slowdown: Double = 1 - 0.35 * late
-        let speed: Double = tuning.puffSpeed * random.range(0.45, 1) * slowdown * power
+        let speed: Double = tuning.puffSpeed * random.range(0.45, 1) * slowdown * plume.power
         let x = Stage.width * 0.5 + random.range(-12, 12)
         smoke.addPuff(x: x, y: stage.height + 26, vx: cos(direction) * speed, vy: sin(direction) * speed,
-                      tuning: tuning, random: &random)
+                      life: tuning.puffLife * plume.life, s1: tuning.puffSize1 * plume.size,
+                      a: tuning.puffAlpha * plume.alpha, buoy: plume.buoy, tuning: tuning, random: &random)
+    }
+
+    /// 多长的烟灰吹得动（点）。太短的贴在火星上，吹不掉。
+    static let looseAsh = 10.0
+    /// 吹到多使劲算使足了劲；这么使劲连着吹多久（秒），烟灰就掉。
+    static let hardest = 0.7
+    static let ashHolds = 0.2
+
+    /// 使劲吹：烟灰等不到弹就散了，碎成一片，顺着气往上飞出去（弹的是一整截往下掉）。
+    private mutating func blowAshOff(tuning: Tuning) {
+        let length = cigarette.ashLength
+        guard phase == .smoking, length >= Self.looseAsh else { return }
+        // 位置要在吹掉以前算
+        let root: Double = cigarette.remainingLength + Cigarette.emberHeight
+        let half: Double = cigarette.width * 0.42
+        var spots: [Vec] = []
+        let count = 9 + Int(length / 3)
+        for index in 0..<count {
+            let along: Double = root + length * (Double(index) + random.unit()) / Double(count)
+            spots.append(point(random.range(-half, half), -along))
+        }
+        guard cigarette.dropAsh() > 0 else { return }
+        kick = 0.6
+        let heading: Double = atan2(Self.aim.y, Self.aim.x)
+        for spot in spots {
+            let direction: Double = heading + random.range(-0.5, 0.5), speed: Double = random.range(150, 430)
+            let vx: Double = cos(direction) * speed, vy: Double = sin(direction) * speed
+            let gray: Double = (150 + random.range(0, 70)).rounded(.down)
+            smoke.addDebris(Debris(kind: .flake, x: spot.x, y: spot.y, vx: vx, vy: vy,
+                                   rot: random.range(0, 2 * .pi), vr: random.range(-9, 9),
+                                   w: random.range(1.6, 5), h: random.range(1.2, 3.6), age: 0,
+                                   life: random.range(0.8, 1.6), gray: gray))
+        }
+        for _ in 0..<3 {
+            let spot = spots[Int(random.unit() * Double(spots.count))]
+            smoke.addPuff(x: spot.x, y: spot.y, vx: random.range(-30, 10), vy: random.range(-220, -110),
+                          life: 1.3, s0: 9, s1: 60, a: 0.1, buoy: -10, tuning: tuning, random: &random)
+        }
+        events.append(.ashBlown)
     }
 
     /// 弹烟灰。auto 是烟灰太长自己掉的。太短的弹不下来，只抖一下。
@@ -831,7 +930,7 @@ struct RitualScene: Sendable {
         isAtLips = false
         exhale = nil
         held = nil
-        endStats = Stats(puffs: puffs, seconds: time - litTime)
+        endStats = Stats(puffs: puffs, seconds: time - litTime, blown: blown)
         phase = .ending
         endKind = kind
         endTime = 0
@@ -861,6 +960,9 @@ struct RitualScene: Sendable {
         }
         cigarette = Cigarette(tuning: tuning)
         puffs = 0
+        blown = 0
+        blast = 0
+        hardBlow = 0
         kick = 0
         sink = 0
         boost = 0
@@ -1089,8 +1191,9 @@ struct RitualScene: Sendable {
         case .smoking:
             var flicker: Double = 1 + 0.08 * Noise.fbm(time * 3.1)
             if !isInhaling {
-                // 有风的地方，风一来烟头自己就亮一下
+                // 有风的地方，风一来烟头自己就亮一下；对着它吹，亮得更厉害
                 flicker *= 1 + 0.55 * draft.strength
+                flicker *= 1 + 1.3 * blast
             }
             // 刚挨了一滴雨：暗着，慢慢亮回来
             flicker *= 1 - 0.8 * damp
@@ -1145,13 +1248,21 @@ struct RitualScene: Sendable {
             let u = Noise.clamp(breath.t / breath.duration, 0, 1)
             let share: Double = 1 - pow(1 - u, 1.8)
             let want = breath.total * share
+            let plume = Plume(push: breath.push)
             while breath.done < want {
                 breath.done += 1
-                puffOut(power: 1, late: u, tuning: tuning)
+                puffOut(plume, late: u, tuning: tuning)
             }
-            // 吐烟也带着一股风，比吹气轻：细烟被它吹歪
-            wind.jet(from: mouth, direction: Self.aim, speed: 170 * (1 - 0.6 * u), reach: 420, width: 30,
+            // 吐烟也带着一股风，比吹气轻：细烟被它吹歪。松手时往上划了的，这股风大得多
+            let speed: Double = 170 * (1 - 0.6 * u) * (1 + 1.5 * breath.push)
+            wind.jet(from: mouth, direction: Self.aim, speed: speed, reach: 420 + 200 * breath.push, width: 30,
                      spread: 0.25, seconds: dt)
+            if breath.push > 0 {
+                blast = max(blast, breath.push * (1 - u))
+                if breath.push > Self.hardest, breath.t > Self.ashHolds, breath.t - dt <= Self.ashHolds {
+                    blowAshOff(tuning: tuning)
+                }
+            }
             exhale = u >= 1 ? nil : breath
             if u >= 1 {
                 exhaleEndTime = time
@@ -1214,6 +1325,8 @@ struct RitualScene: Sendable {
             if let last = current.swept {
                 wind.sweep(from: last, to: current.point, seconds: dt, radius: tuning.stirRadius,
                            grip: tuning.stirGrip)
+                let rise: Double = (last.y - current.point.y) / dt
+                current.lift += (rise - current.lift) * (1 - exp(-dt / 0.05))
             }
             current.swept = current.point
             touch = current
@@ -1234,7 +1347,8 @@ struct RitualScene: Sendable {
         }
     }
 
-    /// 对着手机吹气：含着的那一口烟被吹出来，吹得越使劲出得越快、喷得越远。**不吹就不吐**，一直含着
+    /// 对着手机吹气：含着的那一口烟被吹出来。轻轻吹，烟又宽又厚地漫开；使劲吹，一道直直地冲上去就散了，
+    /// 烟头被吹亮，攒长了的烟灰也一起吹掉（2026-12-26 改的：早先轻重只差在快慢，看着是同一口烟）。**不吹就不吐**，一直含着
     /// （2026-12-22 改的：早先含两秒半自己吐，吹不吹烟都出来，「用嘴吹」就成了摆设）；
     /// 麦克风听不出来的时候，点一下屏幕也能吐（touchBegan、letOut）。吹到一半停了，过一会儿剩下的自己吐完。
     /// 没含着烟的时候，吹气只是一阵风，把飘着的烟吹开。
@@ -1254,16 +1368,18 @@ struct RitualScene: Sendable {
             if strength > 0.02 {
                 if !breath.started {
                     breath.started = true
+                    blown += 1
                     exhaleStart = time
                     events.append(.blow)
                 }
                 breath.idle = 0
                 let pace: Double = breath.total / breath.duration * (0.5 + 1.5 * strength)
                 breath.owed += pace * dt
+                let plume = Plume(blown: strength)
                 while breath.owed >= 1, breath.done < breath.total {
                     breath.owed -= 1
                     breath.done += 1
-                    puffOut(power: 0.55 + 0.75 * strength, late: breath.done / breath.total, tuning: tuning)
+                    puffOut(plume, late: breath.done / breath.total, tuning: tuning)
                 }
             } else {
                 breath.idle += dt
@@ -1282,6 +1398,12 @@ struct RitualScene: Sendable {
         if strength > 0.02 {
             wind.jet(from: mouth, direction: Self.aim, speed: tuning.blowSpeed * strength,
                      reach: stage.height * 0.75, width: 36, spread: 0.22, seconds: dt)
+        }
+        // 气吹在烟头上：火星亮起来；使足了劲连着吹一小会儿，攒长了的烟灰也掉
+        blast = strength
+        hardBlow = strength > Self.hardest ? hardBlow + dt : 0
+        if hardBlow >= Self.ashHolds {
+            blowAshOff(tuning: tuning)
         }
     }
 }

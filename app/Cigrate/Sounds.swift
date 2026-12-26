@@ -124,9 +124,10 @@ enum Sounds {
         _ = ready()
     }
 
-    /// 画面上出了一件事：放对应的声音。exhale 是这一口要吐多久（只有吐气用得上）；
+    /// 画面上出了一件事：放对应的声音。exhale 是这一口要吐多久、force 是使了多大劲（只有吐气用得上）；
     /// lighter 是哪一类打火机（打火、点着、灭火的声音跟着它）。
-    static func play(_ event: RitualScene.Event, exhale: Double, lighter: LighterSpec.Body = .flip) {
+    static func play(_ event: RitualScene.Event, exhale: Double, force: Double = 0,
+                     lighter: LighterSpec.Body = .flip) {
         switch event {
         case .lidOpen: start(.lidOpen)
         case .lidClose: start(.lidClose)
@@ -147,9 +148,11 @@ enum Sounds {
             }
         case .flameOut: start(.snuff)
         case .exhale:
-            guard ready(), let made = buffer(SoundSynth.exhale(duration: exhale), boost: exhaleBoost) else { return }
+            // 使劲吐的那一口短、也响
+            let boost: Float = exhaleBoost * Float(1 + 0.8 * force)
+            guard ready(), let made = buffer(SoundSynth.exhale(duration: exhale), boost: boost) else { return }
             send(made)
-        case .ash, .ashFall: start(.ash)
+        case .ash, .ashFall, .ashBlown: start(.ash)
         case .ring: start(.ring)
         case .stub: start(.stub)
         case .capsule: start(.capsule)

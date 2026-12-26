@@ -743,6 +743,8 @@ struct RitualView: View {
         }
         // 头几口每吸完一口教一样；不想学的，过几口就不提了
         var tips: [String] = []
+        // 头一样是怎么吐：开着麦克风的，轻吹、重吹不一样；没开的，松手时划一下
+        tips.append(Breath.isListening ? tr("轻轻吹、使劲吹，烟不一样") : tr("松手时往上一划，烟吐得更远"))
         if Motion.wantsLips {
             tips.append(tr("也可以把手机顶部贴到嘴边吸"))
         }
@@ -975,8 +977,8 @@ struct RitualView: View {
     /// 每一帧：往前算一步，该震的震一下。
     private func tick(_ now: Date, stage: Stage) {
         defer { lastTick = now }
-        // 云端截「不对劲」的时候，画面停在摆好的那一下（见 prepare）
-        if PreviewScreen.requested == .oddity { return }
+        // 云端截「不对劲」、截吹气的时候，画面停在摆好的那一下（见 prepare）
+        if PreviewScreen.requested == .oddity || PreviewScreen.requested == .blow { return }
         guard let previous = lastTick else { return }
         let elapsed = now.timeIntervalSince(previous)
         guard elapsed > 0 else { return }
@@ -1026,8 +1028,8 @@ struct RitualView: View {
         scene = next
         let body = next.lighter.spec.body
         for event in events {
-            Haptics.play(event, lighter: body)
-            Sounds.play(event, exhale: next.exhaleDuration, lighter: body)
+            Haptics.play(event, force: next.exhaleForce, lighter: body)
+            Sounds.play(event, exhale: next.exhaleDuration, force: next.exhaleForce, lighter: body)
             Flashlight.play(event, lighter: body)
         }
         // 防风打火机喷着火、电弧开着：一直嘶嘶、嗡嗡地响
@@ -1274,6 +1276,29 @@ struct RitualView: View {
                 RitualView.advance(&next, seconds: 1, tuning: tuning)
             }
             RitualView.advance(&next, seconds: hold, tuning: tuning)
+            _ = next.takeEvents()
+            scene = next
+        case .blow:
+            // 先放着攒一截烟灰，吸一口，再照要看的那么使劲吐出来
+            var next = scene
+            next.stage = stage
+            next.ignite(tuning: tuning)
+            RitualView.advance(&next, seconds: 16, tuning: tuning)
+            let swipes = UserDefaults.standard.bool(forKey: "swipe")
+            let strength = UserDefaults.standard.double(forKey: "blow")
+            next.listensForBlow = !swipes
+            next.startInhale()
+            RitualView.advance(&next, seconds: 1.6, tuning: tuning)
+            if swipes {
+                next.endInhale(tuning: tuning, push: 1)
+                RitualView.advance(&next, seconds: 0.55, tuning: tuning)
+            } else {
+                next.endInhale(tuning: tuning)
+                RitualView.advance(&next, seconds: 0.3, tuning: tuning)
+                next.blow = strength
+                // 使劲吹的停在烟灰刚散开的时候，轻轻吹的多等一会儿，等它漫开
+                RitualView.advance(&next, seconds: strength > 0.6 ? 0.5 : 1.7, tuning: tuning)
+            }
             _ = next.takeEvents()
             scene = next
         default:

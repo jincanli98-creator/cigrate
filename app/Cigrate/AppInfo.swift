@@ -117,6 +117,9 @@ enum PreviewScreen: String {
     /// 「抽一根」，抽着，正出着一样「不对劲」，停在看得最清楚的那一下不动。哪一样当启动参数传：「-oddity hangingAsh」。
     /// （「-previewScreen asking -oddity otherBreath」是抽完的卡片上说它叫什么的样子。）
     case oddity
+    /// 「抽一根」，对着手机把一口烟吹出来，停在吹完那一下不动。吹得多使劲当启动参数传：「-blow 0.15」轻轻吹、
+    /// 「-blow 1」使劲吹（烟灰也吹掉）；「-swipe YES」是没开麦克风、松手时往上一划的那一口。
+    case blow
 
     static let requested: PreviewScreen? = {
         #if DEBUG
