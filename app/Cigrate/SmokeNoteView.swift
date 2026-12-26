@@ -18,7 +18,7 @@ struct SmokeNoteRows: View {
                     figure(String(note.blown), tr("吹出去"))
                 }
             }
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 7) {
+            VStack(spacing: 7) {
                 if let wind = note.wind {
                     line(tr("风"), wind)
                 }
@@ -30,13 +30,16 @@ struct SmokeNoteRows: View {
                 }
             }
             .font(.footnote)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// 窗外碰上的那几样，并成一句。
+    /// 窗外碰上的那几样，并成一句。英文连成一句的时候，后面那几样不用大写开头。
     private var outside: String {
-        note.sightings.map(\.title).formatted(.list(type: .and, width: .narrow).locale(AppLanguage.locale))
+        let names: [String] = note.sightings.enumerated().map { index, sighting in
+            let name = sighting.title
+            return index == 0 ? name : name.prefix(1).lowercased() + String(name.dropFirst())
+        }
+        return names.formatted(.list(type: .and, width: .narrow).locale(AppLanguage.locale))
     }
 
     /// 「第 4 口，对面的一口烟」；还没吸第一口就出来的，只写它叫什么。
@@ -60,14 +63,19 @@ struct SmokeNoteRows: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// 像小票上的一行：名目在左，内容靠右。名目不折行，剩下的宽度都给内容。
     private func line(_ label: String, _ value: String, isOdd: Bool = false) -> some View {
-        GridRow {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text(label)
                 .foregroundStyle(Theme.text.opacity(0.6))
+                .fixedSize()
             Text(value)
                 .foregroundStyle(isOdd ? Theme.amber : Theme.text)
+                .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .accessibilityElement(children: .combine)
     }
 
     /// 比如「4:32」。
