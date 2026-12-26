@@ -90,6 +90,7 @@ struct Debris: Sendable {
 /// 画面上所有的烟和碎屑。算法照抄原型的 addPuff、emitWisp、updateParticles。
 /// 烟跟着气流（Wind）走是这边先做的，原型里还没有：没有风的时候跟原型一模一样。
 /// 手机歪了以后烟还是朝上飘、烟灰照歪了的重力掉（tilt）也是这边先做的：手机竖直拿着的时候跟原型一模一样。
+/// 这个地方自己的风（Draft：楼间一阵一阵的风、海风、出风口）也是：没有风（暗处）的时候跟原型一模一样。
 struct Smoke: Sendable {
     /// 手机歪着的时候，吐出来的烟团往高的那边滑得多快（点每秒，歪到横过来的时候）；烟圈结实一点，滑得慢。
     static let puffSlide = 46.0
@@ -197,9 +198,12 @@ struct Smoke: Sendable {
     /// 过了 dt 秒。now 是现在的时刻，stageHeight 是画面有多高（掉出去的碎屑不要了），
     /// wind 是画面上的气流：有风的地方，烟跟着风走。
     /// tilt 是手机歪了多少（弧度，正的是屏幕上的「下」偏向右边）：烟朝真的上面飘，烟灰朝真的下面掉。
+    /// draft 是这个地方自己的风（Breeze）：整个画面一起吹，不像 wind 那样只在划过、吹过的地方有。
     mutating func update(seconds dt: Double, now: Double, stageHeight: Double, wind: Wind = Wind(),
-                         tilt: Double = 0, tuning: Tuning, random: inout SeededRandom) {
+                         tilt: Double = 0, draft: Draft = Draft(), tuning: Tuning, random: inout SeededRandom) {
         let breezy = !wind.isCalm
+        // 横着的风一共多快：调参面板里的「横向风」，加上这个地方自己的
+        let across: Double = tuning.wind + draft.x
         // 屏幕上的「下」是 (downX, downY)；竖直拿着是 (0, 1)
         let downX: Double = sin(tilt), downY: Double = cos(tilt)
         for s in wisps.indices {
@@ -208,11 +212,19 @@ struct Smoke: Sendable {
                 wisps[s][i].age += dt
                 let age = wisps[s][i].age
                 let speedUp: Double = 0.5 + 0.5 * min(1, age / 0.7)
-                let v = tuning.wispRise * wisps[s][i].k * speedUp
+                let v = tuning.wispRise * wisps[s][i].k * speedUp * draft.rise
                 wisps[s][i].v = v
                 wisps[s][i].y -= v * downY * dt
                 wisps[s][i].dr -= v * downX * dt
-                wisps[s][i].dr += tuning.wind * dt * min(1, age / 1.2)
+                // 刚冒出来的一截还贴着烟头，慢慢才被风带着走
+                let caught: Double = min(1, age / 1.2)
+                wisps[s][i].dr += tuning.wind * dt * caught
+                if draft.x != 0 {
+                    // 高高低低的风不一样大：一缕烟被吹得弯弯曲曲，不是整根平着挪过去
+                    let uneven: Double = 1 + 0.35 * sin(wisps[s][i].y * 0.013 - now * 1.1)
+                    wisps[s][i].dr += draft.x * uneven * dt * caught
+                }
+                wisps[s][i].y += draft.y * dt * caught
                 if breezy {
                     let point = wisps[s][i]
                     let x = Self.wispX(point, stream: s, now: now, tuning: tuning)
@@ -258,9 +270,9 @@ struct Smoke: Sendable {
             let driftX: Double = sin((p.x + p.y) * 0.021 - now * 0.9)
             let swirlY: Double = cos(p.x * 0.015 - now * 0.6 + p.rot)
             let driftY: Double = sin(p.x * 0.027 + now * 0.5)
-            let tu = tuning.turbulence * Noise.smooth(0.1, 1.2, p.age) * (1 - 0.8 * grip)
-            let pushX: Double = (swirlX + driftX) * tu * 0.5 + tuning.wind * 0.6
-            let pushY: Double = (swirlY + driftY) * tu * 0.35
+            let tu = tuning.turbulence * Noise.smooth(0.1, 1.2, p.age) * (1 - 0.8 * grip) * draft.stir
+            let pushX: Double = (swirlX + driftX) * tu * 0.5 + across * 0.6
+            let pushY: Double = (swirlY + driftY) * tu * 0.35 + draft.y * 0.6
             p.x += (p.vx + pushX) * dt
             p.y += (p.vy + pushY) * dt
             if downX != 0 {
@@ -282,7 +294,8 @@ struct Smoke: Sendable {
             r.age += dt
             r.vy *= exp(-0.75 * dt)
             r.y += r.vy * dt
-            r.x += tuning.wind * 0.4 * dt
+            r.x += across * 0.4 * dt
+            r.y += draft.y * 0.4 * dt
             if downX != 0 {
                 r.x -= downX * Self.ringSlide * dt
             }
@@ -326,6 +339,8 @@ struct Smoke: Sendable {
             if d.kind != .chunk {
                 d.vx *= exp(-1.8 * dt)
                 d.vy *= exp(-0.9 * dt)
+                // 碎片、火星轻，被这个地方的风带着飘
+                d.vx += draft.x * 1.8 * dt
             }
             d.x += d.vx * dt
             d.y += d.vy * dt

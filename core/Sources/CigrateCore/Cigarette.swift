@@ -113,6 +113,12 @@ struct Cigarette: Equatable, Sendable {
         return fallen
     }
 
+    /// 一滴雨打在火头上：一下子暗到原来的 share 那么多，接着自己又亮回来（不会灭）。原型里还没有。
+    mutating func dampen(to share: Double) {
+        guard isLit else { return }
+        glow *= Noise.clamp(share, 0, 1)
+    }
+
     /// 掐灭或者烧完以后，火头很快暗下去。
     mutating func fade(seconds: Double) {
         glow *= exp(-seconds * 6)

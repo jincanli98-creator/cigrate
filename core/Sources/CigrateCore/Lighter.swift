@@ -52,6 +52,9 @@ struct Lighter: Sendable {
     private(set) var sway = 0.0
     /// 火苗那里横着刮的风有多快（手指划过、吹气带起来的，RitualScene 每帧告诉它）。原型里还没有。
     var gust = 0.0
+    /// 这个地方自己的风横着有多快（Breeze；RitualScene 每帧告诉它）。只把火苗吹歪、吹得抖，**不会吹灭**：
+    /// 手指扇的、嘴吹的才灭得了火。暗处没有风，是 0。原型里还没有。
+    var breeze = 0.0
     /// 手机歪了多少（弧度，正的是屏幕上的「下」偏向右边；RitualScene 每帧告诉它）。火苗朝上、火星往下掉、
     /// 塑料打火机里的液面找平，都看它。原型里还没有；是 0 的时候跟原型一模一样。
     var tilt = 0.0
@@ -179,7 +182,14 @@ struct Lighter: Sendable {
     func flameLean(tuning: Tuning) -> Double {
         let dragged: Double = -sway * tuning.flameLean * 0.09
         let blown: Double = Noise.clamp(gust * 0.07, -30, 30)
-        return (Noise.clamp(dragged, -34, 34) + blown + tuning.wind * 0.25) * spec.leanScale
+        // 场景自己的风最多吹偏十三个点：比烟头够得着火的范围（heatReach）小，再大的风也点得着
+        let leaning: Double = Noise.clamp(breeze * 0.22, -13, 13)
+        return (Noise.clamp(dragged, -34, 34) + blown + tuning.wind * 0.25 + leaning) * spec.leanScale
+    }
+
+    /// 火苗抖得厉害几倍：场景里有风就抖得凶。喷火只跟着抖一点，电弧不抖。没有风是 1。
+    var flutter: Double {
+        1 + 1.3 * min(1, abs(breeze) / 60) * min(1, spec.leanScale)
     }
 
     /// 这个点（烟头）在不在火里：火苗的上半段、喷火的那一道，或者电弧的正中间。

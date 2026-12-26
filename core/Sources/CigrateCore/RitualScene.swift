@@ -19,6 +19,7 @@ struct Stage: Equatable, Sendable {
 /// 用身体来抽也是这边先做的：烟能被手指和吹气搅动（wind）、对着手机吹气把烟吐出来（blow、held）、
 /// 手机贴近嘴边就是吸（lips）、甩一下手机弹烟灰（flick）。这些都关着的时候，跟原型一模一样。
 /// 别的几类打火机（塑料的、防风的、电弧的、火柴，见 LighterSpec）也是这边先做的；用翻盖的时候跟原型一样。
+/// 每个地方自己的风（draft，见 Breeze）、天台上打在烟头上的雨滴、飞机上颠的那一下也是；暗处什么都没有，跟原型一样。
 /// 这里只算数，不碰界面：画在 App 里的 ScenePainter，震动由界面拿 takeEvents() 的结果去放。
 struct RitualScene: Sendable {
     enum Phase: Sendable {
@@ -52,6 +53,10 @@ struct RitualScene: Sendable {
         case flameOut
         /// 这一根里的那一样「不对劲」出来了（Oddity，原型里没有）。是哪一样看 RitualScene.oddity。
         case oddity
+        /// 天台上下着雨（雪），一滴正好打在烟头上：「嗞」的一下，火星暗一暗又亮回来（原型里没有）。
+        case hiss
+        /// 飞机颠了一下，手上的烟跟着抖（原型里没有）。
+        case bump
     }
 
     /// 这一根吸了几口、用了多久。
@@ -115,6 +120,27 @@ struct RitualScene: Sendable {
     /// 画面里的东西现在照歪了多少的重力算：跟着 tiltTarget 走，慢一点点，手抖的时候不跟着抖。
     /// 火苗和烟朝真的上面，烟灰、火星朝真的下面，塑料打火机里的液面找平，烟灰垂的方向，都看它。
     private(set) var tilt = 0.0
+
+    /// 这个地方的风往哪边吹、几时来一阵（配方里的 backdrop 定是哪儿的风）。换一根烟、换一个地方就重新定一个。
+    private(set) var breeze: Breeze
+    /// 这一刻的风：烟跟着它走，火苗被它吹歪。暗处一直是没有风，那时候算出来的跟原型一模一样。
+    private(set) var draft = Draft()
+    /// 天上正掉着雨（雪）、又没有东西挡着：偶尔有一滴打在烟头上。界面每一帧告诉它（只有天台上才会）。
+    var isWet = false
+    /// 刚挨了一滴雨：1 慢慢回到 0，这一会儿烟头暗着。
+    private(set) var damp = 0.0
+    /// 飞机颠了一下：1 很快回到 0，这一会儿手上的烟在抖。
+    private(set) var jolt = 0.0
+
+    /// 场景自己的风（不算车厢被推的那一把），慢半拍地跟着 breeze 走。
+    private var settled = Draft()
+    /// 车厢被推的那一把有多猛、过了多久（nudge）。
+    private var shove = 0.0
+    private var shoveAge = 0.0
+    /// 下一滴雨在点着以后第几秒打上来；没在下是 nil。
+    private var dropAt: Double?
+    /// 风、雨滴另用一份随机数：不从 random 里拿，暗处的烟才跟原型一样。
+    private var weather: SeededRandom
 
     /// 这一根里安排的那一样「不对劲」（Oddity）：点着的时候界面排好交过来（OddityPlan）。
     /// 没安排是 nil，那时候什么都跟原来一样。
@@ -218,6 +244,11 @@ struct RitualScene: Sendable {
         cigarette = Cigarette(tuning: tuning)
         lighter = Lighter(at: RitualScene.restingPlace(on: Stage(), spec: tuning.lighter), spec: tuning.lighter)
         random = SeededRandom(seed: seed)
+        var dice = SeededRandom(seed: seed ^ 0x5EED_0FA1)
+        breeze = Breeze(place: tuning.backdrop, random: &dice)
+        weather = dice
+        settled = breeze.draft(at: 0).scaled(by: tuning.breeze)
+        draft = settled
     }
 
     // MARK: - 给界面看的
@@ -298,7 +329,9 @@ struct RitualScene: Sendable {
     var base: Vec {
         let home = Self.home(on: stage)
         let spot = confined(Vec(x: home.x + place.x, y: home.y + place.y))
-        return Vec(x: spot.x, y: spot.y + sink * 10)
+        // 飞机颠了一下：手跟着抖两下
+        let shakeX: Double = jolt * 2.4 * sin(time * 29), shakeY: Double = jolt * 5 * sin(time * 36)
+        return Vec(x: spot.x + shakeX, y: spot.y + sink * 10 + shakeY)
     }
 
     /// 没拖过的时候滤嘴底端在哪（原型里的 CB）。
@@ -841,6 +874,81 @@ struct RitualScene: Sendable {
         lidShutAt = nil
         visitor = 0
         visitorOwed = 0
+        damp = 0
+        jolt = 0
+        dropAt = nil
+        // 换一根：风向、几时起风重新定（风本身慢慢转过去，不是一下子就换）
+        breeze = Breeze(place: tuning.backdrop, random: &weather)
+    }
+
+    // MARK: - 这个地方的风和雨（原型里还没有）
+
+    /// 车厢被推了一把（对面来车的气浪、进隧道的那一下，见 Sighting.shove）：空气晃两下，烟跟着晃。
+    /// strength 是这一把有多猛（点每秒）。
+    mutating func nudge(_ strength: Double) {
+        guard strength > 0 else { return }
+        shove = strength
+        shoveAge = 0
+    }
+
+    /// 每一帧：这个地方这一刻的风有多大。暗处一直是没有风。
+    private mutating func feelAir(seconds dt: Double, tuning: Tuning) {
+        if breeze.place != tuning.backdrop {
+            // 换了个地方（选款面板里换的，或者出发了、到站了）
+            breeze = Breeze(place: tuning.backdrop, random: &weather)
+        }
+        let goal = breeze.draft(at: time).scaled(by: tuning.breeze)
+        settled = settled.eased(to: goal, by: 1 - exp(-dt / 0.35))
+        draft = settled
+        if shove > 0 {
+            shoveAge += dt
+            draft.x += shove * exp(-shoveAge / 0.6) * cos(shoveAge * 4.6)
+            if shoveAge > 3.5 {
+                shove = 0
+            }
+        }
+        lighter.breeze = draft.x
+
+        jolt *= exp(-dt / 0.38)
+        damp *= exp(-dt / 0.6)
+        guard phase == .smoking else {
+            dropAt = nil
+            return
+        }
+        if breeze.bumps(from: time - dt, to: time) {
+            jolt = 1
+            events.append(.bump)
+            // 烟灰攒得长了，这一颠就颠掉了
+            if cigarette.ashLength > tuning.ashMax * 0.3 {
+                dropAsh(auto: true)
+            }
+        }
+        catchRain(tuning: tuning)
+    }
+
+    /// 天台上下着雨：隔二三十秒有一滴正好打在烟头上。火星一下子暗下去、冒一小股白汽，接着自己又亮回来，不会灭。
+    private mutating func catchRain(tuning: Tuning) {
+        guard isWet else {
+            dropAt = nil
+            return
+        }
+        let now = smokingSeconds
+        guard let due = dropAt else {
+            dropAt = now + weather.range(10, 22)
+            return
+        }
+        guard now >= due else { return }
+        dropAt = now + weather.range(24, 44)
+        damp = 1
+        cigarette.dampen(to: 0.3)
+        events.append(.hiss)
+        let ember = emberPosition
+        for _ in 0..<4 {
+            let x = ember.x + weather.range(-4, 4), y = ember.y + weather.range(-4, 2)
+            let vx = weather.range(-22, 22), vy = weather.range(-80, -40)
+            smoke.addPuff(x: x, y: y, vx: vx, vy: vy, life: 1.3, s0: 5, s1: 40, a: 0.2, buoy: 30,
+                          tuning: tuning, random: &weather)
+        }
     }
 
     // MARK: - 不对劲
@@ -967,6 +1075,7 @@ struct RitualScene: Sendable {
             events.append(.flameOut)
         }
         smokeSpentMatch(tuning: tuning)
+        feelAir(seconds: dt, tuning: tuning)
         stir(seconds: dt, tuning: tuning)
         // 用火苗点烟：烟头要在火苗上半段里烤够时间；火苗拿开了又凉下去
         if phase == .ready {
@@ -978,7 +1087,13 @@ struct RitualScene: Sendable {
 
         switch phase {
         case .smoking:
-            let flicker: Double = 1 + 0.08 * Noise.fbm(time * 3.1)
+            var flicker: Double = 1 + 0.08 * Noise.fbm(time * 3.1)
+            if !isInhaling {
+                // 有风的地方，风一来烟头自己就亮一下
+                flicker *= 1 + 0.55 * draft.strength
+            }
+            // 刚挨了一滴雨：暗着，慢慢亮回来
+            flicker *= 1 - 0.8 * damp
             cigarette.step(seconds: dt, inhaling: isInhaling, tuning: tuning,
                            flicker: flicker)
             if isInhaling {
@@ -1053,8 +1168,8 @@ struct RitualScene: Sendable {
             smoke.emitWisp(seconds: dt, ember: emberPosition, angle: Self.angle, now: time, weight: weight,
                            tuning: tuning)
         }
-        smoke.update(seconds: dt, now: time, stageHeight: stage.height, wind: wind, tilt: tilt, tuning: tuning,
-                     random: &random)
+        smoke.update(seconds: dt, now: time, stageHeight: stage.height, wind: wind, tilt: tilt, draft: draft,
+                     tuning: tuning, random: &random)
     }
 
     /// 烟灰能攒到配方里那个长度的几成才自己掉。平常是 1；手机歪到烟头朝下（往左歪过五十八度），
@@ -1104,11 +1219,11 @@ struct RitualScene: Sendable {
             touch = current
         }
         let base = lighter.flameBase
-        let draft = wind.velocity(at: Vec(x: base.x, y: base.y - tuning.flameHeight * 0.4))
-        lighter.gust = draft.x
+        let air = wind.velocity(at: Vec(x: base.x, y: base.y - tuning.flameHeight * 0.4))
+        lighter.gust = air.x
         // 防风的、电弧的吹不灭（blowOutSpeed 是 0）；火柴一吹就灭
         let limit = lighter.spec.blowOutSpeed
-        if lighter.isLit, limit > 0, (draft.x * draft.x + draft.y * draft.y).squareRoot() > limit {
+        if lighter.isLit, limit > 0, (air.x * air.x + air.y * air.y).squareRoot() > limit {
             blowOut += dt
             if blowOut > 0.12 {
                 douse()

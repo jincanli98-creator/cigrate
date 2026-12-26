@@ -134,6 +134,8 @@ struct Tuning: Codable, Equatable, Sendable {
     var backdrop = Backdrop.dark
     /// 横向风，正的往右吹。
     var wind: Double = 0
+    /// 这个地方自己的风（Air：楼间一阵一阵的、海风、出风口）用几成：1 是照实，0 是哪都没有风（跟原型一样）。
+    var breeze: Double = 1
     /// 燃烧快进倍数，只是试的时候用，平时是 1。
     var timeScale: Double = 1
 
@@ -195,6 +197,7 @@ struct Tuning: Codable, Equatable, Sendable {
         tiltFollow = try values.decodeIfPresent(Double.self, forKey: .tiltFollow) ?? tiltFollow
         backdrop = (try? values.decodeIfPresent(Backdrop.self, forKey: .backdrop)) ?? backdrop
         wind = try values.decodeIfPresent(Double.self, forKey: .wind) ?? wind
+        breeze = try values.decodeIfPresent(Double.self, forKey: .breeze) ?? breeze
         timeScale = try values.decodeIfPresent(Double.self, forKey: .timeScale) ?? timeScale
     }
 }
