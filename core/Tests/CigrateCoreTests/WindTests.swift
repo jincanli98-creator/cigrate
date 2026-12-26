@@ -267,9 +267,9 @@ struct BodyControlTests {
         scene.startInhale()
         run(&scene, seconds: 1, tuning: tuning)
         scene.endInhale(tuning: tuning)
-        // 吹了一下就停：出来一部分
+        // 吹了一下就停：出来一部分。用中等的劲：使劲吹的散得快，等不到后面数的时候头几团就没了
         run(&scene, seconds: 0.3, tuning: tuning)
-        scene.blow = 0.8
+        scene.blow = 0.45
         run(&scene, seconds: 0.2, tuning: tuning)
         scene.blow = 0
         let partly = scene.smoke.puffs.count
