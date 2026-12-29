@@ -669,12 +669,14 @@ extension CloseModel {
         if scene.time < cravingUntil { return .craving(isPast: cravingLines > 1) }
         guard !scene.isTouched, !scene.isExhaling, !scene.isHolding else { return .none }
         let time = scene.smokingSeconds
+        /// 下一句「一阵烟瘾……」该在什么时候说。
+        let due = cravingLines == 0 ? Self.cravingFirst : Self.craving
         if tip == nil, time > Self.tipAt, time < Self.cravingFirst, (store?.journal.resistedCount ?? 0) > 0,
            let next = Guide.nextTip(isCalm: scene.isCalm) {
             tip = next
             tipUntil = scene.time + 4.5
             Guide.tell(next)
-        } else if cravingLines < 2, time > (cravingLines == 0 ? Self.cravingFirst : Self.craving) {
+        } else if time > due, cravingLines < 2 {
             cravingLines = time > Self.craving ? 2 : 1
             cravingUntil = scene.time + 5
         }
