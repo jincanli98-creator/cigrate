@@ -85,8 +85,11 @@ struct Shot: Sendable {
         ]
         for (sighting, scenery, second) in sights {
             all.append(Shot(name: "see-\(sighting.rawValue)", scenery: scenery, moves: [
-                .wait(0.3), .press(4.2), .release, .wait(3), .see(sighting, at: second, tapped: nil), .wait(0.5),
-                .shoot("0"), .see(sighting, at: second + 0.5, tapped: 0.1), .wait(0.15), .shoot("tap"),
+                .wait(0.3), .press(4.2), .release, .wait(3),
+                // 先让眼睛看过去，再回到要拍的那一刻
+                .see(sighting, at: 0.4, tapped: nil), .wait(min(2.4, sighting.duration - 0.6)),
+                .see(sighting, at: second, tapped: nil), .wait(0.1), .shoot("0"),
+                .see(sighting, at: second + 0.1, tapped: 0.1), .wait(0.15), .shoot("tap"),
             ]))
         }
         // 举起来看：合着、转过去、打着火（冒着烟）、放下去

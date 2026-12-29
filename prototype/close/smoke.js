@@ -115,12 +115,12 @@ window.makeWisp = (G, air) => {
     let v = 0, n = 0, id = 0;
     for (const s of sheets) {
       const L = s.rows, M = L.length;
-      for (const r of L) if (r) { r.h = 1.9 + 1.5 * r.t + .55 * r.t * r.t; r.e = r.m * .17 * (2.2 / r.h) * ss(0, .16, r.t) * (1 - ss(LIFE * .35, LIFE, r.t)); r.old = ss(.7, 1.6, r.t); }   // 老了以后被顶着挤成一道的地方压暗：不然是一条白线
+      for (const r of L) if (r) { r.h = 1.9 + 1.5 * r.t + .55 * r.t * r.t; r.e = r.m * .17 * (2.2 / r.h) * ss(0, .16, r.t) * (1 - ss(LIFE * .35, LIFE, r.t)); r.old = ss(.5, 1.3, r.t); }   // 老了以后被顶着挤在一起、折回来的地方压暗：不然是一道起毛的白线
       for (let k = 0; k < N; k++) {
         for (let i = 0; i < M; i++) {
           const r = L[i]; if (!r) { idx[n++] = 0xFFFFFFFF; continue; }
-          const a = L[i - 1] || r, b = L[i + 1] || r; let tx = b.x[k] - a.x[k], ty = b.y[k] - a.y[k]; const l = Math.hypot(tx, ty) + 1e-3, e = r.e * Math.min(1.5, 6.2 / l) * mix(1, ss(.4, 3.4, l), r.old); tx *= r.h / l; ty *= r.h / l;
-          const x = r.x[k], y = r.y[k];
+          const a = L[i - 1] || r, b = L[i + 1] || r; let tx = b.x[k] - a.x[k], ty = b.y[k] - a.y[k]; const x = r.x[k], y = r.y[k], l = Math.hypot(tx, ty) + 1e-3, bend = l / (Math.hypot(x - a.x[k], y - a.y[k]) + Math.hypot(b.x[k] - x, b.y[k] - y) + 1e-3);
+          const e = r.e * Math.min(1.5, 6.2 / l) * mix(1, ss(1, 5.6, l) * ss(.35, .9, bend), r.old); tx *= r.h / l; ty *= r.h / l;
           vert[v] = x - ty; vert[v + 1] = y + tx; vert[v + 2] = -1; vert[v + 3] = e; vert[v + 4] = x + ty; vert[v + 5] = y - tx; vert[v + 6] = 1; vert[v + 7] = e; v += 8; idx[n++] = id++; idx[n++] = id++;
         }
         idx[n++] = 0xFFFFFFFF;

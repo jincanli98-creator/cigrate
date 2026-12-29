@@ -311,7 +311,8 @@ extension CloseScene {
             burnt: isMatch ? max(flameAge > 0 ? 0.02 : 0, min(flameAge * 0.20, 1.9)) : 0,
             tone: K.mix(kit.smokeTint.tone, SmokeTint.mint, mint),
             rainbow: kit.smokeTint == .rainbow ? 1 - mint : 0, haze: exp(-frameSeconds * fade),
-            jet: V4(sin(time * 2.3) * 14, K.height + 6, 78 * wide, much), near: 2.6 * (1 - focus),
+            jet: V4(sin(time * 2.3) * 14, K.height + 6, max(78 * wide, 82 + 20 * K.ss(0.8, 4, still)), much),
+            near: 2.6 * (1 - focus),
             exposure: exposure, vignette: 0.55 + 0.35 * draw, blackout: blackout)
     }
 

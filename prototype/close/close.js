@@ -188,7 +188,8 @@
       if (S.draw > .15) { let n = dt * 46 * S.draw; while (R1() < n) { snd.tick(.03 + .34 * R1() ** 5); n -= 1; } }
       if (S.draw > .5 && R1() < dt * 1.6) { const q = pose(), e = scr(q.tip); sparks.push({ x: e[0] + (R1() - .5) * 30, y: e[1] - 6, vx: (R1() - .5) * 60, vy: -40 - R1() * 90, g: -30, t: 0, life: .5 + R1() * .7, hot: 1, r: .8 }); }
     }
-    S.focus = go(S.focus, S.mode === 'door' || S.mode === 'light' ? 1 : S.mode === 'smoke' ? (S.press ? 1 : .86) : 0, S.mode === 'end' ? (S.t > .9 ? 1.25 : .2) : S.mode === 'wait' ? 1.7 : 3.2);
+    const glance = S.mode === 'smoke' && !S.press && sight && !(S.exh > 0);   // 窗外有东西来了，眼睛看过去
+    S.focus = go(S.focus, S.mode === 'door' || S.mode === 'light' ? 1 : S.mode === 'smoke' ? (S.press ? 1 : glance ? .14 : .86) : 0, S.mode === 'end' ? (S.t > .9 ? 1.25 : .2) : S.mode === 'wait' ? 1.7 : glance ? 1.8 : 3.2);
     if (S.mode === 'end') {   // 在别处抽的：淡黑一下，换到那座城
       const late = city && S.where === pick.place ? 0 : 1.1; S.gone = ss(.1, .8, S.t); if (late) { S.cut = ss(.9, 1.5, S.t) * ss(2.5, 1.7, S.t); if (S.t > 1.6) { S.where = 'rooftop'; S.focus = Math.max(S.focus, .35 * ss(2.6, 1.6, S.t)); } }
       if (S.t > 2.4 + late) { if (wins === S.wins0) { wins = Math.min(wins + 1, town.mine.length); snd.warm(); } } const k = ss(1.2 + late, 6.5 + late, S.t), m = town.mine[Math.min(S.wins0, town.mine.length - 1)]; S.zx = m.x; S.zy = m.y; S.zoom = 1 + .42 * k * calm; S.pan = .62 * k * calm; mineK = go(mineK, S.t > 2.4 + late ? 1 : 0, 1.4);
@@ -196,11 +197,11 @@
     if (sight) { sight.t += dt; if (sight.tap >= 0) sight.tap += dt; if (sight.t > sight.dur) sight = null; }
     // 气流：嘴里吹出来的、烟头烤热的、手指搅的、窗缝里进来的一点点
     const q = pose(), e = scr(add(q.tip, q.ax, Math.min(S.ash, .3) * .5)), thick = Math.sqrt(kit.c.R / .4);
-    S.puff = 0;
+    S.puff = 0; S.still = (S.still || 0) + dt;
     for (const c of kicks) { c.t += dt; air.push(c.x, c.y, c.r, c.fx * dt, c.fy * dt, 0); } kicks = kicks.filter((c) => c.t < c.life);
     if (S.exh > 0) {
       S.exhT += dt; if (S.exhT > 0) {
-        const k = ss(0, .34, S.exhT) * ss(S.exh, S.exh * .45, S.exhT); S.puff = k * S.exhS;
+        const k = ss(0, .34, S.exhT) * ss(S.exh, S.exh * .45, S.exhT); S.puff = k * S.exhS; if (S.puff > .02) S.still = 0;
         const go = S.exhT / S.exh, w = clamp(.4 + .6 * P.spread, .6, 1.5), reach = Math.max(60, H - 60 - 330 * ss(0, .5, S.exhT) * S.exhS * P.power);
         air.push(Math.sin(T * 2.3) * 14, H + 2, 78 * w, (Math.sin(T * 5.1) * 90 + Math.sin(T * 13.7) * 60) * w, -(330 + 470 * S.exhS) * k * P.power, .5 * k);
         air.swell(Math.sin(T * 1.7) * 30, mix(H - 40, reach, .55), 120, 5.0 * k * (1 - .4 * go) * w); air.swell(Math.sin(T * 2.9) * 60, reach, 104, 4.0 * k * (1 - .5 * go) * w);
@@ -256,7 +257,7 @@
     // 吐出来的烟：吐得又宽又慢的，一处就淡一点（一口烟就那么多，摊开了自然薄）
     const wide = clamp(.4 + .6 * P.spread, .6, 1.5), sm = KIT.SMOKES[pick.smoke], rb = pick.smoke === 'rainbow' ? 1 : 0, base = { air: air.send(), noi, uG: air.g, uT: T }, [d0, d1, d2, d3] = R.d;
     G.pass('go', d1, { ...base, src: d0, uDt: dt }); G.pass('go', d2, { ...base, src: d1, uDt: -dt });
-    G.pass('fix', d3, { ...base, src: d0, fwd: d1, bak: d2, uDt: dt, uM: [Math.sin(T * 2.3) * 14, H + 6, 78 * wide, S.puff * 13 * kit.c.puff * P.dense * Math.min(1, P.power / wide)], uK: Math.exp(-dt * (S.mode === 'end' ? .75 : .30)), uRes: [d0.w, d0.h] }); R.d = [d3, d1, d2, d0];
+    G.pass('fix', d3, { ...base, src: d0, fwd: d1, bak: d2, uDt: dt, uM: [Math.sin(T * 2.3) * 14, H + 6, Math.max(78 * wide, 82 + 20 * ss(.8, 4, S.still || 0)), S.puff * 13 * kit.c.puff * P.dense * Math.min(1, P.power / wide)], uK: Math.exp(-dt * (S.mode === 'end' ? .75 : .30)), uRes: [d0.w, d0.h] }); R.d = [d3, d1, d2, d0];
     G.pass('copy', R.den, { src: d3, uK: .17 }); soft.reset(); mouth.fill(soft); soft.draw('puff', R.den, { noi }, 'add');
     G.pass('lit', R.smk, { den: R.den, bgs, uE: E, uFl: [flS[0], flS[1], fire * .5, 0], uFc: fc, uSm: sm, uSky: v.light.sky, uRb: rb, uT: T });
     G.clear(R.wsp); wisp.draw(R.wsp);

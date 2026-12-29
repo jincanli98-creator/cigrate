@@ -137,7 +137,7 @@ vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*
   if(uSt.w>.003){ vec2 q=p-uSt.xy; float n=texture(noi,q*vec2(.0013,.0019)+.2).r*.68+texture(noi,q*vec2(.0036,.0048)+.5).g*.32,hh=-q.y,m1=(n-.5)*2.;   // 底下连着云海，顶上摊开成一片
     float w=60.+40.*smoothstep(40.,72.,hh)+34.*smoothstep(18.,-4.,hh)+34.*m1,tp=76.+22.*m1,k=smoothstep(w+9.+uC,w-15.-uC,abs(q.x))*smoothstep(tp+4.+uC,tp-10.-uC,hh)*uSt.w;
     vec3 cb=mix(vec3(.0125,.0175,.0330),vec3(.0070,.0100,.0200),smoothstep(70.,0.,hh))+vec3(.050,.060,.088)*smoothstep(.44,.72,n+.14*q.x/w)*(.35+.65*smoothstep(10.,70.,hh));
-    vec2 o=(q-vec2(14.*sin(uSt.x*3.1+floor(uT*2.)),-34.))/vec2(44.,30.); cb+=uSt.z*(vec3(.62,.58,.98)*exp(-dot(o,o))*(.20+1.3*smoothstep(.36,.66,n))+vec3(.045,.045,.085)); c=mix(c,cb,k); c+=uSt.z*uSt.w*vec3(.040,.044,.085)*exp(-length(q)/90.); }
+    vec2 o=(q-vec2(14.*sin(uSt.x*3.1+floor(uT*2.)),-34.))/vec2(44.,30.); cb+=uSt.z*(vec3(.62,.58,.98)*exp(-dot(o,o))*(.34+.95*smoothstep(.26,.80,n))+vec3(.045,.045,.085)); c=mix(c,cb,k); c+=uSt.z*uSt.w*vec3(.040,.044,.085)*exp(-length(q)/90.); }
   float gl=.45+1.15*exp(-sq((p.x-uMo.x)/92.)),town=0.;
   for(float i=0.;i<7.;i++){   // 一层一层的云头：近的大、远的小，月光照着顶上，底下是暗的
     float k=i/6.,y0=hz+1.+118.*k*k*k+26.*k*k+7.*k,amp=2.2+30.*k*k+8.*k,sc=.0150-.0112*sqrt(k),z=2100.*900./(y0-hz+7.),x=p.x+uD*900./z+i*317.;
@@ -253,7 +253,8 @@ vec4 shade(vec2 p){ vec2 v=vel(p),q=U(p-v*uDt),t=1./uRes; float c=texture(fwd,uv
   float s=smoothstep(82.,108.,uM.z);   // 吐得宽的那一口慢慢漫开：边上化得快，不然顶上是一条撕开的硬边
   vec2 h=t*(1.5+1.3*s); float av=.25*(texture(fwd,uv+vec2(h.x,0.)).r+texture(fwd,uv-vec2(h.x,0.)).r+texture(fwd,uv+vec2(0.,h.y)).r+texture(fwd,uv-vec2(0.,h.y)).r); c=mix(c,av,.22+.6*s);
   if(q.y<0.||q.y>1.||q.x<0.||q.x>1.) c=0.;
-  c*=uK; vec2 d=(p-uM.xy)/uM.z; float n=texture(noi,vec2(p.x*.0030+uT*.11,p.y*.0022+uT*.19)).r;
+  c*=uK*(1.-min(1.,uDt*(2.2*smoothstep(150.,0.,p.y)+1.6*smoothstep(uW*.5-46.,uW*.5,abs(p.x)))));   // 靠近上头和两边的化得快：外头飘进来的干净空气才不会撕出一块块黑口子
+  vec2 d=(p-uM.xy)/uM.z; float n=texture(noi,vec2(p.x*.0030+uT*.11,p.y*.0022+uT*.19)).r;
   c=max(c-.018*uDt,0.)+uM.w*exp(-dot(d,d)*1.6)*(.45+1.2*smoothstep(.30,.70,n))*uDt; return vec4(c,0.,0.,1.); }
 
 @frag lit den bgs
@@ -308,14 +309,15 @@ float map(vec3 p,out float s,out float u){ vec3 q=p-uTip; s=dot(q,uAx); vec3 r=q
   float d=h-(s<0.?R:min(uR*1.02,ashR(u,s))); return max(d,s-max(uAsh,.012)); }
 vec3 bb(float x){ x=max(x,0.); return vec3(x,.27*pow(x,1.32),.030*pow(x,1.75)); }
 vec4 shade(vec2 p){ vec3 d=normalize(vec3(p.x,p.y-422.,F)); LD=0.;
-  float dv=dot(d,uAx),mv=-dot(uTip,uAx); vec3 dp=d-uAx*dv,mp=-uTip-uAx*mv; float A=dot(dp,dp),B=dot(dp,mp),Rb=uR*1.10,C=dot(mp,mp)-Rb*Rb,q=B*B-A*C;
-  if(q<0.) return vec4(0.); q=sqrt(q); float t=(-B-q)/A,t1=(-B+q)/A,s=0.,u=0.,m=1.;
-  for(int i=0;i<36;i++){ m=map(d*t,s,u); if(m<.0022||t>t1) break; t+=m*.8; }
-  if(m>.02||t>t1||t<2.||dot(d*t-uTip,uAx)<-uBase-uCut) return vec4(0.);
-  vec3 x=d*t,n,q0=x-uTip; float s0=dot(q0,uAx); n=normalize(q0-s0*uAx);
-  float C2=dot(mp,mp)-uR*uR,edge=B*B-A*C2,cov=s<0.?clamp(edge/max(fwidth(edge),1e-7)+.5,0.,1.):1.;
-  if(s>0.||uKi.x+uKi.y>.5){ float a,b,k=.012,m0=map(x,a,b); n=normalize(vec3(map(x+vec3(k,0.,0.),a,b),map(x+vec3(0.,k,0.),a,b),map(x+vec3(0.,0.,k),a,b))-m0+1e-6); if(dot(n,d)>0.) n=normalize(n-d*dot(n,d)*1.02); if(s<0.) cov=1.; }
-  LD=log2(max(256.*t/F*uPx/max(sqrt(1.-dv*dv),.25),1e-3)); float fr=1.+dot(n,d); fr=fr*fr*fr;
+  float dv=dot(d,uAx),mv=-dot(uTip,uAx); vec3 dp=d-uAx*dv,mp=-uTip-uAx*mv; float A=dot(dp,dp),B=dot(dp,mp),Rb=uR*1.10,C=dot(mp,mp)-Rb*Rb,q=B*B-A*C,edge=B*B-A*(dot(mp,mp)-uR*uR),fe=max(fwidth(edge),1e-7);   // 相邻两点的差要在头一个 return 之前算好
+  if(q<0.) return vec4(0.); q=sqrt(q); float t=(-B-q)/A,t1=(-B+q)/A,s=0.,u=0.,m=1.,mc=1e3,tm=t,cov=1.;
+  for(int i=0;i<36;i++){ m=map(d*t,s,u); if(m<mc*t){ mc=m/t; tm=t; } if(m<.0022||t>t1) break; t+=m*.8; }
+  if(m>.02||t>t1){ cov=1.-mc*F*uPx; if(cov<.02) return vec4(0.); t=tm; m=map(d*t,s,u); }   // 擦着边过去的：照离得多近算盖住几成
+  if(t<2.||dot(d*t-uTip,uAx)<-uBase-uCut) return vec4(0.);
+  vec3 x=d*t,n,q0=x-uTip; float s0=dot(q0,uAx); n=normalize(q0-s0*uAx); float fr=max(1.+dot(n,d),0.);
+  if(s<0.&&uKi.x+uKi.y<.5) cov=clamp(edge/fe+.5,0.,1.);
+  if(s>0.||uKi.x+uKi.y>.5){ float a,b,k=.012,m0=map(x,a,b); n=normalize(vec3(map(x+vec3(k,0.,0.),a,b),map(x+vec3(0.,k,0.),a,b),map(x+vec3(0.,0.,k),a,b))-m0+1e-6); if(dot(n,d)>0.) n=normalize(n-d*dot(n,d)*1.02); if(s>0.){ float nv=max(-dot(n,d),0.); fr=1.3*(1.-nv)*smoothstep(0.,.42,nv); } }   // 灰的褶子快要背过去的那一线不勾边：不到一个点宽，看着像刻出来的白线
+  LD=log2(max(256.*t/F*uPx/max(sqrt(1.-dv*dv),.25),1e-3)); fr=fr*fr*fr;
   float lap=s0+uBase; // 从嘴那头量过来
   vec2 sk=vec2(.75-u,lap/uLen); vec4 mt=textureLod(mat,sk,LD); vec3 ink=lin(textureLod(skin,sk,LD).rgb);
   vec4 k=nz(vec2(u*2.,s0*.55),.55); float line=.5+.5*cos(s0*TAU/.088)*smoothstep(1.5,.2,LD-3.);

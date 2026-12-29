@@ -201,6 +201,8 @@ struct CloseScene: Sendable {
     /// 这一刻吐出来的有多浓；是怎么吐的。
     private(set) var puff = 0.0
     private(set) var plume = Plume()
+    /// 有几秒没往外吐了：老的烟边上化得快。
+    private(set) var still = 0.0
     private var exhaledAt = -9.0
     private var hardFor = 0.0
     /// 吹在烟头上的那股气有多大。
@@ -1521,6 +1523,7 @@ struct CloseScene: Sendable {
     /// 吐气：松手就吐的（exhale），或者含着、对着手机吹出来的（mouthful）。
     private mutating func breatheOut(_ dt: Double) {
         puff = 0
+        still += dt
         blast = 0
         var strength: Double = isDeafToBlow ? 0 : K.clamp(blow)
         if var out = exhale {
@@ -1588,6 +1591,9 @@ struct CloseScene: Sendable {
         if hardFor >= Self.ashHolds {
             hardFor = 0
             blowAshOff()
+        }
+        if puff > 0.02 {
+            still = 0
         }
         thin = K.go(thin, puff > 0.02 ? plume.hardness : 0, puff > 0.02 ? 6 : 0.7, dt)
     }
@@ -1663,7 +1669,9 @@ struct CloseScene: Sendable {
         mouth.step(dt, breath: breath, back: recall > 0 ? 1 : 0, lean: up, drift: V2(draft.x * 0.8, draft.y * 0.6),
                    stir: draft.stir, air: air)
         let glow: Double = isLit ? K.clamp(heat / 0.4) : embers
-        wisp.step(dt, at: V2(e.x, e.y - 12), on: (isLit && phase != .ending) || embers > 0.3,
+        // 举着的放下去：一松手就不冒了，不然烟跟着往下拖出一个弯钩
+        let isShown: Bool = embers > 0.3 && (stand?.isBurning ?? false)
+        wisp.step(dt, at: V2(e.x, e.y - 12), on: (isLit && phase != .ending) || isShown,
                   strength: glow * (1 - 0.55 * draw) * kit.cigarette.wisp, lean: up,
                   thick: (kit.cigarette.radius / 0.4).squareRoot(), rise: draft.rise,
                   drift: V2(draft.x * 1.2, draft.y), air: air)

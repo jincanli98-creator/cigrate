@@ -193,7 +193,7 @@ struct WispSheet: Sendable {
         for s in sheets where !s.rows.isEmpty {
             let count = s.rows.count
             var wide = [Double](repeating: 0, count: count), bright = [Double](repeating: 0, count: count)
-            // 老了以后被顶着挤成一道的地方压暗：不然是一条白线
+            // 老了以后被顶着挤在一起、折回来的地方压暗：不然是一道起毛的白线
             var old = [Double](repeating: 0, count: count)
             for (i, row) in s.rows.enumerated() where !row.isGap {
                 let t = row.age
@@ -201,7 +201,7 @@ struct WispSheet: Sendable {
                 let fade: Double = K.ss(0, 0.16, t) * (1 - K.ss(Self.life * 0.35, Self.life, t))
                 wide[i] = h
                 bright[i] = row.strength * 0.17 * (2.2 / h) * fade
-                old[i] = K.ss(0.7, 1.6, t)
+                old[i] = K.ss(0.5, 1.3, t)
             }
             s.points.withUnsafeBufferPointer { p in
                 for k in 0..<n {
@@ -214,11 +214,15 @@ struct WispSheet: Sendable {
                         let a = i > 0 && !s.rows[i - 1].isGap ? o - n * 3 : o
                         let b = i + 1 < count && !s.rows[i + 1].isGap ? o + n * 3 : o
                         var tx = Double(p[b] - p[a]), ty = Double(p[b + 1] - p[a + 1])
+                        let x = Double(p[o]), y = Double(p[o + 1])
                         let l: Double = K.hypot(tx, ty) + 1e-3
-                        let e: Double = bright[i] * min(1.5, 6.2 / l) * K.mix(1, K.ss(0.4, 3.4, l), old[i])
+                        // 直着走是 1，折回来的地方接近 0
+                        let path: Double = K.hypot(x - Double(p[a]), y - Double(p[a + 1]))
+                            + K.hypot(Double(p[b]) - x, Double(p[b + 1]) - y) + 1e-3
+                        let spread: Double = K.ss(1, 5.6, l) * K.ss(0.35, 0.9, l / path)
+                        let e: Double = bright[i] * min(1.5, 6.2 / l) * K.mix(1, spread, old[i])
                         tx *= wide[i] / l
                         ty *= wide[i] / l
-                        let x = Double(p[o]), y = Double(p[o + 1])
                         vertices.append(Sprites.four(x - ty, y + tx, -1, e))
                         vertices.append(Sprites.four(x + ty, y - tx, 1, e))
                         indices.append(id)
