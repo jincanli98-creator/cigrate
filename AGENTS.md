@@ -364,6 +364,8 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   画法只看数据，不看款式的名字。能选的几种在 `Catalog.swift` 列着，长什么样在 `Kit.swift`（`CigaretteKind.shape`、`LighterSkin.shape`）；
   一类打火机怎么动是 `LighterKind.moves`、搭成什么样是 `build`、出什么火和什么声音是 `LighterSpec`。加一款就在这里加一项。
   火和烟雾的颜色在 `FlameTint.fire`、`SmokeTint.tone`。
+  外皮是一张图：打火机的左边是正面（背面也是它，翻过来贴），右边多出来的一条是侧面，绕机身一圈都接得上；
+  圆角和厚度（`LighterBuild.edge`）要跟着色器里搭的一样，改了一处另一处也要改，不然花纹在边上对不齐。
 - `CloseScene` 是个值，每帧 `advance` 往前走，该震、该响、该闪的时刻用 `takeEvents()` 取；界面（`CloseModel`）拿去放，别在别处另起定时器。
   随机数：风另走一路，别跟烟雾共用；`Sighting` 里新的见闻只往后加（前面的顺序一动，同一个编号排出来的见闻就变了；存档里记的是名字，不受影响）。
   加一样新的「不对劲」：`Oddity` 里往后加一项、写上哪里出得来（`canHappen`），在 `CloseScene` 里写到时候怎么出来，

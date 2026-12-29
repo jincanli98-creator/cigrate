@@ -8,11 +8,12 @@ struct WispSheet: Sendable {
     static let life = 4.4
     static let rate = 45.0
 
-    /// 一圈：冒出来多久了、多浓。gap 是断开的地方（烟头灭过）。
+    /// 一圈：冒出来多久了、多浓。gap 是断开的地方（烟头灭过）；loss 是断开以后化得多快。
     private struct Row {
         var isGap = false
         var age = 0.0
         var strength = 0.0
+        var loss = 0.0
     }
 
     /// 一张薄片。三张叠着：一张正的，两张细一点、淡一点的偏在旁边。
@@ -33,6 +34,13 @@ struct WispSheet: Sendable {
                 due -= 1
                 guard on else {
                     if let last = rows.last, !last.isGap {
+                        // 断了源，底下那一截慢慢化开，不是一刀切断的平口
+                        for i in rows.indices.reversed() {
+                            if rows[i].isGap || rows[i].age >= 0.9 {
+                                break
+                            }
+                            rows[i].loss = 1 - K.ss(0, 0.9, rows[i].age)
+                        }
                         rows.append(Row(isGap: true))
                         points.append(contentsOf: repeatElement(0, count: n * 3))
                     }
@@ -103,6 +111,9 @@ struct WispSheet: Sendable {
                         for i in list.indices where !list[i].isGap {
                             let o = i * n * 3
                             let at = air.wind(Double(p[o]), Double(p[o + 1]))
+                            if list[i].loss > 0 {
+                                list[i].strength *= exp(-list[i].loss * 6 * dt)
+                            }
                             // 被风吹开的老得快一点：散在风里
                             list[i].age += dt * (1 + min(K.hypot(at.x, at.y) / 150, 2))
                             let t = list[i].age

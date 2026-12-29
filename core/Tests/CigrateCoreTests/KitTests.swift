@@ -40,6 +40,18 @@ struct KitTests {
         }
     }
 
+    @Test func patternsRunRoundTheSides() {
+        for kind in LighterKind.allCases {
+            // 侧面那一条要有地方画，圆角不会比半边还厚
+            #expect(kind.build.side > 0.5 && kind.build.edge.x < kind.build.edge.y)
+        }
+        // 铺满的花纹、照片，顶上接着折过去；只在正中的、整个一个样的不用
+        #expect(LighterShape(print: Print(motif: .marble)).isWrapped)
+        #expect(LighterShape(print: Print(photo: "a.jpg")).isWrapped)
+        #expect(!LighterShape().isWrapped && !LighterShape(print: Print(text: "再等等")).isWrapped)
+        #expect(LighterSkin.allCases.filter(\.shape.isWrapped) == [.blackDiamonds])
+    }
+
     @Test func ownThingsSurviveAFile() throws {
         var cigarette = OwnCigarette(date: Date(timeIntervalSince1970: 1_798_000_000))
         cigarette.name = "星空"

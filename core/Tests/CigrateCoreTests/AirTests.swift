@@ -67,6 +67,21 @@ struct AirTests {
         #expect(wisp.rowCount == 0)
     }
 
+    @Test func theWispDissolvesWhereItWasCutOff() {
+        let air = AirGrid(width: 390)
+        var wisp = WispSheet()
+        for i in 0..<216 {
+            wisp.step(1.0 / 60, at: V2(0, 600), on: i < 180, strength: 1, air: air)
+        }
+        var vertices: [SIMD4<Float>] = [], indices: [UInt32] = []
+        wisp.strips(vertices: &vertices, indices: &indices)
+        // 灭了半秒多：最底下那一头比上面淡得多，不是一刀切断的平口
+        let low = vertices.map(\.y).max() ?? 0
+        let end = vertices.filter { $0.y > low - 8 }.map(\.w).max() ?? 1
+        let above = vertices.filter { $0.y < low - 110 && $0.y > low - 140 }.map(\.w).max() ?? 0
+        #expect(low < 580 && end < above * 0.3)
+    }
+
     @Test func theWispFollowsTheTilt() {
         let air = AirGrid(width: 390)
         var wisp = WispSheet()

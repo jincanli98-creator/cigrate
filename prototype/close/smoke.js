@@ -91,7 +91,11 @@ window.makeWisp = (G, air) => {
     for (const s of sheets) {
       s.due += dt * RATE;
       while (s.due >= 1) {
-        s.due -= 1; if (!on) { if (s.rows.length) s.rows.push(null); continue; }
+        s.due -= 1; const last = s.rows[s.rows.length - 1];
+        if (!on) {   // 断了源，底下那一截慢慢化开，不是一刀切断的平口
+          if (last) { for (let i = s.rows.length - 1; i >= 0 && s.rows[i] && s.rows[i].t < .9; i--) s.rows[i].q = 1 - ss(0, .9, s.rows[i].t); s.rows.push(null); }
+          continue;
+        }
         const late = s.due / RATE, h = clamp(late / dt), ax = mix(at[0], was[0], h) + lean[0] * 46 * late, ay = mix(at[1], was[1], h) + lean[1] * 46 * late, wide = 9.5 * s.w * thick;
         const r = { t: late, m: strength * s.w * (.8 + .4 * Math.sin(clock * 1.7 + s.z)), x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N) };
         for (let k = 0; k < N; k++) { const a = k / N * TAU, j = 1 + .25 * Math.sin(a * 3 + clock * 2.1 + s.z); r.x[k] = ax + s.dx * thick + Math.cos(a) * wide * j; r.y[k] = ay + Math.sin(a) * 2.5; r.z[k] = s.z + Math.sin(a) * wide * j; }
@@ -100,7 +104,7 @@ window.makeWisp = (G, air) => {
       for (let i = 1; i < s.rows.length - 1; i++) { const a = s.rows[i - 1], r = s.rows[i], b = s.rows[i + 1]; if (!a || !r || !b || r.t < .22) continue; const q = Math.min(.26, .06 + .06 * r.t); for (let k = 0; k < N; k++) { r.x[k] += ((a.x[k] + b.x[k]) * .5 - r.x[k]) * q; r.y[k] += ((a.y[k] + b.y[k]) * .5 - r.y[k]) * q; } }
       while (s.rows.length && (!s.rows[0] || s.rows[0].t > LIFE)) s.rows.shift(); if (s === sheets[2]) was = at;
       for (const r of s.rows) {
-        if (!r) continue; r.t += dt * (1 + Math.min(Math.hypot(air.u(r.x[0], r.y[0]), air.v(r.x[0], r.y[0])) / 150, 2)); const t = r.t, rise = 46 + 118 * ss(0, .75, t) - 18 * ss(2, 4.5, t), wild = ss(.5, 2.6, t), n1 = 7 + 38 * wild, n2 = 1.2 + 17 * wild * wild, pull = 2.4 * Math.exp(-t * 2.6);
+        if (!r) continue; if (r.q) r.m *= Math.exp(-r.q * 6 * dt); r.t += dt * (1 + Math.min(Math.hypot(air.u(r.x[0], r.y[0]), air.v(r.x[0], r.y[0])) / 150, 2)); const t = r.t, rise = 46 + 118 * ss(0, .75, t) - 18 * ss(2, 4.5, t), wild = ss(.5, 2.6, t), n1 = 7 + 38 * wild, n2 = 1.2 + 17 * wild * wild, pull = 2.4 * Math.exp(-t * 2.6);
         let cx = 0; for (let k = 0; k < N; k++) cx += r.x[k]; cx /= N;
         for (let k = 0; k < N; k++) {
           const x = r.x[k], y = r.y[k], z = r.z[k];
