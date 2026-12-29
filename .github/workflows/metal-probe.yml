@@ -1,0 +1,36 @@
+# 临时的：问一下云端的模拟器画不画得出 Metal、Xcode 里有没有编译着色器的工具。问完就删。
+name: metal-probe
+
+on:
+  push:
+    paths:
+      - ".github/probe/**"
+      - ".github/workflows/metal-probe.yml"
+
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --find metal || true
+          xcrun metal --version || true
+          xcrun -sdk iphoneos metal --version || true
+      - name: Build
+        run: |
+          cd .github/probe
+          (xcrun -sdk iphonesimulator metal -target air64-apple-ios17.0-simulator -c probe.metal -o "$RUNNER_TEMP/probe.air" && xcrun -sdk iphonesimulator metallib "$RUNNER_TEMP/probe.air" -o "$RUNNER_TEMP/probe.metallib") || echo "no offline metal"
+          xcrun -sdk iphonesimulator swiftc -swift-version 5 -target arm64-apple-ios17.0-simulator -O probe.swift -o "$RUNNER_TEMP/probe"
+          codesign --force --sign - "$RUNNER_TEMP/probe"
+      - name: Run in the simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys
+          d = json.load(sys.stdin)["devices"]
+          phones = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if re.fullmatch(r"iPhone \d+( Pro)?", x["name"])]
+          print(phones[0]["name"], file=sys.stderr); print(phones[0]["udid"])')
+          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+          extra=""; [ -f "$RUNNER_TEMP/probe.metallib" ] && extra="$RUNNER_TEMP/probe.metallib"
+          xcrun simctl spawn "$udid" "$RUNNER_TEMP/probe" "$PWD/.github/probe/probe.metal" $extra
