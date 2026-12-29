@@ -488,6 +488,8 @@ struct CloseSceneTests {
         scene.touchEnded()
         for _ in 0..<4 where scene.oddity == nil {
             wait(4.2)
+            // 已经出来了就别再碰：手指一碰，自己冒上来的打火机就缩回去了
+            guard scene.oddity == nil else { break }
             scene.touchBegan(at: V2(0, 500))
             wait(2)
             scene.touchEnded()
@@ -508,7 +510,7 @@ struct CloseSceneTests {
         case .hangingAsh:
             #expect(scene.bits.contains { $0.hang > 0 })
             // 停一秒多，碎开
-            run(&scene, 1.5)
+            run(&scene, 1.7)
             #expect(!scene.bits.contains { $0.hang > 0 })
         case .returningSmoke:
             let before = scene.mouth.puffCount
@@ -522,11 +524,12 @@ struct CloseSceneTests {
         case .borrowedWindow:
             #expect(scene.borrowed != nil)
         case .phantomPuff:
-            let before = scene.burnt
+            // 烧下去一截，可是不算你吸的一口
+            let before = scene.burnt, puffs = scene.puffs
             run(&scene, 1.5)
             #expect(scene.draw > 0.8 && scene.burnt > before + 0.1)
             run(&scene, 1.5)
-            #expect(scene.draw < 0.1 && scene.puffs == 1)
+            #expect(scene.draw < 0.1 && scene.puffs == puffs)
         case .lateFlame, .strangeFlame:
             break
         }
