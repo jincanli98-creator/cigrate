@@ -231,7 +231,7 @@ extension CloseScene {
     /// 画面整个偏多少：眼睛跟着手指、自己轻轻晃、车在开。
     private var shift: V2 {
         var x: Double = -look.x * 3 - sin(time * 0.4) * 0.8 - zoom.x * pan
-        var y: Double = -look.y * 2 + (430 - zoom.y) * pan
+        var y: Double = -look.y * 2 + (430 - zoom.y) * pan + rise
         if place == .train {
             let calm: Double = isCalm ? 0.25 : 1
             x += 1.1 * sin(time * 5.3) * sin(time * 1.9) * calm

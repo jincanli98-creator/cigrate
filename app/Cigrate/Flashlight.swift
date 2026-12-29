@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// 背面的闪光灯：火打着的那一下闪一下。画面上那一下亮光是屏幕里的；黑着灯的时候，这一下是手边真的亮了。
-/// 什么时候闪由 RitualScene 定（只看它的 `.ignite`），这里只管每一类打火机怎么闪：
+/// 什么时候闪由 CloseScene 定（只看它的 `.ignite`），这里只管每一类打火机怎么闪：
 /// 火柴是「呼」地一亮、晃两下再慢慢收；防风、电弧是「啪」的一下，又短又白；翻盖、塑料是暖暖的一下，在中间。
 /// 开关闪光灯不用相机权限（不开相机）。系统不让开（手机太热、相机正被别的占着、没有闪光灯）就不闪，也不说。
 /// 在路上（高铁、飞机，旁边坐着人）不闪；设置里可以关，没设过算开着。
@@ -14,7 +14,7 @@ enum Flashlight {
         UserDefaults.standard.object(forKey: AppSettings.flashlight) as? Bool ?? true
     }
 
-    static func play(_ event: RitualScene.Event, lighter: LighterSpec.Body) {
+    static func play(_ event: CloseScene.Event, lighter: LighterSpec.Body) {
         guard event == .ignite, isOn, !isQuiet, PreviewScreen.requested == nil else { return }
         Torch.shared.run(steps(for: lighter))
     }

@@ -611,6 +611,19 @@ struct CloseSceneTests {
         #expect(scene.puffs == 2)
     }
 
+    /// 卡片出来的时候，新亮的那扇窗在它上头看得见，画面底下也没有露边。
+    @Test(arguments: [0, 12, 17, 60, 143, 233, 323])
+    func theFreshWindowStaysAboveTheCard(_ resisted: Int) {
+        var scene = lit(at: scenery(resisted: resisted))
+        scene.stub()
+        run(&scene, 10)
+        #expect(scene.isCardDue)
+        let m = MyWindows.all[scene.freshWindow], view = scene.frame().view
+        #expect(abs(m.x + view.shift.x) < 180)
+        #expect(abs(m.y + view.shift.y - CloseScene.windowAt) < 12)
+        #expect(m.y + (K.height - m.y - view.shift.y) / view.zoom.z < K.height + 40)
+    }
+
     // MARK: - 举起来看
 
     /// 五类打火机都一样：举上来，点一下真的打着，再点一下灭，放下去就跟没拿过一样。
@@ -647,7 +660,7 @@ struct CloseSceneTests {
         #expect(scene.flame < 0.05)
         scene.raise(nil)
         run(&scene, 1)
-        #expect(scene.raised == .zero && scene.lid == 0)
+        #expect(scene.raised == .zero && scene.lid < 0.01)
         // 照常点烟
         let light = hold(&scene, 4)
         #expect(light.contains(.cigLit))

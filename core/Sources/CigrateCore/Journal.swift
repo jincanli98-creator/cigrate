@@ -39,7 +39,7 @@ struct SmokeNote: Codable, Equatable, Sendable {
     /// 那一样「不对劲」是第几口出来的（0 是还没吸第一口）；没出过是 nil。
     var oddPuff: Int?
 
-    init(place: Backdrop, windFromLeft: Bool? = nil, stats: RitualScene.Stats, seen: [Sighting] = [],
+    init(place: Backdrop, windFromLeft: Bool? = nil, stats: CloseScene.Stats, seen: [Sighting] = [],
          oddPuff: Int? = nil) {
         self.place = place.rawValue
         self.windFromLeft = windFromLeft
@@ -144,6 +144,8 @@ struct Journal: Codable, Equatable, Sendable {
     var sightings: [SightingRecord]?
     /// 碰上过的「不对劲」，从早到晚。早先的存档里没有这一项。
     var oddities: [OddityRecord]?
+    /// 自己做的烟和打火机。没做过是 nil；早先的存档里没有这一项。
+    var own: OwnThings?
 }
 
 // MARK: - 统计
@@ -220,11 +222,13 @@ extension Journal {
 
     /// 忍住这么多次，城里能亮的窗就都亮了（一天八次的话，正好一个月）。
     static let fullyLit = 240
+    /// 一次都还没忍住的时候，城里本来就亮着这么几成。
+    static let baseShare = 0.06
 
     /// 城里的窗亮了几成：本来就零星亮着几扇，忍住得越多亮得越多。
-    /// 另外每忍住一次，还有一扇「你的窗」专门为这一次亮起来（Skyline.mine，画的时候看 Scenery.resisted）。
+    /// 另外每忍住一次，还有一扇「你的窗」专门为这一次亮起来（MyWindows，画的时候看 Scenery.resisted）。
     var litShare: Double {
-        Skyline.baseShare + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
+        Self.baseShare + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
     }
 
     /// 第 window 扇「你的窗」是哪一次忍住点亮的：按时间先后，第 0 扇是第一次。没有这一次是 nil。

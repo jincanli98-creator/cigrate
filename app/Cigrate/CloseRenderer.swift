@@ -490,7 +490,7 @@ final class CloseRenderer {
             uRim: rim.f, uKey: key.f, uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
             uR: shape.radius.f, uLen: shape.length.f, uAsh: frame.ash.f, uDraw: frame.draw.f, uHeat: frame.heat.f,
             uLit: frame.isLit.f, uBase: q.left.f, uFI: frame.lampPower.f, uT: frame.view.time.f,
-            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * (1 - studio)).f, noi: noise, skin: skins.skin,
+            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * max(0, 1 - studio * 16)).f, noi: noise, skin: skins.skin,
             mat: skins.stuff), to: sheets.object)
         // 离嘴近的那一截虚着
         let tip = K.screen(q.tip), low = K.screen(K.add(q.tip, q.axis, -4))

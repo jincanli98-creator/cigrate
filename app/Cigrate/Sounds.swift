@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// 声音。什么时候响由 RitualScene 定（它的 Event，跟震动是同一批点位），每种声音长什么样在 core 的 SoundSynth 里
+/// 声音。什么时候响由 CloseScene 定（它的 Event，跟震动是同一批点位），每种声音长什么样在 core 的 SoundSynth 里
 /// （照原型合成的，正式版换成录音时只用换那边）；这里只管放：一个 AVAudioEngine，几个播放器轮着放短的声音，
 /// 另一个循环放吸气的气流声，再一个循环放场景的环境声（雨、海浪、夜里的城市），
 /// 还有一个循环放防风打火机喷火的嘶嘶声、电弧的嗡嗡声，最后一个循环放天台上一阵一阵的大风（gust）。
@@ -128,7 +128,7 @@ enum Sounds {
 
     /// 画面上出了一件事：放对应的声音。exhale 是这一口要吐多久、force 是使了多大劲（只有吐气用得上）；
     /// lighter 是哪一类打火机（打火、点着、灭火的声音跟着它）。
-    static func play(_ event: RitualScene.Event, exhale: Double, force: Double = 0,
+    static func play(_ event: CloseScene.Event, exhale: Double, force: Double = 0,
                      lighter: LighterSpec.Body = .flip) {
         switch event {
         case .lidOpen: start(.lidOpen)
@@ -160,9 +160,9 @@ enum Sounds {
         case .capsule: start(.capsule)
         case .hiss: start(.hiss)
         case .bump: start(.bump)
-        // 烟点着、开始吸、吸满：原型里这几下只有震动。吸气的气流声是 breathe 管的。
+        // 烟点着、开始吸、吸满、亮了一扇窗：这几下只有震动。吸气的气流声是 breathe 管的。
         // 对着手机吹气：吹气的声音是真的，不用再放。「不对劲」不出声（打火机自己开合的那两声是盖子的）
-        case .cigLit, .inhale, .full, .blow, .oddity: break
+        case .cigLit, .inhale, .full, .blow, .oddity, .window: break
         }
     }
 

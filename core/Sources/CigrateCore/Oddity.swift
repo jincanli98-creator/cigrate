@@ -5,7 +5,7 @@ import Foundation
 /// 做得轻：出来的时候不出字、不弹东西，抽完的卡片上才说它叫什么，记录页里攒着。
 /// 都是物理上、在场感上的一点破绽，不是怪物，不吓人，也不给抽烟加戏（审核 1.4.3）。
 /// 挑的都是一眼看得出「是故意的」的：像出毛病的（烟不跟着重力走之类）不做，不然分不清是玩法还是坏了。
-/// 这是 Swift 这边先做的，原型里没有；没安排的时候（RitualScene.oddityCue 是 nil）算出来的跟原来一模一样。
+/// 每一样怎么出来的写在 CloseScene 里；没安排的时候（oddityCue 是 nil）什么都不出。
 /// 新的只往后加：存档里记的是名字（rawValue）。
 enum Oddity: String, CaseIterable, Sendable {
     /// 弹下去的烟灰掉了一小截，在半空停住，过一会儿才碎开落下去。
@@ -31,7 +31,7 @@ enum Oddity: String, CaseIterable, Sendable {
     func canHappen(place: Backdrop, lighter: LighterSpec, tint: FlameTint, windowIsFree: Bool) -> Bool {
         switch self {
         case .hangingAsh, .returningSmoke, .otherBreath, .phantomPuff: true
-        case .restlessLighter: lighter.lidHeight > 0
+        case .restlessLighter: lighter.hasLid
         case .borrowedWindow: place == .rooftop && windowIsFree
         case .lateFlame: lighter.ignition == .wheel
         case .strangeFlame: tint.stranger != nil
@@ -76,7 +76,7 @@ enum OddityPlan {
         var random = SeededRandom(seed: dayPart &+ countPart &+ 17)
         let roll = random.unit()
         guard count == firstAt || seen.isEmpty || roll < chance else { return nil }
-        let windowIsFree = count < Skyline.mine.count
+        let windowIsFree = count < MyWindows.count
         let possible = Oddity.allCases.filter {
             $0.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree)
         }
@@ -94,7 +94,7 @@ enum OddityPlan {
     /// 在这个地方、手上是这种打火机出不来的话是 nil：这一根什么都不出，等换好了再来。
     static func requested(_ kind: Oddity, count: Int, place: Backdrop, lighter: LighterSpec = LighterSpec(),
                           tint: FlameTint = .natural) -> OddityCue? {
-        let windowIsFree = count < Skyline.mine.count
+        let windowIsFree = count < MyWindows.count
         guard kind.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree) else { return nil }
         return OddityCue(kind: kind, after: requestedAfter, window: count)
     }

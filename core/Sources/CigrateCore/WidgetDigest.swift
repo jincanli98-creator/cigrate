@@ -58,7 +58,7 @@ struct WidgetDigest: Codable, Equatable, Sendable {
         let bright = Set(festive)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let far = Skyline.mine.count
+        let far = MyWindows.count
         let last = calendar.date(from: DateComponents(year: far + 1, month: 6, day: 1)) ?? .distantPast
         return (0..<count).map { index in
             guard index < far else { return last }

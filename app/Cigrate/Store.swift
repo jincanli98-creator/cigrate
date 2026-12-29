@@ -6,8 +6,6 @@ import Observation
 @Observable
 final class Store {
     private(set) var journal: Journal
-    /// 手感参数。只有测试版的调参面板会改；没改过就是 Tuning 的默认值。
-    private(set) var tuning: Tuning
     /// 选的这一套：哪种烟、要不要爆珠、打火机的外壳、在哪抽。存在 UserDefaults 里。
     private(set) var loadout: Loadout
     /// 上一次存盘出的错（没出错是 nil），测试版的设置里会显示。
@@ -22,7 +20,6 @@ final class Store {
 
     init(fileURL: URL?) {
         self.fileURL = fileURL
-        tuning = Store.savedTuning() ?? Tuning()
         loadout = Store.savedLoadout()
         let loaded = Store.load(fileURL)
         journal = loaded
@@ -134,24 +131,31 @@ final class Store {
 
     // MARK: - 备份
 
-    /// 全部记录编成的 JSON：导出备份用，内容跟存在手机上的那一份一样。
+    /// 全部记录编成的 JSON：导出备份用，内容跟存在手机上的那一份一样，自己做的烟和打火机上的照片也带着。
     var backupData: Data {
-        (try? Store.encoder().encode(journal)) ?? Data()
+        var photos: [String: Data] = [:]
+        for name in own.photos {
+            photos[name] = Photos.data(name)
+        }
+        return (try? Store.encoder().encode(Backup(journal: journal, photos: photos))) ?? Data()
     }
 
     /// 读一份导出的备份。读不懂（不是这里导出的文件）是 nil。
-    static func readBackup(_ data: Data) -> Journal? {
-        try? decoder().decode(Journal.self, from: data)
+    static func readBackup(_ data: Data) -> Backup? {
+        try? decoder().decode(Backup.self, from: data)
     }
 
     /// 用备份换掉现在的记录。现在的这一份先另存一个名字留着（只留最近的一份），万一换错了还能救回来。
-    func restore(_ backup: Journal) {
+    func restore(_ backup: Backup) {
         if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
             let aside = fileURL.deletingLastPathComponent().appending(path: "journal-before-restore.json")
             try? FileManager.default.removeItem(at: aside)
             try? FileManager.default.copyItem(at: fileURL, to: aside)
         }
-        journal = backup
+        for (name, photo) in backup.photos {
+            Photos.put(name, photo)
+        }
+        journal = backup.journal
         if let trip = journal.activeTrip, trip.hasArrived(at: .now) {
             // 备份的时候正在路上的那一程早就到站了：算它走完了
             endTrip()
@@ -174,37 +178,72 @@ final class Store {
         }
     }
 
-    // MARK: - 手感参数
-
-    func setTuning(_ tuning: Tuning) {
-        self.tuning = tuning
-        if tuning == Tuning() {
-            UserDefaults.standard.removeObject(forKey: AppSettings.tuning)
-        } else if let data = try? Store.encoder().encode(tuning) {
-            UserDefaults.standard.set(data, forKey: AppSettings.tuning)
-        }
-    }
-
-    /// 现在的手感参数，JSON 文字。调参面板的「复制数值」用。
-    var tuningJSON: String {
-        let data = (try? Store.encoder().encode(tuning)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
-    }
-
-    private static func savedTuning() -> Tuning? {
-        guard let data = UserDefaults.standard.data(forKey: AppSettings.tuning) else { return nil }
-        // 参数加过、删过以后旧的那份读不出来，就当没改过
-        return try? decoder().decode(Tuning.self, from: data)
-    }
-
     // MARK: - 选的款式
 
-    /// 现在这一套的配方：调参面板的那份数值套上选的款式。「抽一根」用的是这一份。
-    /// 在路上的时候，场景是那一程的车窗、舷窗。
-    var recipe: Tuning {
-        var recipe = loadout.recipe(from: tuning)
-        recipe.backdrop = place
-        return recipe
+    /// 现在手上这一套到底长什么样：选的是自己做的，照自己做的来。「窗边」用的是这一份。
+    var kit: Kit {
+        loadout.kit(own: own)
+    }
+
+    /// 自己做的烟和打火机。
+    var own: OwnThings {
+        journal.own ?? OwnThings()
+    }
+
+    /// 存一根自己做的烟，换上它：以前做过的换成新的样子，头一回的加在最后。
+    func keep(_ made: OwnCigarette) {
+        var own = own
+        if let index = own.cigarettes.firstIndex(where: { $0.id == made.id }) {
+            own.cigarettes[index] = made
+        } else {
+            own.cigarettes.append(made)
+        }
+        setOwn(own)
+        var next = loadout
+        next.ownCigarette = made.id
+        setLoadout(next)
+    }
+
+    /// 存一个自己做的打火机，换上它。
+    func keep(_ made: OwnLighter) {
+        var own = own
+        if let index = own.lighters.firstIndex(where: { $0.id == made.id }) {
+            own.lighters[index] = made
+        } else {
+            own.lighters.append(made)
+        }
+        setOwn(own)
+        var next = loadout
+        next.ownLighter = made.id
+        setLoadout(next)
+    }
+
+    /// 删掉一根自己做的烟、一个自己做的打火机；正用着的就换回上次选的现成的。
+    func drop(_ id: UUID) {
+        var own = own
+        own.cigarettes.removeAll { $0.id == id }
+        own.lighters.removeAll { $0.id == id }
+        setOwn(own)
+        var next = loadout
+        if next.ownCigarette == id {
+            next.ownCigarette = nil
+        }
+        if next.ownLighter == id {
+            next.ownLighter = nil
+        }
+        setLoadout(next)
+    }
+
+    private func setOwn(_ own: OwnThings) {
+        journal.own = own.isEmpty ? nil : own
+        save()
+        cleanPhotos()
+    }
+
+    /// 没人用的照片清掉（换了照片、删了那一样、挑了一张又没存）。
+    func cleanPhotos() {
+        guard fileURL != nil else { return }
+        Photos.clean(keeping: own.photos)
     }
 
     func setLoadout(_ loadout: Loadout) {
@@ -218,6 +257,9 @@ final class Store {
         defaults.set(loadout.flameSize, forKey: AppSettings.flameSize)
         defaults.set(loadout.smokeTint.rawValue, forKey: AppSettings.smokeTint)
         defaults.set(loadout.backdrop.rawValue, forKey: AppSettings.backdrop)
+        // 没有自己做的就是 nil：键也跟着没有
+        defaults.set(loadout.ownCigarette?.uuidString, forKey: AppSettings.ownCigarette)
+        defaults.set(loadout.ownLighter?.uuidString, forKey: AppSettings.ownLighter)
     }
 
     private static func savedLoadout() -> Loadout {
@@ -247,23 +289,12 @@ final class Store {
            Backdrop.places.contains(backdrop) {
             loadout.backdrop = backdrop
         } else {
-            // 没选过：在天台，那是这一个月的主场（天色跟着日子走）
+            // 没选过：在窗边，那是这一个月的主场（天色跟着日子走）
             loadout.backdrop = .rooftop
         }
+        loadout.ownCigarette = UUID(uuidString: defaults.string(forKey: AppSettings.ownCigarette) ?? "")
+        loadout.ownLighter = UUID(uuidString: defaults.string(forKey: AppSettings.ownLighter) ?? "")
         return loadout
-    }
-
-    /// 烟被拖到哪了（离原来的位置差多少），下次打开还在那。没拖过是 (0, 0)。
-    static func savedCigarettePlace() -> Vec {
-        let defaults = UserDefaults.standard
-        return Vec(x: defaults.double(forKey: AppSettings.cigarettePlaceX),
-                   y: defaults.double(forKey: AppSettings.cigarettePlaceY))
-    }
-
-    static func saveCigarettePlace(_ place: Vec) {
-        let defaults = UserDefaults.standard
-        defaults.set(place.x, forKey: AppSettings.cigarettePlaceX)
-        defaults.set(place.y, forKey: AppSettings.cigarettePlaceY)
     }
 
     // MARK: - JSON
@@ -306,7 +337,7 @@ extension Store {
             if index == 0 {
                 smoke.oddity = Oddity.otherBreath.rawValue
                 smoke.note = SmokeNote(place: .rooftop, windFromLeft: true,
-                                       stats: RitualScene.Stats(puffs: 7, seconds: 272, blown: 3),
+                                       stats: CloseScene.Stats(puffs: 7, seconds: 272, blown: 3),
                                        seen: [.shootingStar, .cat], oddPuff: 4)
             }
             journal.virtualSmokes.append(smoke)
@@ -325,6 +356,7 @@ extension Store {
         // 碰上过的两样「不对劲」
         journal.oddities = [OddityRecord(.hangingAsh, date: now - 3 * day), OddityRecord(.otherBreath, date: now - day),
                             OddityRecord(.hangingAsh, date: now - 0.4 * day)]
+        journal.own = sampleThings(now: now)
         if let kind = Trip.Kind(rawValue: defaults.string(forKey: "trip") ?? "") {
             // 一程四小时
             let whole: TimeInterval = 4 * 3600
@@ -332,6 +364,31 @@ extension Store {
             journal.activeTrip = Trip(kind: kind, start: now - whole * done, arrival: now + whole * (1 - done))
         }
         store.journal = journal
+        // 「-own YES」：手上拿的就是自己做的那两样
+        if defaults.bool(forKey: "own"), let own = journal.own {
+            store.loadout.ownCigarette = own.cigarettes.first?.id
+            store.loadout.ownLighter = own.lighters.first?.id
+        }
         return store
+    }
+
+    /// 自己做的两根烟、两个打火机，看选款面板上怎么摆。
+    private static func sampleThings(now: Date) -> OwnThings {
+        var night = OwnCigarette(name: tr("星空"), date: now)
+        night.shape = CigaretteShape(radius: 0.36, length: 8.8, paper: 0x1D2A4C, filter: .paper, filterColor: 0x14192C,
+                                     trim: 0xD9B45F, isPerforated: false,
+                                     print: Print(motif: .stars, color: 0xE9D9A6, isFoil: true))
+        var mint = OwnCigarette(name: "", date: now)
+        mint.shape = CigaretteShape(radius: 0.27, length: 9.2, paper: 0xE8F3EC, filter: .paper, filterColor: 0x9CCFB4,
+                                    print: Print(motif: .waves, color: 0x6FB794, text: "LAST ONE", ink: 0x2F5C46))
+        mint.shape.hasCapsule = true
+        night.shape.feelLikeItsSize()
+        mint.shape.feelLikeItsSize()
+        var marble = OwnLighter(name: tr("大理石"), date: now)
+        marble.shape = LighterShape(kind: .flip, base: 0xE7E3DC, metal: 0,
+                                    print: Print(motif: .marble, color: 0x8D8A86, text: "SEE YOU", ink: 0x3A3A3E))
+        var jelly = OwnLighter(name: "", date: now)
+        jelly.shape = LighterShape(kind: .plastic, base: 0x3EBF8E, metal: 0, print: Print(motif: .dots, color: 0xF4F1E6))
+        return OwnThings(cigarettes: [night, mint], lighters: [marble, jelly])
     }
 }

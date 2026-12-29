@@ -52,7 +52,7 @@ struct Trip: Codable, Equatable, Sendable, Identifiable {
 }
 
 /// 窗外现在是什么样：在哪、没抽真烟的日子有多少天了、城里的窗亮了几成、下没下雨、这一程走了多远。
-/// 这些都是从记录里算出来的（Journal.scenery），画法在 App 的 BackdropPainter。
+/// 这些都是从记录里算出来的（Journal.scenery），窗外照它变（Outside）。
 struct Scenery: Equatable, Sendable {
     /// 走到这么多天，天就亮了。
     static let dawnDays = 30.0
@@ -67,7 +67,7 @@ struct Scenery: Equatable, Sendable {
     var isRaining = false
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
-    /// 一共忍住了几次：天台上亮着几扇「你的窗」（Skyline.mine 排在前这么多扇的）。
+    /// 一共忍住了几次：城里亮着几扇「你的窗」（MyWindows 排在前这么多扇的）。
     var resisted = 0
     /// 正赶上圣诞那几天（Christmas）：天台下雪、挂彩灯、城里立着一棵树，窗外会飞过一架雪橇。
     var isChristmas = false

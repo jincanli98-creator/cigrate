@@ -111,8 +111,8 @@ struct ChristmasTests {
         var journal = Journal(startDate: date(12, 1))
         journal.virtualSmokes = (0..<500).map { VirtualSmoke(date: date(12, 21) + Double($0) * 60) }
         let windows = journal.christmasWindows(calendar: calendar)
-        #expect(windows.count == Skyline.mine.count)
-        #expect(windows.max() == Skyline.mine.count - 1)
+        #expect(windows.count == MyWindows.count)
+        #expect(windows.max() == MyWindows.count - 1)
     }
 
     @Test func theWidgetKeepsTheColors() throws {
@@ -145,26 +145,6 @@ struct ChristmasTests {
         let early = try JSONDecoder().decode(WidgetDigest.self, from: Data(old.utf8))
         #expect(early.festive == nil)
         #expect(early.journal.resistedCount == 3)
-    }
-
-    // MARK: - 树
-
-    @Test func theTreeHidesNothing() {
-        let foot = Christmas.treeFoot
-        let left: Double = foot.x - Christmas.treeWide / 2, right: Double = foot.x + Christmas.treeWide / 2
-        // 站在自己那栋楼的楼顶上，不出边：它在最远的一排，后面没有楼，所以不挡任何一扇窗
-        let home = Skyline.buildings[0][Christmas.treeBuilding]
-        #expect(left > home.x && right < home.x + home.wide)
-        #expect(foot.y == home.roof)
-        #expect(!home.isTower)
-        // 前面的楼也不挡它
-        for line in Skyline.buildings.dropFirst() {
-            for building in line where building.x < right && building.x + building.wide > left {
-                #expect(building.roof > foot.y)
-            }
-        }
-        // 整棵在画面里
-        #expect(left > 0 && right < Stage.width)
     }
 
     // MARK: - 雪橇
@@ -206,49 +186,4 @@ struct ChristmasTests {
         #expect(journal.owesSleigh(now: date(12, 23, year: 2027), calendar: calendar))
     }
 
-    @Test func itFliesAcrossTheMoon() {
-        for height in [844.0, 700.0] {
-            for place in [Backdrop.rooftop, .sea, .plane] {
-                guard let moon = Moon.of(place, height: height) else {
-                    Issue.record("这里应该看得见月亮")
-                    continue
-                }
-                let frame = SightingFrame(sighting: .sleigh, progress: 0.5, seed: 1, height: height, place: place)
-                #expect(abs(frame.sleighHeight(at: moon.x) - moon.y) < 1e-9)
-                // 往上爬着过去的，抬头不超过三十度
-                #expect(frame.sleighHeight(at: moon.x - 120) > frame.sleighHeight(at: moon.x + 80))
-                for x in stride(from: 0.0, through: Stage.width, by: 13) {
-                    #expect(abs(frame.sleighSlope(at: x)) < .pi / 6)
-                }
-            }
-            for place in [Backdrop.rooftop, .sea, .train, .plane] {
-                let pane = Pane.of(place, height: height)
-                let left: Double = pane?.left ?? 0, right: Double = pane?.right ?? Stage.width
-                var last = -Double.infinity
-                var seen = 0
-                for step in 0...40 {
-                    let frame = SightingFrame(sighting: .sleigh, progress: Double(step) / 40, seed: 1, height: height,
-                                              place: place)
-                    let at = frame.position
-                    // 从左往右飞
-                    #expect(at.x > last)
-                    last = at.x
-                    guard at.x > left, at.x < right else { continue }
-                    seen += 1
-                    #expect(frame.isHit(at))
-                    #expect(!frame.isHit(Vec(x: at.x, y: at.y + 90)))
-                    // 在天上：玻璃里面、遮光板下面、地平线上面
-                    #expect(at.y > (pane?.clear ?? 0) + 8)
-                    #expect(at.y < (pane?.horizon ?? height * 0.5))
-                }
-                #expect(seen > 10)
-                // 头尾都在画面外面
-                let start = SightingFrame(sighting: .sleigh, progress: 0, seed: 1, height: height, place: place)
-                let end = SightingFrame(sighting: .sleigh, progress: 1, seed: 1, height: height, place: place)
-                #expect(start.sleighFront < left)
-                #expect(end.sleighFront - 70 > right)
-            }
-        }
-        #expect(Moon.of(.train, height: 844) == nil && Moon.of(.dark, height: 844) == nil)
-    }
 }

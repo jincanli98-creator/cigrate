@@ -5,8 +5,9 @@ import StoreKit
 enum AppSettings {
     /// 界面语言（AppLanguage 的 rawValue），空的是还没选过、跟着手机。
     static let language = "appLanguage"
-    /// 调参面板改过的手感参数（Tuning 的 JSON）。没改过就没有这个键。
-    static let tuning = "tuning"
+    /// 选的是自己做的哪一根烟、哪一个打火机（OwnCigarette、OwnLighter 的 id）。选的是现成的，就没有这两个键。
+    static let ownCigarette = "ownCigarette"
+    static let ownLighter = "ownLighter"
     /// 选的哪种烟（CigaretteKind 的 rawValue）、要不要爆珠、打火机的外壳（LighterSkin 的 rawValue）。
     /// 没选过就没有这些键，用默认的那一套。云端截图时也可以当启动参数传，比如「-cigaretteKind cigar」。
     static let cigaretteKind = "cigaretteKind"
@@ -38,17 +39,16 @@ enum AppSettings {
     // 照平常日子、圣诞那几天、平安夜、圣诞节当天的样子来（在 core 的 Christmas 里读，只有调试编译认）。
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
-    /// 第一次用的引导里，哪几步的手势已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再演示。
-    /// 云端截图时也可以当启动参数传，比如「-learned lid,wheel,flame,blow」是一步都不演示。
+    /// 第一次用的引导里，哪几步已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再说。
+    /// 云端截图时也可以当启动参数传，比如「-learned light,draw,ash,blow,capsule」是一步都不说。
     static let learned = "learned"
+    /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
+    static let tips = "tips"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"
     /// 点着火的那一下闪不闪背面的闪光灯（Bool）。没设过算开着。
     static let flashlight = "flashlight"
-    /// 烟被拖到哪了：离原来的位置差多少（原型画面的单位）。
-    static let cigarettePlaceX = "cigarettePlaceX"
-    static let cigarettePlaceY = "cigarettePlaceY"
 }
 
 /// 比如「0.1 (12)」。
@@ -60,7 +60,7 @@ var appVersion: String {
 }
 
 enum BuildInfo {
-    /// 是不是测试版：调试编译的，或者 TestFlight 装的（StoreKit 的环境不是正式）。测试版才有调参面板。
+    /// 是不是测试版：调试编译的，或者 TestFlight 装的（StoreKit 的环境不是正式）。测试版才有「测试版」那一组。
     static func isTestBuild() async -> Bool {
         #if DEBUG
         return true
@@ -76,13 +76,15 @@ enum BuildInfo {
 /// 没有 Mac 看不到界面，所以在模拟器里带「-previewScreen 名字」启动：直接打开那个画面，用示例数据。
 /// 只在调试编译里认这个参数，正式版里永远是 nil。
 enum PreviewScreen: String {
-    /// 「抽一根」，还没点着。
+    /// 「窗边」，还没点着。
     case ritual
-    /// 「抽一根」，自己演示一遍：用打火机点着，再一口一口吸。云端隔一秒截一张图、录视频，看动起来的样子。
+    /// 「窗边」，自己演示一遍（CloseModel.script）：点着、吸两口、吐一个烟圈、弹灰、掐灭，看动起来的样子。
     case smoking
-    /// 「抽一根」，还没点着，选款的面板开着。
+    /// 「窗边」，还没点着，选款的面板开着（「-loadoutPage lighter」挑哪一页）。
     case picker
-    /// 「抽一根」，停在「现在还想抽吗」。
+    /// 「窗边」，正在自己做一根烟（「-loadoutPage lighter」是做打火机）。
+    case own
+    /// 「窗边」，抽完了，停在「现在还想抽吗」。
     case asking
     /// 「记录」。
     case stats
@@ -96,32 +98,17 @@ enum PreviewScreen: String {
     case settingsMore
     /// 第一次打开的那一页。
     case welcome
-    /// 「抽一根」，出发的面板开着（选高铁还是飞机、多久到）。
+    /// 「窗边」，出发的面板开着（选高铁还是飞机、多久到）。
     case trip
-    /// 「抽一根」，这一程到站了的那张卡片。配合「-trip train」用。
+    /// 「窗边」，这一程到站了的那张卡片。配合「-trip train」用。
     case arrival
     /// 桌面和锁屏上的小组件，在 App 里照差不多的大小各摆一个（真的小组件云端截不到）。「-days」能看不同的天色。
     case widgets
-    /// 「抽一根」，抽着，窗外正碰上一件小事（停在半路上不动）。哪一件当启动参数传：「-sighting cat」；
+    /// 「窗边」，抽着，窗外正碰上一件小事（停在半路上不动）。哪一件当启动参数传：「-sighting cat」；
     /// 再加「-sightingTap YES」是被点中了以后的样子。
     case sighting
     /// 「记录」，顶上那片城里点开了最新亮的那扇窗。
     case statsWindow
-    /// 「抽一根」，还没点烟，打火机打着了火摆在那（「-lighterSkin」挑哪一个，「-flameTint」「-flameSize」调火）。
-    case lighter
-    /// 一类打火机的几种外壳，点着了一字排开（「-lighterSkin」挑哪一类）；「-galleryLit NO」是合着的样子，
-    /// 「-galleryTints YES」是同一个打火机换六种火的颜色。看打火机本身画得怎么样用这个。
-    case lighters
-    /// 几种烟一字排开：上面一排没点着，下面一排抽了一会儿（火星、烧着的那一圈、烟灰）。看烟本身画得怎么样用这个。
-    case cigarettes
-    /// 六种烟雾的颜色，各点一根抽一口，排成两排（要先算几秒烟雾，打开以后多等一会儿再截）。
-    case smokes
-    /// 「抽一根」，抽着，正出着一样「不对劲」，停在看得最清楚的那一下不动。哪一样当启动参数传：「-oddity hangingAsh」。
-    /// （「-previewScreen asking -oddity otherBreath」是抽完的卡片上说它叫什么的样子。）
-    case oddity
-    /// 「抽一根」，对着手机把一口烟吹出来，停在吹完那一下不动。吹得多使劲当启动参数传：「-blow 0.15」轻轻吹、
-    /// 「-blow 1」使劲吹（烟灰也吹掉）；「-swipe YES」是没开麦克风、松手时往上一划的那一口。
-    case blow
     /// 「设置」里只有测试版有的那一页「下一根出哪样」。再加「-nextOddity lateFlame」是挑好了一样的样子。
     /// （「-previewScreen smoking -nextOddity strangeFlame」是自己演示的那一根里真的出这一样。）
     case oddityPicker

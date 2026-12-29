@@ -1,7 +1,7 @@
 import CoreHaptics
 import UIKit
 
-/// 震动。什么时候震由 RitualScene 定（它的 Event，跟原型的震动点位同名），这里只管每一种怎么震。
+/// 震动。什么时候震由 CloseScene 定（它的 Event），这里只管每一种怎么震。
 /// 用 Core Haptics：每一种是几下「一下」和「一阵」排出来的，能分出轻重和脆闷（系统现成的那几种太弱、分不出来）；
 /// 吸气的时候另有一阵越吸越重的低频震动。机器不支持（模拟器）就退回系统现成的那几种。设置里可以关。
 @MainActor
@@ -29,7 +29,7 @@ enum Haptics {
 
     /// lighter 是哪一类打火机：打火、点着的手感跟着它（搓火轮、按按钮、划火柴不一样）。
     /// force 是这一口吐得多使劲（0...1，只有吐气用得上）。
-    static func play(_ event: RitualScene.Event, force: Double = 0, lighter: LighterSpec.Body = .flip) {
+    static func play(_ event: CloseScene.Event, force: Double = 0, lighter: LighterSpec.Body = .flip) {
         guard isOn else { return }
         let wanted = event == .exhale && force > 0 ? puff(force: Float(min(1, force))) : beats(for: event, lighter: lighter)
         if !run(wanted) {
@@ -155,14 +155,6 @@ enum Haptics {
         }
     }
 
-    /// 城里为这一根亮了一扇窗：轻轻的两下。
-    static func window() {
-        guard isOn else { return }
-        if !run([Beat(at: 0, intensity: 0.45, sharpness: 0.5), Beat(at: 0.14, intensity: 0.25, sharpness: 0.3)]) {
-            impact(.light, 0.7)
-        }
-    }
-
     /// 选款面板里换了一样东西。
     static func select() {
         guard isOn else { return }
@@ -171,7 +163,7 @@ enum Haptics {
 
     // MARK: - 每一种怎么震
 
-    private static func beats(for event: RitualScene.Event, lighter: LighterSpec.Body) -> [Beat] {
+    private static func beats(for event: CloseScene.Event, lighter: LighterSpec.Body) -> [Beat] {
         switch (event, lighter) {
         case (.wheel, .torch), (.wheel, .arc):
             // 按电子打火的按钮：一下很硬很脆的「咔」
@@ -204,7 +196,7 @@ enum Haptics {
         }
     }
 
-    private static func beats(for event: RitualScene.Event) -> [Beat] {
+    private static func beats(for event: CloseScene.Event) -> [Beat] {
         switch event {
         case .lidOpen:
             // 开盖：盖子弹开，撞到头又「叮」一下
@@ -289,6 +281,9 @@ enum Haptics {
                 Beat(at: 0, intensity: 0.45, sharpness: 0.75), Beat(at: 0.04, intensity: 0.3, sharpness: 0.9),
                 Beat(at: 0.09, intensity: 0.2, sharpness: 0.9),
             ]
+        case .window:
+            // 城里为这一根亮了一扇窗：轻轻的两下
+            return [Beat(at: 0, intensity: 0.45, sharpness: 0.5), Beat(at: 0.14, intensity: 0.25, sharpness: 0.3)]
         }
     }
 
@@ -366,7 +361,7 @@ enum Haptics {
 
     // MARK: - 不支持 Core Haptics 的时候
 
-    private static func fallback(_ event: RitualScene.Event) {
+    private static func fallback(_ event: CloseScene.Event) {
         switch event {
         case .lidOpen: impact(.rigid)
         case .lidClose: impact(.heavy)
@@ -387,6 +382,7 @@ enum Haptics {
         case .hiss: impact(.light, 0.4)
         case .bump: impact(.heavy, 0.8)
         case .ashBlown: impact(.light, 0.7)
+        case .window: impact(.light, 0.7)
         }
     }
 

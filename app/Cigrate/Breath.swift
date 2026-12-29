@@ -1,11 +1,11 @@
 import AVFoundation
 
 /// 听吹气：用麦克风量对着手机吹出来的那股气流有多大。只算一个响度的数，不录音、不保存、不上传。
-/// 「抽一根」每一帧来问一次 strength，交给 RitualScene：含着的烟被吹出来，飘着的烟被吹开。
+/// 「抽一根」每一帧来问一次 strength，交给 CloseScene：含着的烟被吹出来，飘着的烟被吹开。
 ///
 /// 怎么分辨是吹气：气流打在麦克风上是一片很低的轰轰声（两百赫兹以下最响），而且比说话响得多；
 /// 手机自己放的声音主要都在这上面（小喇叭放不出这么低的声音），所以只量低频那一段有多响。
-/// 多响算在吹、多响算使足了劲，是配方里的 blowFloor、blowCeiling：真机上在调参面板里看着读数调。
+/// 多响算在吹、多响算使足了劲，是 CloseModel 的 blowFloor、blowCeiling：真机上在设置最底下「测试版」里看着读数调。
 /// 读数怎么变成力度在 core 的 BlowGauge 里（周围本来就吵的话，要比周围再响一截才算）。
 ///
 /// 开着麦克风就得用能录音的声音会话（Sounds.setRecording），它不跟手机的静音开关走：设置里写明了。
@@ -28,7 +28,7 @@ enum Breath {
     private static var lastRetry = 0.0
 
     /// 设置里开着「对着手机吹气」没有。没设过算开着：给了麦克风权限才真的听。
-    /// 在路上（高铁、飞机）：旁边坐着人，不对着手机吹气。RitualView 定。
+    /// 在路上（高铁、飞机）：旁边坐着人，不对着手机吹气。CloseModel 定。
     static var isQuiet = false
 
     static var isWanted: Bool {
@@ -90,7 +90,7 @@ enum Breath {
     }
 
     /// 现在吹得有多使劲，0...1。floor、ceiling 是配方里的两个门槛（分贝），seconds 是这一帧有多长。
-    /// deaf 是这会儿读数不能信（RitualScene.isDeafToBlow：正吸着手机在震、刚松口……）：不听，回 0。
+    /// deaf 是这会儿读数不能信（CloseScene.isDeafToBlow：正吸着手机在震、刚松口……）：不听，回 0。
     static func strength(floor: Double, ceiling: Double, seconds: Double, deaf: Bool) -> Double {
         guard let running = engine else { return 0 }
         if !running.isRunning {

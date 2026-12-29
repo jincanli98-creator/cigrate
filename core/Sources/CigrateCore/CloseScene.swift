@@ -209,6 +209,8 @@ struct CloseScene: Sendable {
     // 镜头
     private(set) var zoom = V3(0, 430, 1)
     private(set) var pan = 0.0
+    /// 卡片要出来的时候，画面往上让多少：新亮的那扇窗停在卡片上头。
+    private(set) var rise = 0.0
     /// 新亮的那扇窗亮起来几成；亮了没有；以前亮着几扇。
     private(set) var fresh = 0.0
     private(set) var isWindowLit = false
@@ -589,6 +591,7 @@ struct CloseScene: Sendable {
         focus = max(focus, 0.5)
         zoom.z = 1
         pan = 0
+        rise = 0
         fresh = 0
     }
 
@@ -1377,6 +1380,7 @@ struct CloseScene: Sendable {
         } else {
             zoom.z = K.go(zoom.z, 1, 1.5, dt)
             pan = K.go(pan, 0, 1.5, dt)
+            rise = K.go(rise, 0, 1.5, dt)
             fresh = K.go(fresh, 0, 1.4, dt)
         }
     }
@@ -1414,10 +1418,16 @@ struct CloseScene: Sendable {
             events.append(.window)
         }
         let k: Double = K.ss(1.2 + late, 6.5 + late, clock), m = MyWindows.all[freshWindow]
-        zoom = V3(m.x, m.y, 1 + 0.42 * k * calm)
+        // 卡片出来以后，窗停在画面上三分之一那儿；靠下的窗要多推近一点，不然底下露出画到头的那一边
+        let card: Double = K.ss(5.9 + late, 8.6 + late, clock), close: Double = 1 + 0.42 * k * calm
+        zoom = V3(m.x, m.y, K.mix(close, max(close, (K.height - Self.windowAt) / (870 - m.y)), card))
         pan = 0.62 * k * calm
+        rise = (Self.windowAt - m.y - (430 - m.y) * pan) * card
         fresh = K.go(fresh, isWindowLit ? 1 : 0, 1.4, dt)
     }
+
+    /// 卡片出来以后，新亮的那扇窗停在画面上多高的地方。
+    static let windowAt = 292.0
 
     /// 抽完以后，那一行「这一阵，过去了」什么时候出来；底下的卡片什么时候出来。
     var isLastLineDue: Bool {

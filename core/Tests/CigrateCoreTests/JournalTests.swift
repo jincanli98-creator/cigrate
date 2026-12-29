@@ -53,7 +53,7 @@ struct JournalTests {
 
     @Test func whatWasWrittenAboutASmokeIsKept() throws {
         var journal = Journal(startDate: date(12, 1))
-        let stats = RitualScene.Stats(puffs: 7, seconds: 272, blown: 3)
+        let stats = CloseScene.Stats(puffs: 7, seconds: 272, blown: 3)
         let note = SmokeNote(place: .rooftop, windFromLeft: true, stats: stats, seen: [.shootingStar, .cat], oddPuff: 4)
         journal.virtualSmokes = [VirtualSmoke(date: date(12, 2), craving: .gone, oddity: Oddity.otherBreath.rawValue,
                                               note: note)]
@@ -180,6 +180,23 @@ struct JournalTests {
     }
 
     // MARK: - 记录页的日历格、回答分布、下一个目标
+
+    @Test func aBackupCarriesThePhotos() throws {
+        var journal = Journal(startDate: date(12, 1))
+        journal.virtualSmokes = [VirtualSmoke(date: date(12, 2), craving: .less)]
+        var lighter = OwnLighter(date: date(12, 3))
+        lighter.shape.print.photo = "a.jpg"
+        journal.own = OwnThings(lighters: [lighter])
+        let encoder = JSONEncoder(), decoder = JSONDecoder()
+        let backup = Backup(journal: journal, photos: ["a.jpg": Data([1, 2, 3])])
+        let data = try encoder.encode(backup)
+        #expect(try decoder.decode(Backup.self, from: data) == backup)
+        // 旧版本拿到新的备份：记录照样读得出来
+        #expect(try decoder.decode(Journal.self, from: data) == journal)
+        // 以前导出的备份里没有照片，也没有自己做的
+        let old = Journal(startDate: date(12, 1))
+        #expect(try decoder.decode(Backup.self, from: encoder.encode(old)) == Backup(journal: old))
+    }
 
     @Test func recentDaysLineUpWithTheCalendar() {
         var journal = Journal(startDate: date(12, 8))

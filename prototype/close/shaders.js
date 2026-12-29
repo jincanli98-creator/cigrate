@@ -345,6 +345,7 @@ vec4 shade(vec2 p){ vec3 d=normalize(vec3(p.x,p.y-422.,F)); LD=0.;
   vec3 c=alb*L*mix(.62,1.,max(uLit,min(uFI,1.)));
   if(mt.r>.01){ vec3 r=reflect(d,n); float sh=exp(-sq((r.y+.25)/.22))*.42+exp(-sq((r.x-.35)/.16))*.30; c=mix(c,ink*(uRim*(sh+fr)+uKey*(.5+sh)*1.6+L*.35)+uFc*ink*sp*1.4,mt.r); }   // 烫金：反光，不是颜色
   else c+=uFc*sp*.05*uWm;
+  cov*=cov;   // 纸比画面最亮的还亮，照盖住几成来淡的话，边上还是一格一格的
   return vec4((c+em)*cov,cov); }
 
 @frag soft src

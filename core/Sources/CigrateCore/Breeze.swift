@@ -3,7 +3,7 @@ import Foundation
 /// 一个地方的空气是什么脾气。纯数据，一处一份（Backdrop.air）；这一刻的风有多大，看 Breeze。
 ///
 /// 2026-12-26 加的：早先几个地方只有画面和声音不一样，烟在哪都是笔直地往上走，场景就只是一张背景。
-/// 全是默认值就是一点风都没有（暗处）：那时候烟和火跟浏览器原型一模一样。原型里还没有这一块。
+/// 全是默认值就是一点风都没有（暗处）。
 struct Air: Equatable, Sendable {
     /// 平常横着的风有多快（点每秒）。往哪边吹是每一根烟自己定的（Breeze.side）。
     var steady = 0.0
@@ -33,7 +33,7 @@ extension Backdrop {
     var air: Air {
         switch self {
         case .dark:
-            // 原型那种：没有风
+            // 没有风
             Air()
         case .rooftop:
             // 楼间的风：平常一点点，过一会儿来一阵大的，把烟整个压歪

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 圣诞那几天（公历 12 月 20 日到 26 日，照手机上的日子算）：天台下的是雪，女儿墙上挂着彩灯，城里立着一棵亮着的树，
+/// 圣诞那几天（公历 12 月 20 日到 26 日，照手机上的日子算）：城里下的是雪，江边挂着彩灯，立着一棵亮着的树，
 /// 窗外会飞过一架雪橇（Sighting.sleigh）。那几天忍住的每一次，亮起来的那扇「你的窗」是彩色的，过了节也留着。
 /// 别的什么都不变，过了就跟平常一模一样。不存任何状态：窗外是什么样还是从钟点和记录里算（Journal.scenery）。
 enum Christmas {
@@ -68,21 +68,6 @@ enum Christmas {
         return nil
         #endif
     }
-
-    // MARK: - 城里的那棵树
-
-    /// 立在最远一排第几栋楼的楼顶上。挑的是这一栋：衬着天，前后都没有楼挡着，一扇「你的窗」都不压，
-    /// 「抽一根」里也正好在烟的右边，不被烟和打火机挡住。
-    static let treeBuilding = 6
-    /// 多高、最底下一层枝子多宽（原型画面的单位）。
-    static let treeTall = 58.0
-    static let treeWide = 36.0
-
-    /// 树根在哪（竖着从地平线量，往下是正的，跟 Skyline 一样）。
-    static var treeFoot: Vec {
-        let building = Skyline.buildings[0][treeBuilding]
-        return Vec(x: building.x + building.wide / 2, y: building.roof)
-    }
 }
 
 extension Journal {
@@ -95,7 +80,7 @@ extension Journal {
         }
         var found = Set<Int>()
         var season: DateInterval?
-        for (index, date) in dates.prefix(Skyline.mine.count).enumerated() {
+        for (index, date) in dates.prefix(MyWindows.count).enumerated() {
             let near: DateInterval
             if let season, date < season.end {
                 near = season
