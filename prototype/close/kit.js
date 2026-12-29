@@ -42,7 +42,7 @@ window.KIT = (() => {
       else if (name === 'diamonds') { const v = s * 1.5; for (let i = -Math.ceil(h / v) - 1; i <= n + 1; i++) for (const q of [1, -1]) A.line([[x + (q > 0 ? i * s : w - i * s), y], [x + (q > 0 ? i * s : w - i * s) + q * h / v * s, y + h]], size * .075, b, kb); }
       else if (name === 'dots') for (let j = 0; j * s * .87 < h + s; j++) for (let i = -1; i <= n; i++) A.dot(x + (i + (j % 2 ? .5 : 0)) * s, y + j * s * .87, s * .21, b, kb);
       else if (name === 'waves') for (let j = -1; j * s * .55 < h + s; j++) { const p = []; for (let i = 0; i <= n * 12; i++) p.push([x + i * s / 12, y + j * s * .55 + Math.sin(i / 12 * TAU) * s * .16]); A.line(p, s * .09, b, kb); }
-      else if (name === 'stars') for (let i = 0; i < w * h / (size * size) * 7; i++) { const u = x + hash(i * 1.7 + 3) * w, v = y + hash(i * 2.3 + 9) * h, r = size * (.018 + .06 * hash(i * 3.1) ** 5); A.dot(u, v, r, b, kb); if (hash(i * 5.3) > .93) { const q = size * .26; A.shape([[u, v - q], [u + q * .16, v - q * .16], [u + q, v], [u + q * .16, v + q * .16], [u, v + q], [u - q * .16, v + q * .16], [u - q, v], [u - q * .16, v - q * .16]], b, kb); } }
+      else if (name === 'stars') for (let i = 0; i < w * h / (size * size) * 7; i++) for (const o of [-w, 0, w]) { const u = x + hash(i * 1.7 + 3) * w + o, v = y + hash(i * 2.3 + 9) * h, r = size * (.018 + .06 * hash(i * 3.1) ** 5), q = size * .26; if (u < x - q || u > x + w + q) continue; A.dot(u, v, r, b, kb); if (hash(i * 5.3) > .93) { A.shape([[u, v - q], [u + q * .16, v - q * .16], [u + q, v], [u + q * .16, v + q * .16], [u, v + q], [u - q * .16, v + q * .16], [u - q, v], [u - q * .16, v - q * .16]], b, kb); } }
       else if (name === 'marble') { const veins = []; for (let i = 0; i < 9; i++) { let u = x + hash(i * 7.1) * w, v = y - size; const p = [], lean = (hash(i * 3.7) - .35) * 1.1; for (let j = 0; v < y + h + size; j++) { p.push([u, v, .25 + 1.5 * hash(i * 17.3 + j * 2.7) ** 2]); u += (lean + (hash(i * 31 + j * 1.9) - .5) * 1.5) * size * .28; v += size * .28; } veins.push([smooth(p), size * (.012 + .055 * hash(i * 9.3) ** 3)]); }
         // 每道纹粗细沿路变；底下先一层一层晕开，再画细的那一道，纹才像长在石头里
         for (let n = 7; n >= 0; n--) for (const [p, thick] of veins) for (const o of [-w, 0, w]) A.shape(ribbon(p, thick, thick * n * .9 + size * n * .006, o), blend(a, b, n ? .30 * (1 - n / 8) ** 1.6 : 1), n ? k : kb, 'nonzero'); }
@@ -90,13 +90,13 @@ window.KIT = (() => {
     return A;
   }
   // ---------- 打火机 ----------
-  // root：火从哪冒；skin：外壳那张图对着机身哪一块（左上角、宽、高）；box：整个装得下的盒子（正中、半宽、半高）
+  // root：火从哪冒；skin：外壳那张图对着机身哪一块（左上角、宽、高）；edge：圆角多大、半边多厚；box：整个装得下的盒子（正中、半宽、半高）
   const KINDS = {
-    flip: { name: '翻盖', frag: 'flip', root: [-.12, 1.22, 0], skin: [-1.88, 1.93, 3.76, 9.2], box: [-2.1, -1.6, 4.1, 5.9], lid: 2.05, roll: .30, flame: 168, fire: 0 },
-    plastic: { name: '塑料', frag: 'plastic', root: [-.34, .98, 0], skin: [-1.24, 0, 2.48, 6.2], box: [0, -2.6, 1.5, 3.8], lid: 0, roll: .24, flame: 146, fire: 0 },
-    torch: { name: '防风', frag: 'torch', root: [-.22, .70, 0], skin: [-1.52, .06, 3.04, 6.6], box: [0, -2.8, 1.85, 3.9], lid: 0, roll: .20, flame: 156, fire: 1 },
-    arc: { name: '电弧', frag: 'arc', root: [0, .62, 0], skin: [-1.10, 1.43, 2.20, 8.9], box: [-1.2, -2.7, 2.5, 4.9], lid: 1.95, roll: .16, flame: 60, fire: 2 },
-    match: { name: '火柴', frag: 'match', root: [0, .10, 0], skin: [-2.55, 1.72, 5.1, 3.44], box: [0, -4.45, .7, 5.0], lid: 0, roll: .62, flame: 138, fire: 0 },
+    flip: { name: '翻盖', frag: 'flip', root: [-.12, 1.22, 0], skin: [-1.88, 1.93, 3.76, 9.2], edge: [.22, .64], box: [-2.1, -1.6, 4.1, 5.9], lid: 2.05, roll: .30, flame: 168, fire: 0 },
+    plastic: { name: '塑料', frag: 'plastic', root: [-.34, .98, 0], skin: [-1.24, 0, 2.48, 6.2], edge: [.56, .62], box: [0, -2.6, 1.5, 3.8], lid: 0, roll: .24, flame: 146, fire: 0 },
+    torch: { name: '防风', frag: 'torch', root: [-.22, .70, 0], skin: [-1.52, .06, 3.04, 6.6], edge: [.24, .76], box: [0, -2.8, 1.85, 3.9], lid: 0, roll: .20, flame: 156, fire: 1 },
+    arc: { name: '电弧', frag: 'arc', root: [0, .62, 0], skin: [-1.10, 1.43, 2.20, 8.9], edge: [.17, .58], box: [-1.2, -2.7, 2.5, 4.9], lid: 1.95, roll: .16, flame: 60, fire: 2 },
+    match: { name: '火柴', frag: 'match', root: [0, .10, 0], skin: [-2.55, 1.72, 5.1, 3.44], edge: [.05, .62], box: [0, -4.45, .7, 5.0], lid: 0, roll: .62, flame: 138, fire: 0 },
   };
   const GOLD = '#D4AF5A', SKINS = {
     chrome: { name: '镜面银', kind: 'flip', base: '#CFCECA', metal: 1 }, brass: { name: '黄铜', kind: 'flip', base: '#D9AE56', metal: 1 }, black: { name: '黑漆', kind: 'flip', base: '#16171A', metal: .12 },
@@ -110,27 +110,32 @@ window.KIT = (() => {
   const bez = (p, n = 14) => { const out = []; for (let i = 0; i + 3 < p.length; i += 3) for (let j = 0; j < n; j++) { const t = j / n, u = 1 - t, [a, b, c, d] = p.slice(i, i + 4); out.push([0, 1].map((q) => u * u * u * a[q] + 3 * u * u * t * b[q] + 3 * u * t * t * c[q] + t * t * t * d[q])); } return out; };
   /// 一朵火焰的花样：外圈一瓣，里头掏空一瓣。s 是多大，(x, y) 是上尖
   const emblem = (x, y, s) => { const at = (l) => bez(l.map(([a, b]) => [x + a * s, y + b * s])); return [at([[0, 0], [.066, .25], [.283, .35], [.25, .65], [.233, .87], [.133, 1], [0, 1], [-.133, 1], [-.233, .87], [-.25, .65], [-.283, .38], [-.033, .32], [0, 0]]), at([[.016, .416], [.05, .55], [.133, .6], [.116, .733], [.1, .83], [.05, .9], [0, .9], [-.05, .9], [-.1, .83], [-.1, .733], [-.116, .616], [0, .566], [.016, .416]])]; };
+  /// 外皮那张图：左边 w 宽是正面（背面也是它），右边多出来的一条是侧面，都绕一圈接得上
   function paintLighter(s) {
-    const kd = KINDS[s.kind], [, , w, h] = kd.skin, A = art(512, 1024, w, h), mt = [s.metal || 0, s.metal ? s.matte || 0 : s.matte || .2, 0], kb = s.foil ? [1, 0, 1] : [s.metal || 0, .9, 1], mid = w / 2;
+    const kd = KINDS[s.kind], [, , w, h] = kd.skin, all = w + 2 * kd.edge[1] - .8584 * kd.edge[0], A = art(Math.round(512 * all / w), 1024, all, h), mt = [s.metal || 0, s.metal ? s.matte || 0 : s.matte || .2, 0], kb = s.foil ? [1, 0, 1] : [s.metal || 0, .9, 1], mid = w / 2;
+    // 花纹绕机身一圈；错开一点，让正面的正中落在一格的正中或者边上，左右才对称
+    const around = (a, b, k, kb, size) => { const c = all / Math.max(2, Math.round(all / size)), off = mid - Math.round(mid / c * 2) / 2 * c; for (const x of [off, off > 0 ? off - all : off + all]) pattern(A, s.pattern, x, 0, all, h, a, b, k, kb, size); };
     if (s.kind === 'match') {   // 盒面：两道框、一个圆、一朵火
-      A.rect(0, 0, w, h, s.base, [0, .7, 1]); const k = s.foil ? [1, .2, 1] : [0, .7, 1], c = s.color2; if (s.pattern && s.pattern !== 'plain') pattern(A, s.pattern, 0, 0, w, h, s.base, c, [0, .7, 1], k, .62);
+      A.rect(0, 0, all, h, s.base, [0, .7, 1]); const k = s.foil ? [1, .2, 1] : [0, .7, 1], c = s.color2; if (s.pattern && s.pattern !== 'plain') around(s.base, c, [0, .7, 1], k, .62);
       if (s.photo) A.photo(s.photo, .2, .2, w - .4, h - .4, s.zoom, s.cx, s.cy);
       if (!s.photo && !s.pattern) { A.line([[.24, .24], [w - .24, .24], [w - .24, h - .24], [.24, h - .24]], .06, c, k, true); A.line([[.38, .38], [w - .38, .38], [w - .38, h - .38], [.38, h - .38]], .025, c, k, true); if (!s.text) { A.ring(mid, h / 2, .72, .06, c, k); const [o, i] = emblem(mid, h / 2 - .52, 1.02); A.shape(o, c, k); A.shape(i, s.base, [0, .7, 1]); for (const q of [-1, 1]) A.rect(mid + q * 1.45 - .42, h / 2 - .03, .84, .06, c, k); } }
       if (s.text) A.text(s.text, mid, h / 2, 1.05, s.ink || c, s.foil ? [1, .2, 1] : [0, .7, 1], 0, w * .74);
     } else {
       const top = s.kind === 'flip' ? 1.93 : s.kind === 'arc' ? 1.43 : 0;   // 盖子那一截多高
-      if (s.pattern === 'titanium') { A.fade(0, 0, w, h, ['#3A5FE0', '#6FA8F2', '#8A5BD8', '#C9793A', '#D9A548', '#5A3FA8', '#2F56C8'], [1, .1, 0]); }
-      else if (s.pattern === 'pins') { A.rect(0, 0, w, h, s.base, mt); for (let x = .28; x < w - .2; x += .20) A.rect(x, .35, .045, h - .7, s.color2, kb); }
-      else if (s.pattern && s.pattern !== 'plain' && s.pattern !== 'flame') pattern(A, s.pattern, 0, 0, w, h, s.base, s.color2, s.kind === 'plastic' ? [0, .2, 0] : mt, kb, w / (s.pattern === 'marble' ? 2.2 : 5));
-      else A.rect(0, 0, w, h, s.base, mt);
+      if (s.pattern === 'titanium') { A.fade(0, 0, all, h, ['#3A5FE0', '#6FA8F2', '#8A5BD8', '#C9793A', '#D9A548', '#5A3FA8', '#2F56C8'], [1, .1, 0]); }
+      else if (s.pattern === 'pins') { A.rect(0, 0, all, h, s.base, mt); for (let x = .28; x < w - .2; x += .20) A.rect(x, .35, .045, h - .7, s.color2, kb); }
+      else if (s.pattern && s.pattern !== 'plain' && s.pattern !== 'flame') around(s.base, s.color2, s.kind === 'plastic' ? [0, .2, 0] : mt, kb, w / (s.pattern === 'marble' ? 2.2 : 5));
+      else A.rect(0, 0, all, h, s.base, mt);
       if (s.photo) A.photo(s.photo, 0, s.kind === 'plastic' ? .3 : 0, w, h, s.zoom, s.cx, s.cy);
       if (s.pattern === 'flame') { const [o, i] = emblem(mid, top + 1.1, 4.6); A.shape(o, s.color2, [1, .8, 1]); A.shape(i, s.base, [1, 0, 0]); }
-      if (s.trim) for (const y of [.55, .70, h - .75, h - .60]) A.rect(0, y, w, y === .55 || y === h - .60 ? .07 : .03, s.trim, [1, 0, 1]);
-      if (s.kind === 'flip') { A.rect(0, h - .42, w, .03, '#000000', [s.metal || 0, .9, 1]); }
+      if (s.trim) for (const y of [.55, .70, h - .75, h - .60]) A.rect(0, y, all, y === .55 || y === h - .60 ? .07 : .03, s.trim, [1, 0, 1]);
+      if (s.kind === 'flip') { A.rect(0, h - .42, all, .03, '#000000', [s.metal || 0, .9, 1]); }
       if (s.text) { const k = s.foil ? [1, 0, 1] : [s.metal || 0, .9, 1], cs = [...s.text]; if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s.text) && cs.length > 2 && w < 3) { const y0 = top + (s.kind === 'arc' ? 2.3 : .7), q = Math.min(w * .46, (h - y0 - .8) / cs.length), y1 = y0 + Math.max(0, h - .8 - y0 - q * cs.length) * .4; cs.forEach((c, i) => A.text(c, mid, y1 + (i + .5) * q, q * .9, s.ink, k)); } else A.text(s.text, mid, top + (h - top) * .46, Math.min(w * .34, 1.2), s.ink, k, 0, w * .8); }
     }
     return A;
   }
+  /// 花纹铺满的、印了照片的，顶上接着正面的边折过去；别的顶上就是边上的颜色
+  const FULL = ['stripes', 'diamonds', 'dots', 'waves', 'stars', 'marble'], wrap = (s) => FULL.includes(s.pattern) || s.photo ? 1 : 0;
   // ---------- 火和烟的颜色（都是线性的） ----------
   const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), up = (c) => { const m = Math.max(...c); return c.map((v) => v / m); }, WHITE = [1, 1, 1];
   const FIRES = { natural: null, ice: ['#5FB9FF', '#285AFF'], emerald: ['#3CEB96', '#149678'], violet: ['#B969FF', '#6E32E6'], crimson: ['#FF485C', '#BE1446'], rainbow: 'rainbow' };
@@ -143,5 +148,5 @@ window.KIT = (() => {
     return [mixc(deep, main, .35), mixc(main, WHITE, .42), deep, up(mixc(main, WHITE, .18))];
   }
   const SMOKES = { natural: [1, 1, 1], ice: [.60, .86, 1.22], violet: [.90, .70, 1.30], rose: [1.25, .72, .94], gold: [1.24, .94, .52], rainbow: [1, 1, 1] };
-  return { lin, art, PATTERNS, CIGS, KINDS, SKINS, FIRES, SMOKES, paintCig, paintLighter, fireColors };
+  return { lin, art, PATTERNS, CIGS, KINDS, SKINS, FIRES, SMOKES, paintCig, paintLighter, wrap, fireColors };
 })();

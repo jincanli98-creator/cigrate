@@ -543,6 +543,8 @@ extension CloseModel {
         let date = Date.now, window = store.journal.resistedCount
         let id = store.addVirtualSmoke(oddity: scene.oddity, note: note, date: date)
         ending = Ending(id: id, date: date, place: store.place, note: note, oddity: scene.oddity, window: window)
+        // 圣诞那几天忍住的，新亮的那扇窗马上就是彩色的
+        refresh()
         Motion.watchLips(false)
         hush()
     }

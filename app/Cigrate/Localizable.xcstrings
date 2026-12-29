@@ -937,7 +937,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get on a train first: “Place” in “Change style”"
+            "value" : "Get on a train first: “Place” in “Styles”"
           }
         },
         "zh-Hans" : {
@@ -2918,7 +2918,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change style"
+            "value" : "Styles"
           }
         },
         "zh-Hans" : {

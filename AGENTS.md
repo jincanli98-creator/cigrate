@@ -290,7 +290,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 - `app-shots.yml`：**App 的界面只截指定的几张**（手动触发，十来分钟，附件很小）：
   `gh workflow run app-shots.yml -f shots=$'名字|启动参数\n名字|启动参数'`，图在附件 `app-shots` 里。
   画面名见 `AppInfo.swift` 的 `PreviewScreen`；新加画面时在那里加一项。常用的启动参数：
-  - `-previewScreen ritual`（没点着）、`asking`（抽完的记录）、`stats`、`settings`、`welcome`、`trip`、`arrival`、`widgets`……
+  - `-previewScreen ritual`（没点着）、`asking`（抽完的记录）、`stats`、`settings`、`readings`（读数）、`welcome`、`trip`、`arrival`、`widgets`……
   - `-previewScreen picker -loadoutPage flame`（换一款：`cigarette`、`lighter`、`flame`、`place`）；
     `-previewScreen own -ownPage pattern`（自己做：`shape`、`color`、`pattern`、`text`、`photo`；加 `-loadoutPage lighter` 是做打火机）。
   - 手上换一样：`-cigaretteKind cigar -lighterSkin brass -flameTint rainbow -flameSize 1.6 -smokeTint pink`，`-own YES` 是自己做的那一套；

@@ -71,7 +71,7 @@
   function dress() {
     const c = typeof pick.cig === 'string' ? KIT.CIGS[pick.cig] : pick.cig, s = typeof pick.skin === 'string' ? KIT.SKINS[pick.skin] : pick.skin, a = KIT.paintCig(c), b = KIT.paintLighter(s);
     if (kit) for (const t of kit.tex) G.gl.deleteTexture(t);
-    const tex = [a.skin, a.mat, b.skin, b.mat].map((q) => G.image(q)); kit = { tex, c, s, kd: KIT.KINDS[s.kind], cs: tex[0], cm: tex[1], ls: tex[2], lm: tex[3], l0: KIT.lin(s.base), l1: KIT.lin(s.cap || '#999999'), l2: KIT.lin(s.accent || '#999999') };
+    const tex = [a.skin, a.mat, b.skin, b.mat].map((q) => G.image(q)); kit = { tex, c, s, kd: KIT.KINDS[s.kind], cs: tex[0], cm: tex[1], ls: tex[2], lm: tex[3], wrap: KIT.wrap(s), l0: KIT.lin(s.base), l1: KIT.lin(s.cap || '#999999'), l2: KIT.lin(s.accent || '#999999') };
   }
 
   // ---------- 这一根走到哪了 ----------
@@ -263,7 +263,7 @@
     G.clear(R.wsp); wisp.draw(R.wsp);
     // 打火机
     const useLt = S.lt > .001; if (useLt) {
-      const same = { noi, bgs, uPx: h / H, uFl: flPos, uFc: fc, uFI: fire, uT: T, uEnv: v.light.env, uL0: kit.l0, uL1: kit.l1, uL2: kit.l2, uSc: BIG, uLid: kit.s.kind === 'plastic' ? S.slosh : S.lid, uWheel: kit.s.kind === 'torch' ? S.flameTo : S.wheel, uBurn: kit.s.kind === 'match' ? Math.max(S.age > 0 ? .02 : 0, Math.min(S.age * .20, 1.9)) : 0 };
+      const same = { noi, bgs, uPx: h / H, uFl: flPos, uFc: fc, uFI: fire, uT: T, uEnv: v.light.env, uL0: kit.l0, uL1: kit.l1, uL2: kit.l2, uSc: BIG, uLid: kit.s.kind === 'plastic' ? S.slosh : S.lid, uWheel: kit.s.kind === 'torch' ? S.flameTo : S.wheel, uBurn: kit.s.kind === 'match' ? Math.max(S.age > 0 ? .02 : 0, Math.min(S.age * .20, 1.9)) : 0, uWrap: kit.wrap };
       G.clear(R.lit); if (l.box > .001) { const o = add(BOX.o, [-1.2, 3.4, 0], 1 - l.box); G.pass('matchbox', R.lit, { ...same, skin: kit.ls, mat: kit.lm, uO: o, uM: matOf(BOX.ax), uSk: kd.skin, uBx: [0, 0, 2.7, 1.9] }, 'over'); }
       G.pass(kd.frag, R.lit, { ...same, skin: kit.ls, mat: kit.lm, uO: l.o, uM: l.m, uSk: kd.skin, uBx: kd.box }, 'over');
     }
@@ -293,7 +293,7 @@
     if (what === 'cig') { const z = how.z || 13, tilt = how.pitch || 0, lean = how.roll || 0, ax = norm([Math.sin(lean), -Math.cos(lean) * Math.cos(tilt), Math.sin(tilt)]), tip = add([how.x || 0, how.y || 0, z], ax, look.len / 2), a = how.yaw || 0, U0 = norm(cross(ax, [0, 0, -1])), V0 = cross(U0, ax), U = add(U0.map((v) => v * Math.cos(a)), V0, Math.sin(a)), V = cross(U, ax);
       G.pass('cig', raw, { noi, skin, mat, uTip: tip, uAx: ax, uU: U, uV: V, uFl: lamp, uFc: shine, uFI: 1, uRim: rim, uKey: key, uKi: [look.leaf ? 1 : 0, look.rolled ? 1 : 0, 0], uR: look.R, uLen: look.len, uAsh: 0, uDraw: 0, uHeat: 0, uLit: 0, uBase: look.len, uT: 0, uPx: 1 / px2, uWm: 1, uCut: 0 });
     } else { const kd = KIT.KINDS[look.kind], box = look.kind === 'match', [x, y, z] = axes(how.pitch ?? .16, how.yaw ?? -.42, how.roll || 0), bx = box ? [0, 0, 2.7, 1.9] : how.lid ? kd.box : { flip: [0, -2.65, 2.0, 4.9], arc: [0, -3.0, 1.2, 4.7] }[look.kind] || kd.box, o = add(add([how.x || 0, how.y || 0, how.z || (box ? 13 : 17)], y, -bx[1]), x, how.lid ? 0 : -bx[0]);
-      G.pass(box ? 'matchbox' : kd.frag, raw, { noi, skin, mat, bgs: studio[1], uO: o, uM: matOf([x, y, z]), uFl: lamp, uFc: shine, uFI: look.kind === 'plastic' ? .22 : 1, uEnv: env, uL0: KIT.lin(look.base), uL1: KIT.lin(look.cap || '#999999'), uL2: KIT.lin(look.accent || '#999999'), uSk: kd.skin, uBx: bx, uLid: how.lid ? kd.lid : 0, uT: 0, uWheel: 0, uSc: 1, uPx: px2, uBurn: 0 }); }
+      G.pass(box ? 'matchbox' : kd.frag, raw, { noi, skin, mat, bgs: studio[1], uO: o, uM: matOf([x, y, z]), uFl: lamp, uFc: shine, uFI: look.kind === 'plastic' ? .22 : 1, uEnv: env, uL0: KIT.lin(look.base), uL1: KIT.lin(look.cap || '#999999'), uL2: KIT.lin(look.accent || '#999999'), uSk: kd.skin, uBx: bx, uLid: how.lid ? kd.lid : 0, uT: 0, uWheel: 0, uSc: 1, uPx: px2, uBurn: 0, uWrap: KIT.wrap(look) }); }
     G.pass('still', out, { src: raw, uExp: 1.9 }); const d = new Float32Array(w * h * 4); G.gl.bindFramebuffer(G.gl.FRAMEBUFFER, out.fb); G.gl.readPixels(0, 0, w, h, G.gl.RGBA, G.gl.FLOAT, d); G.W = keep; raw.free(); out.free(); G.gl.deleteTexture(skin); G.gl.deleteTexture(mat);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const im = new ImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = ((h - 1 - y) * w + x) * 4, b = (y * w + x) * 4, k = Math.max(d[a + 3], 1e-3); for (let i = 0; i < 3; i++) im.data[b + i] = d[a + i] / k * 255; im.data[b + 3] = d[a + 3] * 255; } c.getContext('2d').putImageData(im, 0, 0); return c;
   }

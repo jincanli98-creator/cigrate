@@ -104,25 +104,35 @@ enum CloseArt {
 
     // MARK: - 打火机
 
-    /// 一个打火机的外壳（火柴是盒面）。
+    /// 一个打火机的外壳（火柴是盒面）。左边 w 宽的是正面（背面也是它），右边多出来的一条是侧面，绕一圈都接得上。
     static func lighter(_ s: LighterShape, photo: CGImage? = nil) -> Pair {
-        let skin = s.kind.build.skin, w = skin.z, h = skin.w
-        let board = Board(512, 1024, w, h, isUpward: false)
+        let build = s.kind.build, w = build.skin.z, all = w + build.side
+        let board = Board(Int((512 * all / w).rounded()), 1024, all, build.skin.w, isUpward: false)
         if s.kind == .match {
-            matchbox(board, s, photo)
+            matchbox(board, s, photo, w)
         } else {
-            shell(board, s, photo)
+            shell(board, s, photo, w)
         }
         return board.pair
     }
 
+    /// 花纹绕机身一圈。w 是正面多宽：错开一点，让正面的正中落在一格的正中或者边上，左右才对称。
+    private static func around(_ board: Board, _ s: LighterShape, _ w: Double, _ ground: Stuff, _ stuff: Stuff,
+                               _ size: Double) {
+        let all = board.w, cell: Double = all / max(2, (all / size).rounded())
+        let off: Double = w / 2 - (w / cell).rounded() / 2 * cell
+        for x in [off, off > 0 ? off - all : off + all] {
+            pattern(board, s.print.motif, x, 0, all, board.h, s.base, s.print.color, ground, stuff, size)
+        }
+    }
+
     /// 盒面：两道框、一个圆、一朵火。
-    private static func matchbox(_ board: Board, _ s: LighterShape, _ photo: CGImage?) {
-        let w = board.w, h = board.h, mid = w / 2, print = s.print, paper = Stuff(0, 0.7, 1)
+    private static func matchbox(_ board: Board, _ s: LighterShape, _ photo: CGImage?, _ w: Double) {
+        let h = board.h, mid = w / 2, print = s.print, paper = Stuff(0, 0.7, 1)
         let stuff = print.isFoil ? Stuff(1, 0.2, 1) : paper
-        board.rect(0, 0, w, h, s.base, paper)
+        board.rect(0, 0, board.w, h, s.base, paper)
         if print.motif != .plain {
-            pattern(board, print.motif, 0, 0, w, h, s.base, print.color, paper, stuff, 0.62)
+            around(board, s, w, paper, stuff, 0.62)
         }
         if let photo {
             board.photo(photo, 0.2, 0.2, w - 0.4, h - 0.4, print)
@@ -148,8 +158,8 @@ enum CloseArt {
         }
     }
 
-    private static func shell(_ board: Board, _ s: LighterShape, _ photo: CGImage?) {
-        let w = board.w, h = board.h, mid = w / 2, print = s.print, isPlastic = s.kind == .plastic
+    private static func shell(_ board: Board, _ s: LighterShape, _ photo: CGImage?, _ w: Double) {
+        let all = board.w, h = board.h, mid = w / 2, print = s.print, isPlastic = s.kind == .plastic
         // 漆面的比金属糙一点
         let stuff = Stuff(s.metal, s.metal > 0 ? s.matte : max(s.matte, 0.2), 0)
         let engraved = print.isFoil ? foil : Stuff(s.metal, 0.9, 1)
@@ -157,19 +167,19 @@ enum CloseArt {
         let top: Double = s.kind == .flip ? 1.93 : s.kind == .arc ? 1.43 : 0
         switch print.motif {
         case .titanium:
-            board.fade(0, 0, w, h, [0x3A5FE0, 0x6FA8F2, 0x8A5BD8, 0xC9793A, 0xD9A548, 0x5A3FA8, 0x2F56C8], Stuff(1, 0.1, 0))
+            board.fade(0, 0, all, h, [0x3A5FE0, 0x6FA8F2, 0x8A5BD8, 0xC9793A, 0xD9A548, 0x5A3FA8, 0x2F56C8],
+                       Stuff(1, 0.1, 0))
         case .pins:
-            board.rect(0, 0, w, h, s.base, stuff)
+            board.rect(0, 0, all, h, s.base, stuff)
             var x = 0.28
             while x < w - 0.2 {
                 board.rect(x, 0.35, 0.045, h - 0.7, print.color, engraved)
                 x += 0.20
             }
         case .plain, .flame:
-            board.rect(0, 0, w, h, s.base, stuff)
+            board.rect(0, 0, all, h, s.base, stuff)
         case .fade, .stripes, .diamonds, .dots, .waves, .stars, .marble:
-            pattern(board, print.motif, 0, 0, w, h, s.base, print.color, isPlastic ? Stuff(0, 0.2, 0) : stuff, engraved,
-                    w / (print.motif == .marble ? 2.2 : 5))
+            around(board, s, w, isPlastic ? Stuff(0, 0.2, 0) : stuff, engraved, w / (print.motif == .marble ? 2.2 : 5))
         }
         if let photo {
             board.photo(photo, 0, isPlastic ? 0.3 : 0, w, h, print)
@@ -181,11 +191,11 @@ enum CloseArt {
         }
         if let trim = s.trim {
             for (y, wide) in [(0.55, 0.07), (0.70, 0.03), (h - 0.75, 0.03), (h - 0.60, 0.07)] {
-                board.rect(0, y, w, wide, trim, foil)
+                board.rect(0, y, all, wide, trim, foil)
             }
         }
         if s.kind == .flip {
-            board.rect(0, h - 0.42, w, 0.03, 0x000000, Stuff(s.metal, 0.9, 1))
+            board.rect(0, h - 0.42, all, 0.03, 0x000000, Stuff(s.metal, 0.9, 1))
         }
         guard !print.text.isEmpty else { return }
         let letters = Array(print.text), count = Double(letters.count)
@@ -278,7 +288,10 @@ enum CloseArt {
                 }
             case .stars:
                 for k in 0..<Int((w * h / (size * size) * 7).rounded(.up)) {
-                    star(board, Double(k), x, y, w, h, size, color, stuff)
+                    // 压在接缝上的，另一头也画一份
+                    for off in [-w, 0, w] {
+                        star(board, Double(k), off, x, y, w, h, size, color, stuff)
+                    }
                 }
             case .marble:
                 let veins = (0..<9).map { vein(Double($0), x, y, w, h, size) }
@@ -301,13 +314,14 @@ enum CloseArt {
     }
 
     /// 一颗星：大多是个小点，偶尔有一颗带芒。
-    private static func star(_ board: Board, _ i: Double, _ x: Double, _ y: Double, _ w: Double, _ h: Double, _ size: Double,
-                             _ color: UInt32, _ stuff: Stuff) {
-        let u: Double = x + K.hash(i * 1.7 + 3) * w, v: Double = y + K.hash(i * 2.3 + 9) * h
+    private static func star(_ board: Board, _ i: Double, _ off: Double, _ x: Double, _ y: Double, _ w: Double, _ h: Double,
+                             _ size: Double, _ color: UInt32, _ stuff: Stuff) {
+        let u: Double = x + K.hash(i * 1.7 + 3) * w + off, v: Double = y + K.hash(i * 2.3 + 9) * h
         let r: Double = size * (0.018 + 0.06 * pow(K.hash(i * 3.1), 5))
+        let q: Double = size * 0.26, c: Double = q * 0.16
+        guard u > x - q, u < x + w + q else { return }
         board.dot(u, v, r, color, stuff)
         guard K.hash(i * 5.3) > 0.93 else { return }
-        let q: Double = size * 0.26, c: Double = q * 0.16
         board.shape([V2(u, v - q), V2(u + c, v - c), V2(u + q, v), V2(u + c, v + c), V2(u, v + q), V2(u - c, v + c),
                      V2(u - q, v), V2(u - c, v - c)], color, stuff)
     }

@@ -522,8 +522,8 @@ final class CloseRenderer {
         gpu.screen(S(uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uL0: K.linear(shape.base).f,
                      uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f, uSk: p.skin.f, uBx: p.box.f,
                      uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
-                     uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, noi: noise, skin: skins.skin,
-                     mat: skins.stuff), to: canvas, .over)
+                     uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
+                     skin: skins.skin, mat: skins.stuff), to: canvas, .over)
     }
 
     /// 照它是哪一类画。塑料的壳是透的，另外要一张后头虚掉的窗。
@@ -539,8 +539,8 @@ final class CloseRenderer {
                 uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uL0: K.linear(shape.base).f,
                 uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f, uSk: p.skin.f, uBx: p.box.f,
                 uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
-                uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, noi: noise, skin: skins.skin, mat: skins.stuff,
-                bgs: back.texture), to: canvas, .over)
+                uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
+                skin: skins.skin, mat: skins.stuff, bgs: back.texture), to: canvas, .over)
         }
     }
 
@@ -695,8 +695,8 @@ extension CloseRenderer {
 private protocol CastShader: CloseScreen {
     init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>,
          uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float,
-         uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, noi: any MTLTexture,
-         skin: any MTLTexture, mat: any MTLTexture)
+         uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float,
+         noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture)
 }
 
 extension FlipShader: CastShader {}

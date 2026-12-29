@@ -22,6 +22,14 @@ enum Motif: String, Codable, CaseIterable, Sendable {
     /// 正中一朵火焰。
     case flame
 
+    /// 铺满一面的。别的只在正中，或者转过边去也是一个样。
+    var isFull: Bool {
+        switch self {
+        case .stripes, .diamonds, .dots, .waves, .stars, .marble: true
+        case .plain, .fade, .titanium, .pins, .flame: false
+        }
+    }
+
     /// 自己做的时候能挑的几样。
     static let makeable: [Motif] = [.plain, .fade, .stripes, .diamonds, .dots, .waves, .stars, .marble]
 }
@@ -207,6 +215,11 @@ struct LighterShape: Codable, Equatable, Sendable {
     var trim: UInt32?
     var print = Print()
 
+    /// 花纹铺满的、印了照片的：顶上、底下接着正面的边折过去，像包书皮。别的就是边上的颜色。
+    var isWrapped: Bool {
+        print.photo != nil || print.motif.isFull
+    }
+
     init(kind: LighterKind = .flip, base: UInt32 = 0xCFCECA, metal: Double = 1, matte: Double = 0,
          cap: UInt32 = 0xD9D6D0, accent: UInt32 = 0x2A2A2E, trim: UInt32? = nil, print: Print = Print()) {
         self.kind = kind
@@ -239,6 +252,8 @@ struct LighterBuild: Sendable {
     let root: V3
     /// 外壳那张图对着机身哪一块：左上角、宽、高。
     let skin: V4
+    /// 机身的圆角多大、半边多厚（跟着色器里搭的一样）。
+    let edge: V2
     /// 整个装得下的盒子：正中、半宽、半高。
     let box: V4
     /// 盖子翻开多少（弧度）；没有盖子是 0。
@@ -250,6 +265,11 @@ struct LighterBuild: Sendable {
     let fire: Fire
     /// 点烟的时候，火的根离烟头多远。
     let gap: Double
+
+    /// 侧面那一条有多宽：顺着圆角量，从正面的边到背面的边。
+    var side: Double {
+        2 * edge.y - 0.8584 * edge.x
+    }
 }
 
 /// 每一类怎么打着：按住以后，几秒开盖、几秒搓、几秒有火。没有的那一步是 nil。
@@ -266,20 +286,20 @@ extension LighterKind {
     var build: LighterBuild {
         switch self {
         case .flip:
-            LighterBuild(root: V3(-0.12, 1.22, 0), skin: V4(-1.88, 1.93, 3.76, 9.2), box: V4(-2.1, -1.6, 4.1, 5.9),
-                         lid: 2.05, roll: 0.30, flame: 168, fire: .soft, gap: 0.80)
+            LighterBuild(root: V3(-0.12, 1.22, 0), skin: V4(-1.88, 1.93, 3.76, 9.2), edge: V2(0.22, 0.64),
+                         box: V4(-2.1, -1.6, 4.1, 5.9), lid: 2.05, roll: 0.30, flame: 168, fire: .soft, gap: 0.80)
         case .plastic:
-            LighterBuild(root: V3(-0.34, 0.98, 0), skin: V4(-1.24, 0, 2.48, 6.2), box: V4(0, -2.6, 1.5, 3.8),
-                         lid: 0, roll: 0.24, flame: 146, fire: .soft, gap: 0.78)
+            LighterBuild(root: V3(-0.34, 0.98, 0), skin: V4(-1.24, 0, 2.48, 6.2), edge: V2(0.56, 0.62),
+                         box: V4(0, -2.6, 1.5, 3.8), lid: 0, roll: 0.24, flame: 146, fire: .soft, gap: 0.78)
         case .torch:
-            LighterBuild(root: V3(-0.22, 0.70, 0), skin: V4(-1.52, 0.06, 3.04, 6.6), box: V4(0, -2.8, 1.85, 3.9),
-                         lid: 0, roll: 0.20, flame: 156, fire: .jet, gap: 0.98)
+            LighterBuild(root: V3(-0.22, 0.70, 0), skin: V4(-1.52, 0.06, 3.04, 6.6), edge: V2(0.24, 0.76),
+                         box: V4(0, -2.8, 1.85, 3.9), lid: 0, roll: 0.20, flame: 156, fire: .jet, gap: 0.98)
         case .arc:
-            LighterBuild(root: V3(0, 0.62, 0), skin: V4(-1.10, 1.43, 2.20, 8.9), box: V4(-1.2, -2.7, 2.5, 4.9),
-                         lid: 1.95, roll: 0.16, flame: 60, fire: .arc, gap: 0.06)
+            LighterBuild(root: V3(0, 0.62, 0), skin: V4(-1.10, 1.43, 2.20, 8.9), edge: V2(0.17, 0.58),
+                         box: V4(-1.2, -2.7, 2.5, 4.9), lid: 1.95, roll: 0.16, flame: 60, fire: .arc, gap: 0.06)
         case .match:
-            LighterBuild(root: V3(0, 0.10, 0), skin: V4(-2.55, 1.72, 5.1, 3.44), box: V4(0, -4.45, 0.7, 5.0),
-                         lid: 0, roll: 0.62, flame: 138, fire: .soft, gap: 0.62)
+            LighterBuild(root: V3(0, 0.10, 0), skin: V4(-2.55, 1.72, 5.1, 3.44), edge: V2(0.05, 0.62),
+                         box: V4(0, -4.45, 0.7, 5.0), lid: 0, roll: 0.62, flame: 138, fire: .soft, gap: 0.62)
         }
     }
 
