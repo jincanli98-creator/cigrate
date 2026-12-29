@@ -1,18 +1,28 @@
 import SwiftUI
 
-/// 「抽一根」上面的选款面板，分四页：烟（哪种、烟雾什么颜色、要不要爆珠）、打火机（哪一类、哪个外壳）、
-/// 火（颜色、大小，旁边一个点着的小样）、在哪抽。
-/// 选了马上换，底下的画面就是预览；选的东西记在 Store 里，下次打开还是这一套。
+/// 「换一款」：从底下升上来半截面板，上半截就是真的画面。挑烟的时候烟举到眼前，挑打火机的时候打火机举到眼前，
+/// 手指拨着转、点一下打着；挑火的颜色就一直着着，挑在哪抽就把手放下，看得见整个窗外。
+/// 分四页：烟（哪一种、烟雾什么颜色、要不要爆珠）、打火机（哪一类、哪个外壳）、火苗（颜色、大小）、在哪抽。
+/// 烟和打火机都能自己做（OwnEditor），排在现成的前面。选了马上换，下次打开还是这一套。
 struct LoadoutPanel: View {
     @Environment(Store.self) private var store
-    /// 现在看的是哪一页。云端截图时可以用启动参数「-loadoutPage flame」直接打开某一页。
+    let model: CloseModel
+    let screen: Screen
     @State private var page = Page.initial
+    /// 挑烟雾颜色的时候，举着的那根冒着烟。
+    @State private var isSmoking = false
+    /// 正在做的那一样；没在做是 nil。
+    @State private var making: OwnThing?
+    @State private var isNew = false
+    /// 要删的那一样：先问一句。
+    @State private var dropping: OwnThing?
 
+    /// 云端截图的时候可以用启动参数「-loadoutPage flame」直接打开某一页。
     enum Page: String, CaseIterable {
         case cigarette, lighter, flame, place
 
         static var initial: Page {
-            Page(rawValue: UserDefaults.standard.string(forKey: "loadoutPage") ?? "") ?? .lighter
+            Page(rawValue: UserDefaults.standard.string(forKey: "loadoutPage") ?? "") ?? .cigarette
         }
 
         var title: String {
@@ -25,29 +35,108 @@ struct LoadoutPanel: View {
         }
     }
 
+    /// 标签下面那一块多高（几页都一样，换页的时候面板不跳）。
+    static let pageHeight: CGFloat = 244
+    /// 面板从画面里慢慢暗下去的那一段。
+    private static let fade: CGFloat = 24
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 6) {
-                ForEach(pages, id: \.self) { shown in
-                    KindChip(title: shown.title, isOn: page == shown, height: 32) {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            page = shown
-                        }
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Group {
+                if let making {
+                    OwnEditor(making, isNew: isNew, model: model) { self.making = nil }
+                } else {
+                    VStack(spacing: 0) {
+                        tabs
+                        shownPage
+                            .frame(height: Self.pageHeight, alignment: .top)
                     }
                 }
             }
-            switch page {
-            case .cigarette: cigarettePage
-            case .lighter: lighterPage
-            case .flame: flamePage
-            case .place: placePage
+            .padding(.horizontal, 16)
+            .padding(.top, Self.fade)
+            .frame(height: height, alignment: .top)
+            .frame(maxWidth: .infinity)
+            .background { floor }
+        }
+        .onChange(of: stand, initial: true) { _, new in
+            model.raise(new)
+        }
+        .onAppear {
+            if PreviewScreen.requested == .own {
+                if page == .lighter {
+                    making = store.own.lighters.first.map { OwnThing.lighter($0) }
+                } else {
+                    making = store.own.cigarettes.first.map { OwnThing.cigarette($0) }
+                }
             }
         }
-        .padding(16)
-        // 不透：早先是 0.86，天台的月亮正好透在「火苗」那个标签上，像一个卡住的指印，烟头也戳进最底下那一行；
-        // 调到 0.96 月亮还是隐约看得见，干脆不透
-        .background(Color(hex: 0x14100C), in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(panelAmber.opacity(0.3), lineWidth: 1))
+        .alert(tr("删掉它？"), isPresented: isDropping, presenting: dropping) { thing in
+            Button(tr("删掉"), role: .destructive) { store.drop(thing.id) }
+            Button(tr("取消"), role: .cancel) {}
+        } message: { _ in
+            Text(tr("删了就找不回来了。"))
+        }
+    }
+
+    // MARK: - 多高、举着什么
+
+    private var height: CGFloat {
+        Self.fade + 44 + Self.pageHeight + max(screen.bottom - 6, 12)
+    }
+
+    /// 面板没盖住的那一截有多高（画面的单位）：举着的东西摆在那正中。
+    private var room: Double {
+        K.height * Double((screen.size.height - height + 8) / max(screen.size.height, 1))
+    }
+
+    /// 这一页举着什么看。
+    private var stand: CloseScene.Stand? {
+        switch making {
+        case .cigarette: return CloseScene.Stand(item: .cigarette, room: room)
+        case .lighter: return CloseScene.Stand(item: .lighter, room: room)
+        case nil: break
+        }
+        switch page {
+        case .cigarette: return CloseScene.Stand(item: .cigarette, isBurning: isSmoking, room: room)
+        case .lighter: return CloseScene.Stand(item: .lighter, room: room)
+        case .flame: return CloseScene.Stand(item: .lighter, isBurning: true, room: room)
+        case .place: return nil
+        }
+    }
+
+    /// 面板的底：没有边框，从画面里慢慢暗下去。
+    private var floor: some View {
+        let dark = Color(hex: 0x0B0806)
+        let start: CGFloat = (Self.fade + 6) / height
+        return LinearGradient(stops: [.init(color: dark.opacity(0), location: 0),
+                                      .init(color: dark.opacity(0.9), location: start),
+                                      .init(color: dark.opacity(0.97), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
+    }
+
+    private func close() {
+        model.raise(nil)
+        model.isPicking = false
+    }
+
+    // MARK: - 标签
+
+    private var tabs: some View {
+        HStack(spacing: 0) {
+            ForEach(pages, id: \.self) { shown in
+                StageTab(title: shown.title, isOn: page == shown) {
+                    page = shown
+                    isSmoking = false
+                }
+            }
+            Spacer(minLength: 0)
+            Button(tr("好")) { close() }
+                .buttonStyle(CornerButtonStyle())
+        }
+        .padding(.leading, -9)
+        .padding(.trailing, -10)
     }
 
     /// 在路上的时候窗外就是车窗、舷窗，到站了才换回选的地方：没有「在哪抽」那一页。
@@ -55,608 +144,349 @@ struct LoadoutPanel: View {
         store.journal.activeTrip == nil ? Page.allCases : Page.allCases.filter { $0 != .place }
     }
 
-    // MARK: - 每一页
-
-    /// 烟：几种烟竖着排成一排（画的就是它们的样子，按同一个比例缩，看得出长短粗细），底下挑烟雾的颜色、要不要爆珠。
-    private var cigarettePage: some View {
-        let loadout = store.loadout
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 2) {
-                ForEach(CigaretteKind.allCases, id: \.self) { kind in
-                    let isOn = loadout.kind == kind
-                    Button {
-                        pick(kind: kind)
-                    } label: {
-                        VStack(spacing: 4) {
-                            CigaretteThumb(tuning: recipe(with: kind))
-                                .frame(height: 92)
-                            Text(kind.title)
-                                .font(.system(size: 11, weight: isOn ? .semibold : .regular))
-                                .foregroundStyle(isOn ? panelAmber : panelSoftInk)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                        }
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity)
-                        .background(isOn ? Color.white.opacity(0.07) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10)
-                            .stroke(isOn ? panelAmber.opacity(0.8) : Color.clear, lineWidth: 1.5))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(kind.title)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-            HStack(alignment: .firstTextBaseline) {
-                caption(tr("烟雾"))
-                Spacer(minLength: 8)
-                Text(loadout.smokeTint.title)
-                    .font(.footnote)
-                    .foregroundStyle(panelInk)
-            }
-            HStack(spacing: 0) {
-                ForEach(SmokeTint.allCases, id: \.self) { tint in
-                    SmokeDot(tint: tint, isOn: loadout.smokeTint == tint) {
-                        pick(smoke: tint)
-                    }
-                    .accessibilityLabel(tint.title)
-                }
-            }
-            Toggle(isOn: capsule) {
-                Text(tr("爆珠"))
-                    .font(.subheadline)
-                    .foregroundStyle(panelInk)
-            }
-            .tint(Theme.ember)
-            .disabled(!loadout.kind.allowsCapsule)
-            .opacity(loadout.kind.allowsCapsule ? 1 : 0.4)
+    @ViewBuilder private var shownPage: some View {
+        switch page {
+        case .cigarette: cigarettePage
+        case .lighter: lighterPage
+        case .flame: flamePage
+        case .place: placePage
         }
     }
 
-    /// 打火机：五类摆成一排（画的就是它们的样子），底下是选中的那一类有哪几种外壳。
+    // MARK: - 烟
+
+    private var cigarettePage: some View {
+        let loadout = store.loadout, made = store.own.cigarettes
+        let mine = made.first { $0.id == loadout.ownCigarette }
+        return VStack(alignment: .leading, spacing: 6) {
+            strip(selected: mine?.id.uuidString ?? loadout.kind.rawValue) {
+                if made.count < OwnThings.limit {
+                    maker(CGSize(width: 40, height: 112)) {
+                        // 照着手上这一根接着改
+                        start(.cigarette(OwnCigarette(shape: store.kit.cigarette, date: .now)))
+                    }
+                }
+                ForEach(made) { one in
+                    cell(one.id.uuidString, name(one.name), .cigarette(one.shape), isOn: one.id == mine?.id) {
+                        pick { $0.ownCigarette = one.id }
+                    }
+                }
+                ForEach(CigaretteKind.allCases, id: \.rawValue) { kind in
+                    cell(kind.rawValue, kind.title, .cigarette(kind.shape), isOn: mine == nil && loadout.kind == kind) {
+                        pick {
+                            $0.ownCigarette = nil
+                            $0.kind = kind
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                RowTitle(tr("烟雾"))
+                HStack(spacing: 3) {
+                    ForEach(SmokeTint.allCases, id: \.self) { tint in
+                        smokeDot(tint, isOn: loadout.smokeTint == tint)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(loadout.smokeTint.title)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Ink.soft)
+                    .accessibilityHidden(true)
+            }
+            .frame(height: 40)
+            if let mine {
+                ownRow(.cigarette(mine))
+            } else if loadout.kind.allowsCapsule {
+                Toggle(tr("爆珠"), isOn: Binding(get: { store.loadout.capsule }, set: { on in pick { $0.capsule = on } }))
+                    .toggleStyle(StageToggleStyle())
+            }
+        }
+    }
+
+    private func smokeDot(_ tint: SmokeTint, isOn: Bool) -> some View {
+        Button {
+            pick { $0.smokeTint = tint }
+            Haptics.select()
+            // 举着的那根冒起烟来，看得见是什么颜色
+            isSmoking = true
+            model.raise(CloseScene.Stand(item: .cigarette, isBurning: true, room: room))
+        } label: {
+            Circle()
+                .fill(Self.paint(tint))
+                .frame(width: 24, height: 24)
+                .padding(4)
+                .overlay(Circle().strokeBorder(isOn ? Ink.amber : Color.clear, lineWidth: 2))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tint.title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// 烟雾是什么颜色：照 core 里的数，彩虹的转一圈。
+    private static func paint(_ tint: SmokeTint) -> AnyShapeStyle {
+        guard tint != .rainbow else {
+            let around = stride(from: 0.0, through: 1, by: 0.125).map { Color(hue: $0, saturation: 0.45, brightness: 0.92) }
+            return AnyShapeStyle(AngularGradient(colors: around, center: .center))
+        }
+        let c = tint.tone
+        return AnyShapeStyle(Color(red: min(1, c.x * 0.76), green: min(1, c.y * 0.76), blue: min(1, c.z * 0.78)))
+    }
+
+    // MARK: - 打火机
+
     private var lighterPage: some View {
-        let loadout = store.loadout
-        let kind = loadout.skin.kind
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 4) {
+        let loadout = store.loadout, made = store.own.lighters, kind = store.kit.lighter.kind
+        let mine = made.first { $0.id == loadout.ownLighter }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
                 ForEach(LighterKind.allCases, id: \.self) { shown in
-                    let skin = shown == kind ? loadout.skin : shown.skins[0]
+                    ChoiceChip(title: shown.title, isOn: shown == kind) {
+                        // 换一类：用这一类的第一种外壳（本来就是这一类的话不动）
+                        guard shown != kind else { return }
+                        pick {
+                            $0.ownLighter = nil
+                            $0.skin = shown.skins[0]
+                        }
+                    }
+                }
+            }
+            strip(selected: mine?.id.uuidString ?? loadout.skin.rawValue) {
+                if made.count < OwnThings.limit {
+                    maker(CGSize(width: 60, height: 100)) {
+                        start(.lighter(OwnLighter(shape: store.kit.lighter, date: .now)))
+                    }
+                }
+                ForEach(made.filter { $0.shape.kind == kind }) { one in
+                    cell(one.id.uuidString, name(one.name), .lighter(one.shape), isOn: one.id == mine?.id) {
+                        pick { $0.ownLighter = one.id }
+                    }
+                }
+                ForEach(kind.skins, id: \.rawValue) { skin in
+                    cell(skin.rawValue, skin.title, .lighter(skin.shape), isOn: mine == nil && loadout.skin == skin) {
+                        pick {
+                            $0.ownLighter = nil
+                            $0.skin = skin
+                        }
+                    }
+                }
+            }
+            .id(kind)
+            if let mine {
+                ownRow(.lighter(mine))
+            } else {
+                note(tr("点一下打火机，打着看看；手指拨着转。"))
+            }
+        }
+    }
+
+    // MARK: - 火苗
+
+    private var flamePage: some View {
+        let loadout = store.loadout, fire = store.kit.lighter.kind.build.fire
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(FlameTint.allCases, id: \.self) { tint in
+                    let isOn = loadout.flameTint == tint
                     Button {
-                        pick(lighter: shown)
+                        pick { $0.flameTint = tint }
+                        Haptics.select()
                     } label: {
-                        VStack(spacing: 4) {
-                            LighterThumb(tuning: recipe(with: skin), lit: false)
-                                .frame(height: 70)
-                            Text(shown.title)
-                                .font(.system(size: 12, weight: shown == kind ? .semibold : .regular))
-                                .foregroundStyle(shown == kind ? panelAmber : panelSoftInk)
+                        VStack(spacing: 6) {
+                            Image(systemName: fire == .arc ? "bolt.fill" : "flame.fill")
+                                .font(.system(size: 28))
+                                .foregroundStyle(LinearGradient(colors: Self.layers(tint, fire), startPoint: .bottom,
+                                                                endPoint: .top))
+                                .frame(height: 38)
+                            Text(tint.title)
+                                .font(.system(size: 11, weight: isOn ? .semibold : .regular))
+                                .foregroundStyle(isOn ? Ink.amber : Ink.soft)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                         }
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 10)
                         .frame(maxWidth: .infinity)
-                        .background(shown == kind ? Color.white.opacity(0.07) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12)
-                            .stroke(shown == kind ? panelAmber.opacity(0.8) : Color.clear, lineWidth: 1.5))
+                        .background(isOn ? Color.white.opacity(0.09) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(shown.title)
-                    .accessibilityAddTraits(shown == kind ? .isSelected : [])
+                    .accessibilityLabel(tint.title)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            HStack(alignment: .firstTextBaseline) {
-                caption(tr("外壳"))
-                Spacer(minLength: 8)
-                Text(loadout.skin.title)
-                    .font(.footnote)
-                    .foregroundStyle(panelInk)
-            }
-            let swatchWidth: CGFloat = kind.skins.count > 4 ? .infinity : 52
-            HStack(spacing: 0) {
-                ForEach(kind.skins, id: \.self) { skin in
-                    SkinSwatch(look: skin.look, isOn: loadout.skin == skin) {
-                        pick(skin: skin)
-                    }
-                    .frame(maxWidth: swatchWidth)
-                    .accessibilityLabel(skin.title)
-                }
-                if kind.skins.count <= 4 {
-                    Spacer(minLength: 0)
-                }
-            }
+            DragBar(tr("大小"), value: Binding(get: { store.loadout.flameSize }, set: { size in pick { $0.flameSize = size } }),
+                    in: Loadout.flameSizes, step: 0.05)
+            note(tr("选好的颜色和大小，每一个打火机都用。"))
         }
     }
 
-    /// 火：左边一个点着的小样（一直在动），右边挑颜色、拖大小。
-    private var flamePage: some View {
-        let loadout = store.loadout
-        return HStack(alignment: .center, spacing: 14) {
-            LighterThumb(tuning: store.recipe, lit: true)
-                .frame(width: 104, height: 150)
-                .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14))
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    caption(tr("颜色"))
-                    Spacer(minLength: 8)
-                    Text(loadout.flameTint.title)
-                        .font(.footnote)
-                        .foregroundStyle(panelInk)
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-                    ForEach(FlameTint.allCases, id: \.self) { tint in
-                        TintDot(tint: tint, style: loadout.skin.kind.spec.flame, isOn: loadout.flameTint == tint) {
-                            pick(tint: tint)
-                        }
-                        .accessibilityLabel(tint.title)
-                    }
-                }
-                caption(tr("大小"))
-                HStack(spacing: 8) {
-                    Image(systemName: "flame")
-                        .font(.system(size: 11))
-                        .foregroundStyle(panelSoftInk)
-                    Slider(value: flameSize, in: Loadout.flameSizes)
-                        .tint(panelAmber)
-                        .accessibilityLabel(tr("火苗大小"))
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 17))
-                        .foregroundStyle(panelSoftInk)
-                }
-            }
+    /// 火的几层颜色，从根上到尖上。彩虹的把它转过的几种颜色都摆出来。
+    private static func layers(_ tint: FlameTint, _ fire: Fire) -> [Color] {
+        func shown(_ c: V3) -> Color {
+            Color(red: pow(K.clamp(c.x), 1 / 2.2), green: pow(K.clamp(c.y), 1 / 2.2), blue: pow(K.clamp(c.z), 1 / 2.2))
         }
+        if tint == .rainbow {
+            return [0.0, 1.6, 3.2, 4.8, 6.4].map { shown(tint.fire(fire, time: $0).outer) }
+        }
+        let c = tint.fire(fire, time: 0)
+        return [shown(c.root), shown(c.inner), shown(c.outer)]
     }
+
+    // MARK: - 在哪抽
 
     private var placePage: some View {
-        let loadout = store.loadout
-        return HStack(spacing: 6) {
-            ForEach(Backdrop.places, id: \.self) { backdrop in
-                KindChip(title: backdrop.title, isOn: loadout.backdrop == backdrop) {
-                    pick(backdrop: backdrop)
+        let place = store.loadout.backdrop
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 6) {
+                ForEach([Backdrop.rooftop, .rain, .sea, .dark], id: \.self) { one in
+                    ChoiceChip(title: one.title, isOn: one == place) {
+                        pick { $0.backdrop = one }
+                    }
                 }
             }
+            Text(place.about)
+                .font(Theme.serif(16, .regular))
+                .foregroundStyle(Ink.plain.opacity(0.85))
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+            note(tr("高铁、飞机的窗，在顶上的「出发」里。"))
         }
+        .padding(.top, 8)
     }
 
     // MARK: - 小工具
 
-    private func caption(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(panelSoftInk)
-    }
-
-    /// 换成这种烟以后的配方（画小样用）。
-    private func recipe(with kind: CigaretteKind) -> Tuning {
-        var next = store.loadout
-        next.kind = kind
-        return next.recipe(from: store.tuning)
-    }
-
-    /// 换上这个外壳以后的配方（画小样用）。
-    private func recipe(with skin: LighterSkin) -> Tuning {
-        var next = store.loadout
-        next.skin = skin
-        return next.recipe(from: store.tuning)
-    }
-
-    private var capsule: Binding<Bool> {
-        Binding(get: { store.loadout.capsule && store.loadout.kind.allowsCapsule },
-                set: { newValue in
-                    var next = store.loadout
-                    next.capsule = newValue
-                    store.setLoadout(next)
-                    Haptics.select()
-                })
-    }
-
-    private var flameSize: Binding<Double> {
-        Binding(get: { store.loadout.flameSize },
-                set: { newValue in
-                    var next = store.loadout
-                    // 一格一格地走（0.05），免得拖一下存几十次
-                    next.flameSize = (newValue * 20).rounded() / 20
-                    store.setLoadout(next)
-                })
-    }
-
-    private func pick(kind: CigaretteKind) {
-        var next = store.loadout
-        next.kind = kind
-        store.setLoadout(next)
-        Haptics.select()
-    }
-
-    /// 换一类打火机：用这一类的第一种外壳（本来就是这一类的话不动）。
-    private func pick(lighter kind: LighterKind) {
-        guard store.loadout.skin.kind != kind else { return }
-        pick(skin: kind.skins[0])
-    }
-
-    private func pick(skin: LighterSkin) {
-        var next = store.loadout
-        next.skin = skin
-        store.setLoadout(next)
-        Haptics.select()
-    }
-
-    private func pick(tint: FlameTint) {
-        var next = store.loadout
-        next.flameTint = tint
-        store.setLoadout(next)
-        Haptics.select()
-    }
-
-    private func pick(smoke tint: SmokeTint) {
-        var next = store.loadout
-        next.smokeTint = tint
-        store.setLoadout(next)
-        Haptics.select()
-    }
-
-    private func pick(backdrop: Backdrop) {
-        var next = store.loadout
-        next.backdrop = backdrop
-        store.setLoadout(next)
-        Haptics.select()
-    }
-}
-
-/// 一个打火机的小样：照「抽一根」的画法画（LighterPainter），缩到格子里。
-/// lit 是点着的样子：盖子打开、火着着，火苗一直在动（选火的颜色、大小的时候看）。
-struct LighterThumb: View {
-    let tuning: Tuning
-    let lit: Bool
-
-    var body: some View {
-        if lit {
-            TimelineView(.animation) { timeline in
-                canvas(time: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
+    /// 横着排的一排，选中的那一个滑到中间。
+    private func strip(selected: String, @ViewBuilder cells: () -> some View) -> some View {
+        let row = cells()
+        return ScrollViewReader { reader in
+            ScrollView(.horizontal) {
+                HStack(alignment: .bottom, spacing: 2) { row }
+                    .padding(.horizontal, 16)
             }
-        } else {
-            canvas(time: 0)
-        }
-    }
-
-    private func canvas(time: Double) -> some View {
-        let spec = tuning.lighter
-        let lighter = LighterThumb.lighter(spec: spec, tuning: tuning, lit: lit)
-        return Canvas { context, size in
-            var area = LighterPainter.bounds(for: spec)
-            if lit {
-                // 留出上面火苗的地方
-                let flameTop: Double = spec.flame == .arc
-                    ? spec.flameRoot.y - 30
-                    : spec.flameRoot.y - tuning.flameHeight * 1.2 - 8
-                let top: Double = min(Double(area.minY), lighter.y - LighterThumb.origin.y + flameTop)
-                let bottom = Double(area.maxY)
-                area = CGRect(x: Double(area.minX), y: top, width: Double(area.width), height: bottom - top)
+            .scrollIndicators(.hidden)
+            .onAppear {
+                reader.scrollTo(selected, anchor: .center)
             }
-            let scale: Double = min(Double(size.width) / Double(area.width), Double(size.height) / Double(area.height))
-            var c = context
-            c.translateBy(x: size.width / 2 - CGFloat(Double(area.midX) * scale),
-                          y: size.height / 2 - CGFloat(Double(area.midY) * scale))
-            c.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
-            c.translateBy(x: -LighterThumb.origin.x, y: -LighterThumb.origin.y)
-            let painter = LighterPainter(lighter: lighter, tuning: tuning, time: time, dock: LighterThumb.origin)
-            painter.drawBody(c)
-            if lit {
-                painter.drawFlame(c)
-            }
-        }
-    }
-
-    /// 小样里机身（火柴盒）摆在哪。随便一个点，画的时候平移回来。
-    private static let origin = Vec(x: 200, y: 400)
-
-    /// 摆一个打火机：合着的，或者盖子开到底、火着得正旺（打着那一下的闪光已经退了）的。
-    private static func lighter(spec: LighterSpec, tuning: Tuning, lit: Bool) -> Lighter {
-        var rest = Vec(x: origin.x + spec.restOffset.x, y: origin.y + spec.restOffset.y)
-        if lit, spec.body == .matchbox {
-            // 火柴拿出来举着
-            rest = Vec(x: rest.x + 10, y: rest.y - 30)
-        }
-        var lighter = Lighter(at: rest, spec: spec)
-        guard lit else { return lighter }
-        _ = lighter.setLid(open: true)
-        let frame = 1.0 / 30
-        for _ in 0..<30 {
-            lighter.update(seconds: frame, rest: rest, held: true)
-        }
-        var sure = tuning
-        sure.igniteChance = 1
-        var random = SeededRandom(seed: 7)
-        _ = lighter.strike(now: 1, tuning: sure, random: &random)
-        for _ in 0..<36 {
-            lighter.update(seconds: frame, rest: rest, held: true)
-        }
-        return lighter
-    }
-}
-
-/// 一根烟的小样：照「抽一根」的画法画（ScenePainter），竖着放在格子正中间。
-/// 几个小样按同一个比例缩（reach 那么长的烟正好占满格子的高），长短粗细比得出来。
-struct CigaretteThumb: View {
-    let tuning: Tuning
-
-    /// 按多长的烟来缩（原型画面的单位）。最长的一种（极细、细支）三百一左右，留一点边。
-    static let reach = 340.0
-
-    var body: some View {
-        Canvas { context, size in
-            let scene = RitualScene(tuning: tuning, seed: 1)
-            CigaretteThumb.draw(scene, tuning: tuning, in: context, size: size,
-                                scale: Double(size.height) / CigaretteThumb.reach)
-        }
-    }
-
-    /// 把 scene 里的那根烟竖着画在 size 的正中间（烟在画面上本来是斜的，这里转正），scale 是缩放。
-    /// 点着了的连火星的光晕、烟灰一起画。
-    static func draw(_ scene: RitualScene, tuning: Tuning, in context: GraphicsContext, size: CGSize,
-                     scale: Double) {
-        let painter = ScenePainter(scene: scene, tuning: tuning)
-        let cigarette = scene.cigarette
-        let length: Double = cigarette.remainingLength + (cigarette.isLit
-            ? Cigarette.emberHeight + cigarette.ashLength : 0)
-        var c = context
-        c.translateBy(x: size.width / 2, y: size.height / 2)
-        c.scaleBy(x: scale, y: scale)
-        c.translateBy(x: 0, y: length / 2)
-        c.rotate(by: .radians(-RitualScene.angle))
-        c.translateBy(x: -scene.base.x, y: -scene.base.y)
-        painter.drawCigarette(c)
-        painter.drawEmberHalo(c)
-    }
-}
-
-extension Backdrop {
-    var title: String {
-        switch self {
-        case .dark: tr("暗处")
-        case .rooftop: tr("天台")
-        case .rain: tr("雨夜")
-        case .sea: tr("海边")
-        case .train: tr("高铁上")
-        case .plane: tr("飞机上")
-        }
-    }
-}
-
-extension CigaretteKind {
-    var title: String {
-        switch self {
-        case .regular: tr("普通")
-        case .slim: tr("细支")
-        case .superslim: tr("极细")
-        case .wide: tr("粗支")
-        case .black: tr("黑纸")
-        case .rolled: tr("手卷")
-        case .cigarillo: tr("小雪茄")
-        case .cigar: tr("雪茄")
-        }
-    }
-}
-
-extension SmokeTint {
-    var title: String {
-        switch self {
-        case .natural: tr("本色")
-        case .ice: tr("冰蓝")
-        case .violet: tr("紫")
-        case .rose: tr("粉")
-        case .gold: tr("金")
-        case .rainbow: tr("彩虹")
-        }
-    }
-}
-
-extension LighterSkin {
-    var title: String {
-        switch self {
-        case .chrome: tr("拉丝银")
-        case .brass: tr("黄铜")
-        case .black: tr("哑光黑")
-        case .burgundy: tr("酒红")
-        case .midnight: tr("午夜蓝")
-        case .chromeFlame: tr("银色火焰")
-        case .blackDiamonds: tr("黑色菱格")
-        case .brassStripes: tr("黄铜条纹")
-        case .plasticRed: tr("透红")
-        case .plasticBlue: tr("透蓝")
-        case .plasticSmoke: tr("烟灰")
-        case .torchGunmetal: tr("枪灰")
-        case .torchBlackGold: tr("黑金")
-        case .torchTitanium: tr("钛色")
-        case .arcBlack: tr("曜黑")
-        case .arcWhite: tr("瓷白")
-        case .arcRose: tr("玫瑰金")
-        case .matchRed: tr("红盒")
-        case .matchBlack: tr("黑盒")
-        case .matchKraft: tr("牛皮纸")
-        }
-    }
-}
-
-extension LighterKind {
-    var title: String {
-        switch self {
-        case .flip: tr("翻盖")
-        case .plastic: tr("塑料")
-        case .torch: tr("防风")
-        case .arc: tr("电弧")
-        case .match: tr("火柴")
-        }
-    }
-}
-
-extension FlameTint {
-    var title: String {
-        switch self {
-        case .natural: tr("本色")
-        case .ice: tr("冰蓝")
-        case .emerald: tr("翠绿")
-        case .violet: tr("紫")
-        case .crimson: tr("绯红")
-        case .rainbow: tr("彩虹")
-        }
-    }
-}
-
-// 面板上的颜色，跟「抽一根」画面上的文字一个色系。
-private let panelInk = Color(hex: 0xF1E8D8)
-private let panelSoftInk = Color(hex: 0xCDBFA9)
-private let panelAmber = Color(hex: 0xE8A654)
-
-/// 选哪种烟的小胶囊：选中的是实心的琥珀色。
-private struct KindChip: View {
-    let title: String
-    let isOn: Bool
-    var height: CGFloat = 36
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 14, weight: isOn ? .semibold : .regular))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(isOn ? Color(hex: 0x1B120A) : panelInk)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: height)
-                .background(isOn ? panelAmber : Color.white.opacity(0.08), in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// 一个打火机外壳的小样：一小块带明暗的金属，有花纹的上面有个小记号；选中的外面套一圈。
-private struct SkinSwatch: View {
-    let look: LighterLook
-    let isOn: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(LinearGradient(colors: look.metal.map { Color(hex: $0) }, startPoint: .leading,
-                                     endPoint: .trailing))
-                .frame(width: 24, height: 32)
-                .overlay { mark }
-                .padding(4)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(isOn ? panelAmber : Color.clear, lineWidth: 2))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private var mark: some View {
-        let ink = Color(hex: look.ink)
-        switch look.pattern {
-        case .plain:
-            EmptyView()
-        case .flame:
-            Image(systemName: "flame")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ink)
-        case .diamonds:
-            Image(systemName: "suit.diamond.fill")
-                .font(.system(size: 10))
-                .foregroundStyle(ink)
-        case .stripes:
-            HStack(spacing: 3) {
-                ForEach(0..<4, id: \.self) { _ in
-                    Rectangle()
-                        .fill(ink.opacity(0.7))
-                        .frame(width: 1, height: 26)
+            .onChange(of: selected) { _, now in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    reader.scrollTo(now, anchor: .center)
                 }
             }
         }
+        .padding(.horizontal, -16)
     }
-}
 
-/// 一种烟雾的颜色：一小团软软的烟，中间浓、边上散开；彩虹的是一圈彩色。选中的外面套一圈。
-private struct SmokeDot: View {
-    let tint: SmokeTint
-    let isOn: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            puff
-                .frame(width: 26, height: 26)
-                .padding(4)
-                .overlay(Circle().stroke(isOn ? panelAmber : Color.clear, lineWidth: 2))
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .contentShape(Rectangle())
+    private func cell(_ key: String, _ title: String, _ item: Thumbs.Item, isOn: Bool,
+                      action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.select()
+            isSmoking = false
+        } label: {
+            VStack(spacing: 5) {
+                Thumb(model: model, key: key, item: item)
+                Text(title)
+                    .font(.system(size: 11, weight: isOn ? .semibold : .regular))
+                    .foregroundStyle(isOn ? Ink.amber : Ink.soft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .frame(width: item.size.width + 12)
+            .padding(.vertical, 6)
+            .background(isOn ? Color.white.opacity(0.09) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .id(key)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    @ViewBuilder
-    private var puff: some View {
-        let colors = tint.shades.map { Color(.sRGB, red: $0.r / 255, green: $0.g / 255, blue: $0.b / 255) }
-        if colors.count > 1 {
-            Circle()
-                .fill(AngularGradient(colors: colors + [colors[0]], center: .center))
-                .mask(Circle().fill(RadialGradient(colors: [.white, .white.opacity(0.75), .clear], center: .center,
-                                                   startRadius: 0, endRadius: 13)))
-        } else {
-            let color = colors.first ?? .white
-            Circle()
-                .fill(RadialGradient(colors: [color, color.opacity(0.7), color.opacity(0)], center: .center,
-                                     startRadius: 0, endRadius: 13))
+    /// 「自己做」的那一格。
+    private func maker(_ size: CGSize, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.select()
+        } label: {
+            VStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(Ink.amber.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .overlay {
+                        Image(systemName: "plus")
+                            .font(.system(size: 18, weight: .light))
+                            .foregroundStyle(Ink.amber)
+                    }
+                    .frame(width: size.width, height: size.height - 6)
+                    .padding(.vertical, 3)
+                Text(tr("自己做"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Ink.amber)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .frame(width: size.width + 12)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+    }
+
+    /// 选中的是自己做的：能改、能删。
+    private func ownRow(_ thing: OwnThing) -> some View {
+        HStack(spacing: 10) {
+            Button(tr("改一改")) {
+                isNew = false
+                making = thing
+            }
+            .buttonStyle(StageButtonStyle(height: 38))
+            Button(tr("删掉")) { dropping = thing }
+                .buttonStyle(StageButtonStyle(kind: .quiet, height: 38))
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(Ink.soft.opacity(0.85))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 4)
+    }
+
+    private func name(_ given: String) -> String {
+        given.isEmpty ? tr("自己做的") : given
+    }
+
+    private func start(_ thing: OwnThing) {
+        isNew = true
+        isSmoking = false
+        making = thing
+    }
+
+    private var isDropping: Binding<Bool> {
+        Binding(get: { dropping != nil }, set: { shown in
+            if !shown {
+                dropping = nil
+            }
+        })
+    }
+
+    private func pick(_ change: (inout Loadout) -> Void) {
+        var next = store.loadout
+        change(&next)
+        store.setLoadout(next)
     }
 }
 
-/// 一种火的颜色：一个小圆，中间亮、边上是这种颜色；彩虹的是一圈彩色。选中的外面套一圈。
-private struct TintDot: View {
-    let tint: FlameTint
-    /// 现在这一类打火机是哪种火（「本色」的颜色跟着它：火苗橙黄、喷火蓝、电弧紫）。
-    let style: LighterSpec.Flame
-    let isOn: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            dot
-                .frame(width: 26, height: 26)
-                .padding(4)
-                .overlay(Circle().stroke(isOn ? panelAmber : Color.clear, lineWidth: 2))
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .contentShape(Rectangle())
+private extension Backdrop {
+    /// 选的时候说一句这儿是什么样。
+    var about: String {
+        switch self {
+        case .rooftop: tr("江对岸就是那座城。没抽真烟的日子一天天过去，天会亮；你的那些窗都在里面。")
+        case .rain: tr("停在江边的车里，雨落在玻璃上。点一下，雨刷刮一趟；起了雾，手指能在上面画。")
+        case .sea: tr("夜里的海边，风一直往一边吹，浪一阵一阵地来。")
+        case .dark: tr("什么都没有，只剩手里这一点光。")
+        case .train, .plane: ""
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private var dot: some View {
-        if tint == .rainbow {
-            Circle()
-                .fill(AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red],
-                                      center: .center))
-                .overlay(Circle().fill(RadialGradient(colors: [.white.opacity(0.85), .clear], center: .center,
-                                                      startRadius: 0, endRadius: 9)))
-        } else {
-            let colors = tint.colors(for: style, time: 0)
-            Circle()
-                .fill(RadialGradient(colors: [shade(colors.core), shade(colors.mid), shade(colors.root, 1)],
-                                     center: .center, startRadius: 0, endRadius: 14))
-        }
-    }
-
-    private func shade(_ value: FlameColors.Shade, _ alpha: Double? = nil) -> Color {
-        Color(.sRGB, red: value.r / 255, green: value.g / 255, blue: value.b / 255, opacity: alpha ?? max(0.6, value.a))
     }
 }

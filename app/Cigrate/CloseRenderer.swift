@@ -85,7 +85,7 @@ final class CloseRenderer {
         outside = Outside(town: town)
         walls = gpu.buffer(town.triangles)
         self.noise = noise.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { fatalError("没有噪声") }
+            guard let base = raw.baseAddress else { fatalError("没有噪声") }  // 原样显示
             return gpu.image(base, width: Self.grain, height: Self.grain)
         }
     }
@@ -159,7 +159,7 @@ final class CloseRenderer {
     func skins(_ pair: CloseArt.Pair) -> Skins {
         func load(_ bytes: [UInt8]) -> any MTLTexture {
             bytes.withUnsafeBytes { raw in
-                guard let base = raw.baseAddress else { fatalError("外皮是空的") }
+                guard let base = raw.baseAddress else { fatalError("外皮是空的") }  // 原样显示
                 return gpu.image(base, width: pair.width, height: pair.height)
             }
         }

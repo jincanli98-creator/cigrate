@@ -110,7 +110,7 @@ enum Breath {
     }
 
     /// 麦克风现在的读数：低频那一段、全部，各有多响（分贝），还有记着的「周围平常有多响」。
-    /// 调参面板里显示，好对着调门槛。
+    /// 「读数」那一页里显示，好对着调门槛。
     static var reading: (low: Double, all: Double, ambient: Double?)? {
         guard let running = engine, running.isRunning else { return nil }
         let heard = meter.read()

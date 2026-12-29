@@ -96,7 +96,7 @@ enum Sounds {
     /// 搭不起来（没有能出声的设备）：以后不再试。
     private static var isBroken = false
 
-    /// 在路上（高铁、飞机）：旁边坐着人，手机的喇叭不出声，戴着耳机才有声音。RitualView 定。
+    /// 在路上（高铁、飞机）：旁边坐着人，手机的喇叭不出声，戴着耳机才有声音。CloseModel 定。
     static var isQuiet = false
     /// 上一次看是不是戴着耳机是什么时候、看到的是什么（一秒看一次就够了，不用每一声都问系统）。
     private static var privacyCheckedAt = 0.0

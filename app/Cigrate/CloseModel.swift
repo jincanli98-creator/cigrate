@@ -71,6 +71,8 @@ final class CloseModel {
 
     @ObservationIgnored private(set) var scene = CloseScene()
     @ObservationIgnored private(set) var renderer: CloseRenderer?
+    /// 选款面板上的小样，画过的留着。
+    @ObservationIgnored let thumbs = Thumbs()
     @ObservationIgnored weak var canvas: CloseCanvas?
     @ObservationIgnored var voiceOver = false
     @ObservationIgnored private var store: Store?
@@ -115,6 +117,10 @@ final class CloseModel {
     static let blowFloor = -34.0
     static let blowCeiling = -12.0
     static let flickForce = 1.8
+
+    /// 上一回在「窗边」的时候，显卡画一帧用了几秒；画了几成清楚（手机吃不消就少画几个点）。设置里「读数」那一页看。
+    private(set) static var lastCost = 0.0
+    private(set) static var lastClarity = 1.0
 
     /// 一阵烟瘾按多久算（秒）；点着以后多久先说一句。
     private static let craving = 180.0
@@ -392,6 +398,8 @@ extension CloseModel {
         renderer.gpu.end(presenting: drawable)
         scene.spot = renderer.outside.spot
         // 手机吃不消了：少画几个点
+        Self.lastCost = renderer.gpu.cost
+        Self.lastClarity = canvas.clarity
         slowFor = renderer.gpu.cost > 0.014 ? slowFor + min(elapsed, 0.1) : 0
         if slowFor > 1.2 {
             slowFor = 0

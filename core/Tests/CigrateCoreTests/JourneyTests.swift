@@ -75,18 +75,13 @@ struct JourneyTests {
 
     @Test func everyResistedCravingLightsAWindow() {
         var journal = Journal(startDate: date(12, 1))
-        let none = journal.litShare
-        #expect(none > 0)
-        journal.virtualSmokes = (0..<10).map { _ in VirtualSmoke(date: date(12, 2)) }
-        let some = journal.litShare
-        #expect(some > none)
-        journal.virtualSmokes = (0..<Journal.fullyLit).map { _ in VirtualSmoke(date: date(12, 2)) }
-        let full = journal.litShare
-        #expect(full > some)
-        // 再多也不会更亮了
-        journal.virtualSmokes.append(VirtualSmoke(date: date(12, 3)))
-        #expect(journal.litShare == full)
-        #expect(full <= 1)
+        #expect(journal.scenery(place: .rooftop, now: date(12, 2), calendar: calendar).resisted == 0)
+        // 记的先后不要紧：第几扇窗是哪一次点亮的，照时间排
+        journal.virtualSmokes = [5, 3, 4].map { VirtualSmoke(date: date(12, $0)) }
+        #expect(journal.scenery(place: .rooftop, now: date(12, 6), calendar: calendar).resisted == 3)
+        #expect(journal.resist(lighting: 0)?.date == date(12, 3))
+        #expect(journal.resist(lighting: 2)?.date == date(12, 5))
+        #expect(journal.resist(lighting: 3) == nil)
     }
 
     @Test func theSceneryFollowsTheRecord() {

@@ -67,7 +67,7 @@ enum Motion {
         return true
     }
 
-    /// 最近甩得最猛的那一下有多猛（重力加速度的倍数），慢慢落回去。调参面板里隔一小会儿读一次，好对着调门槛。
+    /// 最近甩得最猛的那一下有多猛（重力加速度的倍数），慢慢落回去。「读数」那一页隔一小会儿读一次，好对着调门槛。
     static func recentPush() -> Double? {
         guard let motion = manager.deviceMotion else { return nil }
         let force = motion.userAcceleration
@@ -106,7 +106,7 @@ enum Motion {
         return leaning
     }
 
-    /// 手机现在歪了多少度（调参面板里看读数用）；读不到是 nil。
+    /// 手机现在歪了多少度（「读数」那一页用）；读不到是 nil。
     static func tiltDegrees() -> Double? {
         guard manager.deviceMotion != nil else { return nil }
         return tilt() * 180 / .pi

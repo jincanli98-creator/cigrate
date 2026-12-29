@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # 照优化过的编（还是调试版，认得截图用的启动参数）：窗外那座城、烟雾都是一帧一帧现算的，不优化要慢几十倍
       - name: Build for the simulator
         run: |
           set -o pipefail
@@ -28,6 +29,7 @@ jobs:
             -configuration Debug \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
+            SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
           # 没签名的 App 在模拟器里跑不起来，补一个本机签名（里面的小组件扩展先签，再签外面的 App）
           codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app/PlugIns/CigrateWidget.appex"

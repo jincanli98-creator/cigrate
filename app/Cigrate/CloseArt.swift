@@ -349,7 +349,7 @@ enum CloseArt {
                 guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                               bytesPerRow: width * 4, space: space,
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-                    fatalError("开不出画布")
+                    fatalError("开不出画布")  // 原样显示
                 }
                 context.translateBy(x: 0, y: CGFloat(height))
                 context.scaleBy(x: CGFloat(Double(width) / w), y: CGFloat(-Double(height) / h))

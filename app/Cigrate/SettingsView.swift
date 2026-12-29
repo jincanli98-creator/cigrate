@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
-/// 测试版多两样：挑下一根出哪样「不对劲」、调参面板。
+/// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
@@ -22,14 +22,14 @@ struct SettingsView: View {
     @AppStorage(AppSettings.nextOddity) private var nextOddity = ""
     @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
-    /// 点过「再演示一遍怎么抽」了：按钮换成一句话。
+    /// 点过「再说一遍怎么抽」了：按钮换成一句话。
     @State private var guideWasReset = false
     /// 要导出的那一份记录；点「导出记录」的时候才编出来。
     @State private var exportFile: BackupFile?
     @State private var isExporting = false
     @State private var isImporting = false
     /// 读出来了、等着确认要不要换上的那份备份。
-    @State private var pendingBackup: Journal?
+    @State private var pendingBackup: Backup?
     @State private var isConfirmingRestore = false
     /// 选的文件读不出来。
     @State private var backupFailed = false
@@ -85,8 +85,8 @@ struct SettingsView: View {
                         Toggle(tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
                         Toggle(tr("甩一下手机弹烟灰"), isOn: $flickOn)
                         Toggle(tr("手机拿歪了，火和烟还是朝上"), isOn: $tiltOn)
-                        // 第一次用时画面上的手势示意：做成过的不再演示，这里可以让它从头再来一遍
-                        Button(guideWasReset ? tr("下一根会再演示一遍") : tr("再演示一遍怎么抽")) {
+                        // 第一次用的时候画面上会说一句怎么抽：做成过的不再说，这里可以让它从头再来一遍
+                        Button(guideWasReset ? tr("下一根会再说一遍") : tr("再说一遍怎么抽")) {
                             Guide.reset()
                             guideWasReset = true
                         }
@@ -160,8 +160,8 @@ struct SettingsView: View {
                                 LabeledContent(tr("下一根出哪样"),
                                                value: OddityPick(stored: nextOddity)?.title ?? tr("碰运气"))
                             }
-                            NavigationLink(tr("调参面板")) {
-                                TuningView()
+                            NavigationLink(tr("读数")) {
+                                ReadingsView()
                             }
                             if let error = store.saveError {
                                 Text(tr("存盘出错：%@", error))
@@ -187,7 +187,7 @@ struct SettingsView: View {
                     }
                     Button(tr("取消"), role: .cancel) {}
                 } message: { backup in
-                    Text(tr("这份备份是从 %@ 开始记的。现在的记录会被换掉。", SettingsView.day(backup.startDate)))
+                    Text(tr("这份备份是从 %@ 开始记的。现在的记录会被换掉。", SettingsView.day(backup.journal.startDate)))
                 }
                 .alert(tr("这个文件读不出来"), isPresented: $backupFailed) {
                     Button(tr("好"), role: .cancel) {}
@@ -281,7 +281,7 @@ struct SettingsView: View {
         if scoped {
             url.stopAccessingSecurityScopedResource()
         }
-        let backup: Journal? = data.flatMap { Store.readBackup($0) }
+        let backup: Backup? = data.flatMap { Store.readBackup($0) }
         Task {
             // 选文件的那一页还在收起来，等它收完再弹框
             try? await Task.sleep(for: .milliseconds(400))

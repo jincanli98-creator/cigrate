@@ -67,21 +67,21 @@ enum OddityPick: Hashable {
     /// 怎么让它出来：手上做什么、眼睛看哪。平时是不说的，试的时候不说就不知道看哪。
     var howTo: String {
         switch self {
-        case .oddity(.hangingAsh): tr("攒一截烟灰，点「弹灰」，看它往下掉")
+        case .oddity(.hangingAsh): tr("攒一截烟灰，点一下屏幕弹掉，看它往下掉")
         case .oddity(.returningSmoke): tr("吸一大口，吐完先别动，看那团烟")
-        case .oddity(.restlessLighter): tr("先吸一口，手拿开，看那个打火机")
+        case .oddity(.restlessLighter): tr("先吸一口，手拿开，看靠在窗台边的打火机")
         case .oddity(.otherBreath): tr("手拿开，等几秒，看屏幕顶上")
-        case .oddity(.borrowedWindow): tr("在天台上吸一口，看对面那片城")
+        case .oddity(.borrowedWindow): tr("在窗边吸一口，看对面那座城")
         case .oddity(.phantomPuff): tr("手拿开，等几秒，看烟头")
-        case .oddity(.lateFlame): tr("搓一下火轮就松手，等它自己着")
-        case .oddity(.strangeFlame): tr("打着火，先别点烟，看火苗")
+        case .oddity(.lateFlame): tr("按住点烟，只蹦火星就松手，等它自己着")
+        case .oddity(.strangeFlame): tr("按住点烟，看火苗的颜色")
         case .darkTunnel: tr("坐着高铁点一根，过几秒就进隧道")
         }
     }
 }
 
 /// 「下一根出哪样」：只有测试版有（设置 → 测试版）。「不对劲」平时大约五根里才出一根，出哪样也看运气，
-/// 想挨个看一遍得抽几十根；在这里点一样，下一根就出它（怎么排的见 RitualView.plannedOddity、planSightings）。
+/// 想挨个看一遍得抽几十根；在这里点一样，下一根就出它（怎么排的见 CloseModel.plannedOddity）。
 struct OddityPickerView: View {
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.nextOddity) private var stored = ""
@@ -124,11 +124,10 @@ struct OddityPickerView: View {
     /// 照现在这一套（在哪、什么打火机、什么颜色的火）出不来的话，要先换什么；出得来是 nil。
     private func blocker(_ pick: OddityPick) -> String? {
         guard let oddity = pick.oddity else {
-            return store.place == .train ? nil : tr("先坐上高铁：「窗边」右上角的车厢按钮")
+            return store.place == .train ? nil : tr("先坐上高铁：「窗边」顶上的「出发」")
         }
-        let recipe = store.recipe
-        let windowIsFree = store.journal.resistedCount < Skyline.mine.count
-        if oddity.canHappen(place: store.place, lighter: recipe.lighter, tint: recipe.flameTint,
+        let windowIsFree = store.journal.resistedCount < MyWindows.count
+        if oddity.canHappen(place: store.place, lighter: store.kit.lighter.kind.spec, tint: store.kit.flameTint,
                             windowIsFree: windowIsFree) {
             return nil
         }
@@ -136,7 +135,7 @@ struct OddityPickerView: View {
         case .restlessLighter: return tr("现在的打火机没有盖子，先换一个")
         case .lateFlame: return tr("先换成翻盖的打火机")
         case .strangeFlame: return tr("彩虹的火变不出来，先换个颜色")
-        case .borrowedWindow where store.place != .rooftop: return tr("先换到天台")
+        case .borrowedWindow where store.place != .rooftop: return tr("先换到窗边那一处")
         default: return tr("现在出不来")
         }
     }

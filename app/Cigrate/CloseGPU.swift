@@ -138,7 +138,7 @@ final class CloseGPU {
         let one = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
         one.usage = [.renderTarget, .shaderRead]
         one.storageMode = .private
-        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出画布") }
+        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出画布") }  // 原样显示
         var canvas = Canvas(texture: texture)
         if samples > 1 {
             // 多取的那几个点画完就并掉了，手机上不用真的占内存
@@ -159,7 +159,7 @@ final class CloseGPU {
         let one = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height,
                                                            mipmapped: true)
         one.usage = .shaderRead
-        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出贴图") }
+        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出贴图") }  // 原样显示
         texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: bytes,
                         bytesPerRow: width * 4)
         rest()
@@ -175,7 +175,7 @@ final class CloseGPU {
         let one = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: width, height: height,
                                                            mipmapped: false)
         one.usage = .shaderRead
-        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出格子") }
+        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出格子") }  // 原样显示
         return texture
     }
 
@@ -283,7 +283,7 @@ final class CloseGPU {
 
     private func running() -> any MTLCommandBuffer {
         if let commands { return commands }
-        guard let fresh = queue.makeCommandBuffer() else { fatalError("排不上显卡") }
+        guard let fresh = queue.makeCommandBuffer() else { fatalError("排不上显卡") }  // 原样显示
         commands = fresh
         return fresh
     }
@@ -356,7 +356,7 @@ final class CloseGPU {
             color?.texture = canvas.texture
             color?.storeAction = .store
         }
-        guard let fresh = running().makeRenderCommandEncoder(descriptor: pass) else { fatalError("打不开画布") }
+        guard let fresh = running().makeRenderCommandEncoder(descriptor: pass) else { fatalError("打不开画布") }  // 原样显示
         encoder = fresh
         target = canvas.texture
         return fresh
@@ -434,11 +434,11 @@ final class CloseGPU {
     /// 把一批数放进这一帧的那块里；放不下就单开一块。
     private func store<T>(_ data: [T]) -> (any MTLBuffer, Int) {
         data.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { fatalError("没有数") }
+            guard let base = raw.baseAddress else { fatalError("没有数") }  // 原样显示
             let pool = pools[turn], start = (used + 255) & ~255
             guard start + raw.count <= pool.length else {
                 guard let extra = device.makeBuffer(bytes: base, length: raw.count, options: .storageModeShared) else {
-                    fatalError("开不出缓冲")
+                    fatalError("开不出缓冲")  // 原样显示
                 }
                 return (extra, 0)
             }

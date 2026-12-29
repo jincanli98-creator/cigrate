@@ -6,6 +6,7 @@ on:
     paths:
       - "app/**"
       - "core/Sources/**"
+      - "prototype/close/shaders.js"
       - ".github/workflows/app-build.yml"
   workflow_dispatch:
 
@@ -19,6 +20,10 @@ jobs:
 
       - name: Check strings in every language
         run: python3 app/check_strings.py
+
+      # 着色器是从小样（prototype/close/shaders.js）生成的：改了小样忘了重新生成，这里拦下来
+      - name: Check the shaders are up to date
+        run: python3 app/gen_shaders.py --check
 
       # 加删了文件却忘了重新生成工程文件，这里拦下来
       - name: Check the Xcode project is up to date

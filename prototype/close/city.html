@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>城市的底图</title>
+<!--
+  记录页顶上、开头那一页、小组件上那座城的几张底图：跟「窗边」是同一座城、同一套画法，只是横着看得宽一点，月亮挪低一点（格子是扁的）。
+  怎么用：跑着本机的预览，打开 /close/city.html，等八张都出来，一张一张存下来，放进 app/City.xcassets 里同名的那一格。
+  改了城的样子（town.js、shaders.js、scenes.js）就重画一遍；App 里怎么拼起来看 app/Cigrate/SkylineView.swift。
+  画面里 x 从 -300 到 300，y 从 TOP 到 BOTTOM（画面高 844 的单位）：改了这里，SkylineView 里的 CityPicture.box 也要跟着改。
+-->
+</head>
+<body>
+<script>
+(async () => {
+  const WIDE = 600, TOP = 244, BOTTOM = 620;
+  const get = async (f) => (await fetch(f, { cache: 'no-store' })).text();
+  // 小样的源码里改几句再跑：哪一句对不上了就停下来说一声
+  const patch = (text, from, to) => { if (text.split(from).length !== 2) throw new Error('小样改过了，这一句对不上：' + from); return text.replace(from, () => to); };
+  const page = await get('index.html'), files = {};
+  for (const [, f] of page.matchAll(/<script src="([^"]+)"><\/script>/g)) files[f] = await get(f);
+  files['shaders.js'] = patch(files['shaders.js'], 'vec2 m=p-vec2(112.,96.)', 'vec2 m=p-vec2(20.,350.)');
+  files['shaders.js'] = patch(files['shaders.js'], 'c+=n*mix(.030,.014,l);', '');            // 不要颗粒：图小一点
+  files['scenes.js'] = patch(files['scenes.js'], 'const wetGlass = v.sky.wet && (', 'const wetGlass = false && (');   // 雨和雪由 App 自己画，会动
+  files['scenes.js'] = patch(files['scenes.js'], "if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(", 'if (false) snow(');
+  files['close.js'] = patch(files['close.js'], 'fine = 1.5e6', 'fine = 6e6');
+  const run = `(${main})(${WIDE}, ${TOP}, ${BOTTOM})`;
+  location.hash = 'shot'; Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+  document.open();
+  document.write(page.replace(/<script src="([^"]+)"><\/script>/g, (_, f) => '<script>' + files[f] + '<\/script>').replace('</body>', () => '<script>' + run + '<\/script></body>'));
+  document.close();
+
+  async function main(WIDE, TOP, BOTTOM) {
+    const s = window.__shot, cv = s.cv, stage = document.getElementById('stage');
+    document.documentElement.style.overflow = document.body.style.overflow = 'auto';
+    Object.assign(stage.style, { width: WIDE + 'px', height: '844px', aspectRatio: 'auto', position: 'absolute', left: '-9999px' });
+    const crop = (sc) => {
+      s.pick.place = 'rooftop'; s.pick.sc = { days: 9, raining: false, christmas: false, progress: 0, ...sc }; s.reset(false);
+      s.play([['', .2]]); Object.assign(s.S, { gone: 1, show: -1, focus: 0, light: 1, draw: 0 }); s.T = 12.3; s.paint(); s.paint();
+      const k = cv.height / 844, c = document.createElement('canvas'); c.width = Math.round(WIDE * k); c.height = Math.round((BOTTOM - TOP) * k);
+      // 天快亮的几张颜色浓一点；底下那座城压暗一点：上面要写字，亮起来的窗也要看得见。天还是亮的
+      const g = c.getContext('2d'), k2 = sc.raining ? 0 : Math.max(0, Math.min(1, (s.pick.sc.days - 16) / 10)); g.filter = `saturate(${1 + .3 * k2}) contrast(${1 + .06 * k2})`;
+      g.drawImage(cv, 0, -TOP * k); g.filter = 'none';
+      if (k2) { const q = g.createLinearGradient(0, c.height * .34, 0, c.height); q.addColorStop(0, '#fff'); q.addColorStop(.35, `rgba(150,128,140,${.75 * k2})`); q.addColorStop(1, `rgba(120,102,120,${.9 * k2})`); g.globalCompositeOperation = 'multiply'; g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); }
+      return c;
+    };
+    const list = [['CityGrey', { raining: true }], ['CityCloud', { days: 3 }], ['CityMoon', { days: 9 }], ['City18', { days: 18 }], ['City22', { days: 22 }], ['City26', { days: 26 }], ['City30', { days: 30 }]].map(([n, sc]) => [n, crop(sc)]);
+    // 雪：楼顶积的雪、那棵亮着灯的树，比平常多出来的那一点光。哪一张天色上都能叠
+    const snow = crop({ raining: true, christmas: true }), g = snow.getContext('2d'); g.globalCompositeOperation = 'difference'; g.drawImage(list[0][1], 0, 0); list.push(['CitySnow', snow]);
+    window.CITY = {}; stage.remove(); document.body.style.display = 'block';
+    for (const [name, c] of list) {
+      const blob = await new Promise((f) => c.toBlob(f, 'image/jpeg', .86)), a = document.createElement('a'), img = new Image(); window.CITY[name] = blob;
+      a.href = img.src = URL.createObjectURL(blob); a.download = name + '.jpg'; a.title = name; img.style.cssText = 'width:600px;display:block;margin:12px'; a.append(img); document.body.append(a);
+    }
+    window.CITY.done = true;
+  }
+})().catch((e) => { document.body.textContent = e.message; });
+</script>
+</body>
+</html>

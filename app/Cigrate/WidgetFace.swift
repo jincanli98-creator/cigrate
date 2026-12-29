@@ -98,7 +98,7 @@ enum WidgetShape: Sendable {
 }
 
 /// 小组件上的内容：没抽真烟的日子有多少天、离天亮还有几天；中号多两个数（今天忍住的次数、省下的钱）。
-/// 桌面上的拿天台那片城市做底（跟记录页顶上是同一幅，天色跟着日子走）。
+/// 桌面上的拿窗外那座城做底（CityPicture.swift，跟记录页顶上是同一幅，天色跟着日子走）。
 /// backdrop 和 content 分开：在小组件里底要交给系统去铺满（containerBackground），在 App 里就叠在一起。
 struct WidgetFace: View {
     let journal: Journal
@@ -252,25 +252,5 @@ struct WidgetFace: View {
     private var money: String {
         let code = Locale.current.currency?.identifier ?? "CNY"
         return journal.moneySaved(now: now).formatted(.currency(code: code).precision(.fractionLength(0)))
-    }
-}
-
-/// 不动的城市全景：天台上看出去的那片城市停在一帧上（小组件里不能一直重画）。画法是 BackdropPainter。
-struct StillSkyline: View {
-    /// 窗外是什么样。在哪不管它填的是什么，这里总是画天台。
-    let scenery: Scenery
-
-    var body: some View {
-        Canvas(opaque: true) { context, size in
-            let unit = Double(size.width) / Stage.width
-            guard unit > 0 else { return }
-            context.scaleBy(x: unit, y: unit)
-            var view = scenery
-            view.place = .rooftop
-            // 画面的高矮照这一格的高矮来：女儿墙刚好落在最底下一条（跟 SkylineView 一样）
-            let height: Double = Double(size.height) / unit / 0.9
-            BackdropPainter(scenery: view, height: height, time: 0).draw(context)
-        }
-        .accessibilityHidden(true)
     }
 }

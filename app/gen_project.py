@@ -16,24 +16,28 @@ DEPLOYMENT_TARGET = "17.0"
 # 界面语言。要加语言见 Cigrate/Language.swift 开头的说明。
 LANGUAGES = ["en", "zh-Hans"]
 
-APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Theme.swift", "Haptics.swift", "Sounds.swift", "Flashlight.swift",
-             "Breath.swift", "Motion.swift", "Store.swift", "Money.swift",
-             "RootView.swift", "WelcomeView.swift", "RitualView.swift", "TripSheet.swift", "LoadoutPanel.swift",
-             "ScenePainter.swift", "LighterPainter.swift", "GuidePainter.swift", "BackdropPainter.swift", "SkylineView.swift",
-             "SmokeNoteView.swift", "SceneTextures.swift", "WidgetFace.swift", "WidgetGallery.swift",
-             "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "TuningView.swift", "OddityPickerView.swift"]
+APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift", "Theme.swift", "Haptics.swift", "Sounds.swift",
+             "Flashlight.swift", "Breath.swift", "Motion.swift", "Store.swift", "Photos.swift", "Money.swift",
+             "RootView.swift", "WelcomeView.swift", "RitualView.swift", "Guide.swift", "StageStyle.swift", "StageControls.swift",
+             "TripSheet.swift", "LoadoutPanel.swift", "OwnEditor.swift", "Thumbs.swift",
+             "CloseModel.swift", "CloseView.swift", "CloseGPU.swift", "CloseArt.swift", "CloseRenderer.swift",
+             "CloseShaders.swift", "CloseShaders.metal",
+             "CityPicture.swift", "SkylineView.swift", "SmokeNoteView.swift", "WidgetFace.swift", "WidgetGallery.swift",
+             "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
 # 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
 WIDGET_FILES = ["CigrateWidget.swift"]
 # 同时编进 App 和小组件的文件：小组件长什么样、那片城市怎么画、颜色
-SHARED_FILES = ["WidgetFace.swift", "BackdropPainter.swift", "Theme.swift"]
+SHARED_FILES = ["WidgetFace.swift", "CityPicture.swift", "Theme.swift"]
 assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
-CORE_FILES = ["Tuning.swift", "Catalog.swift", "Noise.swift", "Cigarette.swift", "Lighter.swift", "Lighters.swift",
-              "Smoke.swift",
-              "Wind.swift", "SoundSynth.swift", "RitualScene.swift", "Lesson.swift", "Journal.swift", "Journey.swift",
-              "Recovery.swift", "WidgetDigest.swift", "Skyline.swift", "Sighting.swift", "Oddity.swift", "BlowGauge.swift",
-              "Christmas.swift", "Breeze.swift"]
+CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift", "Noise.swift", "AirGrid.swift", "WispSheet.swift",
+              "MouthSmoke.swift", "WetGlass.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
+              "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "BlowGauge.swift", "SoundSynth.swift",
+              "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
+              "Backup.swift", "WidgetDigest.swift"]
+# 窗外那座城的几张底图：记录页和小组件上都有它，两边都打包进去（怎么来的见 prototype/close/city.html）
+CITY = "City.xcassets"
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
 # 隐私清单：申报 App 用了哪几类苹果要求说明理由的系统接口（现在只有存设置的 UserDefaults），没有它提交审核会被挡。
@@ -58,7 +62,7 @@ for key in ["project", "app_target", "widget_target", "proxy", "dependency",
             "cfg_widget_debug", "cfg_widget_release",
             "ref_app_product", "ref_widget_product", "ref_assets", "ref_app_plist", "ref_widget_plist",
             "ref_app_entitlements", "ref_widget_entitlements", "build_assets", "build_embed",
-            "ref_privacy", "build_privacy"]:
+            "ref_privacy", "build_privacy", "ref_city", "build_city", "widget_build_city"]:
     ids[key] = new_id()
 ref = {name: new_id() for name in APP_FILES + WIDGET_FILES + CORE_FILES}
 build = {name: new_id() for name in APP_FILES + CORE_FILES}
@@ -83,6 +87,8 @@ w(f"\t\t{ids['build_assets']} /* Assets.xcassets in Resources */ = {{isa = PBXBu
 for name in CATALOGS:
     w(f"\t\t{catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
 w(f"\t\t{ids['build_privacy']} /* {PRIVACY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_privacy']} /* {PRIVACY} */; }};")
+for key in ["build_city", "widget_build_city"]:
+    w(f"\t\t{ids[key]} /* {CITY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_city']} /* {CITY} */; }};")
 for name in WIDGET_FILES + SHARED_FILES + CORE_FILES:
     w(f"\t\t{widget_build[name]} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref[name]} /* {name} */; }};")
 for name in CATALOGS:
@@ -117,7 +123,11 @@ w("/* End PBXCopyFilesBuildPhase section */")
 w("")
 w("/* Begin PBXFileReference section */")
 for name in APP_FILES + WIDGET_FILES + CORE_FILES:
-    w(f'\t\t{ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {name}; sourceTree = "<group>"; }};')
+    kind = "sourcecode.metal" if name.endswith(".metal") else "sourcecode.swift"
+    # 名字里带加号的要加引号
+    path = f'"{name}"' if "+" in name else name
+    w(f'\t\t{ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {kind}; path = {path}; sourceTree = "<group>"; }};')
+w(f'\t\t{ids["ref_city"]} /* {CITY} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {CITY}; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_assets"]} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; }};')
 for name in CATALOGS:
     w(f'\t\t{catalog_ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {name}; sourceTree = "<group>"; }};')
@@ -147,6 +157,7 @@ w("\t\t\tchildren = (")
 w(f"\t\t\t\t{ids['group_app']} /* Cigrate */,")
 w(f"\t\t\t\t{ids['group_widget']} /* CigrateWidget */,")
 w(f"\t\t\t\t{ids['group_core']} /* CigrateCore */,")
+w(f"\t\t\t\t{ids['ref_city']} /* {CITY} */,")
 w(f"\t\t\t\t{ids['group_products']} /* Products */,")
 w("\t\t\t);")
 w('\t\t\tsourceTree = "<group>";')
@@ -275,6 +286,7 @@ w("\t\t\tisa = PBXResourcesBuildPhase;")
 w("\t\t\tbuildActionMask = 2147483647;")
 w("\t\t\tfiles = (")
 w(f"\t\t\t\t{ids['build_assets']} /* Assets.xcassets in Resources */,")
+w(f"\t\t\t\t{ids['build_city']} /* {CITY} in Resources */,")
 for name in CATALOGS:
     w(f"\t\t\t\t{catalog_build[name]} /* {name} in Resources */,")
 w(f"\t\t\t\t{ids['build_privacy']} /* {PRIVACY} in Resources */,")
@@ -285,6 +297,7 @@ w(f"\t\t{ids['widget_resources']} /* Resources */ = {{")
 w("\t\t\tisa = PBXResourcesBuildPhase;")
 w("\t\t\tbuildActionMask = 2147483647;")
 w("\t\t\tfiles = (")
+w(f"\t\t\t\t{ids['widget_build_city']} /* {CITY} in Resources */,")
 for name in CATALOGS:
     w(f"\t\t\t\t{widget_catalog_build[name]} /* {name} in Resources */,")
 w("\t\t\t);")
@@ -515,14 +528,15 @@ missing = [path for path in
            + [os.path.join(root, "app", "CigrateWidget", name)
               for name in WIDGET_FILES + ["Info.plist", "CigrateWidget.entitlements"]]
            + [os.path.join(root, "core", "Sources", "CigrateCore", name) for name in CORE_FILES]
+           + [os.path.join(root, "app", CITY)]
            if not os.path.exists(path)]
 if missing:
     raise SystemExit("这些文件不存在：\n" + "\n".join(missing))
-# 反过来：目录里有、这里没列的 Swift 文件不会被编进去
+# 反过来：目录里有、这里没列的源码不会被编进去
 for folder, listed in [(os.path.join(root, "app", "Cigrate"), APP_FILES),
                        (os.path.join(root, "app", "CigrateWidget"), WIDGET_FILES),
                        (os.path.join(root, "core", "Sources", "CigrateCore"), CORE_FILES)]:
-    extra = sorted(set(name for name in os.listdir(folder) if name.endswith(".swift")) - set(listed))
+    extra = sorted(set(name for name in os.listdir(folder) if name.endswith((".swift", ".metal"))) - set(listed))
     if extra:
         raise SystemExit(f"{folder} 里这些文件没列进 gen_project.py：{', '.join(extra)}")
 

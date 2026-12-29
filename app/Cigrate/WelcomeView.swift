@@ -13,7 +13,7 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SkylineView(scenery: Scenery(place: .rooftop, days: 9, lit: 0.22, resisted: 60,
+                SkylineView(scenery: Scenery(place: .rooftop, days: 9, resisted: 60,
                                              isChristmas: Christmas.isOn(.now)))
                     .frame(height: 210)
                     .clipShape(RoundedRectangle(cornerRadius: 22))

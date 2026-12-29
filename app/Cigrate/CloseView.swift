@@ -41,7 +41,7 @@ final class CloseCanvas: MTKView {
     }
 
     required init(coder: NSCoder) {
-        fatalError("只从代码里建")
+        fatalError("只从代码里建")  // 原样显示
     }
 
     override func draw(_ rect: CGRect) {
@@ -56,6 +56,11 @@ final class CloseCanvas: MTKView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         fit()
+    }
+
+    /// 画了几成清楚：一直没少画过是 1。
+    var clarity: Double {
+        (dots / CloseRenderer.most).squareRoot()
     }
 
     /// 少画几个点。

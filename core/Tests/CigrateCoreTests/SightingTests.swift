@@ -5,7 +5,7 @@ import Testing
 /// 抽一根的时候窗外碰上的小事。
 struct SightingTests {
     private func rooftop(days: Double, raining: Bool = false) -> Scenery {
-        Scenery(place: .rooftop, days: days, lit: 0.1, isRaining: raining)
+        Scenery(place: .rooftop, days: days, isRaining: raining)
     }
 
     @Test func eachPlaceHasItsOwn() {

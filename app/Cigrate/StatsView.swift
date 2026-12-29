@@ -99,7 +99,7 @@ private struct PageGlow: View {
     }
 }
 
-/// 顶上的全景：天台上看出去的那片城市（跟「抽一根」的天台是同一幅）。天色是没抽真烟的日子走到哪了，
+/// 顶上的全景：窗边看出去的那座城（跟「窗边」是同一座，横着看得宽一点）。天色是没抽真烟的日子走到哪了，
 /// 第 30 天日出；亮着的窗是忍住的次数；刚开始的头三天和抽了真烟的那天在下雨。
 /// 左下角是没抽真烟的日子有多少天，右上角是离天亮还有几天。
 /// 你点亮的那些窗（每忍住一次一扇）点一下，城底下出来那一根留下的几行（WindowNote）：哪一晚、在哪、什么风、
@@ -113,7 +113,7 @@ private struct NightHero: View {
     var body: some View {
         let scenery = journal.scenery(place: .rooftop, now: now)
         // 有窗可以点开的有几根
-        let lit = min(journal.resistedCount, Skyline.mine.count)
+        let lit = min(journal.resistedCount, MyWindows.count)
         VStack(alignment: .leading, spacing: 8) {
             SkylineView(scenery: scenery, highlight: picked) { window in
                 withAnimation(.easeInOut(duration: 0.25)) {

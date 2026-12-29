@@ -70,7 +70,7 @@ struct Draft: Equatable, Sendable {
         min(1, abs(x) / 60)
     }
 
-    /// 风调到几成（调参面板里的「场景自己的风」）。
+    /// 风调到几成。
     func scaled(by share: Double) -> Draft {
         Draft(x: x * share, y: y * share, rise: 1 + (rise - 1) * share, stir: 1 + (stir - 1) * share,
               gust: min(1, gust * share))

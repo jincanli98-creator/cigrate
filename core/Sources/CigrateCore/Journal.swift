@@ -220,18 +220,8 @@ extension Journal {
         return age >= 0 && age <= Self.undoWindow ? last : nil
     }
 
-    /// 忍住这么多次，城里能亮的窗就都亮了（一天八次的话，正好一个月）。
-    static let fullyLit = 240
-    /// 一次都还没忍住的时候，城里本来就亮着这么几成。
-    static let baseShare = 0.06
-
-    /// 城里的窗亮了几成：本来就零星亮着几扇，忍住得越多亮得越多。
-    /// 另外每忍住一次，还有一扇「你的窗」专门为这一次亮起来（MyWindows，画的时候看 Scenery.resisted）。
-    var litShare: Double {
-        Self.baseShare + 0.5 * min(1, Double(resistedCount) / Double(Self.fullyLit))
-    }
-
-    /// 第 window 扇「你的窗」是哪一次忍住点亮的：按时间先后，第 0 扇是第一次。没有这一次是 nil。
+    /// 每忍住一次，城里有一扇「你的窗」专门为这一次亮起来（MyWindows，画的时候看 Scenery.resisted）。
+    /// 第 window 扇是哪一次忍住点亮的：按时间先后，第 0 扇是第一次。没有这一次是 nil。
     func resist(lighting window: Int) -> VirtualSmoke? {
         guard window >= 0, window < virtualSmokes.count else { return nil }
         return virtualSmokes.sorted { $0.date < $1.date }[window]
@@ -262,7 +252,7 @@ extension Journal {
     /// 圣诞那几天（Christmas）也照 now 算：小组件提前排好的后面几天，到了日子自己会换。
     func scenery(place: Backdrop, now: Date, calendar: Calendar = .current) -> Scenery {
         let days = cleanDays(now: now, calendar: calendar)
-        return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days), lit: litShare,
+        return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days),
                        isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
                        progress: activeTrip?.progress(at: now) ?? 0, resisted: resistedCount,
                        isChristmas: Christmas.isOn(now, calendar: calendar),
