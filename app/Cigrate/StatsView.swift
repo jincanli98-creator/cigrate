@@ -75,7 +75,7 @@ struct StatsView: View {
                             }
                             .padding(.top, 30)
                         }
-                        .padding(.horizontal, Page.side)
+                        .padding(.horizontal, PageLook.side)
                         .padding(.bottom, 44)
                     }
                 }
@@ -171,7 +171,7 @@ private struct NightHero: View {
                     .padding(.top, 12)
                 }
             }
-            .padding(.horizontal, Page.side)
+            .padding(.horizontal, PageLook.side)
         }
         .onAppear {
             if PreviewScreen.requested == .statsWindow {
@@ -226,7 +226,7 @@ private struct NightHero: View {
             DawnTrack(days: days)
         }
         .shadow(color: .black.opacity(0.6), radius: 9, y: 1)
-        .padding(.horizontal, Page.side)
+        .padding(.horizontal, PageLook.side)
         .padding(.bottom, 16)
         .allowsHitTesting(false)
     }

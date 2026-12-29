@@ -4,7 +4,7 @@ import SwiftUI
 /// 设置是系统默认的灰列表，跟「窗边」（一整幅画，字直接写在画上）像两个 App 拼在一起。现在跟窗边是同一套：
 /// 顶上一行小字回窗边、去另一页，没有标签栏；小标题是字距松的小字；往下一块一块的只有一层很淡的底，不描边。
 /// 版式先在 prototype/pages/index.html 里画的：改样子先改那里，再照着改这边。
-enum Page {
+enum PageLook {
     /// 左右留多宽。
     static let side: CGFloat = 22
     /// 一块一块的那层底。
@@ -49,7 +49,7 @@ struct PageBar: View {
             .buttonStyle(CornerButtonStyle())
         }
         .padding(.horizontal, 10)
-        .frame(height: Page.barHeight)
+        .frame(height: PageLook.barHeight)
         .frame(maxWidth: .infinity)
         .padding(.top, top)
         .background(alignment: .top) {
@@ -58,7 +58,7 @@ struct PageBar: View {
                 .init(color: Theme.background.opacity(0.78), location: 0.55),
                 .init(color: Theme.background.opacity(0), location: 1),
             ], startPoint: .top, endPoint: .bottom)
-                .frame(height: top + Page.barHeight + 34)
+                .frame(height: top + PageLook.barHeight + 34)
                 .allowsHitTesting(false)
         }
     }
@@ -85,7 +85,7 @@ struct PageLabel: View {
 struct PageRule: View {
     var body: some View {
         Rectangle()
-            .fill(Page.rule)
+            .fill(PageLook.rule)
             .frame(height: 1)
             .accessibilityHidden(true)
     }
@@ -96,6 +96,6 @@ extension View {
     func pageCard(padding: CGFloat = 20) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(Page.ground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(PageLook.ground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }

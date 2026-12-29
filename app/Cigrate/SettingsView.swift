@@ -59,8 +59,8 @@ struct SettingsView: View {
                                 }
                                 about
                             }
-                            .padding(.horizontal, Page.side)
-                            .padding(.top, top + Page.barHeight + 14)
+                            .padding(.horizontal, PageLook.side)
+                            .padding(.top, top + PageLook.barHeight + 14)
                             .padding(.bottom, 44)
                         }
                         .scrollDismissesKeyboard(.interactively)
@@ -108,17 +108,17 @@ struct SettingsView: View {
     private var habits: some View {
         SettingsGroup(title: tr("抽烟习惯"), note: tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。")) {
             Stepper(value: perDay, in: 1...99) {
-                RowTitle(icon: "calendar", title: tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)))
+                SettingTitle(icon: "calendar", title: tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)))
             }
-            .frame(minHeight: Row.height)
+            .frame(minHeight: SettingRow.height)
             PageRule()
             Stepper(value: packSize, in: 1...40) {
-                RowTitle(icon: "shippingbox", title: tr("一包 %@ 根", String(store.journal.profile.packSize)))
+                SettingTitle(icon: "shippingbox", title: tr("一包 %@ 根", String(store.journal.profile.packSize)))
             }
-            .frame(minHeight: Row.height)
+            .frame(minHeight: SettingRow.height)
             PageRule()
             HStack(spacing: 6) {
-                RowTitle(icon: "banknote", title: tr("一包多少钱"))
+                SettingTitle(icon: "banknote", title: tr("一包多少钱"))
                 // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
                 Text(Money.symbol)
                     .foregroundStyle(Theme.secondary)
@@ -132,7 +132,7 @@ struct SettingsView: View {
                     .frame(width: 100)
                     .accessibilityLabel(tr("一包多少钱"))
             }
-            .frame(minHeight: Row.height)
+            .frame(minHeight: SettingRow.height)
             PageRule()
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("为什么想少抽"))
@@ -205,7 +205,7 @@ struct SettingsView: View {
     private var tongue: some View {
         SettingsGroup {
             HStack(spacing: 8) {
-                RowTitle(icon: "globe", title: tr("语言"))
+                SettingTitle(icon: "globe", title: tr("语言"))
                 Spacer(minLength: 8)
                 Picker(tr("语言"), selection: chosenLanguage) {
                     ForEach(AppLanguage.allCases) { option in
@@ -216,7 +216,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .tint(Theme.secondary)
             }
-            .frame(minHeight: Row.height)
+            .frame(minHeight: SettingRow.height)
         }
     }
 
@@ -419,7 +419,7 @@ private struct SettingsGlow: View {
     }
 }
 
-private enum Row {
+private enum SettingRow {
     /// 一行至少多高。
     static let height: CGFloat = 54
 }
@@ -443,7 +443,7 @@ private struct SettingsGroup<Content: View>: View {
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .background(Page.ground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(PageLook.ground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             if let note {
                 Text(note)
                     .font(.caption)
@@ -457,7 +457,7 @@ private struct SettingsGroup<Content: View>: View {
 }
 
 /// 一行的名目：前面一个琥珀色的小图标，后面是字。
-private struct RowTitle: View {
+private struct SettingTitle: View {
     let icon: String
     let title: String
     var color = Theme.text
@@ -484,10 +484,10 @@ private struct SwitchRow: View {
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            RowTitle(icon: icon, title: title)
+            SettingTitle(icon: icon, title: title)
         }
         .tint(Theme.amber)
-        .frame(minHeight: Row.height)
+        .frame(minHeight: SettingRow.height)
     }
 }
 
@@ -502,13 +502,13 @@ private struct TapRow: View {
     var body: some View {
         Button(action: run) {
             HStack(spacing: 8) {
-                RowTitle(icon: icon, title: title, color: isAction ? Theme.amber : (isEnabled ? Theme.text : Theme.secondary))
+                SettingTitle(icon: icon, title: title, color: isAction ? Theme.amber : (isEnabled ? Theme.text : Theme.secondary))
                 Spacer(minLength: 8)
                 if !isAction, isEnabled {
                     RowArrow()
                 }
             }
-            .frame(minHeight: Row.height)
+            .frame(minHeight: SettingRow.height)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -523,7 +523,7 @@ private struct LinkLabel: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            RowTitle(icon: icon, title: title)
+            SettingTitle(icon: icon, title: title)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
@@ -532,7 +532,7 @@ private struct LinkLabel: View {
             }
             RowArrow()
         }
-        .frame(minHeight: Row.height)
+        .frame(minHeight: SettingRow.height)
         .contentShape(Rectangle())
     }
 }
