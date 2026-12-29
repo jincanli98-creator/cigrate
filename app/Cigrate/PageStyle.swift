@@ -13,16 +13,21 @@ enum PageLook {
     static let rule = Theme.line.opacity(0.75)
     /// 顶上那一行多高（不算状态栏）。
     static let barHeight: CGFloat = 44
+    /// 能滚的那一块的坐标叫什么（ScrollMark 拿它量滚了多少）。
+    static let space = "page"
 }
 
 /// 顶上那一行：左边回「窗边」，当中是这一页叫什么，右边去另一页。字跟窗边角上的小字是同一种（CornerButtonStyle）。
-/// 它一直停在顶上，底下垫一层往下淡出去的底色：内容滚到它底下就看不清了，不会跟这一行字叠在一起。
+/// 它一直停在顶上。还没滚的时候底下只压暗一点（状态栏和这一行字看得清，底下的画还透得出来）；
+/// 往下滚了（isSolid）就垫实：内容滚到它底下就看不见了，不会跟这一行字叠在一起。
 /// 放在一个顶到屏幕最上面的 ZStack 里用（见 StatsView）：top 是状态栏那一截有多高。
 struct PageBar: View {
     let title: String
     /// 右边那个去的那一页叫什么。
     let other: String
     let top: CGFloat
+    /// 内容往上滚过去了没有（ScrollMark 量的）。
+    var isSolid = false
     let onBack: () -> Void
     let onOther: () -> Void
 
@@ -53,14 +58,65 @@ struct PageBar: View {
         .frame(maxWidth: .infinity)
         .padding(.top, top)
         .background(alignment: .top) {
-            LinearGradient(stops: [
-                .init(color: Theme.background.opacity(0.9), location: 0),
-                .init(color: Theme.background.opacity(0.78), location: 0.55),
-                .init(color: Theme.background.opacity(0), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-                .frame(height: top + PageLook.barHeight + 34)
-                .allowsHitTesting(false)
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [Theme.background.opacity(0.78), Theme.background.opacity(0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: top + PageLook.barHeight + 34)
+                LinearGradient(stops: [
+                    .init(color: Theme.background, location: 0),
+                    .init(color: Theme.background, location: 0.8),
+                    .init(color: Theme.background.opacity(0), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                    .frame(height: top + PageLook.barHeight + 26)
+                    .opacity(isSolid ? 1 : 0)
+            }
+            .allowsHitTesting(false)
+            .animation(.easeInOut(duration: 0.2), value: isSolid)
         }
+    }
+}
+
+/// 放在能滚的那一块内容的最顶上（那一块要有 .coordinateSpace(.named(PageLook.space))）：
+/// 内容往上滚过去一点就说一声，顶上那一行好垫实。
+struct ScrollMark: View {
+    @Binding var isScrolled: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let gone = proxy.frame(in: .named(PageLook.space)).minY < -20
+            Color.clear
+                .onChange(of: gone, initial: true) { _, now in
+                    isScrolled = now
+                }
+        }
+        .frame(height: 1)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 这一页露出来的时候淡进来、往上挪一点（从「窗边」过来是一下子切的，系统的 TabView 不给过渡）。
+/// 开着「减弱动态效果」的不挪，只淡。
+struct PageArrival: ViewModifier {
+    @State private var isShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .offset(y: isShown || reduceMotion ? 0 : 10)
+            .onAppear {
+                // 云端截图的时候直接是到了的样子
+                guard PreviewScreen.requested == nil else {
+                    isShown = true
+                    return
+                }
+                withAnimation(.easeOut(duration: 0.28)) {
+                    isShown = true
+                }
+            }
+            .onDisappear {
+                isShown = false
+            }
     }
 }
 

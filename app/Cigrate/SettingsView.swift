@@ -36,6 +36,8 @@ struct SettingsView: View {
     @State private var isConfirmingRestore = false
     /// 选的文件读不出来。
     @State private var backupFailed = false
+    /// 往下滚了没有：滚了，顶上那一行垫实。
+    @State private var isScrolled = false
     /// 去「窗边」、去「记录」：这一页没有标签栏，靠顶上那一行小字。
     let go: (RootTab) -> Void
 
@@ -62,7 +64,11 @@ struct SettingsView: View {
                             .padding(.horizontal, PageLook.side)
                             .padding(.top, top + PageLook.barHeight + 14)
                             .padding(.bottom, 44)
+                            .background(alignment: .top) {
+                                ScrollMark(isScrolled: $isScrolled)
+                            }
                         }
+                        .coordinateSpace(.named(PageLook.space))
                         .scrollDismissesKeyboard(.interactively)
                         .task {
                             micAccess = Breath.access
@@ -74,13 +80,14 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    PageBar(title: tr("设置"), other: tr("记录"), top: top) {
+                    PageBar(title: tr("设置"), other: tr("记录"), top: top, isSolid: isScrolled) {
                         go(.ritual)
                     } onOther: {
                         go(.stats)
                     }
                 }
                 .ignoresSafeArea(edges: .top)
+                .modifier(PageArrival())
             }
             .background(SettingsGlow())
             .toolbar(.hidden, for: .navigationBar)

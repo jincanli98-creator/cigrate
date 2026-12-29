@@ -11,6 +11,8 @@ import SwiftUI
 struct StatsView: View {
     @Environment(Store.self) private var store
     @State private var confirmingRealSmoke = false
+    /// 往下滚了没有：滚了，顶上那一行垫实。
+    @State private var isScrolled = false
     /// 去「窗边」、去「设置」：这一页没有标签栏，靠顶上那一行小字。
     let go: (RootTab) -> Void
 
@@ -78,16 +80,21 @@ struct StatsView: View {
                         .padding(.horizontal, PageLook.side)
                         .padding(.bottom, 44)
                     }
+                    .background(alignment: .top) {
+                        ScrollMark(isScrolled: $isScrolled)
+                    }
                 }
+                .coordinateSpace(.named(PageLook.space))
                 // 云端截中间、截下半截的时候，一打开就停在那里
                 .defaultScrollAnchor(StatsView.previewAnchor)
-                PageBar(title: tr("记录"), other: tr("设置"), top: top) {
+                PageBar(title: tr("记录"), other: tr("设置"), top: top, isSolid: isScrolled) {
                     go(.ritual)
                 } onOther: {
                     go(.settings)
                 }
             }
             .ignoresSafeArea(edges: .top)
+            .modifier(PageArrival())
         }
         .background(Theme.background.ignoresSafeArea())
         .toolbar(.hidden, for: .tabBar)
