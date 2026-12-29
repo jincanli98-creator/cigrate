@@ -77,7 +77,7 @@ extension Sighting {
     var line: String {
         switch self {
         case .shootingStar: tr("流星——点一下，许个愿")
-        case .cat: tr("一只猫从墙上走过")
+        case .cat: tr("一只猫从窗台上走过")
         case .nightFlight: tr("一架夜航的飞机")
         case .lantern: tr("谁放了一盏孔明灯")
         case .fireworks: tr("远处在放烟花")

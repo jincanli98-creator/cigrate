@@ -1,0 +1,42 @@
+# 临时的：xcode-27 那种云端 Mac 排不到的时候，在另一种标准的 Mac 上先把 App 编一遍，早点看到编译错误。
+# 只在 closeup 分支上用，合回 main 以前删掉。
+name: app-check
+
+on:
+  push:
+    branches: [closeup]
+    paths:
+      - ".github/workflows/app-check.yml"
+      - "app/**"
+      - "core/Sources/**"
+
+concurrency:
+  group: app-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build (simulator, unsigned)
+        run: |
+          xcodebuild -version
+          set +e
+          xcodebuild build \
+            -project app/Cigrate.xcodeproj \
+            -scheme Cigrate \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          code=$?
+          grep -E "error:|warning: .*\.swift|\*\* BUILD" build.log | sort -u | head -200
+          grep -A6 -E "\.swift:[0-9]+:[0-9]+: error:" build.log | head -300
+          exit $code

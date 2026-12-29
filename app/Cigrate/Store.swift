@@ -192,7 +192,7 @@ final class Store {
 
     /// 存一根自己做的烟，换上它：以前做过的换成新的样子，头一回的加在最后。
     func keep(_ made: OwnCigarette) {
-        var own = own
+        var own = self.own
         if let index = own.cigarettes.firstIndex(where: { $0.id == made.id }) {
             own.cigarettes[index] = made
         } else {
@@ -206,7 +206,7 @@ final class Store {
 
     /// 存一个自己做的打火机，换上它。
     func keep(_ made: OwnLighter) {
-        var own = own
+        var own = self.own
         if let index = own.lighters.firstIndex(where: { $0.id == made.id }) {
             own.lighters[index] = made
         } else {
@@ -220,7 +220,7 @@ final class Store {
 
     /// 删掉一根自己做的烟、一个自己做的打火机；正用着的就换回上次选的现成的。
     func drop(_ id: UUID) {
-        var own = own
+        var own = self.own
         own.cigarettes.removeAll { $0.id == id }
         own.lighters.removeAll { $0.id == id }
         setOwn(own)

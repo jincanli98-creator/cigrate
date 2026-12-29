@@ -205,19 +205,19 @@
         }
       }
     },
-    "一只猫从墙上走过" : {
+    "一只猫从窗台上走过" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A cat is walking along the wall"
+            "value" : "A cat is walking along the windowsill"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一只猫从墙上走过"
+            "value" : "一只猫从窗台上走过"
           }
         }
       }
