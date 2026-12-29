@@ -108,6 +108,7 @@ struct CityHaze: View {
             if let image = HazeStock.image(scenery, size) {
                 Image(decorative: image, scale: 1)
                     .resizable()
+                    .interpolation(.high)
                     .saturation(1.35)
             }
             LinearGradient(stops: [
@@ -124,14 +125,16 @@ struct CityHaze: View {
     }
 }
 
-/// 虚掉的那张图。先缩成很小的一张、再放大回来，就是虚的：比系统的模糊省，而且只算一次。
+/// 虚掉的那张图。先画成四分之一大的一张小图，在小图上糊三遍（方框糊三遍，跟高斯差不多），放大回去就是一片光：
+/// 小图只有两万来个点，算一次存着，比让系统一帧一帧去模糊省。
+/// （头一回只是缩小了再放大，没有糊：每盏灯成了一个方块，一眼看得出格子。）
 /// 只留最近的一张（记录、设置两页用的是同一张）。
 @MainActor
 private enum HazeStock {
     private static var kept: (key: String, image: CGImage)?
 
     static func image(_ scenery: Scenery, _ size: CGSize) -> CGImage? {
-        guard size.width > 20, size.height > 20 else { return nil }
+        guard size.width > 40, size.height > 40 else { return nil }
         let key = "\(scenery.days) \(scenery.isRaining) \(scenery.isChristmas) \(Int(size.width))x\(Int(size.height))"
         if let kept, kept.key == key {
             return kept.image
@@ -142,15 +145,70 @@ private enum HazeStock {
     }
 
     private static func make(_ picture: CityPicture, _ size: CGSize) -> CGImage? {
-        // 缩到二十分之一：一个点糊成二十个点宽
-        let tiny = CGSize(width: (size.width / 20).rounded(), height: (size.height / 20).rounded())
-        let wide = Int(size.width / 2), high = Int(size.height / 2)
-        guard let small = picture.ground(tiny, scale: 1), let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let small = CGSize(width: (size.width / 4).rounded(), height: (size.height / 4).rounded())
+        let wide = Int(small.width), high = Int(small.height)
+        guard let ground = picture.ground(small, scale: 1), let space = CGColorSpace(name: CGColorSpace.sRGB),
               let page = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         page.interpolationQuality = .high
-        page.draw(small, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        page.draw(ground, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        guard let data = page.data else { return nil }
+        let row = page.bytesPerRow
+        let bytes = data.bindMemory(to: UInt8.self, capacity: row * high)
+        // 红绿蓝三样挨着放，一个点三个数
+        var pixels = [Float](repeating: 0, count: wide * high * 3)
+        for y in 0..<high {
+            for x in 0..<wide {
+                for c in 0..<3 {
+                    pixels[(y * wide + x) * 3 + c] = Float(bytes[y * row + x * 4 + c])
+                }
+            }
+        }
+        for _ in 0..<3 {
+            smear(&pixels, wide: wide, high: high, reach: 6)
+        }
+        for y in 0..<high {
+            for x in 0..<wide {
+                for c in 0..<3 {
+                    bytes[y * row + x * 4 + c] = UInt8(min(max(pixels[(y * wide + x) * 3 + c].rounded(), 0), 255))
+                }
+            }
+        }
         return page.makeImage()
+    }
+
+    /// 糊一遍：每个点换成它左右各 reach 个点的平均，再换成上下各 reach 个点的平均。边上的点往外就算它自己。
+    private static func smear(_ pixels: inout [Float], wide: Int, high: Int, reach: Int) {
+        var other = pixels
+        let span = Float(reach * 2 + 1)
+        for y in 0..<high {
+            for c in 0..<3 {
+                let base = y * wide * 3 + c
+                var sum: Float = 0
+                for k in -reach...reach {
+                    sum += pixels[base + min(max(k, 0), wide - 1) * 3]
+                }
+                for x in 0..<wide {
+                    other[base + x * 3] = sum / span
+                    let gone = min(max(x - reach, 0), wide - 1), come = min(max(x + reach + 1, 0), wide - 1)
+                    sum += pixels[base + come * 3] - pixels[base + gone * 3]
+                }
+            }
+        }
+        for x in 0..<wide {
+            for c in 0..<3 {
+                let base = x * 3 + c
+                var sum: Float = 0
+                for k in -reach...reach {
+                    sum += other[base + min(max(k, 0), high - 1) * wide * 3]
+                }
+                for y in 0..<high {
+                    pixels[base + y * wide * 3] = sum / span
+                    let gone = min(max(y - reach, 0), high - 1), come = min(max(y + reach + 1, 0), high - 1)
+                    sum += other[base + come * wide * 3] - other[base + gone * wide * 3]
+                }
+            }
+        }
     }
 }
 

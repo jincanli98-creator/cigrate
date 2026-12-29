@@ -98,7 +98,8 @@ struct SettingsView: View {
                         if PreviewScreen.requested == .settingsMore {
                             // 云端截下半截：等这一页排好了再滚到底
                             try? await Task.sleep(for: .milliseconds(600))
-                            scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
+                            // 停在底栏上面一点：最底下那一行不压在底栏底下
+                            scroller.scrollTo(SettingsView.bottomRow, anchor: UnitPoint(x: 0.5, y: 0.84))
                         }
                     }
                 }
