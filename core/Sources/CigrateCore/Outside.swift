@@ -590,6 +590,12 @@ struct Outside: Sendable {
                 aurora *= 1 + 1.3 * exp(-tap * 1.5)
             }
         }
+        // 雷暴云、极光是着色器里画的，点得中的地方在这儿记
+        if storm > 0.3 {
+            spot = V3(sx, 445, 70)
+        } else if aurora > 0.3 {
+            spot = V3(0, 300, 150)
+        }
         cloth = .plane(open: open, aurora: aurora, moon: V3(62, 215, 9), storm: V4(sx, 452, bolt, storm))
         if open > 0.02 {
             lookDown(v, open: open)

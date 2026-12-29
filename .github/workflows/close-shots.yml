@@ -1,0 +1,56 @@
+# 「窗边」的画面画成图：不开模拟器，直接在云端的 Mac 上编一个命令行小工具来画（tools/shoot），几分钟就有。
+# 界面上的字、按钮不在里头，那些看 app-shots。图在附件 close-shots 里。
+name: close-shots
+
+on:
+  push:
+    branches: [closeup]
+    paths:
+      - "tools/shoot/**"
+      - "app/Cigrate/Close*"
+      - ".github/workflows/close-shots.yml"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "名字里带这几个字的才画，空格隔开；空着全画"
+        default: ""
+
+concurrency:
+  group: close-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shoot:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          set -eo pipefail
+          out="$RUNNER_TEMP/shoot"
+          mkdir -p "$out"
+          xcrun -sdk macosx metal -target air64-apple-macos14.0 -Wno-unused-variable \
+            -c app/Cigrate/CloseShaders.metal -o "$out/close.air"
+          xcrun -sdk macosx metallib "$out/close.air" -o "$out/close.metallib"
+          xcrun -sdk macosx swiftc -O -swift-version 6 -target arm64-apple-macos14.0 -o "$out/shoot" \
+            core/Sources/CigrateCore/*.swift \
+            app/Cigrate/CloseShaders.swift app/Cigrate/CloseGPU.swift app/Cigrate/CloseArt.swift \
+            app/Cigrate/CloseRenderer.swift tools/shoot/main.swift 2>&1 | grep -E "error|warning: var|\^|note" | head -150 || true
+          [ -x "$out/shoot" ]
+
+      - name: Shoot
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -eo pipefail
+          "$RUNNER_TEMP/shoot/shoot" "$RUNNER_TEMP/shoot/close.metallib" "$RUNNER_TEMP/close-shots" $ONLY
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: close-shots
+          path: ${{ runner.temp }}/close-shots
+          if-no-files-found: ignore

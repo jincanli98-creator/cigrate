@@ -22,7 +22,8 @@ jobs:
         working-directory: core
         run: |
           set -o pipefail
-          swift test 2>&1 | tee "$RUNNER_TEMP/test.log"
+          # 开着优化跑：近景那一套要一帧一帧往前算好几分钟的烟，不优化要跑四分钟，优化了几秒
+          swift test -c release -Xswiftc -enable-testing 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       - name: Upload log
         if: always()
@@ -42,4 +43,4 @@ jobs:
         working-directory: core
         run: |
           swift --version
-          swift test
+          swift test -c release -Xswiftc -enable-testing

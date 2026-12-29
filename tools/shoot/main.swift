@@ -1,0 +1,274 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+
+// 不开模拟器，直接在云端的 Mac 上把「窗边」画成图：几分钟就有结果，改了画面先看这个（App 的截图要排队装模拟器）。
+// 编的是 App 里同样的几个文件：core/ 的全部、CloseShaders、CloseGPU、CloseArt、CloseRenderer。界面上的字不在这里头。
+//
+//     shoot 着色器.metallib 输出的文件夹 [名字里带这几个字的才画]
+//
+// 要加一张图，就在 Shot.all 里加一行。
+
+/// 照剧本往前走：按住、松手、等着、点一下……到 shoot 就存一张。
+enum Move: Sendable {
+    case wait(Double)
+    /// 按住，不松。
+    case press(Double)
+    case release
+    case flick
+    /// 对着手机吹：多使劲、多久。
+    case blow(Double, Double)
+    case ring
+    case stub
+    case see(Sighting, at: Double, tapped: Double?)
+    case shoot(String)
+}
+
+struct Shot: Sendable {
+    var name: String
+    var scenery = Scenery.at(.rooftop)
+    var kit = Kit()
+    /// 含着等人吹。
+    var listens = false
+    var moves: [Move]
+
+    /// 点着、吸第一口、吐出来、歇着。
+    static let lightUp: [Move] = [
+        .wait(0.6), .shoot("a-waiting"), .press(1.7), .shoot("b-flame"), .press(2.6), .shoot("c-draw"), .release,
+        .wait(0.9), .shoot("d-exhale"), .wait(3.4), .shoot("e-idle"),
+    ]
+    /// 只看窗外。
+    static let look: [Move] = [
+        .wait(0.6), .shoot("a-waiting"), .press(4.2), .release, .wait(5), .shoot("e-idle"),
+    ]
+    /// 抽几口、掐灭，看那扇窗亮起来。
+    static let finish: [Move] = [
+        .press(2), .release, .wait(4), .press(2), .release, .wait(4), .stub, .wait(3), .shoot("f-end"), .wait(6),
+        .shoot("g-window"),
+    ]
+
+    static var all: [Shot] {
+        var all = [
+            Shot(name: "town", moves: lightUp + finish),
+            Shot(name: "town-rain", scenery: .at(.rooftop, days: 1, raining: true), moves: look),
+            Shot(name: "town-snow", scenery: .at(.rooftop, christmas: true, festive: [0, 3, 5]), moves: look),
+            Shot(name: "town-22", scenery: .at(.rooftop, days: 22), moves: look),
+            Shot(name: "town-30", scenery: .at(.rooftop, days: 30), moves: look),
+            Shot(name: "car", scenery: .at(.rain), kit: .of(.regular, .plasticBlue), moves: lightUp),
+            Shot(name: "train", scenery: .at(.train), kit: .of(.black, .torchBlackGold), moves: lightUp),
+            Shot(name: "train-near", scenery: .at(.train, progress: 0.9), moves: look),
+            Shot(name: "plane", scenery: .at(.plane), kit: .of(.slim, .arcRose), moves: lightUp),
+            Shot(name: "plane-near", scenery: .at(.plane, progress: 0.95), moves: look),
+            Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .matchRed), moves: lightUp),
+            Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp),
+            Shot(name: "violet", kit: .of(.superslim, .burgundy, tint: .violet, smoke: .violet), moves: lightUp),
+            Shot(name: "rainbow", kit: .of(.wide, .blackDiamonds, tint: .rainbow, smoke: .rainbow), moves: lightUp),
+            Shot(name: "ring", moves: [.wait(0.4), .press(4.4), .release, .wait(4), .press(2.2), .release, .wait(0.2),
+                                       .ring, .wait(1.4), .shoot("ring"), .flick, .wait(0.12), .shoot("flick")]),
+        ]
+        for (name, strength) in [("blow-soft", 0.3), ("blow-hard", 1.0)] {
+            all.append(Shot(name: name, listens: true, moves: [
+                .wait(0.4), .press(4.6), .release, .wait(0.6), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
+                .blow(strength, 0.8), .shoot("2"),
+            ]))
+        }
+        let sights: [(Sighting, Backdrop, Double)] = [
+            (.cat, .rooftop, 9), (.shootingStar, .rooftop, 1), (.fireworks, .rooftop, 2.4), (.lantern, .rooftop, 8),
+            (.boat, .sea, 9), (.passingTrain, .train, 1.2), (.tunnel, .train, 5), (.bridge, .train, 5),
+            (.storm, .plane, 5), (.aurora, .plane, 8),
+        ]
+        for (sighting, place, second) in sights {
+            all.append(Shot(name: "see-\(sighting.rawValue)", scenery: .at(place), moves: [
+                .wait(0.3), .press(4.2), .release, .wait(3), .see(sighting, at: second, tapped: nil), .wait(0.5),
+                .shoot("0"), .see(sighting, at: second + 0.5, tapped: 0.1), .wait(0.15), .shoot("tap"),
+            ]))
+        }
+        return all
+    }
+}
+
+extension Scenery {
+    static func at(_ place: Backdrop, days: Double = 9, raining: Bool = false, progress: Double = 0.3,
+                   christmas: Bool = false, festive: Set<Int> = []) -> Scenery {
+        Scenery(place: place, days: days, isRaining: raining, progress: progress, resisted: 12, isChristmas: christmas,
+                festive: festive)
+    }
+}
+
+extension Kit {
+    static func of(_ cigarette: CigaretteKind, _ lighter: LighterSkin, tint: FlameTint = .natural,
+                   smoke: SmokeTint = .natural) -> Kit {
+        Kit(cigarette: cigarette.shape, lighter: lighter.shape, flameTint: tint, smokeTint: smoke)
+    }
+}
+
+@MainActor
+struct Studio {
+    let gpu: CloseGPU
+    let renderer: CloseRenderer
+    let folder: URL
+    let size = (width: 585, height: 1266)
+
+    func save(_ image: CGImage?, _ name: String) {
+        let url = folder.appendingPathComponent(name + ".jpg") as CFURL
+        guard let image, let file = CGImageDestinationCreateWithURL(url, "public.jpeg" as CFString, 1, nil) else {
+            print("存不出来 \(name)")
+            return
+        }
+        CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationFinalize(file)
+    }
+
+    func take(_ shot: Shot) {
+        var scene = CloseScene(seed: 7)
+        scene.width = K.height * Double(size.width) / Double(size.height)
+        scene.kit = shot.kit
+        scene.scenery = shot.scenery
+        scene.listensForBlow = shot.listens
+        renderer.wear(cigarette: renderer.skins(CloseArt.cigarette(shot.kit.cigarette)),
+                      lighter: renderer.skins(CloseArt.lighter(shot.kit.lighter)))
+        renderer.air()
+        scene.open()
+        let target = gpu.canvas(Double(size.width), Double(size.height), .rgba8Unorm)
+        for move in shot.moves {
+            var seconds = 0.0
+            scene.blow = 0
+            switch move {
+            case let .wait(time):
+                seconds = time
+            case let .press(time):
+                if !scene.isTouched {
+                    scene.touchBegan(at: V2(0, 500))
+                }
+                seconds = time
+            case .release: scene.touchEnded()
+            case .flick: scene.flick()
+            case let .blow(strength, time):
+                scene.blow = strength
+                seconds = time
+            case .ring: scene.ring()
+            case .stub: scene.stub()
+            case let .see(sighting, second, tapped): scene.preview(sighting, at: second, seed: 3, tapped: tapped)
+            case let .shoot(name):
+                gpu.begin()
+                renderer.draw(scene, seconds: 0, to: target.texture)
+                save(gpu.read(target), "\(shot.name)-\(name)")
+            }
+            for _ in 0..<Int((seconds * 30).rounded()) {
+                scene.advance(1.0 / 60)
+                scene.advance(1.0 / 60)
+                _ = scene.takeEvents()
+                scene.spot = renderer.outside.spot
+                gpu.begin()
+                renderer.draw(scene, seconds: 1.0 / 30, to: target.texture)
+                gpu.end()
+            }
+        }
+    }
+
+    /// 好几张小的拼成一大张。
+    func sheet(_ name: String, _ images: [CGImage?], columns: Int) {
+        let made = images.compactMap { $0 }
+        guard let first = made.first else { return }
+        let rows = (made.count + columns - 1) / columns, w = first.width, h = first.height
+        guard let context = CGContext(data: nil, width: w * columns, height: h * rows, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        context.setFillColor(CGColor(gray: 0.09, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: w * columns, height: h * rows))
+        for (i, image) in made.enumerated() {
+            context.draw(image, in: CGRect(x: i % columns * w, y: (rows - 1 - i / columns) * h, width: w, height: h))
+        }
+        save(context.makeImage(), name)
+    }
+
+    func picture(_ shape: LighterShape, isOpen: Bool = false, width: Int = 200, height: Int = 400) -> CGImage? {
+        let look = isOpen ? CloseRenderer.Look(z: 21, isOpen: true) : CloseRenderer.Look()
+        return renderer.picture(lighter: shape, renderer.skins(CloseArt.lighter(shape)), look, width: width,
+                                height: height)
+    }
+
+    func picture(_ shape: CigaretteShape, width: Int = 120, height: Int = 600) -> CGImage? {
+        renderer.picture(cigarette: shape, renderer.skins(CloseArt.cigarette(shape)), CloseRenderer.Look(),
+                         width: width, height: height)
+    }
+
+    func lighters() {
+        sheet("lighters", LighterSkin.allCases.map { picture($0.shape) }, columns: 7)
+        sheet("lighters-open", LighterSkin.allCases.filter(\.kind.hasLid).map {
+            picture($0.shape, isOpen: true, width: 260)
+        }, columns: 6)
+    }
+
+    func cigarettes() {
+        sheet("cigarettes", CigaretteKind.allCases.map { picture($0.shape) }, columns: 8)
+    }
+
+    /// 自己做的：每一种花纹配上字，看看贴图画得对不对。
+    func own() {
+        let papers: [UInt32] = [0x243B6B, 0xF3D7DC, 0x16171A, 0xE9E4D6]
+        let words = ["再等等", "NOT TODAY", "", "三十天"], names = ["空燃", "HOLD ON", "", "慢慢来"]
+        let shells: [UInt32] = [0x243B6B, 0xE8C7CE, 0x1B1C20, 0x2F6B4F], metals = [0, 1, 0.3]
+        var cigarettes: [CGImage?] = [], lighters: [CGImage?] = []
+        for (i, motif) in Motif.makeable.enumerated() {
+            var one = CigaretteShape(paper: papers[i % 4], filter: .paper, filterColor: 0x1B1C20, trim: 0xD9B45F)
+            one.print = Print(motif: motif, isFoil: i % 2 == 0, text: words[i % 4], ink: 0xF4EFE2)
+            cigarettes.append(picture(one, width: 160))
+            let kind = LighterKind.allCases[i % LighterKind.allCases.count]
+            var other = LighterShape(kind: kind, base: shells[i % 4], metal: metals[i % 3], matte: 0.4)
+            other.print = Print(motif: motif, color: 0xE9D9A8, isFoil: i % 2 == 1, text: names[i % 4], ink: 0xF4EFE2)
+            lighters.append(picture(other, width: 240, height: 420))
+        }
+        sheet("own-cigarettes", cigarettes, columns: 8)
+        sheet("own-lighters", lighters, columns: 8)
+    }
+}
+
+@MainActor
+func go() async throws {
+    let arguments = CommandLine.arguments
+    guard arguments.count > 2 else {
+        print("shoot 着色器.metallib 输出的文件夹 [名字…]")
+        exit(2)
+    }
+    let folder = URL(fileURLWithPath: arguments[2], isDirectory: true), wanted = arguments.dropFirst(3)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    guard let device = MTLCreateSystemDefaultDevice() else {
+        print("这台 Mac 没有能用的显卡")
+        exit(3)
+    }
+    print("显卡：\(device.name)")
+    let library = try device.makeLibrary(URL: URL(fileURLWithPath: arguments[1]))
+    guard let gpu = CloseGPU(library: library) else { exit(3) }
+
+    let clock = ContinuousClock()
+    var started = clock.now
+    func lap(_ what: String) {
+        let now = clock.now
+        print("\(what)：\(started.duration(to: now).formatted(.units(allowed: [.seconds, .milliseconds])))")
+        started = now
+    }
+    let town = Town.shared
+    lap("那座城")
+    let noise = CloseRenderer.grains()
+    lap("噪声")
+    await gpu.warm()
+    lap("程序")
+    let studio = Studio(gpu: gpu, renderer: CloseRenderer(gpu: gpu, town: town, noise: noise), folder: folder)
+    func isWanted(_ name: String) -> Bool {
+        wanted.isEmpty || wanted.contains { name.contains($0) }
+    }
+    for shot in Shot.all where isWanted(shot.name) {
+        studio.take(shot)
+        lap(shot.name)
+    }
+    for (name, make) in [("lighters", studio.lighters), ("cigarettes", studio.cigarettes), ("own", studio.own)]
+    where isWanted(name) {
+        make()
+        lap(name)
+    }
+    print("画到了才建的程序：\(gpu.late)")
+}
+
+try await go()

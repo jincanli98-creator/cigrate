@@ -476,16 +476,25 @@ struct CloseSceneTests {
     private func smokeUntil(_ kind: Oddity, _ kit: Kit = Kit(), place: Backdrop = .rooftop) -> CloseScene {
         var scene = opened(kit, at: scenery(place))
         scene.oddityCue = OddityCue(kind: kind, after: 4, window: 12)
-        run(&scene, 0.3)
-        hold(&scene, 4)
+        // 一小步一小步地走：一出来就停在那儿
+        func wait(_ seconds: Double) {
+            for _ in 0..<Int(seconds / 0.05) where scene.oddity == nil {
+                run(&scene, 0.05)
+            }
+        }
+        wait(0.3)
+        scene.touchBegan(at: V2(0, 500))
+        wait(4)
+        scene.touchEnded()
         for _ in 0..<4 where scene.oddity == nil {
-            run(&scene, 4.2)
-            guard scene.oddity == nil else { break }
-            hold(&scene, 2)
-            run(&scene, 1.6)
+            wait(4.2)
+            scene.touchBegan(at: V2(0, 500))
+            wait(2)
+            scene.touchEnded()
+            wait(1.6)
             guard scene.oddity == nil else { break }
             hold(&scene, 0.05)
-            run(&scene, 0.1)
+            wait(0.1)
         }
         return scene
     }
