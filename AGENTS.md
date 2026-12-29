@@ -273,8 +273,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - `Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，`Breath` 用麦克风听吹气，`Motion` 管甩手机、贴近嘴边、拿歪了，
     `Money` 钱照哪种货币显示，`WidgetFace` 小组件长什么样（也编进扩展），`WidgetGallery` 给云端截图看小组件用的一页。
   - `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
-  - `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据），
-    另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`CityPicture`、`Theme`）、`core/` 的全部、`app/City.xcassets` 和两份文字。
+  - `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据）和一份小的城市底图，
+    另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`CityPicture`、`Theme`）、`core/` 的全部和两份文字。
 - `tools/shoot/`：命令行小工具，不开模拟器直接把「窗边」画成图（见「编译」的 `close-shots.yml`）。
 
 ## 编译
@@ -358,7 +358,8 @@ have failed or your spending limit needs to be increased`：这不是代码的�
 - **那座城**：`Town`（楼、灯）是掷随机数长出来的，网页和 App 用同一颗种子、同样的次数，长出来的才是同一座（`TownTests` 守着）。
   **「你的窗」的表 `MyWindows` 是从小样里写出来的**（`node prototype/close/windows.js`，别手改）：动了城的长法，以前点亮的窗会换地方，要动先想清楚。
 - **记录页、开头、小组件上的城市是八张画好的底图**（`app/City.xcassets`：下雨、阴天、有月亮、天亮的四步、圣诞的雪），上面再画你的窗（`CityPicture`）。
-  改了城的样子要重画：开着小样的预览打开 `/close/city.html`，等八张都出来，存下来换掉同名的那几张。
+  改了城的样子要重画：开着小样的预览打开 `/close/city.html`，等八张都出来，存下来换掉同名的那几张，
+  再跑 `python3 app/gen_widget_city.py`（小组件自己有一份小的，在 `app/CigrateWidget/City.xcassets`）。
 - **画的那一层（`CloseGPU`、`CloseArt`、`CloseRenderer`、`CloseShaders`）不碰 UIKit**：云端的 `tools/shoot` 编的是同样几个文件。
 - **一根烟、一个打火机是一份数据**（`Kit.swift` 的 `CigaretteShape`、`LighterShape`，尺寸是厘米）：现成的几种和自己做的是同一种数据，
   画法只看数据，不看款式的名字。能选的几种在 `Catalog.swift` 列着，长什么样在 `Kit.swift`（`CigaretteKind.shape`、`LighterSkin.shape`）；
@@ -390,7 +391,9 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   删掉 App 时系统不清钥匙串，摘要会留着（别的 App 读不到），重装后一启动就被新的盖掉。
   `SHARED_FILES` 里的文件两边都要编得过：不能用 App 才有的东西（`AppSettings`、`Store`、`AppLanguage`）；
   `tr()` 两边各有一个（扩展的在 `CigrateWidget.swift`），用的是同一份 `Localizable.xcstrings`。
-  小组件里不能一直重画：城市是停在一帧上的（`StillSkyline`）。
+  小组件里不能一直重画：城市是停在一帧上的（`WidgetSkyline`）。**小组件里的图不能比那一格大太多**：系统会不收，
+  整个小组件一片空白，而且只有真手机上才看得出来（见过的上限最小七十来万个点）；内存一共也只给 30 MB。
+  所以底图先合成一张、正好那一格那么大再放上去（`CityPicture.ground`），时间表也只排四格。
 - 存档（`Journal`）是直接编成 JSON 存的：加字段要用可选类型或者自己写解码，不然旧存档读不出来。
   读不懂的存档 `Store` 会改名留着，不覆盖。自己做的烟和打火机（`Journal.own`）也在里面，`Kit.swift` 里那几个类型加字段同理。
 - 震动都走 `Haptics.swift`，声音都走 `Sounds.swift`，别在界面里直接调系统的。什么时候震、什么时候响由

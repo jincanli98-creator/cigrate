@@ -127,7 +127,7 @@ struct WidgetFace: View {
     @ViewBuilder var backdrop: some View {
         if shape.isOnHomeScreen {
             ZStack {
-                StillSkyline(scenery: journal.scenery(place: .rooftop, now: now))
+                WidgetSkyline(scenery: journal.scenery(place: .rooftop, now: now))
                 // 字压在楼上：下半截垫一层暗的，天亮了以后也看得清
                 LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.5)],
                                startPoint: .center, endPoint: .bottom)

@@ -23,7 +23,7 @@ struct SkylineView: View {
         let picture = CityPicture(scenery: scenery)
         GeometryReader { proxy in
             ZStack {
-                StillSkyline(scenery: scenery, hasWeather: false)
+                StillSkyline(scenery: scenery)
                 if picture.hasWeather || highlight != nil {
                     // 开了「减弱动态效果」就停在一帧上
                     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in

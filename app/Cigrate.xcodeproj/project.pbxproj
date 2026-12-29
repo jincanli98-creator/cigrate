@@ -78,7 +78,7 @@
 		C100000000000000000000CF /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000CD /* InfoPlist.xcstrings */; };
 		C10000000000000000000025 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000024 /* PrivacyInfo.xcprivacy */; };
 		C10000000000000000000027 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000026 /* City.xcassets */; };
-		C10000000000000000000028 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000026 /* City.xcassets */; };
+		C10000000000000000000028 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000D2 /* City.xcassets */; };
 		C100000000000000000000AE /* CigrateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000051 /* CigrateWidget.swift */; };
 		C100000000000000000000AF /* WidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004A /* WidgetFace.swift */; };
 		C100000000000000000000B0 /* CityPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000047 /* CityPicture.swift */; };
@@ -207,6 +207,7 @@
 		C1000000000000000000006A /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		C1000000000000000000006B /* WidgetDigest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDigest.swift; sourceTree = "<group>"; };
 		C10000000000000000000026 /* City.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = City.xcassets; sourceTree = "<group>"; };
+		C100000000000000000000D2 /* City.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = City.xcassets; sourceTree = "<group>"; };
 		C1000000000000000000001D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C100000000000000000000CC /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C100000000000000000000CD /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
@@ -314,6 +315,7 @@
 			isa = PBXGroup;
 			children = (
 				C10000000000000000000051 /* CigrateWidget.swift */,
+				C100000000000000000000D2 /* City.xcassets */,
 				C1000000000000000000001F /* Info.plist */,
 				C10000000000000000000021 /* CigrateWidget.entitlements */,
 			);

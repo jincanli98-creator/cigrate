@@ -32,7 +32,8 @@ struct NightProvider: AppIntentTimelineProvider {
         NightEntry(date: .now, journal: WidgetShare.journal() ?? fallback(isPreview: context.isPreview))
     }
 
-    /// 现在一格，往后七天每天零点各一格：过了零点天数会变、天色会变，不用等 App 打开。
+    /// 现在一格，往后三天每天零点各一格：过了零点天数会变、天色会变，不用等 App 打开。用完了系统自己会再来要；
+    /// 每一格都带着一张图，排得太多小组件的内存不够（一共 30 MB）。
     /// App 里记录一变也会叫小组件重画（WidgetShare.publish）。
     func timeline(for configuration: NightIntent, in context: Context) async -> Timeline<NightEntry> {
         let now = Date.now
@@ -44,7 +45,7 @@ struct NightProvider: AppIntentTimelineProvider {
         let calendar = Calendar.current
         var entries = [NightEntry(date: now, journal: journal)]
         var day = calendar.startOfDay(for: now)
-        for _ in 0..<7 {
+        for _ in 0..<3 {
             day = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
             entries.append(NightEntry(date: day, journal: journal))
         }

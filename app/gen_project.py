@@ -36,7 +36,8 @@ CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift",
               "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "BlowGauge.swift", "SoundSynth.swift",
               "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
               "Backup.swift", "WidgetDigest.swift"]
-# 窗外那座城的几张底图：记录页和小组件上都有它，两边都打包进去（怎么来的见 prototype/close/city.html）
+# 窗外那座城的几张底图（怎么来的见 prototype/close/city.html）：记录页和小组件上都有它。App 里一份大的（app/），
+# 小组件自己一份小的（app/CigrateWidget/，gen_widget_city.py 缩出来的）：小组件只给 30 MB 内存。
 CITY = "City.xcassets"
 # 界面文字和 Info.plist 里给用户看的文字
 CATALOGS = ["Localizable.xcstrings", "InfoPlist.xcstrings"]
@@ -70,6 +71,7 @@ widget_build = {name: new_id() for name in WIDGET_FILES + SHARED_FILES + CORE_FI
 catalog_ref = {name: new_id() for name in CATALOGS}
 catalog_build = {name: new_id() for name in CATALOGS}
 widget_catalog_build = {name: new_id() for name in CATALOGS}
+ids["ref_widget_city"] = new_id()
 
 L = []
 w = L.append
@@ -87,8 +89,8 @@ w(f"\t\t{ids['build_assets']} /* Assets.xcassets in Resources */ = {{isa = PBXBu
 for name in CATALOGS:
     w(f"\t\t{catalog_build[name]} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {catalog_ref[name]} /* {name} */; }};")
 w(f"\t\t{ids['build_privacy']} /* {PRIVACY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_privacy']} /* {PRIVACY} */; }};")
-for key in ["build_city", "widget_build_city"]:
-    w(f"\t\t{ids[key]} /* {CITY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids['ref_city']} /* {CITY} */; }};")
+for key, source in [("build_city", "ref_city"), ("widget_build_city", "ref_widget_city")]:
+    w(f"\t\t{ids[key]} /* {CITY} in Resources */ = {{isa = PBXBuildFile; fileRef = {ids[source]} /* {CITY} */; }};")
 for name in WIDGET_FILES + SHARED_FILES + CORE_FILES:
     w(f"\t\t{widget_build[name]} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {ref[name]} /* {name} */; }};")
 for name in CATALOGS:
@@ -127,7 +129,8 @@ for name in APP_FILES + WIDGET_FILES + CORE_FILES:
     # 名字里带加号的要加引号
     path = f'"{name}"' if "+" in name else name
     w(f'\t\t{ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {kind}; path = {path}; sourceTree = "<group>"; }};')
-w(f'\t\t{ids["ref_city"]} /* {CITY} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {CITY}; sourceTree = "<group>"; }};')
+for key in ["ref_city", "ref_widget_city"]:
+    w(f'\t\t{ids[key]} /* {CITY} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {CITY}; sourceTree = "<group>"; }};')
 w(f'\t\t{ids["ref_assets"]} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; }};')
 for name in CATALOGS:
     w(f'\t\t{catalog_ref[name]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = {name}; sourceTree = "<group>"; }};')
@@ -191,6 +194,7 @@ w("\t\t\tisa = PBXGroup;")
 w("\t\t\tchildren = (")
 for name in WIDGET_FILES:
     w(f"\t\t\t\t{ref[name]} /* {name} */,")
+w(f"\t\t\t\t{ids['ref_widget_city']} /* {CITY} */,")
 w(f"\t\t\t\t{ids['ref_widget_plist']} /* Info.plist */,")
 w(f"\t\t\t\t{ids['ref_widget_entitlements']} /* CigrateWidget.entitlements */,")
 w("\t\t\t);")
@@ -526,7 +530,7 @@ missing = [path for path in
            [os.path.join(root, "app", "Cigrate", name)
             for name in APP_FILES + CATALOGS + [PRIVACY, "Info.plist", "Assets.xcassets", "Cigrate.entitlements"]]
            + [os.path.join(root, "app", "CigrateWidget", name)
-              for name in WIDGET_FILES + ["Info.plist", "CigrateWidget.entitlements"]]
+              for name in WIDGET_FILES + [CITY, "Info.plist", "CigrateWidget.entitlements"]]
            + [os.path.join(root, "core", "Sources", "CigrateCore", name) for name in CORE_FILES]
            + [os.path.join(root, "app", CITY)]
            if not os.path.exists(path)]

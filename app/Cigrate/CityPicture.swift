@@ -1,21 +1,43 @@
 import SwiftUI
+import UIKit
 
 // 这个文件同时编进 App 和小组件扩展（见 gen_project.py 的 SHARED_FILES）。
 
-/// 城市的全景，停在一帧上：窗边看出去的那座城，横着看得宽一点。小组件、记录页、开头那一页上都是它
-/// （记录页和开头的会动：SkylineView）。
+/// 城市的全景，停在一帧上：窗边看出去的那座城，横着看得宽一点。记录页、开头那一页上都是它
+/// （那两处的会动：SkylineView）；小组件上的是 WidgetSkyline。
 struct StillSkyline: View {
     /// 窗外是什么样。在哪不管它填的是什么，这里总是那座城。
     let scenery: Scenery
-    /// 雨和雪画不画：会动的那一种自己另画一层。
-    var hasWeather = true
 
     var body: some View {
         Canvas(opaque: true) { context, size in
             let picture = CityPicture(scenery: scenery)
-            picture.draw(context, size)
-            if hasWeather {
-                picture.drawWeather(context, size, time: 7)
+            picture.drawGround(context, size)
+            picture.drawLights(context, size)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 小组件上的那一幅。底下几张先合成一张，正好是那一格那么大：系统只收跟那一格差不多大的图，
+/// 大了整个小组件就是一片空白（只有真手机上会，模拟器、App 里都看不出来）；合成一张也省内存（小组件一共只给 30 MB）。
+struct WidgetSkyline: View {
+    let scenery: Scenery
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let picture = CityPicture(scenery: scenery)
+        GeometryReader { proxy in
+            ZStack {
+                Color.black
+                if let ground = picture.ground(proxy.size, scale: displayScale) {
+                    Image(decorative: ground, scale: 1)
+                        .resizable()
+                }
+                Canvas { context, size in
+                    picture.drawLights(context, size)
+                    picture.drawWeather(context, size, time: 7)
+                }
             }
         }
         .accessibilityHidden(true)
@@ -74,32 +96,71 @@ struct CityPicture {
         return ("City30", "City30", 0)
     }
 
-    // MARK: - 画
-
-    func draw(_ context: GraphicsContext, _ size: CGSize) {
-        let frame = Frame(size)
-        let whole = CGRect(origin: frame.point(-Self.wide / 2, Self.top),
-                           size: CGSize(width: Self.wide * frame.unit, height: Self.high * frame.unit))
+    /// 底下是哪几张叠起来的：叫什么、叠上去几成、是不是加上去的光。
+    private var layers: [(name: String, much: Double, isLight: Bool)] {
         let (one, next, much) = sky
-        context.draw(Image(one), in: whole)
+        var all = [(name: one, much: 1.0, isLight: false)]
         if much > 0 {
-            var over = context
-            over.opacity = much
-            over.draw(Image(next), in: whole)
+            all.append((name: next, much: much, isLight: false))
         }
         if scenery.isChristmas {
             // 楼顶上积的雪、那棵亮着灯的树：该下雨的日子下的是大雪，积得厚
-            var over = context
-            over.blendMode = .plusLighter
-            over.opacity = scenery.isRaining ? 1 : 0.6
-            over.draw(Image("CitySnow"), in: whole)
+            all.append((name: "CitySnow", much: scenery.isRaining ? 1 : 0.6, isLight: true))
         }
+        return all
+    }
+
+    /// 底图整张铺在哪：一格里只露出当中一块。
+    private func area(_ size: CGSize) -> CGRect {
+        let frame = Frame(size)
+        return CGRect(origin: frame.point(-Self.wide / 2, Self.top),
+                      size: CGSize(width: Self.wide * frame.unit, height: Self.high * frame.unit))
+    }
+
+    // MARK: - 画
+
+    /// 底下那几张。
+    func drawGround(_ context: GraphicsContext, _ size: CGSize) {
+        let whole = area(size)
+        for layer in layers {
+            var over = context
+            over.opacity = layer.much
+            over.blendMode = layer.isLight ? .plusLighter : .normal
+            over.draw(Image(layer.name), in: whole)
+        }
+    }
+
+    /// 底下那几张合成一张，正好铺满这一格（见 WidgetSkyline）。底图没那么细的话不往大里放。
+    func ground(_ size: CGSize, scale: CGFloat) -> CGImage? {
+        let whole = area(size), pictures = layers.compactMap { layer in
+            UIImage(named: layer.name)?.cgImage.map { (image: $0, much: layer.much, isLight: layer.isLight) }
+        }
+        guard whole.width > 1, let first = pictures.first else { return nil }
+        let fine: CGFloat = min(scale, CGFloat(first.image.width) / whole.width)
+        let wide = Int((size.width * fine).rounded()), high = Int((size.height * fine).rounded())
+        guard wide > 0, high > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let page = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        page.interpolationQuality = .high
+        // 它的 y 是从下往上的
+        let place = CGRect(x: whole.minX * fine, y: (size.height - whole.maxY) * fine, width: whole.width * fine,
+                           height: whole.height * fine)
+        for picture in pictures {
+            page.setAlpha(picture.much)
+            page.setBlendMode(picture.isLight ? .plusLighter : .normal)
+            page.draw(picture.image, in: place)
+        }
+        return page.makeImage()
+    }
+
+    /// 盖在底图上的：底边暗一点，再是你点亮的那些窗。
+    func drawLights(_ context: GraphicsContext, _ size: CGSize) {
         // 底下暗一点：上面要写字
         context.fill(Path(CGRect(origin: .zero, size: size)),
                      with: .linearGradient(Gradient(colors: [Color.black.opacity(0), Color.black.opacity(0.34)]),
                                            startPoint: CGPoint(x: 0, y: size.height * 0.4),
                                            endPoint: CGPoint(x: 0, y: size.height)))
-        drawWindows(context, frame)
+        drawWindows(context, Frame(size))
     }
 
     /// 你点亮的窗。最近的几扇最亮，早的慢慢暗一点（还亮着）。
