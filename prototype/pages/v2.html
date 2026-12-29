@@ -8,7 +8,8 @@
   第二版（2026-12-30）：第一版用户说不好看——棕底上的棕色块，城市以下全是小字和细条，像后台报表。
   这一版的想法：那座城一直在整页的后面（虚成一片光斑），上面是一块块半透明的玻璃；颜色跟窗边一样是深蓝的夜配金色的灯；
   东西少一点、大一点，一块里只说一件事，能画成图的不写成字。
-  打开：v2.html?p=stats&scroll=0（scroll 是往下滚了多少）、?p=settings、?p=poster（另一个路子：一打开整屏都是城）。
+  用户看了说「先这样吧」，又问底下那条 Dock 怎么没了：加回来了，浮在底下的一条玻璃（窗边、记录、设置），顶上那行小字去掉。
+  打开：v2.html?p=stats&scroll=0（scroll 是往下滚了多少）、?p=settings。
 -->
 <style>
   :root {
@@ -29,7 +30,7 @@
 
   .scroll { position: absolute; left: 0; right: 0; top: 0; }
   .clip { position: absolute; inset: 0; overflow: hidden; }
-  .clip.on { -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 84px, #000 124px); }
+  .clip.on { -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 40px, #000 84px); }
 
   .status { position: absolute; z-index: 9; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between; font: 600 16px "Segoe UI", sans-serif; }
   .bar { position: absolute; z-index: 8; top: 54px; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: space-between;
@@ -38,14 +39,26 @@
   .bar .name { position: absolute; left: 0; right: 0; text-align: center; font-size: 17px; letter-spacing: .3em; padding-left: .3em; text-shadow: 0 0 10px rgba(0,0,0,.8); }
   .shade { position: absolute; z-index: 7; top: 0; left: 0; right: 0; height: 130px; background: linear-gradient(180deg, rgba(5,6,12,.8), rgba(5,6,12,0)); }
 
+  /* 底下那条 Dock：浮着的一条玻璃，三样，正在的那一页是金色的。 */
+  .dock { position: absolute; z-index: 9; left: 50%; bottom: 26px; transform: translateX(-50%); height: 62px; padding: 0 8px; display: flex; align-items: center; gap: 2px;
+          border-radius: 31px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(180deg, rgba(64,66,92,.5), rgba(20,20,34,.66));
+          backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.45); }
+  .dock a { width: 78px; height: 48px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            font-size: 11px; letter-spacing: .1em; color: rgba(246,240,229,.6); }
+  .dock a svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .dock a.on { color: var(--gold2); background: rgba(243,188,107,.13); text-shadow: 0 0 12px rgba(243,188,107,.5); }
+  .dock a.on svg { filter: drop-shadow(0 0 5px rgba(243,188,107,.55)); }
+
   /* 顶上清楚的那一幅：往下一点点化进后面那片光斑里。 */
-  .hero { position: relative; height: 452px; }
-  .hero .pic { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 58%, rgba(0,0,0,0) 100%); }
-  .hero .pic img { position: absolute; width: 753.3px; height: 472px; left: -181.6px; top: -10px; }
+  .hero { position: relative; height: 532px; }
+  .hero .pic { position: absolute; inset: 0 0 -40px 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0,0,0,0) 100%); }
+  .hero .pic::after { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(180deg, rgba(5,6,12,.66) 0, rgba(5,6,12,.12) 17%, rgba(5,6,12,0) 34%, rgba(5,6,12,.34) 68%, rgba(5,6,12,.5) 100%); }
+  .hero .pic img { position: absolute; width: 933.3px; height: 584.9px; left: -271.7px; top: -12px; }
   .hero .mine { position: absolute; width: 3px; height: 3.4px; background: #FFC470; box-shadow: 0 0 7px 2px rgba(255,196,112,.75); }
-  .hero .foot { position: absolute; left: 24px; right: 24px; bottom: 6px; }
+  .hero .foot { position: absolute; left: 24px; right: 24px; bottom: 8px; }
   .hero .row { display: flex; align-items: flex-end; justify-content: space-between; }
-  .days .num { font-size: 118px; line-height: .8; letter-spacing: -.03em; font-weight: 300; text-shadow: 0 2px 24px rgba(0,0,0,.55); }
+  .days .num { font-size: 132px; line-height: .8; letter-spacing: -.03em; font-weight: 300; text-shadow: 0 2px 24px rgba(0,0,0,.55); }
   .days .cap { margin-top: 14px; font-size: 15px; color: rgba(246,240,229,.92); }
   .dawn { text-align: right; }
   .dawn .num { font-size: 32px; line-height: 1; }
@@ -57,14 +70,14 @@
   .track svg { position: absolute; bottom: 14px; width: 15px; height: 15px; margin-left: -7.5px; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .track .past { stroke: var(--gold); } .track .ahead { stroke: rgba(255,255,255,.4); }
 
-  .hint { display: flex; justify-content: space-between; gap: 10px; padding: 14px 26px 0; font-size: 13px; color: var(--dim); }
+  .hint { display: flex; justify-content: space-between; gap: 10px; padding: 12px 2px 0; font-size: 13px; color: var(--dim); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
   .hint b { font-weight: 400; color: var(--gold); white-space: nowrap; }
 
-  .grid { padding: 18px 16px 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid { padding: 14px 16px 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .wide { grid-column: 1 / 3; }
 
   /* 一块玻璃：半透明，后面的光透过来；上沿一道很细的亮边。 */
-  .tile { position: relative; border-radius: 28px; padding: 20px; border: 1px solid rgba(255,255,255,.1);
+  .tile { position: relative; border-radius: 28px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.1);
           background: linear-gradient(180deg, rgba(58,60,84,.34), rgba(22,22,36,.46)); backdrop-filter: blur(24px) saturate(1.4);
           box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 32px rgba(0,0,0,.22); }
   .tile h3 { font-size: 13px; font-weight: 400; letter-spacing: .1em; color: var(--dim); display: flex; justify-content: space-between; align-items: baseline; }
@@ -72,11 +85,11 @@
 
   /* 今天 */
   .today .top { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
-  .today .big { font-size: 76px; line-height: .86; color: var(--gold2); text-shadow: 0 0 28px rgba(255,190,110,.35); }
+  .today .big { font-size: 66px; line-height: .86; color: var(--gold2); text-shadow: 0 0 28px rgba(255,190,110,.35); }
   .panes { display: flex; gap: 6px; padding-bottom: 8px; }
   .panes i { width: 20px; height: 27px; border-radius: 3px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.07); }
   .panes i.on { background: linear-gradient(180deg, #FFE3AE, #F5B55C); border-color: transparent; box-shadow: 0 0 14px 2px rgba(255,190,105,.6); }
-  .three { display: flex; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.09); }
+  .three { display: flex; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.09); }
   .three div { flex: 1; }
   .three .num { font-size: 24px; line-height: 1.1; }
   .three .cap { font-size: 12px; margin-top: 3px; letter-spacing: 0; }
@@ -123,7 +136,8 @@
   .clockrow .txt .num { font-size: 26px; color: var(--gold2); }
 
   /* ——— 设置 ——— */
-  .set { padding: 112px 16px 60px; }
+  .set { padding: 64px 16px 130px; }
+  .set h1 { font: 400 34px var(--serif), var(--sans); letter-spacing: .12em; padding: 0 10px 22px; }
   .group { margin-top: 24px; }
   .group:first-child { margin-top: 0; }
   .group > .cap { display: block; padding: 0 10px 9px; letter-spacing: .1em; }
@@ -171,8 +185,14 @@ const icon = {
   rise: '<path d="M1.5 12.5h12M4.3 12.5a3.2 3.2 0 016.4 0M7.5 5.2V3.4M3 7l-1.1-1.1M12 7l1.1-1.1"/>',
   sun: '<circle cx="7.5" cy="7.5" r="2.7"/><path d="M7.5 1.6v1.5M7.5 11.9v1.5M1.6 7.5h1.5M11.9 7.5h1.5M3.3 3.3l1.1 1.1M10.6 10.6l1.1 1.1M3.3 11.7l1.1-1.1M10.6 4.4l1.1-1.1"/>',
 };
-const bar = (name, other) => `<div class="shade"></div><div class="status"><span>9:41</span><span></span></div>
-  <div class="bar"><a>${icon.back}窗边</a><div class="name">${name}</div><a>${other}</a></div>`;
+const dockIcon = {
+  ritual: '<rect x="4" y="3" width="14" height="16" rx="2.4"/><path d="M11 3v16M4 11h14"/>',
+  stats: '<path d="M3.500 19V8.500l6-3V19M9.500 19V3.500l9 4.500V19M2 19h18M6 11v.1M6 14.500v.1M13 10v.1M13 13.500v.1M16 11.500v.1M16 15v.1"/>',
+  settings: '<circle cx="11" cy="11" r="2.800"/><path d="M11 2.500l1.300 2.300 2.600-.600.900 2.500 2.500.900-.600 2.600 2.300 1.300-2.300 1.300.600 2.600-2.500.900-.900 2.500-2.600-.600L11 20.500l-1.300-2.300-2.600.600-.900-2.500-2.500-.900.600-2.600L2 11.500l2.300-1.300-.600-2.600 2.500-.900.900-2.500 2.600.600z"/>',
+};
+const bar = (name) => `<div class="status"><span>9:41</span><span></span></div>
+  <div class="dock">${[['ritual', '窗边'], ['stats', '记录'], ['settings', '设置']].map(([k, t]) =>
+    `<a class="${t === name ? 'on' : ''}"><svg viewBox="0 0 22 22">${dockIcon[k]}</svg>${t}</a>`).join('')}</div>`;
 const day = 11, at = (d) => (d / 30 * 100).toFixed(2) + '%';
 const mark = (d, name) => `<svg viewBox="0 0 15 15" class="${d <= day ? 'past' : 'ahead'}" style="left:${at(d)}">${icon[name]}</svg>`;
 const track = `<div class="track"><div class="rail"></div><div class="done" style="width:${at(day)}"></div>
@@ -200,15 +220,15 @@ function ringSvg(size, share, w = 9) {
 function stats() {
   const mine = [[61, 318], [88, 352], [120, 300], [146, 366], [171, 331], [205, 308], [232, 356], [256, 322], [283, 344], [309, 301],
     [330, 362], [96, 280], [188, 276], [271, 286], [141, 258], [224, 250], [300, 262], [52, 372], [351, 332], [76, 246]]
-    .map(([x, y]) => `<i class="mine" style="left:${x}px;top:${y + 8}px"></i>`).join('');
-  return `<div class="back"><img src="${city}"></div>${bar('记录', '设置')}
+    .map(([x, y]) => `<i class="mine" style="left:${x}px;top:${Math.round(y * 1.2) + 30}px"></i>`).join('');
+  return `<div class="back"><img src="${city}"></div>${bar('记录')}
   <div class="clip ${scroll ? 'on' : ''}"><div class="scroll" style="transform:translateY(${-scroll}px)">
     <div class="hero"><div class="pic"><img src="${city}">${mine}</div>
       <div class="foot"><div class="row">
         <div class="days"><div class="num">${day}</div><div class="cap">没抽真烟的日子</div></div>
-        <div class="dawn"><div class="num">${30 - day}</div><div class="cap">离天亮的天数</div></div></div>${track}</div>
+        <div class="dawn"><div class="num">${30 - day}</div><div class="cap">离天亮的天数</div></div></div>${track}
+        <div class="hint"><span>点一扇亮着的窗，看是哪一晚点亮的</span><b>看最近的一根</b></div></div>
     </div>
-    <div class="hint"><span>点一扇亮着的窗，看是哪一晚点亮的</span><b>看最近的一根</b></div>
     <div class="grid">
       <div class="tile wide today"><h3>今天忍住的次数</h3>${today('top')}${three}</div>
       <button class="real">我抽了一根真烟</button>
@@ -296,8 +316,8 @@ function settings() {
     coin: '<rect x="2.5" y="6" width="17" height="10" rx="2"/><circle cx="11" cy="11" r="2.4"/>',
   };
   const g = (n) => `<svg viewBox="0 0 22 22">${I[n]}</svg>`, sw = (on = true) => `<i class="sw ${on ? '' : 'off'}"></i>`, pm = '<span class="pm"><b>−</b><i></i><b>+</b></span>';
-  return `<div class="back"><img src="${city}" style="filter:blur(38px) saturate(1.2) brightness(.5)"></div>${bar('设置', '记录')}
-  <div class="scroll" style="transform:translateY(${-scroll}px)"><div class="set">
+  return `<div class="back"><img src="${city}" style="filter:blur(38px) saturate(1.2) brightness(.5)"></div>${bar('设置')}
+  <div class="scroll" style="transform:translateY(${-scroll}px)"><div class="set"><h1>设置</h1>
     <div class="group"><span class="cap">抽烟习惯</span><div class="rows">
       <div class="r">${g('count')}<span class="t">以前一天抽 20 根</span>${pm}</div>
       <div class="r">${g('pack')}<span class="t">一包 20 根</span>${pm}</div>
@@ -318,18 +338,7 @@ function settings() {
   </div></div>`;
 }
 
-function poster() {
-  const shot = q.get('img');
-  return `<div class="poster"><div class="full"><img src="${shot}"></div>${bar('记录', '设置')}
-    <div class="mid"><div class="row" style="display:flex;align-items:flex-end;justify-content:space-between">
-        <div class="days"><div class="num">${day}</div><div class="cap">没抽真烟的日子</div></div>
-        <div class="dawn"><div class="num">${30 - day}</div><div class="cap">离天亮的天数</div></div></div>${track}</div>
-    <div class="sheet"><div class="grab"></div>
-      <div class="tile-h" style="font-size:13px;letter-spacing:.1em;color:var(--dim)">今天忍住的次数</div>
-      ${today('line')}${three}<div class="more">往上划，看全部</div></div></div>`;
-}
-
-document.body.innerHTML = page === 'settings' ? settings() : page === 'poster' ? poster() : stats();
+document.body.innerHTML = page === 'settings' ? settings() : stats();
 drawWeeks(); drawClock();
 </script>
 </body>

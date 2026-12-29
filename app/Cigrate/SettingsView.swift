@@ -4,12 +4,19 @@ import UniformTypeIdentifiers
 
 /// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
 /// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
-/// 样子是 2026-12-29 重做的（见 PageStyle）：不用系统的灰列表，自己排——一组一块淡底，每一行前面一个小图标，
-/// 开关是琥珀色的。版式在 prototype/pages/index.html。这一页是静止的，系统的开关、加减、输入框在这里照常能用
-/// （不能用的是盖在「窗边」上面的东西，见 AGENTS.md）。
+/// 样子是 2026-12-30 的第二版（见 PageStyle）：不用系统的灰列表，自己排——后面是虚掉的那座城，一组一块玻璃，
+/// 每一行前面一个金色的小图标，开关是金色的；底下是 Dock。版式在 prototype/pages/v2.html。
+/// 这一页是静止的，系统的开关、加减、输入框在这里照常能用（不能用的是盖在「窗边」上面的东西，见 AGENTS.md）。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
+    /// 「抽烟习惯」那一组的标记：填钱、填那句话的时候把它滚到上面。
+    private static let habitsRow = "habits"
+
+    /// 能打字的那两处。
+    private enum Field {
+        case price, reason
+    }
 
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.language) private var language = ""
@@ -36,62 +43,69 @@ struct SettingsView: View {
     @State private var isConfirmingRestore = false
     /// 选的文件读不出来。
     @State private var backupFailed = false
-    /// 往下滚了没有：滚了，顶上那一行垫实。
+    /// 往上滚了没有：滚了，状态栏那一截盖上。
     @State private var isScrolled = false
-    /// 去「窗边」、去「记录」：这一页没有标签栏，靠顶上那一行小字。
+    /// 正在哪一处打字。
+    @FocusState private var field: Field?
+    /// 去「窗边」、去「记录」（底下那条 Dock）。
     let go: (RootTab) -> Void
 
     var body: some View {
         NavigationStack {
-            GeometryReader { proxy in
-                let top = proxy.safeAreaInsets.top
-                ZStack(alignment: .top) {
-                    ScrollViewReader { scroller in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 26) {
-                                habits
-                                feel
-                                bodily
-                                oddities
-                                tongue
-                                widget
-                                backups
-                                if isTestBuild {
-                                    testing
-                                }
-                                about
+            PageFrame(scenery: store.journal.scenery(place: .rooftop, now: .now), current: .settings, shade: 0.2,
+                      isScrolled: isScrolled, go: go) { space in
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            Text(tr("设置"))
+                                .font(Theme.serif(34, .regular))
+                                .tracking(Ink.tracking(34, 0.12))
+                                .foregroundStyle(PageLook.ink)
+                                .padding(.horizontal, 10)
+                                .accessibilityAddTraits(.isHeader)
+                            habits
+                                .id(SettingsView.habitsRow)
+                            feel
+                            bodily
+                            oddities
+                            tongue
+                            widget
+                            backups
+                            if isTestBuild {
+                                testing
                             }
-                            .padding(.horizontal, PageLook.side)
-                            .padding(.top, top + PageLook.barHeight + 14)
-                            .padding(.bottom, 44)
-                            .background(alignment: .top) {
-                                ScrollMark(isScrolled: $isScrolled)
-                            }
+                            about
                         }
-                        .coordinateSpace(.named(PageLook.space))
-                        .scrollDismissesKeyboard(.interactively)
-                        .task {
-                            micAccess = Breath.access
-                            isTestBuild = await BuildInfo.isTestBuild()
-                            if PreviewScreen.requested == .settingsMore {
-                                // 云端截下半截：等这一页排好了再滚到底
-                                try? await Task.sleep(for: .milliseconds(600))
-                                scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
+                        .padding(.horizontal, PageLook.side)
+                        .padding(.top, space.top + 10)
+                        .padding(.bottom, space.dockRoom)
+                        .background(alignment: .top) {
+                            ScrollMark(isScrolled: $isScrolled)
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .coordinateSpace(.named(PageLook.space))
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: field) { _, now in
+                        // 键盘出来的时候这一页不跟着缩（见 PageFrame）：把正在填的那一组挪到上面，键盘挡不着
+                        if now != nil {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                scroller.scrollTo(SettingsView.habitsRow, anchor: UnitPoint(x: 0.5, y: 0.14))
                             }
                         }
                     }
-                    PageBar(title: tr("设置"), other: tr("记录"), top: top, isSolid: isScrolled) {
-                        go(.ritual)
-                    } onOther: {
-                        go(.stats)
+                    .task {
+                        micAccess = Breath.access
+                        isTestBuild = await BuildInfo.isTestBuild()
+                        if PreviewScreen.requested == .settingsMore {
+                            // 云端截下半截：等这一页排好了再滚到底
+                            try? await Task.sleep(for: .milliseconds(600))
+                            scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
+                        }
                     }
                 }
-                .ignoresSafeArea(edges: .top)
-                .modifier(PageArrival())
             }
-            .background(SettingsGlow())
             .toolbar(.hidden, for: .navigationBar)
-            .toolbar(.hidden, for: .tabBar)
             .alert(tr("用这份备份换掉现在的记录？"), isPresented: $isConfirmingRestore,
                    presenting: pendingBackup) { backup in
                 Button(tr("换上"), role: .destructive) {
@@ -128,15 +142,16 @@ struct SettingsView: View {
                 SettingTitle(icon: "banknote", title: tr("一包多少钱"))
                 // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
                 Text(Money.symbol)
-                    .foregroundStyle(Theme.secondary)
+                    .foregroundStyle(PageLook.dim)
                     .accessibilityHidden(true)
                 Spacer(minLength: 8)
                 TextField("", value: packPrice, format: .number)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
-                    .font(Theme.serif(19))
-                    .foregroundStyle(Theme.text)
+                    .font(Theme.serif(20, .regular))
+                    .foregroundStyle(PageLook.ink)
                     .frame(width: 100)
+                    .focused($field, equals: .price)
                     .accessibilityLabel(tr("一包多少钱"))
             }
             .frame(minHeight: SettingRow.height)
@@ -144,10 +159,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("为什么想少抽"))
                     .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                    .foregroundStyle(PageLook.dim)
                 TextField(tr("写一句给自己看，可以不写"), text: reason, axis: .vertical)
                     .lineLimit(1...3)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(PageLook.ink)
+                    .focused($field, equals: .reason)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 14)
@@ -221,7 +237,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .tint(Theme.secondary)
+                .tint(PageLook.dim)
             }
             .frame(minHeight: SettingRow.height)
         }
@@ -239,7 +255,7 @@ struct SettingsView: View {
                     .accessibilityHidden(true)
                 Text(tr("长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"))
                     .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
+                    .foregroundStyle(PageLook.dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -313,7 +329,7 @@ struct SettingsView: View {
             }
             Text(tr("版本") + " " + appVersion)
                 .font(.caption)
-                .foregroundStyle(Theme.secondary.opacity(0.7))
+                .foregroundStyle(PageLook.faint)
                 .frame(maxWidth: .infinity)
                 .id(SettingsView.bottomRow)
         }
@@ -414,24 +430,12 @@ struct SettingsView: View {
     }
 }
 
-/// 这一页的底：深色上面，顶上透出一团火光。
-private struct SettingsGlow: View {
-    var body: some View {
-        ZStack {
-            Theme.background
-            RadialGradient(colors: [Theme.ember.opacity(0.16), Theme.ember.opacity(0)],
-                           center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: 340)
-        }
-        .ignoresSafeArea()
-    }
-}
-
 private enum SettingRow {
     /// 一行至少多高。
-    static let height: CGFloat = 54
+    static let height: CGFloat = 56
 }
 
-/// 一组：上面可以有一个小标题，当中一块淡底装着几行（行和行之间自己放 PageRule），底下可以有一段说明。
+/// 一组：上面可以有一个小标题，当中一块玻璃装着几行（行和行之间自己放 PageRule），底下可以有一段说明。
 private struct SettingsGroup<Content: View>: View {
     var title: String?
     var note: String?
@@ -441,39 +445,36 @@ private struct SettingsGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
                 PageLabel(title)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 10)
                     .padding(.bottom, 9)
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(spacing: 0) {
                 content
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)
-            .background(PageLook.ground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(GlassPane(radius: 26))
             if let note {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 6)
+                PageNote(note)
+                    .padding(.horizontal, 10)
                     .padding(.top, 9)
             }
         }
     }
 }
 
-/// 一行的名目：前面一个琥珀色的小图标，后面是字。
+/// 一行的名目：前面一个金色的小图标，后面是字。
 private struct SettingTitle: View {
     let icon: String
     let title: String
-    var color = Theme.text
+    var color = PageLook.ink
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 13) {
             Image(systemName: icon)
                 .font(.system(size: 17))
-                .foregroundStyle(Theme.amber)
+                .foregroundStyle(PageLook.gold)
                 .frame(width: 26)
                 .accessibilityHidden(true)
             Text(title)
@@ -493,12 +494,12 @@ private struct SwitchRow: View {
         Toggle(isOn: $isOn) {
             SettingTitle(icon: icon, title: title)
         }
-        .tint(Theme.amber)
+        .tint(PageLook.gold)
         .frame(minHeight: SettingRow.height)
     }
 }
 
-/// 点一下做一件事的一行。isAction 的字是琥珀色的（「允许使用麦克风」「再说一遍怎么抽」），别的后面带一个小箭头。
+/// 点一下做一件事的一行。isAction 的字是金色的（「允许使用麦克风」「再说一遍怎么抽」），别的后面带一个小箭头。
 private struct TapRow: View {
     let icon: String
     let title: String
@@ -509,7 +510,8 @@ private struct TapRow: View {
     var body: some View {
         Button(action: run) {
             HStack(spacing: 8) {
-                SettingTitle(icon: icon, title: title, color: isAction ? Theme.amber : (isEnabled ? Theme.text : Theme.secondary))
+                SettingTitle(icon: icon, title: title,
+                             color: isAction ? PageLook.gold : (isEnabled ? PageLook.ink : PageLook.dim))
                 Spacer(minLength: 8)
                 if !isAction, isEnabled {
                     RowArrow()
@@ -535,7 +537,7 @@ private struct LinkLabel: View {
             if let value {
                 Text(value)
                     .font(.subheadline)
-                    .foregroundStyle(Theme.secondary)
+                    .foregroundStyle(PageLook.dim)
             }
             RowArrow()
         }
@@ -549,7 +551,7 @@ private struct RowArrow: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Theme.secondary.opacity(0.6))
+            .foregroundStyle(PageLook.faint)
             .accessibilityHidden(true)
     }
 }
