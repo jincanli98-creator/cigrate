@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import os
 import simd
 
 /// 显卡的几样小工具：开画布、一遍一遍地画、画一批小方片。照小样写（prototype/close/gpu.js）。
@@ -58,7 +59,6 @@ final class CloseGPU {
                 Recipe(name: "up", format: dull, blend: .add),
                 Recipe(name: "out", format: .bgra8Unorm),
                 Recipe(name: "still", format: .rgba8Unorm),
-                Recipe(name: "still", format: .bgra8Unorm, blend: .over),
             ]
             all += ["disc", "bgTown", "bgTrain", "bgPlane", "bgSea", "bgDark", "glass", "mix", "down", "up"].map {
                 Recipe(name: $0, format: dull)
@@ -97,6 +97,8 @@ final class CloseGPU {
     private static let frames = 3
     private let gate = DispatchSemaphore(value: CloseGPU.frames)
     private var pools: [any MTLBuffer] = []
+    /// 显卡画一帧花几秒（平滑过的）。它在自己的线程上报告，所以带一把锁。
+    private let meter = OSAllocatedUnfairLock(initialState: 0.0)
     private var turn = 0
     private var used = 0
 
@@ -200,16 +202,51 @@ final class CloseGPU {
         if let drawable {
             commands.present(drawable)
         }
-        let gate = self.gate
-        commands.addCompletedHandler { @Sendable _ in
+        let gate = self.gate, meter = self.meter
+        commands.addCompletedHandler { @Sendable done in
+            let seconds: Double = done.gpuEndTime - done.gpuStartTime
+            meter.withLock { $0 += (seconds - $0) * 0.1 }
             gate.signal()
         }
         commands.commit()
         self.commands = nil
     }
 
+    /// 显卡画一帧要几秒：太慢了，外面就少画几个点。
+    var cost: Double {
+        meter.withLock { $0 }
+    }
+
+    /// 换了画多少个点：重新算起。
+    func forgetCost() {
+        meter.withLock { $0 = 0 }
+    }
+
     /// 把一张画布（rgba8）读回来，会等显卡画完。这一帧就到这儿，不用再 end()。
     func read(_ canvas: Canvas) -> CGImage? {
+        let copy = copyOut(canvas)
+        finish()
+        return image(copy, canvas)
+    }
+
+    /// 也是读回来，不卡在这儿等：显卡画完了再回来拿（选款的小样，一张接一张）。
+    func readLater(_ canvas: Canvas) async -> CGImage? {
+        let copy = copyOut(canvas)
+        rest()
+        let commands = running(), gate = self.gate
+        self.commands = nil
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            commands.addCompletedHandler { @Sendable _ in
+                gate.signal()
+                done.resume()
+            }
+            commands.commit()
+        }
+        return image(copy, canvas)
+    }
+
+    /// 让显卡把画布抄一份到处理器看得到的地方。
+    private func copyOut(_ canvas: Canvas) -> (any MTLBuffer)? {
         rest()
         let w = canvas.width, h = canvas.height, row = w * 4
         let copy = device.makeBuffer(length: row * h, options: .storageModeShared)
@@ -219,7 +256,11 @@ final class CloseGPU {
                       destinationBytesPerImage: row * h)
             blit.endEncoding()
         }
-        finish()
+        return copy
+    }
+
+    private func image(_ copy: (any MTLBuffer)?, _ canvas: Canvas) -> CGImage? {
+        let w = canvas.width, h = canvas.height, row = w * 4
         guard let copy, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let provider = CGDataProvider(data: Data(bytes: copy.contents(), count: row * h) as CFData) else { return nil }
         return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row, space: space,

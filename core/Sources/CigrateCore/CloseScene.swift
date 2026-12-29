@@ -87,6 +87,19 @@ struct CloseScene: Sendable {
         var hang = 0.0
     }
 
+    /// 挑款式、自己做的时候，把烟或者打火机举到眼前转着看。
+    struct Stand: Equatable, Sendable {
+        enum Item: Equatable, Sendable {
+            case cigarette, lighter
+        }
+
+        var item = Item.cigarette
+        /// 点着给你看：打火机开盖、打着火；烟冒着细烟（看烟雾是什么颜色）。
+        var isBurning = false
+        /// 从屏幕顶上往下露出来多高：再往下让面板挡着。
+        var room = 400.0
+    }
+
     // MARK: - 外面告诉它的
 
     /// 用的是什么烟、什么打火机。
@@ -200,6 +213,18 @@ struct CloseScene: Sendable {
     private(set) var fresh = 0.0
     private(set) var isWindowLit = false
     private(set) var windowsBefore = 0
+
+    // 举起来看
+    private(set) var stand: Stand?
+    private(set) var room = 400.0
+    /// 烟、打火机各举上来几成；点着看的时候往下让出地方几成；烟头的火星亮起来几成。
+    private(set) var raised = V2.zero
+    private(set) var lowered = 0.0
+    private(set) var embers = 0.0
+    /// 手指拨着转：绕着竖的转了多少、前后仰多少；松手以后还转着的劲。
+    private(set) var turn = V2.zero
+    private var spin = 0.0
+    private var grab: (start: V2, last: V2, held: Double)?
 
     // 空气、烟
     private(set) var air = AirGrid(width: 390)
@@ -435,7 +460,7 @@ struct CloseScene: Sendable {
         case .closed, .ending, .lighting:
             return .none
         case .waiting:
-            guard press == nil else { return .none }
+            guard press == nil, stand == nil else { return .none }
             if kit.cigarette.hasCapsule, !isCapsulePopped, !learned.contains(.capsule), clock > 2.1, clock < 7.5 {
                 return .capsule
             }
@@ -547,6 +572,8 @@ struct CloseScene: Sendable {
         strange = 0
         endStats = nil
         litTime = 0
+        embers = 0
+        grab = nil
         windowsBefore = scenery.resisted
         hasMoved = false
         move(to: scenery.place)
@@ -570,6 +597,9 @@ struct CloseScene: Sendable {
         let isNewKit = kit != self.kit, isNewPlace = scenery.place != place
         self.scenery = scenery
         guard phase == .waiting || phase == .closed else { return }
+        if kit.lighter.kind != self.kit.lighter.kind {
+            swapLighter()
+        }
         self.kit = kit
         windowsBefore = scenery.resisted
         if isNewKit || isNewPlace {
@@ -584,6 +614,11 @@ struct CloseScene: Sendable {
 
     /// 手指按下去。
     mutating func touchBegan(at p: V2) {
+        guard stand == nil else {
+            grab = (p, p, 0)
+            spin = 0
+            return
+        }
         lookTo = V2(K.clamp(p.x / (width / 2), -1, 1), K.clamp((p.y - 422) / 422, -1, 1))
         guard phase != .closed, phase != .ending else { return }
         if let press, press.isFinger { return }
@@ -606,6 +641,11 @@ struct CloseScene: Sendable {
 
     /// 手指挪了。
     mutating func touchMoved(to p: V2) {
+        if let held = grab {
+            twist(by: p - held.last)
+            grab?.last = p
+            return
+        }
         lookTo = V2(K.clamp(p.x / (width / 2), -1, 1), K.clamp((p.y - 422) / 422, -1, 1))
         guard var now = press, now.isFinger else { return }
         if now.held < 0.24, K.hypot(p.x - now.start.x, p.y - now.start.y) > 14, phase != .lighting {
@@ -621,6 +661,14 @@ struct CloseScene: Sendable {
 
     /// 手指抬起来（或者被系统打断）。
     mutating func touchEnded() {
+        if let held = grab {
+            grab = nil
+            let moved: Double = K.hypot(held.last.x - held.start.x, held.last.y - held.start.y)
+            if held.held < 0.3, moved < 10 {
+                stand?.isBurning.toggle()
+            }
+            return
+        }
         guard let now = press, now.isFinger else { return }
         release(now)
     }
@@ -638,6 +686,10 @@ struct CloseScene: Sendable {
     /// 没有手指，自己来（开着旁白的时候那几个按钮）：点着它，或者吸一口。
     mutating func act() {
         guard press == nil else { return }
+        if stand != nil {
+            stand?.isBurning.toggle()
+            return
+        }
         switch phase {
         case .waiting: begin(Press(source: .itself(until: nil)))
         case .smoking:
@@ -658,7 +710,9 @@ struct CloseScene: Sendable {
                 flick()
             }
         case .waiting:
-            if press == nil, visit == nil, lifted <= 0, kit.lighter.kind.hasLid {
+            if stand != nil {
+                stand?.isBurning.toggle()
+            } else if press == nil, visit == nil, lifted <= 0, kit.lighter.kind.hasLid {
                 visit = 0
             }
         case .closed, .lighting, .ending: break
@@ -735,7 +789,7 @@ struct CloseScene: Sendable {
     }
 
     mutating func popCapsule() {
-        guard phase == .waiting || phase == .smoking, kit.cigarette.hasCapsule, !isCapsulePopped else { return }
+        guard phase == .waiting || phase == .smoking, stand == nil, kit.cigarette.hasCapsule, !isCapsulePopped else { return }
         isCapsulePopped = true
         jerk = 0.35
         events.append(.capsule)
@@ -921,7 +975,8 @@ struct CloseScene: Sendable {
         travel(dt)
         settle(dt)
         letGo()
-        if phase == .waiting, isPressed, (press?.held ?? 0) > 0.12, lifted < 0.05 {
+        showOff(dt)
+        if phase == .waiting, isPressed, (press?.held ?? 0) > 0.12, lifted < 0.05, raised.y <= 0 {
             phase = .lighting
             clock = 0
             reach = 0
@@ -977,13 +1032,128 @@ struct CloseScene: Sendable {
         }
     }
 
+    // MARK: 举起来看
+
+    /// 举起来看：nil 是放下。没点着的时候才行。
+    mutating func raise(_ new: Stand?) {
+        guard new != stand, phase == .waiting || phase == .closed else { return }
+        if let new {
+            if raised == .zero {
+                turn = .zero
+                spin = 0
+            }
+            if let now = press, now.isFinger {
+                press = nil
+            }
+            room = new.room
+        } else {
+            clock = 0
+        }
+        grab = nil
+        stand = new
+    }
+
+    /// 手指拨着它转。
+    private mutating func twist(by d: V2) {
+        turn.x += d.x * 0.011
+        turn.y = K.clamp(turn.y + d.y * 0.006, -0.55, 0.55)
+        spin = K.clamp(d.x * 0.011 * 60, -9, 9)
+    }
+
+    /// 换了一类打火机：手上这个收下去，新的那个从底下拿上来，从头打。
+    private mutating func swapLighter() {
+        reach = 0
+        flame = 0
+        flameTo = 0
+        flameAge = 0
+        lid = 0
+        lidSpeed = 0
+        lidTo = 0
+        lidShutAt = nil
+        raised.y *= 0.4
+    }
+
+    private mutating func showOff(_ dt: Double) {
+        let now = phase == .waiting ? stand : nil
+        func climb(_ x: Double, _ isUp: Bool) -> Double {
+            K.clamp(x + (isUp ? dt / 0.55 : -dt / 0.4))
+        }
+        raised = V2(climb(raised.x, now?.item == .cigarette), climb(raised.y, now?.item == .lighter))
+        guard raised != .zero || now != nil else {
+            lowered = 0
+            embers = 0
+            return
+        }
+        let burns = now?.isBurning ?? false
+        lowered = K.go(lowered, burns ? 1 : 0, 6, dt)
+        embers = K.go(embers, burns && now?.item == .cigarette ? 1 : 0, burns ? 2.4 : 6, dt)
+        // 松了手还顺着转一会儿，停下来以后自己慢慢地转
+        grab?.held += dt
+        if grab == nil {
+            turn.x += spin * dt
+            spin = K.go(spin, isCalm ? 0 : 0.16, 1.6, dt)
+            turn.y = K.go(turn.y, 0, 0.6, dt)
+        } else {
+            spin = K.go(spin, 0, 8, dt)
+        }
+        if burns, now?.item == .lighter {
+            if raised.y > 0.55 {
+                work(dt, holdsBack: false)
+            }
+        } else if phase == .waiting, visit == nil, flameTo > 0 || lidTo > 0 || reach > 0 {
+            putOut()
+            reach = 0
+        }
+    }
+
     // MARK: 打火
 
     /// 按住以后，照这一类打火机的动作一步一步来：开盖、搓、着了、把烟头烤红。
     private mutating func strike(_ dt: Double) {
         guard !isRestriking else { return }
-        let kind = kit.lighter.kind, moves = kind.moves, a = reach
         let holdsBack = holdsBackFlame
+        work(dt, holdsBack: holdsBack)
+        if let due = lateAt, time >= due {
+            lateAt = nil
+            if flameTo == 0 {
+                ignite()
+                reveal(.lateFlame)
+            }
+        }
+        if let again = relightAt, time >= again {
+            // 刚才被吹灭了，还按着：再打一下
+            relightAt = nil
+            events.append(.wheel)
+            throwSparks(16, spread: 1.5, from: -1.9, power: 380)
+            ignite()
+        }
+        if flame > 0.7, kit.lighter.kind != .match || reach > 1.1 {
+            catching += dt / (1.05 * kit.cigarette.light)
+        }
+        if catching >= 1, !isLit {
+            isLit = true
+            heat = 0.8
+            ash = 0.24
+            litReach = reach
+            litTime = time
+            events.append(.cigLit)
+        }
+        if isLit, strangeAt == nil {
+            if reach > litReach + 1.1, flameTo > 0 {
+                flameTo = 0
+                if lidTo <= 0 {
+                    events.append(.flameOut)
+                }
+            }
+            if reach > litReach + 1.4 {
+                shutLid()
+            }
+        }
+    }
+
+    /// 打火机往下走 dt 秒：到了时候就开盖、搓、按、划，最后着了。holdsBack 是火迟迟不来的那一次。
+    private mutating func work(_ dt: Double, holdsBack: Bool) {
+        let kind = kit.lighter.kind, moves = kind.moves, a = reach
         reach += dt
         let b = reach
         func pass(_ x: Double?) -> Bool {
@@ -1021,42 +1191,6 @@ struct CloseScene: Sendable {
             }
         } else if pass(moves.on) {
             ignite()
-        }
-        if let due = lateAt, time >= due {
-            lateAt = nil
-            if flameTo == 0 {
-                ignite()
-                reveal(.lateFlame)
-            }
-        }
-        if let again = relightAt, time >= again {
-            // 刚才被吹灭了，还按着：再打一下
-            relightAt = nil
-            events.append(.wheel)
-            throwSparks(16, spread: 1.5, from: -1.9, power: 380)
-            ignite()
-        }
-        if flame > 0.7, kind != .match || reach > 1.1 {
-            catching += dt / (1.05 * kit.cigarette.light)
-        }
-        if catching >= 1, !isLit {
-            isLit = true
-            heat = 0.8
-            ash = 0.24
-            litReach = reach
-            litTime = time
-            events.append(.cigLit)
-        }
-        if isLit, strangeAt == nil {
-            if reach > litReach + 1.1, flameTo > 0 {
-                flameTo = 0
-                if lidTo <= 0 {
-                    events.append(.flameOut)
-                }
-            }
-            if reach > litReach + 1.4 {
-                shutLid()
-            }
         }
     }
 
@@ -1100,6 +1234,10 @@ struct CloseScene: Sendable {
         flare = K.go(flare, 0, 5, dt)
         if flame > 0.1 {
             flameAge += dt
+            if stand != nil {
+                // 举着给人看的火柴不往下烧
+                flameAge = min(flameAge, 2)
+            }
         }
         let isShaking = kind == .match && flameTo == 0 && lifted > 0 && reach > 1 && visit == nil
         wag = isShaking ? sin(time * 38) * K.ss(0, 0.3, lifted) : 0
@@ -1110,8 +1248,8 @@ struct CloseScene: Sendable {
             lidSpeed *= -0.25
         }
         // 塑料壳里的液体：找平，上来下去的时候晃
-        let level: Double = tan(K.clamp(build.roll + tilt, -0.9, 0.9))
-        let push: Double = lifted > 0.02 && lifted < 0.98 ? (isUp ? 9 : -9) : 0
+        let level: Double = tan(K.clamp((raised.y > 0 ? 0 : build.roll) + tilt, -0.9, 0.9))
+        let push: Double = (lifted > 0.02 && lifted < 0.98 ? (isUp ? 9 : -9) : 0) - spin * 6
         sloshSpeed += ((level - slosh) * 60 - sloshSpeed * 2.4 + push) * dt
         slosh += sloshSpeed * dt
         blowAtFlame(dt)
@@ -1217,8 +1355,8 @@ struct CloseScene: Sendable {
         case .closed:
             to = 1
         case .waiting:
-            pace = visit == nil ? 1.7 : 3.2
-            to = visit == nil ? 0 : 0.7
+            pace = visit == nil && stand == nil ? 1.7 : 3.2
+            to = stand != nil ? 1 : visit == nil ? 0 : 0.7
         case .lighting:
             to = 1
         case .smoking:
@@ -1514,8 +1652,8 @@ struct CloseScene: Sendable {
         }
         mouth.step(dt, breath: breath, back: recall > 0 ? 1 : 0, lean: up, drift: V2(draft.x * 0.8, draft.y * 0.6),
                    stir: draft.stir, air: air)
-        let glow: Double = isLit ? K.clamp(heat / 0.4) : 0
-        wisp.step(dt, at: V2(e.x, e.y - 12), on: isLit && phase != .ending,
+        let glow: Double = isLit ? K.clamp(heat / 0.4) : embers
+        wisp.step(dt, at: V2(e.x, e.y - 12), on: (isLit && phase != .ending) || embers > 0.3,
                   strength: glow * (1 - 0.55 * draw) * kit.cigarette.wisp, lean: up,
                   thick: (kit.cigarette.radius / 0.4).squareRoot(), rise: draft.rise,
                   drift: V2(draft.x * 1.2, draft.y), air: air)

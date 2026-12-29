@@ -67,8 +67,6 @@ final class CloseRenderer {
     private var lighter: Skins?
     /// 单独摆出来看的时候，后头那片虚掉的窗。
     private var studio: CloseGPU.Canvas?
-    private var stage: CloseGPU.Canvas?
-    private var shown: CloseGPU.Canvas?
 
     // 每一帧重新填的几批
     private var puffs = Sprites(limit: 900)
@@ -484,17 +482,19 @@ final class CloseRenderer {
     // MARK: - 烟、打火机
 
     private func paintCigarette(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ sheets: Sheets) {
-        let shape = scene.kit.cigarette, q = frame.hold, light = outside.light
+        let shape = scene.kit.cigarette, q = frame.hold, light = outside.light, studio = frame.studio
+        // 举起来看的时候，四周的光亮一些：看得清纸和花纹
+        let rim = K.mix(light.rim, V3(0.89, 0.72, 0.60), studio), key = K.mix(light.key, V3(0.43, 0.45, 0.50), studio)
         gpu.screen(CigShader(
-            uTip: q.tip.f, uAx: q.axis.f, uU: q.u.f, uV: q.v.f, uFl: frame.flamePoint.f, uFc: frame.colors.light.f,
-            uRim: light.rim.f, uKey: light.key.f, uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
+            uTip: q.tip.f, uAx: q.axis.f, uU: q.u.f, uV: q.v.f, uFl: frame.lamp.f, uFc: frame.lampColor.f,
+            uRim: rim.f, uKey: key.f, uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
             uR: shape.radius.f, uLen: shape.length.f, uAsh: frame.ash.f, uDraw: frame.draw.f, uHeat: frame.heat.f,
-            uLit: frame.isLit.f, uBase: q.left.f, uFI: frame.fire.f, uT: frame.view.time.f,
-            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: 2.2, noi: noise, skin: skins.skin,
+            uLit: frame.isLit.f, uBase: q.left.f, uFI: frame.lampPower.f, uT: frame.view.time.f,
+            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * (1 - studio)).f, noi: noise, skin: skins.skin,
             mat: skins.stuff), to: sheets.object)
         // 离嘴近的那一截虚着
         let tip = K.screen(q.tip), low = K.screen(K.add(q.tip, q.axis, -4))
-        gpu.screen(SoftShader(uA: tip.f, uB: low.f, uFz: (tip.z * 0.985).f, uK: 190, uNear: frame.near.f,
+        gpu.screen(SoftShader(uA: tip.f, uB: low.f, uFz: (tip.z * 0.985).f, uK: (190 * (1 - studio)).f, uNear: frame.near.f,
                               uR: shape.radius.f, src: sheets.object.texture), to: sheets.soft)
     }
 
@@ -552,14 +552,15 @@ final class CloseRenderer {
     private func paintLighter(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ back: CloseGPU.Canvas,
                               _ canvas: CloseGPU.Canvas) {
         let shape = scene.kit.lighter, build = shape.kind.build, grip = frame.grip
-        var p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.flamePoint,
-                     lampColor: frame.colors.light, lampPower: frame.fire, env: outside.light.env, skin: build.skin,
+        let env = K.mix(outside.light.env, V3(3.0, 2.8, 2.75), frame.studio)
+        var p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.lamp,
+                     lampColor: frame.lampColor, lampPower: frame.lampPower, env: env, skin: build.skin,
                      box: build.box, lid: frame.lid, wheel: frame.wheel, burnt: frame.burnt, time: frame.view.time,
                      scale: CloseScene.big, pixel: Double(canvas.height) / K.height)
         if shape.kind == .match, grip.box > 0.001 {
             var side = p
-            side.origin = K.add(CloseScene.boxOrigin, V3(-1.2, 3.4, 0), 1 - grip.box)
-            side.axes = CloseScene.boxAxes
+            side.origin = K.add(grip.boxOrigin, V3(-1.2, 3.4, 0), 1 - grip.box)
+            side.axes = (grip.boxX, grip.boxY, grip.boxZ)
             side.box = V4(0, 0, 2.7, 1.9)
             paint(MatchboxShader.self, shape, skins, side, to: canvas)
         }
@@ -650,16 +651,7 @@ extension CloseRenderer {
         let build = shape.kind.build, isBox = shape.kind == .match
         let axes = CloseScene.axes(pitch: look.pitch ?? 0.16, yaw: look.yaw ?? -0.42, roll: look.roll)
         // 合着的盖子不往边上伸：盒子收窄一点，摆在正中
-        var box = build.box
-        if isBox {
-            box = V4(0, 0, 2.7, 1.9)
-        } else if !look.isOpen {
-            if shape.kind == .flip {
-                box = V4(0, -2.65, 2.0, 4.9)
-            } else if shape.kind == .arc {
-                box = V4(0, -3.0, 1.2, 4.7)
-            }
-        }
+        let box = look.isOpen && !isBox ? build.box : shape.kind.shut
         var origin = K.add(V3(look.x, look.y, look.z ?? (isBox ? 13 : 17)), axes.y, -box.y)
         if !look.isOpen {
             origin = K.add(origin, axes.x, -box.x)
@@ -675,56 +667,27 @@ extension CloseRenderer {
     }
 
     /// 选款的小样：透明底的一张图。width、height 是多少个点。
-    func picture(cigarette shape: CigaretteShape, _ skins: Skins, _ look: Look, width: Int, height: Int) -> CGImage? {
-        picture(width, height) { paint(shape, skins, look, to: $0) }
+    func picture(cigarette shape: CigaretteShape, _ skins: Skins, _ look: Look, width: Int,
+                 height: Int) async -> CGImage? {
+        await picture(width, height) { paint(shape, skins, look, to: $0) }
     }
 
-    func picture(lighter shape: LighterShape, _ skins: Skins, _ look: Look, width: Int, height: Int) -> CGImage? {
-        picture(width, height) { paint(shape, skins, look, to: $0) }
+    func picture(lighter shape: LighterShape, _ skins: Skins, _ look: Look, width: Int,
+                 height: Int) async -> CGImage? {
+        await picture(width, height) { paint(shape, skins, look, to: $0) }
     }
 
     /// 两倍大小画，再收成一张：边上不起锯齿。
-    private func picture(_ width: Int, _ height: Int, _ paint: (CloseGPU.Canvas) -> Void) -> CGImage? {
+    private func picture(_ width: Int, _ height: Int, _ paint: (CloseGPU.Canvas) -> Void) async -> CGImage? {
         gpu.begin()
         let keep = gpu.width, w = Double(width), h = Double(height)
         _ = behind()
         gpu.width = K.height * w / h
-        defer { gpu.width = keep }
         let raw = gpu.canvas(w * 2, h * 2), small = gpu.canvas(w, h, .rgba8Unorm)
         paint(raw)
         gpu.screen(StillShader(uExp: 1.9, src: raw.texture), to: small)
-        return gpu.read(small)
-    }
-
-    /// 自己做的那一页：东西举在虚成光斑的窗前。前后要有 gpu.begin() 和 gpu.end()。
-    func show(cigarette shape: CigaretteShape, _ skins: Skins, _ look: Look, to target: any MTLTexture) {
-        show(to: target) { paint(shape, skins, look, to: $0) }
-    }
-
-    func show(lighter shape: LighterShape, _ skins: Skins, _ look: Look, to target: any MTLTexture) {
-        show(to: target) { paint(shape, skins, look, to: $0) }
-    }
-
-    private func show(to target: any MTLTexture, _ paint: (CloseGPU.Canvas) -> Void) {
-        let keep = gpu.width, w = Double(target.width), h = Double(target.height), canvas = CloseGPU.Canvas(texture: target)
-        _ = behind()
-        gpu.width = K.height * w / h
-        defer { gpu.width = keep }
-        if stage?.width != target.width || stage?.height != target.height {
-            let fresh = gpu.canvas(w, h, .rg11b10Float)
-            paintBehind(to: fresh)
-            stage = fresh
-        }
-        guard let stage else { return }
-        gpu.screen(OutShader(uExp: 0.9, uT: 0, uVig: 0.8, uBlm: 0, uE2: .zero, src: stage.texture, blm: stage.texture,
-                             noi: noise), to: canvas)
-        if shown?.width != Int(w * 1.5) || shown?.height != Int(h * 1.5) {
-            shown = gpu.canvas(Double(Int(w * 1.5)), Double(Int(h * 1.5)))
-        }
-        guard let shown else { return }
-        gpu.clear(shown)
-        paint(shown)
-        gpu.screen(StillShader(uExp: 1.9, src: shown.texture), to: canvas, .over)
+        gpu.width = keep
+        return await gpu.readLater(small)
     }
 }
 

@@ -1172,7 +1172,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float3 lidside(float3 p){ return turn(p-float3(-1.87,0.,0.),uLid)+float3(-1.87,0.,0.); }
 float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.62,0.),float3(1.88,3.6,.64),.22),1.);
   d=mn(d,float2(box(p-float3(0.,.03,0.),float3(1.74,.12,.50),.06),2.));
@@ -1272,7 +1273,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.12,0.),float3(1.24,3.06,.62),.56),1.);
   d=mn(d,float2(box(p-float3(0.,.02,0.),float3(1.13,.14,.52),.10),2.));
   float3 c=p-float3(-.34,.56,0.); float s=box(c,float3(.68,.48,.45),.12); s=max(s,-box(c-float3(0.,.25,0.),float3(.60,.70,.37),.10)); s=max(s,-tube(float2(c.x,c.y+.04)*float2(.55,1.),0.,.12,9.)); d=mn(d,float2(s,3.));
@@ -1281,7 +1283,7 @@ float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.12,0.),float3(1.24,3.06
 void stuff(float id,float3 x,thread float3 &n,float lod){ mE=0.;
   if(id<1.5){ face(x,lod); mA*=mix(.55,1.,mE); mE=0.; mK=0.; mR=.10; } else if(id<2.5){ mA=uL1; mK=0.; mR=.4; } else if(id<3.5){ mA=float3(.60,.59,.57); mR=.32; } else if(id<4.5){ mA=float3(.26,.25,.24); mR=.6; } else { mA=uL2; mK=0.; mR=.35; } }
 float3 glint(float id,float3 x,float3 n,float3 rd,float3 N,float lit){ if(id>1.5) return float3(0.);
-  float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); float in2=1.-atTiledLod(mat,q,3.).b; float3 t=mix(float3(1.),uL0,.86);   // 印了东西的地方不透
+  float2 q=onSkin(x); float in2=1.-atTiledLod(mat,q,3.).b; float3 t=mix(float3(1.),uL0,.86);   // 印了东西的地方不透
   float2 s=float2(uO.x,uO.y)/uO.z*F+float2(0.,422.)+(float2(dot(float2(x.x,x.y),float2(uM[0][0],uM[0][1])),dot(float2(x.x,x.y),float2(uM[1][0],uM[1][1]))))*uSc*F/uO.z;
   float lv=-1.75+x.x*uWheel*.0+x.x*uLid+.05*sin(x.x*5.+uT*3.)*abs(uLid)*3.,liq=sstep(.03,-.03,x.y-lv),line=exp(-sq((x.y-lv)/.045));
   float3 b=atEdged(bgs,U(clamp(s-N.xy*(liq>.5?150.:62.),float2(-uW*.5,0.),float2(uW*.5,H)))).rgb; float3 c=b*t*(.62+.30*liq)*in2+(1.-in2)*mA*(dot(b,float3(.42))+.014+uFc*uFI*.05*lit);
@@ -1367,7 +1369,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float b=box(p-float3(0.,-3.22,0.),float3(1.52,3.26,.76),.24); b=max(b,dot(p.xy-float2(1.52,-.42),normalize(float2(.62,1.)))); float2 d=float2(b,1.);
   float s=tube(p.xz-float2(-.22,0.),p.y-.30,.50,.40); s=max(s,-tube(p.xz-float2(-.22,0.),p.y-.62,.34,.50)); d=mn(d,float2(s-.02,2.));
   d=mn(d,float2(length(float2(length(p.xz-float2(-.22,0.))-.44,p.y-.70))-.055,5.)); d=mn(d,float2(tube(p.xz-float2(-.22,0.),p.y-.42,.10,.12),4.));
@@ -1457,7 +1460,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float3 lidside(float3 p){ return turn(p-float3(-1.09,0.,0.),uLid)+float3(-1.09,0.,0.); }
 float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.74,0.),float3(1.10,3.72,.58),.17),1.);
   d=mn(d,float2(box(p-float3(0.,.12,0.),float3(.95,.20,.44),.05),2.)); float3 c=float3(abs(p.x),p.y-.40,abs(p.z)); d=mn(d,float2(tube(c.xz-float2(.46,.17),c.y,.055,.20),3.));
@@ -1547,7 +1551,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float bend=.030*uBurn*sq(max(p.y+uBurn+.2,0.)); float3 q=p-float3(bend,0.,0.); float thin=1.-.35*sstep(-uBurn-.1,-uBurn+.5,q.y)*step(.02,uBurn);
   float2 d=float2(box(q-float3(0.,-4.67,0.),float3(.105*thin,4.6,.105*thin),.02),1.); float3 h=q/float3(.17,.27,.17); d=mn(d,float2((length(h)-1.)*.16*(1.-.0*uBurn),2.)); return d; }
 void stuff(float id,float3 x,thread float3 &n,float lod){ float b=atTiled(noi,float2(x.x*1.2+x.z,x.y*.22)).b,char1=sstep(-uBurn-.30,-uBurn-.02,x.y)*step(.01,uBurn);
@@ -1634,7 +1639,8 @@ float3 env(float3 r,float w){ float y=r.y; float3 c=mix(float3(.010,.012,.020),f
   c+=float3(.36,.27,.20)*uEnv*exp(-sq((r.x-.42)/(.10+w*.2)))*exp(-y*y*2.2)*step(r.z,.25);
   c+=float3(.17,.22,.33)*(.35+.65*uEnv)*exp(-sq((r.x+.55)/(.16+w*.2)))*exp(-sq((y+.2)*1.1));
   float me=sstep(.10,-.45,r.z)*exp(-sq((r.x+.10)/.62)); c+=me*(uFc*.46*uFI*warm*exp(-sq((y-.42)/.40))+float3(.012,.0145,.021)); return c; }
-void face(float3 x,float lod){ float2 q=float2((x.x-uSk.x)/uSk.z,(uSk.y-x.y)/uSk.w); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
+float2 onSkin(float3 x){ float u=(x.x-uSk.x)/uSk.z; return float2(x.z<0.?1.-u:u,(uSk.y-x.y)/uSk.w); }   // 背面翻过来贴，字不会反
+void face(float3 x,float lod){ float2 q=onSkin(x); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ return float2(box(p-float3(0.,0.,0.),float3(2.55,1.72,.62),.05),abs(p.y)>1.66?3.:1.); }
 void stuff(float id,float3 x,thread float3 &n,float lod){ if(id<1.5){ face(x,lod); mR=.7; float b=atTiled(noi,x.xy*.7).b-.5; n=normalize(n+float3(b,-b,0.)*.05); } else { float g=atTiled(noi,x.xz*2.3).b; mA=float3(.085,.050,.042)*(.6+.9*g); mK=0.; mR=.95; } mE=0.; }
 float3 glint(float id,float3 x,float3 n,float3 rd,float3 N,float lit){ return float3(0.); }

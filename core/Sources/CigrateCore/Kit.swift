@@ -297,6 +297,16 @@ extension LighterKind {
     var hasLid: Bool {
         build.lid > 0
     }
+
+    /// 单独摆出来、盖子合着的时候，整个装得下的盒子（火柴是那一盒）：正中、半宽、半高。
+    var shut: V4 {
+        switch self {
+        case .flip: V4(0, -2.65, 2.0, 4.9)
+        case .arc: V4(0, -3.0, 1.2, 4.7)
+        case .match: V4(0, 0, 2.7, 1.9)
+        case .plastic, .torch: build.box
+        }
+    }
 }
 
 extension CigaretteKind {

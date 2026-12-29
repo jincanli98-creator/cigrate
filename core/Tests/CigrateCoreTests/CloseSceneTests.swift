@@ -610,4 +610,100 @@ struct CloseSceneTests {
         #expect(run(&scene, 4).contains(.exhale))
         #expect(scene.puffs == 2)
     }
+
+    // MARK: - 举起来看
+
+    /// 五类打火机都一样：举上来，点一下真的打着，再点一下灭，放下去就跟没拿过一样。
+    @Test(arguments: [LighterSkin.chrome, .plasticBlue, .torchTitanium, .arcBlack, .matchRed])
+    func theLighterCanBeHeldUp(_ skin: LighterSkin) {
+        var scene = opened(kit(skin))
+        run(&scene, 0.3)
+        scene.raise(.init(item: .lighter, room: 420))
+        run(&scene, 1)
+        #expect(scene.raised.y == 1 && scene.raised.x == 0)
+        #expect(scene.flame < 0.01 && scene.hint == .none)
+        // 合着的时候整个露在面板上头
+        let shut = skin.kind.shut, grip = scene.frame().grip, isMatch = skin.kind == .match
+        let middle = isMatch ? grip.boxOrigin : K.add(grip.origin, grip.y, shut.y * CloseScene.big)
+        let at = K.screen(middle), half: Double = shut.w * K.focal * at.z
+        #expect(abs(at.x) < 40)
+        #expect(at.y - half > 40 && at.y + half < 420)
+        // 点一下
+        scene.touchBegan(at: V2(0, 200))
+        run(&scene, 0.1)
+        scene.touchEnded()
+        let events = run(&scene, 3)
+        #expect(scene.stand?.isBurning == true)
+        #expect(events.filter { $0 == .ignite }.count == 1)
+        #expect(scene.flame > 0.9)
+        #expect(scene.phase == .waiting && !scene.isLit && scene.puffs == 0)
+        let fire = scene.frame().flameSpot
+        #expect(abs(fire.x) < 80 && fire.y > 60 && fire.y < 330)
+        // 举着看的火柴不会烧完
+        run(&scene, 20)
+        #expect(scene.flame > 0.9)
+        scene.act()
+        run(&scene, 1)
+        #expect(scene.flame < 0.05)
+        scene.raise(nil)
+        run(&scene, 1)
+        #expect(scene.raised == .zero && scene.lid == 0)
+        // 照常点烟
+        let light = hold(&scene, 4)
+        #expect(light.contains(.cigLit))
+    }
+
+    @Test func fingersTurnWhatIsHeldUp() {
+        var scene = opened()
+        run(&scene, 0.3)
+        scene.raise(.init(item: .cigarette))
+        run(&scene, 1)
+        #expect(scene.raised.x == 1)
+        let before = scene.turn.x
+        scene.touchBegan(at: V2(0, 200))
+        run(&scene, 0.4)
+        scene.touchMoved(to: V2(90, 210))
+        run(&scene, 0.1)
+        #expect(scene.turn.x > before + 0.5)
+        scene.touchEnded()
+        #expect(scene.stand?.isBurning == false)
+        // 举着东西的时候按着不放，不算点烟、不算吸
+        scene.touchBegan(at: V2(0, 200))
+        run(&scene, 2)
+        #expect(scene.phase == .waiting && scene.flame == 0)
+        scene.touchEnded()
+        scene.raise(nil)
+        run(&scene, 1)
+        #expect(scene.raised == .zero)
+    }
+
+    /// 看烟雾是什么颜色：举着的那根冒着细烟，烟头亮着，放下来还是没点过的。
+    @Test func theHeldCigaretteSmokes() {
+        var scene = opened()
+        run(&scene, 0.3)
+        scene.raise(.init(item: .cigarette, isBurning: true))
+        run(&scene, 2.5)
+        let frame = scene.frame(), tip = K.screen(frame.hold.tip)
+        #expect(scene.embers > 0.9 && frame.isLit > 0.9)
+        #expect(tip.y > 100 && tip.y < 330 && abs(tip.x) < 90)
+        #expect(!scene.isLit && scene.burnt == 0)
+        scene.raise(nil)
+        run(&scene, 1.2)
+        #expect(scene.embers < 0.01 && scene.frame().isLit < 0.01)
+    }
+
+    /// 举着打着的时候换成另一类：手上这个收下去，新的那个上来自己打着。
+    @Test func swappingTheHeldLighterRelightsIt() {
+        var scene = opened(kit(.chrome))
+        run(&scene, 0.3)
+        scene.raise(.init(item: .lighter, isBurning: true))
+        run(&scene, 2.5)
+        #expect(scene.flame > 0.9)
+        scene.change(kit: kit(.brass), scenery: scenery())
+        #expect(scene.flame > 0.9)
+        scene.change(kit: kit(.torchGunmetal), scenery: scenery())
+        #expect(scene.flame == 0)
+        let events = run(&scene, 2.5)
+        #expect(events.contains(.ignite) && scene.flame > 0.9)
+    }
 }

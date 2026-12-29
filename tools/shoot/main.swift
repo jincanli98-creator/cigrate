@@ -22,6 +22,9 @@ enum Move: Sendable {
     case ring
     case stub
     case see(Sighting, at: Double, tapped: Double?)
+    /// 举起来看（选款、自己做的那一页）；手指拨着转多少。
+    case raise(CloseScene.Stand?)
+    case drag(Double, Double)
     case shoot(String)
 }
 
@@ -84,6 +87,19 @@ struct Shot: Sendable {
                 .shoot("0"), .see(sighting, at: second + 0.5, tapped: 0.1), .wait(0.15), .shoot("tap"),
             ]))
         }
+        // 举起来看：合着、转过去、打着火（冒着烟）、放下去
+        func hold(_ item: CloseScene.Stand.Item) -> [Move] {
+            [.wait(0.5), .raise(.init(item: item)), .wait(0.9), .shoot("0"), .drag(150, 30), .wait(0.1), .shoot("1"),
+             .release, .raise(.init(item: item, isBurning: true)), .wait(2.4), .shoot("2"), .raise(nil), .wait(0.25),
+             .shoot("3"), .wait(0.6), .shoot("4")]
+        }
+        for skin in [LighterSkin.chromeFlame, .plasticBlue, .torchTitanium, .arcRose, .matchRed] {
+            all.append(Shot(name: "hold-\(skin.rawValue)", kit: .of(.regular, skin), moves: hold(.lighter)))
+        }
+        for kind in [CigaretteKind.regular, .superslim, .cigar] {
+            all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
+                            moves: hold(.cigarette)))
+        }
         return all
     }
 }
@@ -108,7 +124,7 @@ struct Studio {
     let gpu: CloseGPU
     let renderer: CloseRenderer
     let folder: URL
-    let size = (width: 585, height: 1266)
+    let size = (width: 390, height: 844)
 
     func save(_ image: CGImage?, _ name: String) {
         let url = folder.appendingPathComponent(name + ".jpg") as CFURL
@@ -116,7 +132,7 @@ struct Studio {
             print("存不出来 \(name)")
             return
         }
-        CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationAddImage(file, image, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
         CGImageDestinationFinalize(file)
     }
 
@@ -149,6 +165,11 @@ struct Studio {
                 seconds = time
             case .ring: scene.ring()
             case .stub: scene.stub()
+            case let .raise(stand): scene.raise(stand)
+            case let .drag(x, y):
+                scene.touchBegan(at: V2(0, 200))
+                scene.advance(0.4)
+                scene.touchMoved(to: V2(x, 200 + y))
             case let .see(sighting, second, tapped): scene.preview(sighting, at: second, seed: 3, tapped: tapped)
             case let .shoot(name):
                 gpu.begin()
@@ -183,30 +204,39 @@ struct Studio {
         save(context.makeImage(), name)
     }
 
-    func picture(_ shape: LighterShape, isOpen: Bool = false, width: Int = 200, height: Int = 400) -> CGImage? {
+    func picture(_ shape: LighterShape, isOpen: Bool = false, width: Int = 200, height: Int = 400) async -> CGImage? {
         let look = isOpen ? CloseRenderer.Look(z: 21, isOpen: true) : CloseRenderer.Look()
-        return renderer.picture(lighter: shape, renderer.skins(CloseArt.lighter(shape)), look, width: width,
-                                height: height)
+        return await renderer.picture(lighter: shape, renderer.skins(CloseArt.lighter(shape)), look, width: width,
+                                      height: height)
     }
 
-    func picture(_ shape: CigaretteShape, width: Int = 120, height: Int = 600) -> CGImage? {
-        renderer.picture(cigarette: shape, renderer.skins(CloseArt.cigarette(shape)), CloseRenderer.Look(),
-                         width: width, height: height)
+    func picture(_ shape: CigaretteShape, width: Int = 120, height: Int = 600) async -> CGImage? {
+        await renderer.picture(cigarette: shape, renderer.skins(CloseArt.cigarette(shape)), CloseRenderer.Look(),
+                               width: width, height: height)
     }
 
-    func lighters() {
-        sheet("lighters", LighterSkin.allCases.map { picture($0.shape) }, columns: 7)
-        sheet("lighters-open", LighterSkin.allCases.filter(\.kind.hasLid).map {
-            picture($0.shape, isOpen: true, width: 260)
-        }, columns: 6)
+    func lighters() async {
+        var shut: [CGImage?] = [], open: [CGImage?] = []
+        for skin in LighterSkin.allCases {
+            shut.append(await picture(skin.shape))
+            if skin.kind.hasLid {
+                open.append(await picture(skin.shape, isOpen: true, width: 260))
+            }
+        }
+        sheet("lighters", shut, columns: 7)
+        sheet("lighters-open", open, columns: 6)
     }
 
-    func cigarettes() {
-        sheet("cigarettes", CigaretteKind.allCases.map { picture($0.shape) }, columns: 8)
+    func cigarettes() async {
+        var all: [CGImage?] = []
+        for kind in CigaretteKind.allCases {
+            all.append(await picture(kind.shape))
+        }
+        sheet("cigarettes", all, columns: 8)
     }
 
     /// 自己做的：每一种花纹配上字，看看贴图画得对不对。
-    func own() {
+    func own() async {
         let papers: [UInt32] = [0x243B6B, 0xF3D7DC, 0x16171A, 0xE9E4D6]
         let words = ["再等等", "NOT TODAY", "", "三十天"], names = ["空燃", "HOLD ON", "", "慢慢来"]
         let shells: [UInt32] = [0x243B6B, 0xE8C7CE, 0x1B1C20, 0x2F6B4F], metals = [0, 1, 0.3]
@@ -214,11 +244,11 @@ struct Studio {
         for (i, motif) in Motif.makeable.enumerated() {
             var one = CigaretteShape(paper: papers[i % 4], filter: .paper, filterColor: 0x1B1C20, trim: 0xD9B45F)
             one.print = Print(motif: motif, isFoil: i % 2 == 0, text: words[i % 4], ink: 0xF4EFE2)
-            cigarettes.append(picture(one, width: 160))
+            cigarettes.append(await picture(one, width: 160))
             let kind = LighterKind.allCases[i % LighterKind.allCases.count]
             var other = LighterShape(kind: kind, base: shells[i % 4], metal: metals[i % 3], matte: 0.4)
             other.print = Print(motif: motif, color: 0xE9D9A8, isFoil: i % 2 == 1, text: names[i % 4], ink: 0xF4EFE2)
-            lighters.append(picture(other, width: 240, height: 420))
+            lighters.append(await picture(other, width: 240, height: 420))
         }
         sheet("own-cigarettes", cigarettes, columns: 8)
         sheet("own-lighters", lighters, columns: 8)
@@ -263,10 +293,17 @@ func go() async throws {
         studio.take(shot)
         lap(shot.name)
     }
-    for (name, make) in [("lighters", studio.lighters), ("cigarettes", studio.cigarettes), ("own", studio.own)]
-    where isWanted(name) {
-        make()
-        lap(name)
+    if isWanted("lighters") {
+        await studio.lighters()
+        lap("lighters")
+    }
+    if isWanted("cigarettes") {
+        await studio.cigarettes()
+        lap("cigarettes")
+    }
+    if isWanted("own") {
+        await studio.own()
+        lap("own")
     }
     print("画到了才建的程序：\(gpu.late)")
 }
