@@ -25,13 +25,16 @@
   #say small { display: block; font-size: 15px; letter-spacing: .12em; text-indent: .12em; color: rgba(255, 243, 226, .62); }
   #again { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; pointer-events: none; font-size: 14px; letter-spacing: .14em; text-indent: .14em; color: rgba(255, 243, 226, .78); text-shadow: 0 0 10px #000, 0 0 22px #000; opacity: 0; transition: opacity 1.6s; }
   #again.on { opacity: 1; }
-  #stub {
+  #stub, #ring, #swap button {
     position: absolute; left: 14px; bottom: 14px; min-width: 60px; min-height: 44px; padding: 0 12px;
     font: inherit; font-size: 15px; letter-spacing: .14em; text-indent: .14em; color: rgba(255, 243, 226, .6);
     background: none; border: 0; opacity: 0; pointer-events: none; transition: opacity .8s; cursor: pointer;
   }
-  #stub.on { opacity: 1; pointer-events: auto; }
-  #stub:focus-visible { outline: 1px solid rgba(255, 243, 226, .6); }
+  #ring { left: auto; right: 14px; }
+  #swap { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  #swap button { position: static; opacity: 1; pointer-events: inherit; }
+  #stub.on, #ring.on, #swap.on { opacity: 1; pointer-events: auto; }
+  button:focus-visible { outline: 1px solid rgba(255, 243, 226, .6); }
   #no { position: absolute; inset: 0; display: none; place-items: center; padding: 32px; text-align: center; color: #e9dcc8; font-size: 17px; line-height: 1.8; }
 </style>
 </head>
@@ -41,8 +44,16 @@
   <p id="say"></p>
   <p id="again">点一下，再来一根</p>
   <button id="stub" type="button">掐灭</button>
+  <button id="ring" type="button">烟圈</button>
+  <div id="swap"><button type="button" data-k="0">换个地方</button><button type="button" data-k="1">换打火机</button><button type="button" data-k="2">换烟</button></div>
   <p id="no">这台设备的浏览器画不了这个小样，换手机自带的浏览器或者电脑再试一次。</p>
 </div>
+<script src="smoke.js"></script>
+<script src="shaders.js"></script>
+<script src="gpu.js"></script>
+<script src="town.js"></script>
+<script src="kit.js"></script>
+<script src="scenes.js"></script>
 <script src="close.js"></script>
 </body>
 </html>
