@@ -114,6 +114,8 @@ enum PreviewScreen: String {
     /// 「设置」里只有测试版有的那一页「下一根出哪样」。再加「-nextOddity lateFlame」是挑好了一样的样子。
     /// （「-previewScreen smoking -nextOddity strangeFlame」是自己演示的那一根里真的出这一样。）
     case oddityPicker
+    /// 「设置」里只有测试版有的那一页「读数」（模拟器里没有麦克风、加速度，几个数都是一道横线）。
+    case readings
 
     static let requested: PreviewScreen? = {
         #if DEBUG

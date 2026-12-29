@@ -122,6 +122,6 @@ final class CloseCanvas: MTKView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        model.touchEnded()
+        model.touchEnded(isCancelled: true)
     }
 }

@@ -184,9 +184,11 @@ struct OwnEditor: View {
             }
             .buttonStyle(.plain)
             Spacer(minLength: 4)
+            // 挑中的照片还在路上（存在 iCloud 里的要等几秒）：先别存，不然存下来的那份没有照片
             Button(tr("存下来")) { keep() }
+                .disabled(picked != nil)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Ink.amber)
+                .foregroundStyle(Ink.amber.opacity(picked == nil ? 1 : 0.35))
                 .buttonStyle(.plain)
                 .frame(minWidth: 64, minHeight: 44)
         }
@@ -393,13 +395,25 @@ struct OwnEditor: View {
     }
 
     @ViewBuilder private var photoPage: some View {
-        let hasPhoto = thing.print.photo != nil
+        let hasPhoto = thing.print.photo != nil, isFetching = picked != nil
         HStack(spacing: 10) {
             PhotosPicker(selection: $picked, matching: .images) {
                 Text(hasPhoto ? tr("换一张") : tr("挑一张照片"))
+                    .opacity(isFetching ? 0 : 1)
+                    .overlay {
+                        if isFetching {
+                            ProgressView()
+                                .tint(Ink.plain)
+                        }
+                    }
             }
             .buttonStyle(StageButtonStyle(height: 40))
-            if hasPhoto {
+            .disabled(isFetching)
+            if isFetching {
+                // 存在 iCloud 里、又没有网的，可能一直下不来：能不等
+                Button(tr("取消")) { picked = nil }
+                    .buttonStyle(StageButtonStyle(kind: .quiet, height: 40))
+            } else if hasPhoto {
                 Button(tr("不要照片")) { thing.print.photo = nil }
                     .buttonStyle(StageButtonStyle(kind: .quiet, height: 40))
             }
@@ -500,6 +514,8 @@ struct OwnEditor: View {
         Task {
             let data = try? await item.loadTransferable(type: Data.self)
             let name = await Task.detached(priority: .userInitiated) { data.flatMap { Photos.save($0) } }.value
+            // 等的时候说不要了：这一张就算了
+            guard picked == item else { return }
             picked = nil
             guard let name else {
                 isBadPhoto = true

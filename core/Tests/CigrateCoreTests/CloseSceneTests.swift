@@ -101,6 +101,18 @@ struct CloseSceneTests {
         #expect(scene.flame < 0.01 && scene.lifted == 0 && scene.lid < 0.05)
     }
 
+    /// 眼看要点着的时候松手：火灭了，吸也跟着停（早先「还在吸」一直留着，吸气声会响个没完）。
+    @Test(arguments: [1.8, 2.1, 2.3])
+    func lettingGoJustBeforeItCatchesStopsTheInhale(_ seconds: Double) {
+        var scene = opened()
+        run(&scene, 0.3)
+        #expect(!hold(&scene, seconds).contains(.cigLit))
+        #expect(!scene.isDrawing)
+        run(&scene, 1)
+        #expect(scene.phase == .waiting && !scene.isDrawing && scene.draw < 0.05)
+        #expect(hold(&scene, 4).contains(.cigLit))
+    }
+
     @Test func aTapDoesNotStrikeTheLighter() {
         var scene = opened()
         run(&scene, 0.3)
@@ -257,6 +269,19 @@ struct CloseSceneTests {
         #expect(!scene.isHolding && scene.puffs == 2)
     }
 
+    /// 含着一口就走开了：过一阵自己吐掉，这一根照样抽得完（不然屏幕一直亮着）。
+    @Test func aForgottenMouthfulIsLetOut() {
+        var scene = lit(kit(.chrome, burn: 3))
+        scene.listensForBlow = true
+        hold(&scene, 1.5)
+        #expect(scene.isHolding)
+        #expect(!run(&scene, CloseScene.forgotten - 2).contains(.exhale))
+        #expect(run(&scene, 4).contains(.exhale))
+        #expect(!scene.isHolding)
+        run(&scene, 45)
+        #expect(scene.phase == .ending)
+    }
+
     @Test func halfABlowIsFinishedByItself() {
         var scene = lit()
         scene.listensForBlow = true
@@ -387,6 +412,43 @@ struct CloseSceneTests {
     }
 
     // MARK: - 爆珠
+
+    /// 点滤嘴点得慢一点（打火机都要冒上来了），一样捏得破；按久了的是要点火，不算。
+    @Test(arguments: [0.05, 0.15, 0.25])
+    func aSlowTapStillPopsTheCapsule(_ seconds: Double) {
+        var minty = Kit()
+        minty.cigarette.hasCapsule = true
+        var scene = opened(minty)
+        run(&scene, 0.5)
+        hold(&scene, seconds, at: V2(10, 700))
+        #expect(scene.takeEvents().contains(.capsule))
+        #expect(scene.isCapsulePopped && scene.phase == .waiting)
+        var pressing = opened(minty)
+        run(&pressing, 0.5)
+        hold(&pressing, 0.6, at: V2(10, 700))
+        #expect(!pressing.isCapsulePopped)
+    }
+
+    /// 从屏幕底边划回桌面，系统把那一下收走：不算点了滤嘴，也不算弹灰；正吸着的照样松口。
+    @Test func aCancelledTouchIsNotATap() {
+        var minty = Kit()
+        minty.cigarette.hasCapsule = true
+        var scene = opened(minty)
+        run(&scene, 0.5)
+        scene.touchBegan(at: V2(10, 830))
+        run(&scene, 0.1)
+        scene.touchEnded(isCancelled: true)
+        #expect(!scene.isCapsulePopped && scene.takeEvents().isEmpty)
+        var smoking = lit()
+        smoking.touchBegan(at: V2(0, 500))
+        run(&smoking, 0.1)
+        smoking.touchEnded(isCancelled: true)
+        #expect(!run(&smoking, 0.3).contains(.ash))
+        smoking.touchBegan(at: V2(0, 500))
+        run(&smoking, 1.5)
+        smoking.touchEnded(isCancelled: true)
+        #expect(run(&smoking, 1).contains(.exhale))
+    }
 
     @Test func theCapsulePopsOnce() {
         var minty = Kit()

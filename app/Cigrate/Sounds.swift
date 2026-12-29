@@ -94,6 +94,8 @@ enum Sounds {
     private static var ambientMaking: Backdrop?
     /// 麦克风开着（在听吹气）：会话要用能录音的那一种。
     private static var records = false
+    /// 上一次叫引擎开起来是什么时候。
+    private static var startedAt = 0.0
     /// 搭不起来（没有能出声的设备）：以后不再试。
     private static var isBroken = false
 
@@ -344,6 +346,8 @@ enum Sounds {
         gustLoop = nil
         isGusting = false
         isBroken = false
+        // 新搭的引擎马上开，不用等那一秒
+        startedAt = 0
         useSession()
     }
 
@@ -382,11 +386,22 @@ enum Sounds {
         }
         guard let built = engine else { return false }
         if !built.isRunning {
+            // 声音正被别的占着（比如在打电话）：隔一秒再试，别一帧试一次
+            let now = CFAbsoluteTimeGetCurrent()
+            guard abs(now - startedAt) > 1 else { return false }
+            startedAt = now
             do {
                 try built.start()
             } catch {
                 return false
             }
+            // 引擎停过一回（拔了耳机、来过电话、在后台待过）：一直响着的那几样从头放，不然可能就此没声了
+            ambientPlaying = nil
+            ambientLevel = 0
+            humPlaying = nil
+            isGusting = false
+            isBreathing = false
+            breathLevel = 0
         }
         return true
     }

@@ -27,6 +27,11 @@ struct CigrateApp: App {
                     OddityPickerView()
                 }
                 .environment(store)
+            } else if PreviewScreen.requested == .readings {
+                NavigationStack {
+                    ReadingsView()
+                }
+                .environment(store)
             } else {
                 RootView()
                     .environment(store)

@@ -442,6 +442,8 @@ struct CloseScene: Sendable {
     static let blowReminder = 3.5
     /// 吹到一半停了这么多秒，剩下的自己吐完。
     static let blowPatience = 2.5
+    /// 含了这么多秒一下都没吹：人走开了，自己吐掉。
+    static let forgotten = 45.0
     /// 刚松口的这一小会儿不听吹气：吸气那一阵震动的余音还在麦克风里。
     static let deafAfterInhale = 0.25
     /// 吹到多使劲算使足了劲；连着吹多久，烟灰就掉；多长的烟灰吹得动（厘米）。
@@ -668,18 +670,18 @@ struct CloseScene: Sendable {
         press = now
     }
 
-    /// 手指抬起来（或者被系统打断）。
-    mutating func touchEnded() {
+    /// 手指抬起来。isCancelled 是被系统打断的（从底边往上划回桌面、锁屏）：松手照松，不算点了一下。
+    mutating func touchEnded(isCancelled: Bool = false) {
         if let held = grab {
             grab = nil
             let moved: Double = K.hypot(held.last.x - held.start.x, held.last.y - held.start.y)
-            if held.held < 0.3, moved < 10 {
+            if held.held < 0.3, moved < 10, !isCancelled {
                 stand?.isBurning.toggle()
             }
             return
         }
         guard let now = press, now.isFinger else { return }
-        release(now)
+        release(now, isCancelled: isCancelled)
     }
 
     /// 手机贴到嘴边、又拿开了（距离传感器）。贴上去就是吸，拿开就是松口。
@@ -728,8 +730,16 @@ struct CloseScene: Sendable {
         }
     }
 
-    private mutating func release(_ now: Press) {
+    private mutating func release(_ now: Press, isCancelled: Bool = false) {
         press = nil
+        // 不管怎么松的手，吸就停了：没点着就松开的、按着变成搅烟的，都不能还算在吸（吸气声会一直响下去）
+        defer {
+            if press == nil {
+                inhaled = 0
+                isFull = false
+                isDrawing = false
+            }
+        }
         if now.isStirring, inhaled < 0.12 {
             inhaled = 0
             return
@@ -749,19 +759,26 @@ struct CloseScene: Sendable {
                 phase = .waiting
                 clock = 0
                 putOut()
+                // 点一下常常比打火机冒上来的那一刻（0.12 秒）长一点：还是点了一下，滤嘴照样捏得破
+                if now.held < 0.3, !isCancelled {
+                    tap(now.start)
+                }
             }
         case .smoking:
             if now.isLettingOut {
                 inhaled = 0
             } else if now.held < 0.2, inhaled < 0.12 {
                 inhaled = 0
-                tap(now.start)
+                if !isCancelled {
+                    tap(now.start)
+                }
             } else {
-                let push: Double = now.isFinger && !listensForBlow ? K.clamp((now.lift - 250) / 1100) : 0
+                let throwsOut = now.isFinger && !listensForBlow && !isCancelled
+                let push: Double = throwsOut ? K.clamp((now.lift - 250) / 1100) : 0
                 breathe(push: push)
             }
         case .waiting:
-            if now.held < 0.3 {
+            if now.held < 0.3, !isCancelled {
                 tap(now.start)
             }
         case .closed, .ending: break
@@ -1580,8 +1597,9 @@ struct CloseScene: Sendable {
             if breath.done >= 1 {
                 mouthful = nil
                 exhaledAt = time
-            } else if breath.hasStarted, breath.idle > Self.blowPatience {
-                // 吹到一半停了：剩下的自己吐完。一下都没吹过的不算，接着含着
+            } else if breath.hasStarted ? breath.idle > Self.blowPatience : breath.age > Self.forgotten {
+                // 吹到一半停了：剩下的自己吐完。一下都没吹过的不算，接着含着；含了大半分钟还没吹，是人走开了，
+                // 也自己吐掉，不然这一根永远抽不完，屏幕也一直亮着
                 mouthful = breath
                 letOut()
             } else {

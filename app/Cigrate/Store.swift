@@ -51,11 +51,20 @@ final class Store {
 
     // MARK: - 记录
 
-    /// 抽完一根虚拟烟：记一次「忍住了」。craving 是「现在还想抽吗」的回答，跳过是 nil；
-    /// oddity 是这一根里出过的那一样「不对劲」，大多数时候没有；note 是抽完的卡片上写的那几行。
-    /// date 是抽完的那一刻：卡片摆着过一会儿才回答的，也算在抽完的时候（跟卡片上写的一样）。
-    func addVirtualSmoke(craving: Craving?, oddity: Oddity? = nil, note: SmokeNote? = nil, date: Date = .now) {
-        journal.virtualSmokes.append(VirtualSmoke(date: date, craving: craving, oddity: oddity?.rawValue, note: note))
+    /// 抽完一根虚拟烟：马上记一次「忍住了」，不等回答（卡片还没出来就锁了屏、退了 App，这一次也不丢）；
+    /// 「现在还想抽吗」回答了再用 answer 补上，跳过就一直空着。
+    /// oddity 是这一根里出过的那一样「不对劲」，大多数时候没有；note 是抽完的卡片上写的那几行；date 是抽完的那一刻。
+    func addVirtualSmoke(oddity: Oddity?, note: SmokeNote, date: Date) -> UUID {
+        let smoke = VirtualSmoke(date: date, oddity: oddity?.rawValue, note: note)
+        journal.virtualSmokes.append(smoke)
+        save()
+        return smoke.id
+    }
+
+    /// 「现在还想抽吗」的回答，记到刚抽完的那一根上。
+    func answer(_ craving: Craving, for id: UUID) {
+        guard let place = journal.virtualSmokes.lastIndex(where: { $0.id == id }) else { return }
+        journal.virtualSmokes[place].craving = craving
         save()
     }
 

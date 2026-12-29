@@ -14,6 +14,8 @@ struct RitualView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = CloseModel()
+    /// 开头那一页还盖在上面（第一次打开）。
+    var isCovered = false
     /// 去「记录」、去「设置」：这一页上没有标签栏，靠角上的小字过去。
     let go: (RootTab) -> Void
 
@@ -65,6 +67,7 @@ struct RitualView: View {
         }
         .onChange(of: reduceMotion, initial: true) { _, calm in model.setCalm(calm) }
         .onChange(of: voiceOver, initial: true) { _, on in model.voiceOver = on }
+        .onChange(of: isCovered, initial: true) { _, covered in model.cover(covered) }
         .onAppear { model.appear(store) }
         .onDisappear { model.disappear() }
         .onChange(of: scenePhase) { _, phase in model.turn(active: phase == .active) }

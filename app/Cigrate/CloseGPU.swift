@@ -230,19 +230,20 @@ final class CloseGPU {
     }
 
     /// 也是读回来，不卡在这儿等：显卡画完了再回来拿（选款的小样，一张接一张）。
+    /// 没画成是 nil：App 在后台的时候，系统不让用显卡。
     func readLater(_ canvas: Canvas) async -> CGImage? {
         let copy = copyOut(canvas)
         rest()
         let commands = running(), gate = self.gate
         self.commands = nil
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            commands.addCompletedHandler { @Sendable _ in
+        let isDrawn = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+            commands.addCompletedHandler { @Sendable finished in
                 gate.signal()
-                done.resume()
+                done.resume(returning: finished.status == .completed)
             }
             commands.commit()
         }
-        return image(copy, canvas)
+        return isDrawn ? image(copy, canvas) : nil
     }
 
     /// 让显卡把画布抄一份到处理器看得到的地方。

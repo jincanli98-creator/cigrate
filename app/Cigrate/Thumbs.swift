@@ -1,6 +1,7 @@
 import CoreGraphics
 import Observation
 import SwiftUI
+import UIKit
 
 /// 选款面板上的小样：每一样都用画「窗边」的那一套真的画一遍（CloseRenderer.picture），存成静止的图。
 /// 一张一张地画，画一张歇一下，底下的画面不跟着卡；画过的留着，下次打开面板马上就有。
@@ -36,10 +37,15 @@ final class Thumbs {
         let before = last
         let mine = Task {
             await before?.value
-            guard drawn[key] != item else { return }
-            if let image = await Self.picture(item, with: renderer) {
-                images[key] = image
-                drawn[key] = item
+            // 画到一半退到后台的，系统不让用显卡，画不成：等回来了再画一次
+            for _ in 0..<3 where drawn[key] != item {
+                while UIApplication.shared.applicationState == .background {
+                    try? await Task.sleep(for: .seconds(0.3))
+                }
+                if let image = await Self.picture(item, with: renderer) {
+                    images[key] = image
+                    drawn[key] = item
+                }
             }
         }
         last = mine

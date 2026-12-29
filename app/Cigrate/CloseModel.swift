@@ -30,7 +30,9 @@ final class CloseModel {
 
     /// 抽完的这一根留下了什么。
     struct Ending: Equatable {
-        /// 抽完的那一刻：回答得晚了也记在这一刻。
+        /// 记录里的哪一条：抽完就记上了，回答了再补进去。
+        var id: UUID
+        /// 抽完的那一刻。
         var date: Date
         /// 在哪抽的（之后画面会换到那座城里去）。
         var place: Backdrop
@@ -81,6 +83,9 @@ final class CloseModel {
     /// 这一页露在外面；App 在前台。
     @ObservationIgnored private var isShowing = false
     @ObservationIgnored private var isActive = true
+    /// 画面备好了没有；开头那一页是不是还盖在上面。
+    @ObservationIgnored private var isReady = false
+    @ObservationIgnored private var isCovered = false
     /// 上一帧、上一拍是什么时候。
     @ObservationIgnored private var last = 0.0
     @ObservationIgnored private var lastBeat = 0.0
@@ -199,9 +204,23 @@ extension CloseModel {
         await dress(store.kit)
         // 准备的这一会儿里又换过款式的，接着换
         wear(store.kit)
-        scene.open()
+        isReady = true
+        openUp()
         arrange()
         show()
+    }
+
+    /// 画面备好了，也没有别的盖着（第一次打开有开头那一页）：从黑里亮起来。
+    private func openUp() {
+        guard isReady, !isCovered, scene.phase == .closed else { return }
+        scene.open()
+        show()
+    }
+
+    /// 开头那一页盖在上面、又收起来了。盖着的时候不开场、不出声，不然亮起来的那一下没人看见。
+    func cover(_ isCovered: Bool) {
+        self.isCovered = isCovered
+        openUp()
     }
 
     /// 开始听吹气、留意手机有没有被甩、有没有贴到嘴边。
@@ -215,7 +234,7 @@ extension CloseModel {
     /// 这一页看不见了：麦克风、传感器都停下，一直响着的声音也停。
     private func rest() {
         scene.lips(near: false)
-        scene.touchEnded()
+        scene.touchEnded(isCancelled: true)
         Breath.stop()
         Motion.stop()
         hush()
@@ -319,6 +338,8 @@ extension CloseModel {
 
 extension CloseModel {
     func touchBegan(at p: V2) {
+        // 选款的面板开着、手上又没举着东西（挑「在哪抽」的那一页）：底下的画面只给看，按着不点烟
+        guard !isPicking || scene.stand != nil else { return }
         Motion.watchLips(false)
         prepareToLight()
         scene.touchBegan(at: p)
@@ -329,8 +350,9 @@ extension CloseModel {
         scene.touchMoved(to: p)
     }
 
-    func touchEnded() {
-        scene.touchEnded()
+    /// isCancelled 是系统把这一下收走了（从底边划回桌面）：松手，不算点了一下。
+    func touchEnded(isCancelled: Bool = false) {
+        scene.touchEnded(isCancelled: isCancelled)
         lipsResumeAt = .now + 0.7
         show()
     }
@@ -357,10 +379,12 @@ extension CloseModel {
         scene.lips(near: Motion.isAtLips)
     }
 
-    /// 回答了（或者跳过）「现在还想抽吗」：记一次忍住了，换一根新的。
+    /// 回答了（或者跳过）「现在还想抽吗」：补到刚抽完的那一条上，换一根新的。
     func record(_ craving: Craving?) {
         guard let store, let ending else { return }
-        store.addVirtualSmoke(craving: craving, oddity: ending.oddity, note: ending.note, date: ending.date)
+        if let craving {
+            store.answer(craving, for: ending.id)
+        }
         self.ending = nil
         renew()
     }
@@ -399,7 +423,7 @@ extension CloseModel {
             last = now
             step(elapsed)
         }
-        guard let renderer, renderer.isDressed, let drawable = canvas.currentDrawable else { return }
+        guard !isCovered, let renderer, renderer.isDressed, let drawable = canvas.currentDrawable else { return }
         renderer.gpu.begin()
         renderer.draw(scene, seconds: isFrozen ? 0 : scene.frameSeconds, to: drawable.texture)
         renderer.gpu.end(presenting: drawable)
@@ -508,15 +532,17 @@ extension CloseModel {
         watchOutside()
     }
 
-    /// 抽完了：这一根是什么时候、在哪、留下了什么，趁画面还没换到城里先记住。
+    /// 抽完了：这一根是什么时候、在哪、留下了什么，趁画面还没换到城里先记住，也马上记进记录里。
     private func finish() {
         guard let store else { return }
         let stats = scene.endStats ?? CloseScene.Stats(puffs: scene.puffs, seconds: scene.smokingSeconds,
                                                        blown: scene.blown)
         let note = SmokeNote(place: store.place, windFromLeft: scene.breeze.isFromLeft, stats: stats, seen: seen,
                              oddPuff: scene.oddity == nil ? nil : scene.oddityPuff)
-        ending = Ending(date: .now, place: store.place, note: note, oddity: scene.oddity,
-                        window: store.journal.resistedCount)
+        // 点亮的是第几扇，要在记进去以前数
+        let date = Date.now, window = store.journal.resistedCount
+        let id = store.addVirtualSmoke(oddity: scene.oddity, note: note, date: date)
+        ending = Ending(id: id, date: date, place: store.place, note: note, oddity: scene.oddity, window: window)
         Motion.watchLips(false)
         hush()
     }
@@ -710,7 +736,7 @@ extension CloseModel {
         lastBeat = time
         // 抽完以后画面会从别处换到那座城：环境声跟着画面走
         let place = scene.phase == .closed ? store.place : scene.place
-        Sounds.ambience(isShowing && isActive ? place : nil, seconds: seconds)
+        Sounds.ambience(isShowing && isActive && !isCovered ? place : nil, seconds: seconds)
         guard isShowing, isActive else { return }
         // 在路上：一秒换一次钟点；从后台回来的头一拍差得多，马上就换。不在路上的，天色一分钟看一次就够
         let trip = store.journal.activeTrip
