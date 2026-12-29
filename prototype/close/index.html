@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>窗边近景小样</title>
+<meta name="claude:search" content="夜里窗边的一根空烟，第一人称近景。按住点着，按住吸、松手吐，抽完城里亮一扇窗。全屏的暗色互动画面，只有一行字，像一段能用手指控制的短片。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #050507; }
+  body { display: grid; place-items: center; font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; }
+  #stage {
+    position: relative; width: 100%; height: 100%; overflow: hidden; background: #050507;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-aspect-ratio: 7/10) { #stage { width: auto; height: 100%; aspect-ratio: 390 / 844; } }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #say {
+    position: absolute; left: 24px; right: 24px; top: 15%; text-align: center; pointer-events: none;
+    color: rgba(255, 243, 226, .86); font-size: 19px; line-height: 1.9; letter-spacing: .16em; text-indent: .16em;
+    text-shadow: 0 0 18px rgba(0, 0, 0, .7); opacity: 0; transition: opacity .9s;
+  }
+  #say.on { opacity: 1; }
+  #say small { display: block; font-size: 15px; letter-spacing: .12em; text-indent: .12em; color: rgba(255, 243, 226, .62); }
+  #again { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; pointer-events: none; font-size: 14px; letter-spacing: .14em; text-indent: .14em; color: rgba(255, 243, 226, .78); text-shadow: 0 0 10px #000, 0 0 22px #000; opacity: 0; transition: opacity 1.6s; }
+  #again.on { opacity: 1; }
+  #stub {
+    position: absolute; left: 14px; bottom: 14px; min-width: 60px; min-height: 44px; padding: 0 12px;
+    font: inherit; font-size: 15px; letter-spacing: .14em; text-indent: .14em; color: rgba(255, 243, 226, .6);
+    background: none; border: 0; opacity: 0; pointer-events: none; transition: opacity .8s; cursor: pointer;
+  }
+  #stub.on { opacity: 1; pointer-events: auto; }
+  #stub:focus-visible { outline: 1px solid rgba(255, 243, 226, .6); }
+  #no { position: absolute; inset: 0; display: none; place-items: center; padding: 32px; text-align: center; color: #e9dcc8; font-size: 17px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" role="img" aria-label="夜里窗边，手里一根空烟，窗外是一条江和两岸的灯"></canvas>
+  <p id="say"></p>
+  <p id="again">点一下，再来一根</p>
+  <button id="stub" type="button">掐灭</button>
+  <p id="no">这台设备的浏览器画不了这个小样，换手机自带的浏览器或者电脑再试一次。</p>
+</div>
+<script src="close.js"></script>
+</body>
+</html>
