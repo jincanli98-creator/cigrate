@@ -12,6 +12,15 @@ enum Lesson: String, CaseIterable, Sendable {
     case flame
     /// 对着手机吹气，把含着的烟吐出来（开着麦克风才有这一步）。
     case blow
+    // 近景（CloseScene）里的几步：那一行字说过、也做成过一次的，就少说
+    /// 按住，点上。
+    case light
+    /// 按住吸，松手吐。
+    case draw
+    /// 点一下，弹灰。
+    case ash
+    /// 点一下滤嘴，捏破爆珠。
+    case capsule
 }
 
 extension RitualScene {

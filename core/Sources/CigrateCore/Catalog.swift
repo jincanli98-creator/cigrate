@@ -387,6 +387,9 @@ struct Loadout: Equatable, Sendable {
     var flameSize = 1.0
     /// 烟雾的颜色。
     var smokeTint = SmokeTint.natural
+    /// 用的是自己做的哪一根、哪一个（OwnThings）；nil 是用上面选的现成的。
+    var ownCigarette: UUID?
+    var ownLighter: UUID?
 
     /// 这一套的配方：调参面板的那份数值（base）套上选的款式。「抽一根」用的是这一份。
     func recipe(from base: Tuning) -> Tuning {
