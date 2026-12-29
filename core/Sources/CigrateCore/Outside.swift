@@ -884,7 +884,8 @@ struct Outside: Sendable {
         let t = s.time
         var k: Double = Self.bump(t, 0.12, 0.035) + 0.8 * Self.bump(t, 0.24, 0.03) + 0.5 * Self.bump(t, 0.40, 0.09)
         k += 0.3 * K.ss(1.2, 0.3, t) * K.ss(0.1, 0.14, t)
-        flash = max(flash, k)
+        // 只照到一半亮：整块天一下全白的话晃眼
+        flash = max(flash, k * 0.5)
         if k > 0.15 {
             zigzag(V2(-90 + 180 * s.dice(1), 30), V2(-110 + 220 * s.dice(3), 390), 13,
                    K.mul(V3(1.5, 1.6, 2.1), min(k, 1.2) * v.dim / (1 + v.blur * 0.10)), 1.5, s.seed)

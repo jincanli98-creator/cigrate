@@ -84,7 +84,7 @@ window.makeScenes = (G, noi) => {
   function drawPlane(v, dst) {
     const { T, dist: D } = v, s = v.sight, p = v.sc.progress, open = ss(.70, .95, p), g = v.dim, storm = s && s.kind === 'storm' ? ss(0, 2.5, s.t) * ss(s.dur, s.dur - 2.5, s.t) : 0, au = s && s.kind === 'aurora' ? ss(0, 5, s.t) * ss(s.dur, s.dur - 5, s.t) : 0;
     let bolt = 0, sx = 0; if (storm) { sx = -58 + 44 * hash(s.seed) - 24 * s.t / s.dur; const q = Math.floor(s.t * 1.15 + s.seed), u = wrap(s.t * 1.15 + s.seed, 1), one = (a) => Math.exp(-(((u - a) / .035) ** 2)); bolt = hash(q * 3.3) < .75 ? (one(.2) + .7 * one(.31) + .5 * one(.38)) * (.4 + .6 * hash(q * 1.7)) : 0; if (s.tap >= 0) bolt = Math.max(bolt, 1.5 * Math.exp(-s.tap * 5) * (.6 + .4 * Math.sin(s.tap * 60))); }
-    G.pass('bgPlane', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: open, uAu: au * (s && s.tap >= 0 ? 1 + 1.3 * Math.exp(-s.tap * 1.5) : 1), uS: v.shift, uMo: [62, 215, 9], uSt: [sx, 452, bolt, storm] }); v.pass = [0, 0, 0];
+    G.pass('bgPlane', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: open, uAu: au * (s && s.tap >= 0 ? 1 + 1.3 * Math.exp(-s.tap * 1.5) : 1), uS: v.shift, uMo: [62, 215, 9], uSt: [sx, 452, bolt, storm] }); v.pass = [0, 0, 0]; if (storm > .3) v.at = [sx, 445, 70]; else if (au > .3) v.at = [0, 300, 150];
     if (storm && s.tap >= 0 && s.tap < .5) zig(sx + 4, 416, sx - 14 + 20 * hash(s.seed + 4), 470, 7, mul([1.5, 1.4, 2.0], Math.exp(-s.tap * 7) * g), 1.0, s.seed);
     if (open > .02) for (let i = 0; i < 420; i++) {   // 云开的地方，底下一座城
       const z = 9500 + 46000 * hash(i * 1.7 + .3) ** 1.35, X = wrap(hash(i * 3.1) * 34000 - D, 34000) - 17000, x = X * F / z, y = 452 + 4300 * F / z, road = hash(i * 5.7) < .5 ? Math.round(X / 900) * 900 * F / z : x; if (Math.abs(x) > 150) continue;
@@ -106,7 +106,7 @@ window.makeScenes = (G, noi) => {
     const lh = wrap(T, 6.5) - 2, beam = Math.exp(-((lh / .11) ** 2)) + .5 * Math.exp(-(((lh - .55) / .10) ** 2)); L(-152, 425.5, 1.2, [1, .96, .84], (26 + 640 * beam) * g);   // 灯塔
     L(-60 + 6 * Math.sin(T * .02), 428.5, 1, [1, .86, .60], 44 * g); L(-54 + 6 * Math.sin(T * .02), 427.6, .9, RED, 20 * g); L(128, 428.8, 1, WARM[2], 26 * g); L(136, 429, .9, [.5, 1, .7], 14 * g);
     if (s && s.kind === 'boat') {   // 一条小渔船，挂着灯，慢慢开过去
-      const x = -110 + 150 * hash(s.seed) + 60 * s.t / s.dur, y = 447 + 1.2 * Math.sin(T * 1.1), a = ss(0, 3, s.t) * ss(s.dur, s.dur - 3, s.t), hi = s.tap >= 0 ? (Math.sin(s.tap * 12) > 0 ? 2.2 : .3) : 1, d = [.0030, .0036, .0055];
+      const x = -110 + 150 * hash(s.seed) + 60 * s.t / s.dur, y = 447 + 1.2 * Math.sin(T * 1.1), a = ss(0, 3, s.t) * ss(s.dur, s.dur - 3, s.t), hi = s.tap >= 0 && s.tap < 1.8 ? (Math.sin(s.tap * 12) > 0 ? 2.2 : .3) : 1, d = [.0030, .0036, .0055];
       I(x - 15, y, x + 14, y - .5, d, .96 * a, 2.6, 3.4); I(x + 12, y - 1, x + 21, y - 5, d, .96 * a, 3, 1); I(x - 7, y - 6, x - 1, y - 6, d, .96 * a, 3.4); I(x + 2, y, x + 2, y - 23, d, .9 * a, .6);
       L(x + 2, y - 23, 1.5, [1, .80, .50], 170 * a * g * hi); L(x - 4, y - 7, 1, WARM[2], 40 * a * g); I(x + 1, y + 6, x + 4 * Math.sin(T * 1.4), y + 48, mul([.11, .080, .045], a * g * hi), 0, 1.6 + v.coc * .4, 4 + v.coc * .5, 3); v.at = [x, y - 10, 40];
     }
@@ -123,6 +123,7 @@ window.makeScenes = (G, noi) => {
     P(hx - 17, hy - 20, hx - 21, hy - 41, 11, 2.2); P(hx + 11, hy - 21, hx + 14, hy - 41, 11, 2.2);
     let tx = mix(-98, -48, up), ty = mix(-8, 26, up), ang = mix(-2.2, -2.9, up); for (let i = 0; i < 6; i++) { const nx = tx + Math.cos(ang) * 22, ny = ty + Math.sin(ang) * 22; P(tx, ty, nx, ny, 9.5 - i * .9, 8.6 - i * .9); tx = nx; ty = ny; ang += mix(.32, .20, up) + .16 * Math.sin(tail + i * .7); }
     for (const [a, b, c, d, r, q] of parts) N(a, b - 2.4, c, d - 2.4, rim, .9, r + .6, q + .6); for (const [a, b, c, d, r, q] of parts) N(a, b, c, d, k, 1, r, q);
+    if (v.sc.christmas) { const tx2 = x + (hx - 4) * face, ty2 = y + hy - 26, w = [.075, .070, .066]; N(tx2, ty2, tx2 - 26 * face, ty2 - 30, [.10, .010, .008], 1, 20, 5); N(tx2 - 27 * face, ty2 - 31, tx2 - 27 * face + .1, ty2 - 31, w, 1, 7, 7); N(tx2 - 20 * face, ty2 + 7, tx2 + 20 * face, ty2 + 9, w, 1, 6, 6); }   // 圣诞那几天戴着一顶小红帽，虚着
     const look = s.tap >= 0 ? 1 : up * ss(.38, .42, u) * ss(.74, .70, u), blink = wrap(s.t, 3.7) < .13 ? 0 : 1; if (look * blink > .02) for (const e of [-8.5, 9.5]) N(x + (hx + e) * face, y + hy + 1, x + (hx + e) * face + .1, y + hy + 1, mul([.34, .50, .15], look * blink * (.32 + 1.5 * v.E[2] + v.fire)), 0, 3.0, 3.0, .6); v.at = [x + hx * face, y + hy, 90];
   }
   function sight(v) {
@@ -142,7 +143,7 @@ window.makeScenes = (G, noi) => {
     } else if (s.kind === 'birds') {
       const x = mix(-W2 - 50, W2 + 60, u) + (tap >= 0 ? 30 * ss(0, 1, tap) : 0), y = 322 - 44 * d(1) + 8 * Math.sin(u * 4) - (tap >= 0 ? 20 * ss(0, 1.2, tap) : 0), c = [.020, .014, .016]; for (let i = 0; i < 9; i++) { const a = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2), bx = x - Math.abs(a) * 13 - 5 * d(50 + i), by = y + a * 6 + 4 * d(60 + i), f = Math.sin(T * (tap >= 0 ? 14 : 8.5) + i * 1.3) * 4.6, w = 8.6 - .4 * Math.abs(a); I(bx, by, bx - w, by - 1.5 - f, c, .95, 1.3, .5); I(bx, by, bx + w, by - 1.5 - f, c, .95, 1.3, .5); } v.at = [x - 20, y, 60];
     } else if (s.kind === 'lightning') {
-      const q = (a, w) => Math.exp(-(((s.t - a) / w) ** 2)), k = q(.12, .035) + .8 * q(.24, .03) + .5 * q(.40, .09) + .3 * ss(1.2, .3, s.t) * ss(.1, .14, s.t); v.flash = Math.max(v.flash, k); if (k > .15) zig(-90 + 180 * d(1), 30, -110 + 220 * d(3), 390, 13, mul([1.5, 1.6, 2.1], Math.min(k, 1.2) * g / (1 + v.coc * .10)), 1.5, s.seed);
+      const q = (a, w) => Math.exp(-(((s.t - a) / w) ** 2)), k = q(.12, .035) + .8 * q(.24, .03) + .5 * q(.40, .09) + .3 * ss(1.2, .3, s.t) * ss(.1, .14, s.t); v.flash = Math.max(v.flash, k * .5); if (k > .15) zig(-90 + 180 * d(1), 30, -110 + 220 * d(3), 390, 13, mul([1.5, 1.6, 2.1], Math.min(k, 1.2) * g / (1 + v.coc * .10)), 1.5, s.seed);
     } else if (s.kind === 'cat') cat(v, s);
     else if (s.kind === 'sleigh') {
       // 四头鹿拉着一架雪橇，从月亮前面过去；身后一路碎光，没有月亮的地方也看得见
@@ -200,8 +201,9 @@ window.makeScenes = (G, noi) => {
     const W2 = G.W / 2; v.sky = skyOf(v.sc, v.place); v.light = lightOf(v); v.at = null; v.pass = [0, 0, 0]; if (v.black === undefined) v.black = 0;
     const wetGlass = v.sky.wet && (v.place === 'rain' || v.place === 'rooftop'), to = wetGlass ? R.sc : dst, t = v.sight && v.sight.kind === 'tunnel' ? ss(0, .1, v.sight.t) * ss(v.sight.dur, v.sight.dur - .1, v.sight.t) : 0;
     lamps.reset(); far.reset(); near.reset(); flakes.reset();
+    sight(v);   // 先看窗外出了什么：打闪、烟花照亮天的那一下，画天的时候要用
     if (v.place === 'rooftop' || v.place === 'rain') { bake(v.sky); drawTown(v, to); } else if (v.place === 'train') drawTrain(v, to); else if (v.place === 'plane') drawPlane(v, to); else if (v.place === 'sea') drawSea(v, to); else drawDark(v, to);
-    sight(v); if (wetGlass) rain(v, 90, -.10, 1); if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(v, v.sky.snow > .7 ? 420 : 150, -.25); if (v.sc.christmas && v.place === 'train' && t < .5) snow(v, 170, 0, 620);
+    if (wetGlass) rain(v, 90, -.10, 1); if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(v, v.sky.snow > .7 ? 420 : 150, -.25); if (v.sc.christmas && v.place === 'train' && t < .5) snow(v, 170, 0, 620);
     lamps.draw('lamp', to, { uC: v.coc, uS: v.shift, uZ: v.zoom, uG: v.dim < 1 && (v.place === 'rooftop' || v.place === 'rain') ? v.dim : 1 }, 'add');
     far.draw('ink', to, { uS: v.shift, uZ: v.zoom, uC: v.coc * .8 }, 'over');
     flakes.draw('ink', to, { uS: v.shift, uZ: [0, 422, 1], uC: .2 + v.focus * 3.2 }, 'over');

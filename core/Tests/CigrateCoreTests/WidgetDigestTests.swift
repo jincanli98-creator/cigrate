@@ -73,8 +73,8 @@ struct WidgetDigestTests {
         #expect(digest.smokyDays.count == 4)
         #expect(digest.realCount == 5)
         #expect(digest.journal.realSmokes.count == 5)
-        // 忍住的次数只留最近的那些：再多窗也都亮了
-        #expect(digest.resisted.count == Journal.fullyLit)
+        // 忍住的时刻只留最近的那些，更早的只留次数
+        #expect(digest.resisted.count == WidgetDigest.recent)
         #expect(digest.resisted == digest.resisted.sorted())
         #expect(digest.journal.reason == nil)
     }
