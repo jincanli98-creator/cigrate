@@ -99,9 +99,19 @@ jobs:
             case " $* " in *" -AppleLanguages "*) ;; *) set -- "$@" -AppleLanguages "(zh-Hans)" ;; esac
             # 中文的截图照中国地区来（钱显示成 ¥）：云端模拟器的地区是美国，不说的话是 $
             case " $* " in *" -AppleLocale "*) ;; *"(zh-Hans)"*) set -- "$@" -AppleLocale zh_CN ;; esac
-            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" "$@" < /dev/null
+            opened=$(xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" "$@" < /dev/null)
+            echo "$opened"
             sleep "$WAIT"
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null
+            # 整张是黑的（图特别小）：App 还没画出东西来。记下它正停在哪（名字.txt），再补两张，看后来出没出来
+            if [ "$(stat -f %z "$RUNNER_TEMP/shots/$name.png")" -lt 200000 ]; then
+              echo "::warning::$name 截到的是黑的"
+              sudo sample "${opened##*: }" 2 -mayDie -file "$RUNNER_TEMP/shots/$name.txt" < /dev/null > /dev/null 2>&1 || true
+              for late in 1 2; do
+                sleep 3
+                xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name-late$late.png" < /dev/null
+              done
+            fi
             frame=1
             while [ "$frame" -le "$FRAMES" ]; do
               sleep 1
