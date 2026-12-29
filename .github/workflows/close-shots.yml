@@ -3,12 +3,6 @@
 name: close-shots
 
 on:
-  push:
-    branches: [closeup]
-    paths:
-      - "tools/shoot/**"
-      - "app/Cigrate/Close*"
-      - ".github/workflows/close-shots.yml"
   workflow_dispatch:
     inputs:
       only:
@@ -45,8 +39,6 @@ jobs:
           ONLY: ${{ inputs.only }}
         run: |
           set -eo pipefail
-          # 推上去的：提交说明里写一行「图：hold sea」，就只画名字里带这几个字的
-          [ -n "$ONLY" ] || ONLY=$(git log -1 --format=%B | sed -n 's/^图：//p')
           "$RUNNER_TEMP/shoot/shoot" "$RUNNER_TEMP/shoot/close.metallib" "$RUNNER_TEMP/close-shots" $ONLY
 
       - name: Upload
