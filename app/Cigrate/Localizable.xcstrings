@@ -1678,6 +1678,23 @@
         }
       }
     },
+    "声音和手感" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound & feel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声音和手感"
+          }
+        }
+      }
+    },
     "备份" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>记录页、设置页的效果图</title>
+<!--
+  「记录」「设置」两页的效果图（2026-12-29）：先在这里把版式、字、颜色定下来，再照着写 StatsView、SettingsView。
+  只是一张静止的图，数字是示例数据，不接任何东西。打开：index.html?p=stats 或 ?p=settings（加 &en=1 看英文的长短）。
+  颜色跟 Theme.swift 一样；字是拿 Windows 上有的近似着 iPhone 上的（数字的衬线字、中文的黑体）。
+-->
+<style>
+  :root {
+    --bg: #0D0A08; --card: #16110D; --line: #372B21; --text: #F1E8D8; --second: #A5998B; --soft: #CDBFA9;
+    --ember: #FF6A2B; --amber: #E8A654;
+    --sans: "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --serif: "New York", "Sitka Display", "Sitka Text", Cambria, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body { width: 390px; color: var(--text); font: 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; font-weight: 500; }
+  .label { font-size: 13px; letter-spacing: .12em; color: var(--second); }
+  .en .label { letter-spacing: .02em; }
+  .page { position: relative; padding-bottom: 44px; }
+
+  /* 顶上一行：左边回窗边，当中是这一页叫什么，右边去另一页。跟窗边角上的小字是同一种字。 */
+  .bar { position: absolute; z-index: 5; top: 54px; left: 0; right: 0; height: 44px; display: flex; align-items: center;
+         justify-content: space-between; padding: 0 10px; font-family: var(--serif); }
+  .bar a { color: rgba(255, 243, 226, .72); font-size: 15px; letter-spacing: .14em; padding: 0 12px; text-shadow: 0 0 9px rgba(0,0,0,.7);
+           display: flex; align-items: center; gap: 4px; }
+  .bar .name { position: absolute; left: 0; right: 0; text-align: center; font-size: 17px; letter-spacing: .3em; color: var(--text);
+               text-shadow: 0 0 10px rgba(0,0,0,.8); pointer-events: none; padding-left: .3em; }
+  .en .bar a, .en .bar .name { letter-spacing: .02em; }
+  .status { position: absolute; z-index: 6; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between;
+            font: 600 16px "Segoe UI", sans-serif; color: #fff; }
+
+  /* 顶上那座城：铺满，不放在盒子里；底下一点点化进这一页。 */
+  .hero { position: relative; height: 436px; overflow: hidden; }
+  .hero img { position: absolute; width: 726.7px; height: 455.4px; left: -168.3px; top: -9.7px; }
+  .hero .veil { position: absolute; inset: 0; background:
+      radial-gradient(120% 70% at 0% 100%, rgba(9,7,5,.82), rgba(9,7,5,0) 62%),
+      radial-gradient(75% 46% at 100% 100%, rgba(9,7,5,.74), rgba(9,7,5,0) 70%),
+      linear-gradient(to bottom, rgba(13,10,8,.86) 0, rgba(13,10,8,.5) 15%, rgba(13,10,8,0) 32%, rgba(13,10,8,0) 58%, rgba(13,10,8,.5) 86%, var(--bg) 100%); }
+  .hero .mine { position: absolute; width: 3px; height: 3.4px; background: #FFC470; box-shadow: 0 0 7px 2px rgba(255,196,112,.75); }
+  .hero .foot { position: absolute; left: 22px; right: 22px; bottom: 16px; }
+  .hero .row { display: flex; align-items: flex-end; justify-content: space-between; }
+  .days .num { font-size: 92px; line-height: .86; font-weight: 400; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .days .cap { margin-top: 10px; font-size: 15px; color: rgba(241,232,216,.9); letter-spacing: .06em; }
+  .dawn { text-align: right; padding-bottom: 1px; }
+  .dawn .num { font-size: 30px; line-height: 1; }
+  .dawn .cap { margin-top: 6px; font-size: 13px; color: rgba(241,232,216,.72); letter-spacing: .06em; }
+  .en .cap { letter-spacing: 0; }
+
+  /* 三十天那条线：从下雨的夜里走到日出。走过的亮着，走到哪一个光点。 */
+  .track { position: relative; height: 34px; margin-top: 16px; }
+  .track .rail { position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.14); }
+  .track .done { position: absolute; left: 0; bottom: 5px; height: 2px; border-radius: 1px;
+                 background: linear-gradient(to right, #6E7FA6, #B99A7A 55%, var(--amber)); }
+  .track .dot { position: absolute; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #FFE3B4;
+                box-shadow: 0 0 10px 3px rgba(255,190,110,.75); }
+  .track .tick { position: absolute; bottom: 3px; width: 1px; height: 6px; background: rgba(255,255,255,.3); }
+  .track svg { position: absolute; bottom: 14px; width: 15px; height: 15px; margin-left: -7.5px; fill: none; stroke-width: 1.5;
+               stroke-linecap: round; stroke-linejoin: round; }
+  .track .past { stroke: var(--amber); }
+  .track .ahead { stroke: rgba(255,255,255,.38); }
+
+  .hint { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 22px 0; font-size: 13px; color: var(--second); }
+  .hint b { font-weight: 400; color: var(--amber); white-space: nowrap; }
+
+  .body { padding: 0 22px; }
+
+  /* 那几个数：今天的最大，别的三样排在右边。直接写在这一页上，没有盒子。 */
+  .figures { display: flex; gap: 22px; margin-top: 30px; }
+  .lead { width: 118px; flex: none; }
+  .lead .num { font-size: 68px; line-height: .9; font-weight: 400; color: #FFDFAF; }
+  .lead .cap { margin-top: 10px; font-size: 13px; color: var(--second); letter-spacing: .06em; }
+  .rest { flex: 1; }
+  .rest div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(55,43,33,.75); }
+  .rest div:first-child { padding-top: 2px; }
+  .rest div:last-child { border-bottom: 0; }
+  .rest span { font-size: 13px; color: var(--second); letter-spacing: .04em; }
+  .rest .num { font-size: 22px; color: var(--text); letter-spacing: 0; white-space: nowrap; }
+
+  .real { display: block; width: 100%; height: 48px; margin-top: 26px; border-radius: 24px; border: 1px solid rgba(255,255,255,.16);
+          background: rgba(22,15,10,.55); color: #CFC5B6; font: 15px var(--sans); letter-spacing: .06em; }
+
+  .rule { height: 1px; background: rgba(55,43,33,.75); margin: 30px 0 22px; }
+
+  /* 抽完以后的回答 */
+  .answer .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .answer .num.big { font-size: 46px; line-height: .9; font-weight: 400; }
+  .answer .num.big small { font-size: 24px; margin-left: 2px; color: var(--soft); }
+  .split { display: flex; gap: 3px; height: 10px; margin-top: 16px; }
+  .split i { border-radius: 5px; }
+  .legend { display: flex; margin-top: 12px; }
+  .legend div { flex: 1; }
+  .legend .num { font-size: 20px; }
+  .legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--second); }
+  .legend span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+  /* 往下是一块一块的：只有一层很淡的底，不描边。 */
+  .card { margin-top: 18px; padding: 20px; border-radius: 26px; background: var(--card); }
+  .card:first-of-type { margin-top: 30px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .head .num { font-size: 17px; }
+  .note { margin-top: 14px; font-size: 12px; line-height: 1.5; color: rgba(165,153,139,.85); }
+
+  .dayline { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; }
+  .dayline .num { font-size: 17px; }
+  .dayline span { font-size: 12px; color: var(--second); margin-right: 5px; }
+  .dayline .am { color: var(--amber); }
+
+  /* 身体恢复：左边是多久，当中一条线，右边是身体怎么样了 */
+  .steps { display: grid; grid-template-columns: 62px 18px 1fr; column-gap: 10px; }
+  .steps .when { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; padding-bottom: 16px; }
+  .steps .what { font-size: 14px; line-height: 1.38; padding-bottom: 16px; }
+  .steps .mid { position: relative; }
+  .steps .mid::after { content: ""; position: absolute; left: 8px; top: 18px; bottom: -2px; width: 2px; background: var(--line); }
+  .steps .mid.on::after { background: rgba(232,166,84,.45); }
+  .steps .mid.end::after { display: none; }
+  .steps .mid i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); margin-top: 1px; }
+  .steps .mid.on i { border: 0; background: var(--amber) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.7 2.6L13 6.4' fill='none' stroke='%230D0A08' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .steps .mid.now i { border-color: var(--amber); }
+  .steps .done-t { color: var(--amber); }
+  .steps .dim { color: rgba(165,153,139,.72); }
+  .steps .prog { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; }
+  .steps .prog b { display: block; height: 4px; width: 36%; border-radius: 2px; background: var(--amber); }
+
+  /* 见闻：一格一个圆牌子 */
+  .seen { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 16px; }
+  .seen div { text-align: center; }
+  .seen i { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin: 0 auto; border-radius: 50%;
+            font: normal 19px "Segoe UI Symbol"; color: var(--amber); background: rgba(232,166,84,.12); position: relative; }
+  .seen i b { position: absolute; right: -5px; top: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #2A2018;
+              font: 500 11px/17px var(--serif); color: var(--soft); }
+  .seen .no i { color: rgba(165,153,139,.4); background: none; border: 1px dashed rgba(165,153,139,.28); }
+  .seen span { display: block; margin-top: 6px; font-size: 11px; color: var(--text); }
+  .seen .no span { color: rgba(165,153,139,.6); }
+
+  .odd .o { display: flex; align-items: center; gap: 12px; height: 42px; border-bottom: 1px solid rgba(55,43,33,.6); font-size: 15px; }
+  .odd .o:last-of-type { border-bottom: 0; }
+  .odd i { width: 22px; text-align: center; font: normal 15px "Segoe UI Symbol"; color: var(--amber); }
+  .odd .num { margin-left: auto; font-size: 15px; color: var(--second); }
+  .odd .q { color: rgba(165,153,139,.55); letter-spacing: .5em; }
+  .odd .q + span { margin-left: auto; font-size: 13px; color: rgba(165,153,139,.7); }
+
+  .clock { display: block; margin: 0 auto; }
+  .peak { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+  .peak .num { font-size: 20px; color: var(--amber); }
+
+  /* ——— 设置 ——— */
+  .set { padding: 112px 22px 0; }
+  .glow { position: absolute; left: 0; right: 0; top: 0; height: 380px; background: radial-gradient(60% 70% at 50% 0, rgba(255,106,43,.16), rgba(255,106,43,0)); }
+  .group { margin-top: 26px; }
+  .group:first-child { margin-top: 0; }
+  .group > .label { padding: 0 6px 9px; }
+  .rows { border-radius: 22px; background: var(--card); padding: 0 16px; }
+  .r { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; border-bottom: 1px solid rgba(55,43,33,.6); font-size: 16px; }
+  .r:last-child { border-bottom: 0; }
+  .r > svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--amber); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .r .t { flex: 1; line-height: 1.3; }
+  .r .v { color: var(--second); font-size: 15px; }
+  .r .v.num { font-size: 19px; color: var(--text); }
+  .r .go { color: rgba(165,153,139,.6); font-size: 15px; }
+  .r.act .t { color: var(--amber); }
+  .sw { flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--amber); position: relative; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .sw.off { background: #3A3029; }
+  .sw.off::after { right: auto; left: 2px; }
+  .pm { flex: none; display: flex; align-items: center; height: 32px; border-radius: 16px; background: #2A2018; }
+  .pm b { width: 42px; text-align: center; font: 400 20px/30px "Segoe UI"; color: var(--text); }
+  .pm i { width: 1px; height: 16px; background: rgba(165,153,139,.35); }
+  .why { display: block; padding: 14px 0 15px; }
+  .why .label { display: block; letter-spacing: .06em; }
+  .why p { margin-top: 5px; font-size: 16px; }
+  .foot-note { padding: 9px 6px 0; font-size: 12px; line-height: 1.5; color: rgba(165,153,139,.85); }
+  .widget { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+  .widget .face { flex: none; width: 84px; height: 84px; border-radius: 19px; overflow: hidden; position: relative; background: #000; }
+  .widget .face img { position: absolute; width: 280px; left: -98px; top: -30px; }
+  .widget .face .num { position: absolute; left: 9px; bottom: 16px; font-size: 26px; line-height: 1; text-shadow: 0 1px 6px #000; }
+  .widget .face span { position: absolute; left: 9px; bottom: 6px; font-size: 7px; color: rgba(241,232,216,.85); }
+  .widget p { font-size: 14px; color: var(--second); line-height: 1.45; }
+  .ver { margin-top: 26px; text-align: center; font-size: 12px; color: rgba(165,153,139,.7); letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search), en = q.get('en') === '1', page = q.get('p') || 'stats';
+if (en) document.documentElement.className = 'en';
+// 中文是键，英文照 App 里的写（只为看长短放不放得下）
+const E = {
+  '窗边': 'Window', '记录': 'Progress', '设置': 'Settings', '没抽真烟的日子': 'Smoke-free days', '离天亮的天数': 'Days until dawn',
+  '点一扇亮着的窗，看是哪一晚点亮的': 'Tap a lit window to see which night you lit it', '看最近的一根': 'See the latest one',
+  '今天忍住的次数': 'Cravings resisted today', '一共忍住的次数': 'Cravings resisted in total', '比以前少抽的烟': 'Cigarettes not smoked',
+  '省下的钱': 'Money saved', '我抽了一根真烟': 'I smoked a real one', '点完一根空的，没那么想抽了': 'Craved less after an empty one',
+  '不想了': 'Gone', '好一点了': 'A bit better', '还是想': 'Still there', '最近五周': 'Last five weeks',
+  '一层是一天，亮几扇就是那天忍住几次': 'One floor a day, one lit window per craving resisted', '抽了真烟': 'Smoked', '忍住': 'Resisted',
+  '身体在恢复': 'Your body is recovering', '见闻': 'Sightings', '不对劲的事': 'Odd things', '还没碰上': 'Not yet',
+  '一天里什么时候想抽': 'When cravings come', '最容易想抽的时候': 'Hardest time of day',
+};
+const t = (s) => en && E[s] ? E[s] : s;
+const money = en ? '$298.75' : '¥298.75';
+const icon = {
+  back: '<svg viewBox="0 0 10 16" width="8" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5L1.8 8 8 14.5"/></svg>',
+  rain: '<path d="M4.2 9.2a2.6 2.6 0 01.5-5.1 3.3 3.3 0 016.2.9 2.1 2.1 0 01-.3 4.2z"/><path d="M5.5 11.6l-.7 1.8M8 11.6l-.7 1.8M10.5 11.6l-.7 1.8"/>',
+  moon: '<path d="M11.8 9.6A5 5 0 015.6 3 5 5 0 1011.8 9.6z"/>',
+  rise: '<path d="M1.5 12.5h12M4.3 12.5a3.2 3.2 0 016.4 0M7.5 5.2V3.4M3 7l-1.1-1.1M12 7l1.1-1.1"/>',
+  sun: '<circle cx="7.5" cy="7.5" r="2.7"/><path d="M7.5 1.6v1.5M7.5 11.9v1.5M1.6 7.5h1.5M11.9 7.5h1.5M3.3 3.3l1.1 1.1M10.6 10.6l1.1 1.1M3.3 11.7l1.1-1.1M10.6 4.4l1.1-1.1"/>',
+};
+const bar = (name, other) => `<div class="status"><span>9:41</span><span>􀙇</span></div>
+  <div class="bar"><a>${icon.back}&nbsp;${t('窗边')}</a><div class="name">${t(name)}</div><a>${t(other)}</a></div>`;
+
+function stats() {
+  const day = 11, at = (d) => (d / 30 * 100).toFixed(2) + '%';
+  const mark = (d, name) => `<svg viewBox="0 0 15 15" class="${d <= day ? 'past' : 'ahead'}" style="left:${at(d)}">${icon[name]}</svg>`;
+  // 你点亮的窗：示意几扇
+  const mine = [[61, 318], [88, 352], [120, 300], [146, 366], [171, 331], [205, 308], [232, 356], [256, 322], [283, 344], [309, 301],
+    [330, 362], [96, 280], [188, 276], [271, 286], [141, 258], [224, 250], [300, 262], [52, 372], [351, 332], [76, 246]]
+    .map(([x, y]) => `<i class="mine" style="left:${x}px;top:${y}px"></i>`).join('');
+  const steps = [['20 分钟', '心率和血压降下来', 'on'], ['12 小时', '血液里的一氧化碳降到正常水平', 'on'], ['2–12 周', '血液循环改善，肺功能增强', 'now'],
+    ['1–9 个月', '咳嗽和气短减轻', ''], ['1 年', '得冠心病的风险降到吸烟者的一半左右', ''], ['5–15 年', '中风的风险降到和不吸烟的人一样', ''],
+    ['10 年', '得肺癌的风险降到吸烟者的一半左右', ''], ['15 年', '得冠心病的风险和不吸烟的人一样', '']];
+  const seen = [['★', '流星', 3], ['🐈︎', '一只猫', 2], ['✈', '夜航的飞机', 1], ['', '', 0], ['❂', '远处的烟花', 1], ['', '', 0], ['', '', 0], ['', '', 0],
+    ['', '', 0], ['', '', 0], ['', '', 0], ['', '', 0], ['', '', 0]];
+  return `<div class="page">${bar('记录', '设置')}
+  <div class="hero"><img src="../../app/City.xcassets/CityMoon.imageset/CityMoon.jpg">${mine}<div class="veil"></div>
+    <div class="foot">
+      <div class="row">
+        <div class="days"><div class="num">${day}</div><div class="cap">${t('没抽真烟的日子')}</div></div>
+        <div class="dawn"><div class="num">${30 - day}</div><div class="cap">${t('离天亮的天数')}</div></div>
+      </div>
+      <div class="track"><div class="rail"></div><div class="done" style="width:${at(day)}"></div>
+        <i class="tick" style="left:${at(7)}"></i><i class="tick" style="left:${at(14)}"></i>
+        ${mark(1.6, 'rain')}${mark(7, 'moon')}${mark(14, 'rise')}<svg viewBox="0 0 15 15" class="ahead" style="left:calc(100% - 7.5px)">${icon.sun}</svg>
+        <div class="dot" style="left:${at(day)}"></div></div>
+    </div>
+  </div>
+  <div class="hint"><span>${t('点一扇亮着的窗，看是哪一晚点亮的')}</span><b>${t('看最近的一根')}</b></div>
+  <div class="body">
+    <div class="figures">
+      <div class="lead"><div class="num">3</div><div class="cap">${t('今天忍住的次数')}</div></div>
+      <div class="rest">
+        <div><span>${t('一共忍住的次数')}</span><b class="num">36</b></div>
+        <div><span>${t('比以前少抽的烟')}</span><b class="num">239</b></div>
+        <div><span>${t('省下的钱')}</span><b class="num">${money}</b></div>
+      </div>
+    </div>
+    <button class="real">${t('我抽了一根真烟')}</button>
+    <div class="rule"></div>
+    <div class="answer">
+      <div class="top"><div class="label" style="max-width:200px;line-height:1.5">${t('点完一根空的，没那么想抽了')}</div><div class="num big">84<small>%</small></div></div>
+      <div class="split"><i style="flex:16;background:var(--amber)"></i><i style="flex:10;background:rgba(232,166,84,.5)"></i><i style="flex:5;background:#5C4B3D"></i></div>
+      <div class="legend">
+        <div><b class="num">16</b><span style="--c:var(--amber)">${t('不想了')}</span></div>
+        <div><b class="num">10</b><span style="--c:rgba(232,166,84,.5)">${t('好一点了')}</span></div>
+        <div><b class="num">5</b><span style="--c:#5C4B3D">${t('还是想')}</span></div>
+      </div>
+    </div>
+    <div class="card"><div class="head"><span class="label">${t('最近五周')}</span></div>
+      <canvas id="weeks" width="612" height="290" style="width:306px;height:145px;display:block"></canvas>
+      <div class="dayline"><b class="num">${en ? 'Tue, Dec 29' : '12月29日 周二'}</b><div><span>${t('忍住')}</span><b class="num am">3</b></div></div>
+      <div class="note" style="display:flex;justify-content:space-between;gap:8px"><span>${t('一层是一天，亮几扇就是那天忍住几次')}</span>
+        <span style="white-space:nowrap"><i style="display:inline-block;width:3px;height:10px;background:var(--ember);margin-right:5px;vertical-align:-1px"></i>${t('抽了真烟')}</span></div>
+    </div>
+    <div class="card"><div class="head"><span class="label">${t('身体在恢复')}</span></div>
+      <div class="steps">${steps.map(([w, s, k], i) => `<div class="when ${k === 'on' ? 'done-t' : k ? '' : 'dim'}">${w}</div>
+        <div class="mid ${k} ${i === steps.length - 1 ? 'end' : ''}"><i></i></div>
+        <div class="what ${k ? '' : 'dim'}">${s}${k === 'now' ? '<div class="prog"><b></b></div>' : ''}</div>`).join('')}</div>
+      <div class="note" style="margin-top:0">从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。</div>
+    </div>
+    <div class="card"><div class="head"><span class="label">${t('见闻')}</span><b class="num">4 / 13</b></div>
+      <div class="seen">${seen.map(([g, n, c]) => c ? `<div><i>${g}<b>${c}</b></i><span>${n}</span></div>` : `<div class="no"><i></i></div>`).join('')}</div>
+      <div class="note">在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在高铁、飞机的窗外才有。</div>
+    </div>
+    <div class="card odd"><div class="head"><span class="label">${t('不对劲的事')}</span><b class="num">2 / 8</b></div>
+      <div class="o"><i>❚❚</i>不肯掉的灰<b class="num">2</b></div><div class="o"><i>≋</i>对面的一口烟<b class="num">1</b></div>
+      <div class="o"><span class="q">??????</span><span>${t('还没碰上')}</span></div>
+      <div class="note" style="margin-top:10px">有的烟抽着抽着，有一点不对劲。碰上了才知道是什么。</div>
+    </div>
+    <div class="card"><div class="head"><span class="label">${t('一天里什么时候想抽')}</span></div>
+      <svg class="clock" id="clock" width="240" height="240" viewBox="0 0 240 240"></svg>
+      <div class="peak"><span class="label" style="letter-spacing:.06em">${t('最容易想抽的时候')}</span><b class="num">14:00–15:00</b></div>
+    </div>
+  </div></div>`;
+}
+
+function drawWeeks() {
+  const c = document.getElementById('weeks'), g = c.getContext('2d');
+  g.scale(2, 2);
+  const W = 306, H = 145, ground = H - 2, fh = 17, floors = 7;
+  const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  g.fillStyle = '#372B21'; g.fillRect(0, ground, W, 1);
+  // 示例：前两周还没开始几天，后面越来越亮
+  const data = [];
+  for (let i = 0; i < 35; i++) data.push(i < 6 ? null : { n: Math.max(0, Math.round(hash(i * 3.1) * 5 + (i > 20 ? 1 : -1))), real: i === 13 || i === 22 });
+  for (let w = 0; w < 5; w++) {
+    const slot = W / 5, wide = slot * .8, x = slot * w + (slot - wide) / 2, top = ground - floors * fh;
+    g.fillStyle = '#2B2219';
+    if (w === 0) g.fillRect(x + wide * .3, top - 10, 1.5, 10);
+    if (w === 1) g.fillRect(x + wide * .55, top - 7, wide * .3, 7);
+    if (w === 2) { g.fillRect(x + wide * .2, top - 9, wide * .26, 6); g.fillRect(x + wide * .23, top - 3, 1.2, 3); g.fillRect(x + wide * .42, top - 3, 1.2, 3); }
+    if (w === 3) { g.beginPath(); g.moveTo(x, top); g.lineTo(x + wide, top - 8); g.lineTo(x + wide, top); g.fill(); }
+    if (w === 4) { g.fillRect(x + wide * .62, top - 15, 1.5, 15); g.fillStyle = '#FF6A2B'; g.beginPath(); g.arc(x + wide * .62 + .75, top - 16, 2.3, 0, 7); g.fill(); }
+    for (let f = 0; f < floors; f++) {
+      const i = w * floors + f, d = data[i], y = ground - (f + 1) * fh;
+      if (!d) { g.strokeStyle = 'rgba(55,43,33,.6)'; g.setLineDash([2, 2]); g.strokeRect(x + .5, y + .5, wide - 1, fh - 1); g.setLineDash([]); continue; }
+      g.fillStyle = '#2B2219'; g.fillRect(x, y, wide, fh);
+      const gap = 3, n = 5, ww = (wide - gap * (n + 1)) / n, lit = Math.min(d.n, n), dim = d.real ? .6 : 1;
+      for (let k = 0; k < n; k++) {
+        const fx = x + gap + k * (ww + gap);
+        if (k < lit) {
+          const a = (.6 + .4 * hash(i * 7 + k)) * dim;
+          g.shadowColor = `rgba(255,190,110,${.55 * a})`; g.shadowBlur = 5;
+          g.fillStyle = d.n > n ? `rgba(255,216,154,${dim})` : `rgba(232,166,84,${a})`;
+        } else { g.shadowBlur = 0; g.fillStyle = '#140F0B'; }
+        g.fillRect(fx, y + 3.5, ww, fh - 7); g.shadowBlur = 0;
+      }
+      if (d.real) { g.fillStyle = '#FF6A2B'; g.fillRect(x - 4, y + 2, 2.5, fh - 4); }
+      if (i === 34) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.strokeRect(x - 1.5, y - .5, wide + 3, fh + 1); }
+    }
+  }
+}
+
+function drawClock() {
+  const s = document.getElementById('clock'), counts = [0, 0, 0, 0, 0, 0, 1, 2, 3, 2, 4, 3, 2, 5, 9, 4, 3, 2, 4, 5, 6, 3, 2, 1];
+  const m = 120, outer = 120 - 18, inner = outer * .44, most = Math.max(...counts);
+  let out = `<circle cx="${m}" cy="${m}" r="${inner - 9}" fill="none" stroke="#372B21"/>`;
+  counts.forEach((c, h) => {
+    const a = (h + .5) / 24 * 2 * Math.PI - Math.PI / 2, len = c ? Math.max(7, (outer - inner) * c / most) : 2, peak = h === 14;
+    const x1 = m + Math.cos(a) * inner, y1 = m + Math.sin(a) * inner, x2 = m + Math.cos(a) * (inner + len), y2 = m + Math.sin(a) * (inner + len);
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${peak ? '#FF6A2B' : c ? 'rgba(232,166,84,.8)' : '#372B21'}" stroke-width="6" stroke-linecap="round" ${peak ? 'style="filter:drop-shadow(0 0 6px rgba(255,106,43,.9))"' : ''}/>`;
+  });
+  [0, 6, 12, 18].forEach((h) => {
+    const a = h / 24 * 2 * Math.PI - Math.PI / 2;
+    out += `<text x="${m + Math.cos(a) * (outer + 11)}" y="${m + Math.sin(a) * (outer + 11) + 4}" text-anchor="middle" font-size="11" fill="#A5998B">${h}</text>`;
+  });
+  out += `<text x="${m}" y="${m + 8}" text-anchor="middle" font-size="22" fill="#F1E8D8" font-family="Sitka Display, Cambria, serif">14:00</text>`;
+  s.innerHTML = out;
+}
+
+function settings() {
+  const I = {
+    mic: '<rect x="8" y="2.5" width="6" height="11" rx="3"/><path d="M4.5 10.5a6.5 6.5 0 0013 0M11 17v3"/>',
+    phone: '<rect x="6" y="2" width="10" height="18" rx="2.6"/><path d="M9.5 4.8h3"/>',
+    shake: '<rect x="7" y="3.5" width="8" height="15" rx="2.2" transform="rotate(-12 11 11)"/><path d="M2.5 8.5l1.2 2-1.2 2M19.5 9.5l-1.2 2 1.2 2"/>',
+    tilt: '<path d="M11 3.5c2.2 2.3 3.6 4 3.6 6.4a3.6 3.6 0 01-7.2 0c0-1.4.7-2.4 1.6-3.4.4 1 .9 1.5 1.5 1.7-.3-1.7-.2-3.2.5-4.7zM4 18.5h14"/>',
+    again: '<path d="M4 11a7 7 0 1 0 2.2-5.1M4 4v3.4h3.4"/>',
+    sound: '<path d="M3.5 8.8v4.4h3l4 3.3V5.5l-4 3.3zM14 8a4.5 4.5 0 010 6M16.6 5.6a8 8 0 010 10.8"/>',
+    buzz: '<rect x="7.5" y="3" width="7" height="16" rx="2"/><path d="M4.5 7.5v7M2 9.5v3M17.5 7.5v7M20 9.5v3"/>',
+    flash: '<path d="M12.5 2.5L5.5 12h4.6l-1 7.5 7.4-10h-4.8z"/>',
+    odd: '<path d="M8.2 8.2a2.9 2.9 0 115 2c-1 .9-2 1.5-2 3M11.2 16.6v.2"/><circle cx="11" cy="11" r="8.5"/>',
+    count: '<path d="M2.5 9h13v4h-13zM15.5 9h4v4h-4zM18 6c.6-.8.2-1.5.9-2.5"/>',
+    pack: '<rect x="5" y="6.5" width="12" height="13" rx="1.6"/><path d="M5 10h12M8 6.5V3.2h2.2v3.3M11.8 6.5V2.5H14v4"/>',
+    coin: '<circle cx="11" cy="11" r="8"/><path d="M7.8 6.8L11 11l3.2-4.2M11 11v5M8 11.5h6M8 14h6"/>',
+    globe: '<circle cx="11" cy="11" r="8.2"/><path d="M2.8 11h16.4M11 2.8c2.6 2.4 3.6 5 3.6 8.2s-1 5.8-3.6 8.2c-2.6-2.4-3.6-5-3.6-8.2s1-5.8 3.6-8.2z"/>',
+    out: '<path d="M11 14V3.5M7.2 7L11 3.2 14.8 7M4.5 12.5v5.2h13v-5.2"/>',
+    back: '<path d="M11 3.5V14M7.2 10.4L11 14.2l3.8-3.8M4.5 12.5v5.2h13v-5.2"/>',
+    lock: '<rect x="5" y="9.5" width="12" height="9.5" rx="2"/><path d="M7.8 9.5V7a3.2 3.2 0 016.4 0v2.5"/>',
+  };
+  const g = (n) => `<svg viewBox="0 0 22 22">${I[n]}</svg>`;
+  const sw = (on = true) => `<i class="sw ${on ? '' : 'off'}"></i>`;
+  const pm = '<span class="pm"><b>−</b><i></i><b>+</b></span>';
+  return `<div class="page"><div class="glow"></div>${bar('设置', '记录')}<div class="set">
+    <div class="group"><div class="label">抽烟习惯</div><div class="rows">
+      <div class="r">${g('count')}<span class="t">以前一天抽</span><b class="v num">20</b>${pm}</div>
+      <div class="r">${g('pack')}<span class="t">一包几根</span><b class="v num">20</b>${pm}</div>
+      <div class="r">${g('coin')}<span class="t">一包多少钱</span><span class="v">¥</span><b class="v num">25</b></div>
+      <div class="why"><span class="label">为什么想少抽</span><p>想陪孩子长大</p></div>
+    </div><div class="foot-note">省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。</div></div>
+
+    <div class="group"><div class="label">声音和手感</div><div class="rows">
+      <div class="r">${g('sound')}<span class="t">声音</span>${sw()}</div>
+      <div class="r">${g('buzz')}<span class="t">震动</span>${sw()}</div>
+      <div class="r">${g('flash')}<span class="t">闪光灯</span>${sw()}</div>
+    </div><div class="foot-note">手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。</div></div>
+
+    <div class="group"><div class="label">用身体来抽</div><div class="rows">
+      <div class="r">${g('mic')}<span class="t">对着手机吹气，把烟吐出来</span>${sw()}</div>
+      <div class="r">${g('phone')}<span class="t">手机顶部贴近嘴边就吸</span>${sw()}</div>
+      <div class="r">${g('shake')}<span class="t">甩一下手机弹烟灰</span>${sw()}</div>
+      <div class="r">${g('tilt')}<span class="t">手机拿歪了，火和烟还是朝上</span>${sw(false)}</div>
+      <div class="r act">${g('again')}<span class="t">再说一遍怎么抽</span></div>
+    </div><div class="foot-note">吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。</div></div>
+
+    <div class="group"><div class="rows">
+      <div class="r">${g('odd')}<span class="t">偶尔有一根不对劲</span>${sw()}</div>
+    </div><div class="foot-note">有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。</div></div>
+
+    <div class="group"><div class="rows">
+      <div class="r">${g('globe')}<span class="t">语言</span><span class="v">简体中文</span><span class="go">⌄</span></div>
+    </div></div>
+
+    <div class="group"><div class="label">小组件</div><div class="rows"><div class="widget">
+      <div class="face"><img src="../../app/City.xcassets/CityMoon.imageset/CityMoon.jpg"><b class="num">11</b><span>没抽真烟的日子</span></div>
+      <p>长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。</p></div></div></div>
+
+    <div class="group"><div class="label">备份</div><div class="rows">
+      <div class="r">${g('out')}<span class="t">导出记录</span><span class="go">›</span></div>
+      <div class="r">${g('back')}<span class="t">从备份恢复</span><span class="go">›</span></div>
+    </div><div class="foot-note">记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。</div></div>
+
+    <div class="group"><div class="rows">
+      <div class="r">${g('lock')}<span class="t">隐私说明</span><span class="go">›</span></div>
+    </div></div>
+    <div class="ver">空燃 · 0.2 (20)</div>
+  </div></div>`;
+}
+
+document.body.innerHTML = page === 'settings' ? settings() : stats();
+if (page !== 'settings') { drawWeeks(); drawClock(); }
+</script>
+</body>
+</html>

@@ -5,8 +5,10 @@ enum RootTab: Hashable {
     case ritual, stats, settings
 }
 
-/// 最外面一层：三个标签页。「窗边」那一页铺满整个屏幕，没有标签栏，靠角上的小字去另外两页；
-/// 另外两页照样有标签栏，点「窗边」回来。
+/// 最外面一层：三页。哪一页都不露标签栏（2026-12-29：「窗边」先收的，另外两页跟着收了）：
+/// 「窗边」靠角上的小字去另外两页，另外两页顶上一行小字回来、互相去（PageBar）。
+/// 底下还是系统的 TabView，只是把栏藏了：这样换页的时候「窗边」照常收到看得见、看不见
+/// （麦克风、画面、声音跟着停、跟着开），它里面的东西也都留着。
 struct RootView: View {
     @State private var tab = RootView.initialTab
     /// 开头那一页还没看过（云端截图的时候不出来，除非点名要截它）。
@@ -21,10 +23,10 @@ struct RootView: View {
                 // 代码和说明里还把这一页叫「抽一根」（RitualView），用户看不到，不用改
                 .tabItem { Label(tr("窗边"), systemImage: "flame") }
                 .tag(RootTab.ritual)
-            StatsView()
+            StatsView { tab = $0 }
                 .tabItem { Label(tr("记录"), systemImage: "chart.bar") }
                 .tag(RootTab.stats)
-            SettingsView()
+            SettingsView { tab = $0 }
                 .tabItem { Label(tr("设置"), systemImage: "gearshape") }
                 .tag(RootTab.settings)
         }

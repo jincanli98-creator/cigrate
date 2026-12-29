@@ -4,6 +4,9 @@ import UniformTypeIdentifiers
 
 /// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
 /// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
+/// 样子是 2026-12-29 重做的（见 PageStyle）：不用系统的灰列表，自己排——一组一块淡底，每一行前面一个小图标，
+/// 开关是琥珀色的。版式在 prototype/pages/index.html。这一页是静止的，系统的开关、加减、输入框在这里照常能用
+/// （不能用的是盖在「窗边」上面的东西，见 AGENTS.md）。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
     private static let bottomRow = "bottom"
@@ -33,179 +36,283 @@ struct SettingsView: View {
     @State private var isConfirmingRestore = false
     /// 选的文件读不出来。
     @State private var backupFailed = false
+    /// 去「窗边」、去「记录」：这一页没有标签栏，靠顶上那一行小字。
+    let go: (RootTab) -> Void
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { scroller in
-                Form {
-                    Section {
-                        Stepper(tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)), value: perDay, in: 1...99)
-                        Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
-                        HStack {
-                            Text(tr("一包多少钱"))
-                            Text(Money.symbol)
-                                .foregroundStyle(Theme.secondary)
-                                .accessibilityHidden(true)
-                            Spacer()
-                            TextField("", value: packPrice, format: .number)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 100)
-                        }
-                        TextField(tr("为什么想少抽"), text: reason, axis: .vertical)
-                            .lineLimit(1...3)
-                    } header: {
-                        Text(tr("抽烟习惯"))
-                    } footer: {
-                        Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
-                    }
-
-                    Section {
-                        Toggle(tr("声音"), isOn: $soundOn)
-                        Toggle(tr("震动"), isOn: $hapticsOn)
-                        Toggle(tr("闪光灯"), isOn: $flashlightOn)
-                    } footer: {
-                        Text(tr("手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。"))
-                    }
-                    .tint(Theme.ember)
-
-                    Section {
-                        Toggle(tr("对着手机吹气，把烟吐出来"), isOn: blowChoice)
-                        if blowOn, micAccess == .unknown {
-                            Button(tr("允许使用麦克风")) {
-                                askForMic()
-                            }
-                        } else if blowOn, micAccess == .denied {
-                            Button(tr("麦克风没有打开，去系统设置里允许")) {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    UIApplication.shared.open(url)
+            GeometryReader { proxy in
+                let top = proxy.safeAreaInsets.top
+                ZStack(alignment: .top) {
+                    ScrollViewReader { scroller in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 26) {
+                                habits
+                                feel
+                                bodily
+                                oddities
+                                tongue
+                                widget
+                                backups
+                                if isTestBuild {
+                                    testing
                                 }
+                                about
                             }
+                            .padding(.horizontal, Page.side)
+                            .padding(.top, top + Page.barHeight + 14)
+                            .padding(.bottom, 44)
                         }
-                        Toggle(tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
-                        Toggle(tr("甩一下手机弹烟灰"), isOn: $flickOn)
-                        Toggle(tr("手机拿歪了，火和烟还是朝上"), isOn: $tiltOn)
-                        // 第一次用的时候画面上会说一句怎么抽：做成过的不再说，这里可以让它从头再来一遍
-                        Button(guideWasReset ? tr("下一根会再说一遍") : tr("再说一遍怎么抽")) {
-                            Guide.reset()
-                            guideWasReset = true
-                        }
-                        .disabled(guideWasReset)
-                    } header: {
-                        Text(tr("用身体来抽"))
-                    } footer: {
-                        Text(tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"))
-                    }
-                    .tint(Theme.ember)
-
-                    Section {
-                        Toggle(tr("偶尔有一根不对劲"), isOn: $odditiesOn)
-                    } footer: {
-                        Text(tr("有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。"))
-                    }
-                    .tint(Theme.ember)
-
-                    Section {
-                        Picker(tr("语言"), selection: chosenLanguage) {
-                            ForEach(AppLanguage.allCases) { option in
-                                Text(option.title).tag(option)
+                        .scrollDismissesKeyboard(.interactively)
+                        .task {
+                            micAccess = Breath.access
+                            isTestBuild = await BuildInfo.isTestBuild()
+                            if PreviewScreen.requested == .settingsMore {
+                                // 云端截下半截：等这一页排好了再滚到底
+                                try? await Task.sleep(for: .milliseconds(600))
+                                scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
                             }
                         }
                     }
-
-                    // 桌面小组件：左边是它现在的样子（缩小了的），右边一句怎么加
-                    Section {
-                        HStack(spacing: 14) {
-                            WidgetFace(journal: store.journal, shape: .small, now: .now)
-                                .frame(width: 158, height: 158)
-                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                                .scaleEffect(0.5)
-                                .frame(width: 79, height: 79)
-                                .accessibilityHidden(true)
-                            Text(tr("长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"))
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.secondary)
-                        }
-                    } header: {
-                        Text(tr("小组件"))
-                    }
-
-                    // 两个选文件的页面各挂在自己的按钮上：挂在同一处的话只有后一个管用
-                    Section {
-                        Button(tr("导出记录")) {
-                            exportFile = BackupFile(data: store.backupData)
-                            isExporting = true
-                        }
-                        .fileExporter(isPresented: $isExporting, document: exportFile, contentType: .json,
-                                      defaultFilename: BackupFile.filename()) { _ in
-                            exportFile = nil
-                        }
-                        Button(tr("从备份恢复")) {
-                            isImporting = true
-                        }
-                        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
-                            readBackup(result)
-                        }
-                    } header: {
-                        Text(tr("备份"))
-                    } footer: {
-                        Text(tr("记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。"))
-                    }
-
-                    if isTestBuild {
-                        Section(tr("测试版")) {
-                            NavigationLink {
-                                OddityPickerView()
-                            } label: {
-                                LabeledContent(tr("下一根出哪样"),
-                                               value: OddityPick(stored: nextOddity)?.title ?? tr("碰运气"))
-                            }
-                            NavigationLink(tr("读数")) {
-                                ReadingsView()
-                            }
-                            if let error = store.saveError {
-                                Text(tr("存盘出错：%@", error))
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                    }
-
-                    Section {
-                        NavigationLink(tr("隐私说明")) {
-                            PrivacyView()
-                        }
-                        LabeledContent(tr("版本"), value: appVersion)
-                            .id(SettingsView.bottomRow)
+                    PageBar(title: tr("设置"), other: tr("记录"), top: top) {
+                        go(.ritual)
+                    } onOther: {
+                        go(.stats)
                     }
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .navigationTitle(tr("设置"))
-                .alert(tr("用这份备份换掉现在的记录？"), isPresented: $isConfirmingRestore,
-                       presenting: pendingBackup) { backup in
-                    Button(tr("换上"), role: .destructive) {
-                        store.restore(backup)
-                    }
-                    Button(tr("取消"), role: .cancel) {}
-                } message: { backup in
-                    Text(tr("这份备份是从 %@ 开始记的。现在的记录会被换掉。", SettingsView.day(backup.journal.startDate)))
+                .ignoresSafeArea(edges: .top)
+            }
+            .background(SettingsGlow())
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+            .alert(tr("用这份备份换掉现在的记录？"), isPresented: $isConfirmingRestore,
+                   presenting: pendingBackup) { backup in
+                Button(tr("换上"), role: .destructive) {
+                    store.restore(backup)
                 }
-                .alert(tr("这个文件读不出来"), isPresented: $backupFailed) {
-                    Button(tr("好"), role: .cancel) {}
-                } message: {
-                    Text(tr("它不是这里导出的记录。"))
-                }
-                .task {
-                    micAccess = Breath.access
-                    isTestBuild = await BuildInfo.isTestBuild()
-                    if PreviewScreen.requested == .settingsMore {
-                        // 云端截下半截：等这一页排好了再滚到底
-                        try? await Task.sleep(for: .milliseconds(600))
-                        scroller.scrollTo(SettingsView.bottomRow, anchor: .bottom)
-                    }
-                }
+                Button(tr("取消"), role: .cancel) {}
+            } message: { backup in
+                Text(tr("这份备份是从 %@ 开始记的。现在的记录会被换掉。", SettingsView.day(backup.journal.startDate)))
+            }
+            .alert(tr("这个文件读不出来"), isPresented: $backupFailed) {
+                Button(tr("好"), role: .cancel) {}
+            } message: {
+                Text(tr("它不是这里导出的记录。"))
             }
         }
     }
+
+    // MARK: - 一组一组的
+
+    /// 抽烟习惯：以前一天几根、一包几根、一包多少钱、为什么想少抽。
+    private var habits: some View {
+        SettingsGroup(title: tr("抽烟习惯"), note: tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。")) {
+            Stepper(value: perDay, in: 1...99) {
+                RowTitle(icon: "calendar", title: tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)))
+            }
+            .frame(minHeight: Row.height)
+            PageRule()
+            Stepper(value: packSize, in: 1...40) {
+                RowTitle(icon: "shippingbox", title: tr("一包 %@ 根", String(store.journal.profile.packSize)))
+            }
+            .frame(minHeight: Row.height)
+            PageRule()
+            HStack(spacing: 6) {
+                RowTitle(icon: "banknote", title: tr("一包多少钱"))
+                // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
+                Text(Money.symbol)
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                TextField("", value: packPrice, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .font(Theme.serif(19))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 100)
+                    .accessibilityLabel(tr("一包多少钱"))
+            }
+            .frame(minHeight: Row.height)
+            PageRule()
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("为什么想少抽"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                TextField(tr("写一句给自己看，可以不写"), text: reason, axis: .vertical)
+                    .lineLimit(1...3)
+                    .foregroundStyle(Theme.text)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 14)
+        }
+    }
+
+    /// 声音、震动、闪光灯。
+    private var feel: some View {
+        SettingsGroup(title: tr("声音和手感"),
+                      note: tr("手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。")) {
+            SwitchRow(icon: "speaker.wave.2", title: tr("声音"), isOn: $soundOn)
+            PageRule()
+            SwitchRow(icon: "waveform", title: tr("震动"), isOn: $hapticsOn)
+            PageRule()
+            SwitchRow(icon: "bolt", title: tr("闪光灯"), isOn: $flashlightOn)
+        }
+    }
+
+    /// 用身体来抽的那几样。
+    private var bodily: some View {
+        SettingsGroup(title: tr("用身体来抽"),
+                      note: tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。")) {
+            SwitchRow(icon: "wind", title: tr("对着手机吹气，把烟吐出来"), isOn: blowChoice)
+            if blowOn, micAccess == .unknown {
+                PageRule()
+                TapRow(icon: "mic", title: tr("允许使用麦克风"), isAction: true) {
+                    askForMic()
+                }
+            } else if blowOn, micAccess == .denied {
+                PageRule()
+                TapRow(icon: "mic.slash", title: tr("麦克风没有打开，去系统设置里允许"), isAction: true) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+            PageRule()
+            SwitchRow(icon: "mouth", title: tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
+            PageRule()
+            SwitchRow(icon: "iphone.radiowaves.left.and.right", title: tr("甩一下手机弹烟灰"), isOn: $flickOn)
+            PageRule()
+            SwitchRow(icon: "gyroscope", title: tr("手机拿歪了，火和烟还是朝上"), isOn: $tiltOn)
+            PageRule()
+            // 第一次用的时候画面上会说一句怎么抽：做成过的不再说，这里可以让它从头再来一遍
+            TapRow(icon: "arrow.counterclockwise", title: guideWasReset ? tr("下一根会再说一遍") : tr("再说一遍怎么抽"),
+                   isAction: !guideWasReset) {
+                Guide.reset()
+                guideWasReset = true
+            }
+            .disabled(guideWasReset)
+        }
+    }
+
+    /// 偶尔有一根不对劲。
+    private var oddities: some View {
+        SettingsGroup(note: tr("有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。")) {
+            SwitchRow(icon: "questionmark.circle", title: tr("偶尔有一根不对劲"), isOn: $odditiesOn)
+        }
+    }
+
+    /// 语言。
+    private var tongue: some View {
+        SettingsGroup {
+            HStack(spacing: 8) {
+                RowTitle(icon: "globe", title: tr("语言"))
+                Spacer(minLength: 8)
+                Picker(tr("语言"), selection: chosenLanguage) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(Theme.secondary)
+            }
+            .frame(minHeight: Row.height)
+        }
+    }
+
+    /// 桌面小组件：左边是它现在的样子（缩小了的），右边一句怎么加。
+    private var widget: some View {
+        SettingsGroup(title: tr("小组件")) {
+            HStack(spacing: 14) {
+                WidgetFace(journal: store.journal, shape: .small, now: .now)
+                    .frame(width: 158, height: 158)
+                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                    .scaleEffect(0.54)
+                    .frame(width: 85, height: 85)
+                    .accessibilityHidden(true)
+                Text(tr("长按桌面的空白处添加小组件，在列表里找到这个 App。锁屏上也能放。"))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 14)
+        }
+    }
+
+    /// 备份。两个选文件的页面各挂在自己的按钮上：挂在同一处的话只有后一个管用。
+    private var backups: some View {
+        SettingsGroup(title: tr("备份"),
+                      note: tr("记录只存在这台手机上。用系统的备份换手机，它会跟着过去；删掉 App 就没了。想自己留一份，就导出到「文件」里，以后在这里恢复。")) {
+            TapRow(icon: "square.and.arrow.up", title: tr("导出记录")) {
+                exportFile = BackupFile(data: store.backupData)
+                isExporting = true
+            }
+            .fileExporter(isPresented: $isExporting, document: exportFile, contentType: .json,
+                          defaultFilename: BackupFile.filename()) { _ in
+                exportFile = nil
+            }
+            PageRule()
+            TapRow(icon: "square.and.arrow.down", title: tr("从备份恢复")) {
+                isImporting = true
+            }
+            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+                readBackup(result)
+            }
+        }
+    }
+
+    /// 只有测试版有的那一组。
+    private var testing: some View {
+        SettingsGroup(title: tr("测试版")) {
+            NavigationLink {
+                OddityPickerView()
+                    .toolbar(.hidden, for: .tabBar)
+            } label: {
+                LinkLabel(icon: "wand.and.stars", title: tr("下一根出哪样"),
+                          value: OddityPick(stored: nextOddity)?.title ?? tr("碰运气"))
+            }
+            .buttonStyle(.plain)
+            PageRule()
+            NavigationLink {
+                ReadingsView()
+                    .toolbar(.hidden, for: .tabBar)
+            } label: {
+                LinkLabel(icon: "speedometer", title: tr("读数"))
+            }
+            .buttonStyle(.plain)
+            if let error = store.saveError {
+                PageRule()
+                Text(tr("存盘出错：%@", error))
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12)
+            }
+        }
+    }
+
+    /// 隐私说明和版本。
+    private var about: some View {
+        VStack(spacing: 22) {
+            SettingsGroup {
+                NavigationLink {
+                    PrivacyView()
+                        .toolbar(.hidden, for: .tabBar)
+                } label: {
+                    LinkLabel(icon: "hand.raised", title: tr("隐私说明"))
+                }
+                .buttonStyle(.plain)
+            }
+            Text(tr("版本") + " " + appVersion)
+                .font(.caption)
+                .foregroundStyle(Theme.secondary.opacity(0.7))
+                .frame(maxWidth: .infinity)
+                .id(SettingsView.bottomRow)
+        }
+    }
+
+    // MARK: - 存取
 
     /// 为什么想戒：熬过一阵烟瘾以后给自己看的那句话。
     private var reason: Binding<String> {
@@ -297,6 +404,146 @@ struct SettingsView: View {
     /// 哪年哪月哪日，照现在的界面语言写。
     private static func day(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: AppLanguage.locale))
+    }
+}
+
+/// 这一页的底：深色上面，顶上透出一团火光。
+private struct SettingsGlow: View {
+    var body: some View {
+        ZStack {
+            Theme.background
+            RadialGradient(colors: [Theme.ember.opacity(0.16), Theme.ember.opacity(0)],
+                           center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: 340)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+private enum Row {
+    /// 一行至少多高。
+    static let height: CGFloat = 54
+}
+
+/// 一组：上面可以有一个小标题，当中一块淡底装着几行（行和行之间自己放 PageRule），底下可以有一段说明。
+private struct SettingsGroup<Content: View>: View {
+    var title: String?
+    var note: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                PageLabel(title)
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 9)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            VStack(spacing: 0) {
+                content
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .background(Page.ground, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 9)
+            }
+        }
+    }
+}
+
+/// 一行的名目：前面一个琥珀色的小图标，后面是字。
+private struct RowTitle: View {
+    let icon: String
+    let title: String
+    var color = Theme.text
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 17))
+                .foregroundStyle(Theme.amber)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(color)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// 带开关的一行。
+private struct SwitchRow: View {
+    let icon: String
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            RowTitle(icon: icon, title: title)
+        }
+        .tint(Theme.amber)
+        .frame(minHeight: Row.height)
+    }
+}
+
+/// 点一下做一件事的一行。isAction 的字是琥珀色的（「允许使用麦克风」「再说一遍怎么抽」），别的后面带一个小箭头。
+private struct TapRow: View {
+    let icon: String
+    let title: String
+    var isAction = false
+    let run: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: run) {
+            HStack(spacing: 8) {
+                RowTitle(icon: icon, title: title, color: isAction ? Theme.amber : (isEnabled ? Theme.text : Theme.secondary))
+                Spacer(minLength: 8)
+                if !isAction, isEnabled {
+                    RowArrow()
+                }
+            }
+            .frame(minHeight: Row.height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 点进去是另一页的一行（放在 NavigationLink 里）：名目，右边可以有一个现在的值，最后一个小箭头。
+private struct LinkLabel: View {
+    let icon: String
+    let title: String
+    var value: String?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            RowTitle(icon: icon, title: title)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+            }
+            RowArrow()
+        }
+        .frame(minHeight: Row.height)
+        .contentShape(Rectangle())
+    }
+}
+
+/// 一行最右边的小箭头。
+private struct RowArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.secondary.opacity(0.6))
+            .accessibilityHidden(true)
     }
 }
 
