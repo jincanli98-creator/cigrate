@@ -34,6 +34,8 @@ struct WetGlass: Sendable {
     /// 刮了多久了；没在刮是 nil。
     private var sweeping: Double?
     private var isAgain = false
+    /// 这一帧雨刷刚动起来（声音照它响一趟）。
+    private(set) var hasSetOff = false
     /// 雨刷前面推着多少水。
     private var load = 0.0
     private var due = 0.0
@@ -48,6 +50,7 @@ struct WetGlass: Sendable {
         wipes.reset()
         sweeping = nil
         isAgain = false
+        hasSetOff = false
         angle = Self.rest
         before = Self.rest
         due = 0
@@ -57,6 +60,7 @@ struct WetGlass: Sendable {
     mutating func beginFrame() {
         wipes.reset()
         before = angle
+        hasSetOff = false
     }
 
     /// 雨刷刮一趟；正刮着的话，刮完再来一趟。
@@ -168,6 +172,9 @@ struct WetGlass: Sendable {
     }
 
     private mutating func sweepOn(_ dt: Double) {
+        if sweeping == 0 {
+            hasSetOff = true
+        }
         let t: Double = (sweeping ?? 0) + dt
         let last = angle
         let u: Double = min(t / Self.stroke, 2)

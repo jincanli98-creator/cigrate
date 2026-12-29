@@ -16,8 +16,8 @@ enum Sounds {
         case plasticStrike, gasIgnite, click, torchIgnite, zap, matchScrape, matchFlare, snuff
         // 圣诞那几天的雪橇：点中了的一串铃铛、远远飞来的那一串
         case bells, farBells
-        // 雨滴打在烟头上、飞机颠了一下
-        case hiss, bump
+        // 雨滴打在烟头上、飞机颠了一下、雨刷刮一趟
+        case hiss, bump, wiper
 
         /// 放的时候响度乘几倍。SoundSynth 里的响度是原型的（在电脑上调的，喇叭大得多），
         /// 照那个响度在手机上几乎听不见，尤其是吐气、烟圈这几种很轻的。倍数是照「最响的地方到满刻度的五到九成」定的。
@@ -44,6 +44,7 @@ enum Sounds {
             case .farBells: 0.4
             case .hiss: 1.6
             case .bump: 2
+            case .wiper: 2.2
             }
         }
     }
@@ -160,6 +161,7 @@ enum Sounds {
         case .capsule: start(.capsule)
         case .hiss: start(.hiss)
         case .bump: start(.bump)
+        case .wiper: start(.wiper)
         // 烟点着、开始吸、吸满、亮了一扇窗：这几下只有震动。吸气的气流声是 breathe 管的。
         // 对着手机吹气：吹气的声音是真的，不用再放。「不对劲」不出声（打火机自己开合的那两声是盖子的）
         case .cigLit, .inhale, .full, .blow, .oddity, .window: break
@@ -442,7 +444,7 @@ enum Sounds {
             (.matchScrape, SoundSynth.matchScrape()), (.matchFlare, SoundSynth.matchFlare()),
             (.snuff, SoundSynth.snuff()),
             (.bells, SoundSynth.bells(shakes: 7)), (.farBells, SoundSynth.bells(shakes: 12)),
-            (.hiss, SoundSynth.hiss()), (.bump, SoundSynth.bump()),
+            (.hiss, SoundSynth.hiss()), (.bump, SoundSynth.bump()), (.wiper, SoundSynth.wiper()),
         ]
         for source in sources {
             clips[source.clip] = buffer(source.samples, boost: source.clip.boost)

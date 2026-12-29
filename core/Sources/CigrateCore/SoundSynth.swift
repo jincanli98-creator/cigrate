@@ -229,6 +229,26 @@ enum SoundSynth {
         return track.samples
     }
 
+    /// 雨刷刮一趟：胶条蹭着湿玻璃过去，到头轻轻一磕，再回来（原型里没有）。跟画面上一样长，中间快、两头慢。
+    /// 低的那一截不留：麦克风听吹气听的就是低频。
+    static func wiper() -> [Float] {
+        let stroke = WetGlass.stroke
+        /// 第 t 秒雨刷走得多快，0...1。
+        func pace(_ t: Double) -> Double {
+            let u: Double = t / stroke
+            let q: Double = u <= 1 ? u : 2 - u
+            return max(0, 4 * q * (1 - q))
+        }
+        var track = Track(seconds: stroke * 2 + 0.12, seed: 64)
+        track.wash(q: 1.3, pitch: { 1000 + 800 * pace($0) }, level: { 0.34 * pace($0) })
+        track.wash(q: 9, pitch: { 1500 + 420 * pace($0) }, level: { 0.2 * pace($0) * pace($0) })
+        for end in [stroke, stroke * 2] {
+            track.tone(310, 0.07, 0.07, wave: .triangle, at: end - 0.02)
+            track.noise(0.03, from: 1100, q: 0.9, gain: 0.1, at: end - 0.02)
+        }
+        return track.samples
+    }
+
     /// 天台上来的那一阵大风：四秒，首尾接得上，放多响跟着风走（Sounds.gust）。从楼缝里钻过去，带一点哨音。
     /// 低的那一截留得很少：麦克风听吹气听的就是低频（BlowGauge），别让它把喇叭里的风当成人在吹。
     static func gustLoop() -> [Float] {

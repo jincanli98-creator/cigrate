@@ -43,6 +43,8 @@ struct CloseScene: Sendable {
         case ashBlown
         /// 城里亮了一扇窗，是你的。
         case window
+        /// 雨夜：雨刷刮一趟。
+        case wiper
     }
 
     /// 这一根吸了几口、用了多久、有几口是自己使劲吹出去的。
@@ -970,6 +972,9 @@ struct CloseScene: Sendable {
         }
         if isGlassWet {
             glass.step(frameSeconds, busy: place == .rain ? 34 : 15, width: width)
+            if glass.hasSetOff {
+                events.append(.wiper)
+            }
         }
     }
 

@@ -30,7 +30,8 @@ enum Haptics {
     /// lighter 是哪一类打火机：打火、点着的手感跟着它（搓火轮、按按钮、划火柴不一样）。
     /// force 是这一口吐得多使劲（0...1，只有吐气用得上）。
     static func play(_ event: CloseScene.Event, force: Double = 0, lighter: LighterSpec.Body = .flip) {
-        guard isOn else { return }
+        // 雨刷只有声音：点那一下已经震过了
+        guard isOn, event != .wiper else { return }
         let wanted = event == .exhale && force > 0 ? puff(force: Float(min(1, force))) : beats(for: event, lighter: lighter)
         if !run(wanted) {
             fallback(event)
@@ -284,6 +285,8 @@ enum Haptics {
         case .window:
             // 城里为这一根亮了一扇窗：轻轻的两下
             return [Beat(at: 0, intensity: 0.45, sharpness: 0.5), Beat(at: 0.14, intensity: 0.25, sharpness: 0.3)]
+        case .wiper:
+            return []
         }
     }
 
@@ -383,6 +386,7 @@ enum Haptics {
         case .bump: impact(.heavy, 0.8)
         case .ashBlown: impact(.light, 0.7)
         case .window: impact(.light, 0.7)
+        case .wiper: break
         }
     }
 

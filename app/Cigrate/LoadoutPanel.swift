@@ -336,9 +336,9 @@ struct LoadoutPanel: View {
 
     private var placePage: some View {
         let place = store.loadout.backdrop
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 6) {
-                ForEach([Backdrop.rooftop, .rain, .sea, .dark], id: \.self) { one in
+        return VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
+                ForEach(Backdrop.places, id: \.self) { one in
                     ChoiceChip(title: one.title, isOn: one == place) {
                         pick { $0.backdrop = one }
                     }
@@ -349,7 +349,9 @@ struct LoadoutPanel: View {
                 .foregroundStyle(Ink.plain.opacity(0.85))
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
-            note(tr("高铁、飞机的窗，在顶上的「出发」里。"))
+            if place == .train || place == .plane {
+                note(tr("真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。"))
+            }
         }
         .padding(.top, 8)
     }
@@ -486,7 +488,8 @@ private extension Backdrop {
         case .rain: tr("停在江边的车里，雨落在玻璃上。点一下，雨刷刮一趟；起了雾，手指能在上面画。")
         case .sea: tr("夜里的海边，风一直往一边吹，浪一阵一阵地来。")
         case .dark: tr("什么都没有，只剩手里这一点光。")
-        case .train, .plane: ""
+        case .train: tr("夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。")
+        case .plane: tr("舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。")
         }
     }
 }

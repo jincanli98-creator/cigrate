@@ -124,7 +124,7 @@ struct OddityPickerView: View {
     /// 照现在这一套（在哪、什么打火机、什么颜色的火）出不来的话，要先换什么；出得来是 nil。
     private func blocker(_ pick: OddityPick) -> String? {
         guard let oddity = pick.oddity else {
-            return store.place == .train ? nil : tr("先坐上高铁：「窗边」顶上的「出发」")
+            return store.place == .train ? nil : tr("先坐上高铁：「换一款」里的「在哪抽」")
         }
         let windowIsFree = store.journal.resistedCount < MyWindows.count
         if oddity.canHappen(place: store.place, lighter: store.kit.lighter.kind.spec, tint: store.kit.flameTint,

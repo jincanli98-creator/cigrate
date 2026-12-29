@@ -137,10 +137,14 @@ struct OutsideTests {
         }
         let before = inReach()
         glass.sweep()
+        // 刚动起来的那一帧说一声（声音照它响），后面的不说
+        var starts = 0
         for _ in 0..<50 {
             glass.beginFrame()
             glass.step(1.0 / 60, busy: 0, width: 390)
+            starts += glass.hasSetOff ? 1 : 0
         }
+        #expect(starts == 1)
         #expect(glass.isSweeping && inReach() < before / 2)
         for _ in 0..<60 {
             glass.beginFrame()

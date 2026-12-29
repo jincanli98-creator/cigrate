@@ -179,7 +179,7 @@ extension CloseModel {
         guard let store else { return }
         rest()
         hushForTravel()
-        if store.place.isTravel {
+        if store.isOnTrip {
             // 麦克风彻底关掉：声音会话换回跟着静音开关走的那一种
             Breath.stop(forGood: true)
         }
@@ -234,9 +234,9 @@ extension CloseModel {
         canvas?.settle(cost: Self.lastCost)
     }
 
-    /// 在路上（高铁、飞机）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器，不闪闪光灯。
+    /// 真的在路上（走着一程）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器，不闪闪光灯。
     private func hushForTravel() {
-        let quiet = store?.place.isTravel ?? false
+        let quiet = store?.isOnTrip ?? false
         Sounds.isQuiet = quiet
         Breath.isQuiet = quiet
         Motion.isQuiet = quiet

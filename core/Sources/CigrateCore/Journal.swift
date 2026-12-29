@@ -254,7 +254,7 @@ extension Journal {
         let days = cleanDays(now: now, calendar: calendar)
         return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days),
                        isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
-                       progress: activeTrip?.progress(at: now) ?? 0, resisted: resistedCount,
+                       progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, resisted: resistedCount,
                        isChristmas: Christmas.isOn(now, calendar: calendar),
                        festive: christmasWindows(calendar: calendar))
     }

@@ -25,7 +25,7 @@ struct RitualView: View {
                 Color.black
                 CloseView(model: model)
                     .accessibilityHidden(true)
-                if store.place.isTravel {
+                if store.isOnTrip {
                     // 在路上：屏幕压暗一点，旁边的人不那么容易看见
                     Color.black.opacity(0.18)
                         .allowsHitTesting(false)
@@ -68,7 +68,8 @@ struct RitualView: View {
         .onAppear { model.appear(store) }
         .onDisappear { model.disappear() }
         .onChange(of: scenePhase) { _, phase in model.turn(active: phase == .active) }
-        .onChange(of: store.place) { _, _ in model.moved() }
+        // 选着高铁的窗又真的上了高铁：窗外没换，安静的玩法要跟着开
+        .onChange(of: [store.place.rawValue, store.isOnTrip ? "trip" : ""]) { _, _ in model.moved() }
         .onChange(of: store.kit) { _, kit in model.wear(kit) }
         .onChange(of: model.line) { _, line in
             // 开着旁白的，那一行字念出来
@@ -237,7 +238,7 @@ struct RitualView: View {
     /// 点着以后，底下两个角：左边「掐灭」，右边「烟圈」（麦克风还没问过的，上面多一个「用嘴吹」）。按着的时候都淡掉。
     private func bottom(_ screen: Screen) -> some View {
         let isIdle = model.phase == .smoking && !model.isTouched
-        let asksForMic = isIdle && model.micAccess == .unknown && Breath.isWanted && !store.place.isTravel
+        let asksForMic = isIdle && model.micAccess == .unknown && Breath.isWanted && !store.isOnTrip
         return HStack(alignment: .bottom, spacing: 0) {
             corner(tr("掐灭"), isOut: isIdle && model.canStub) { model.stub() }
             Spacer(minLength: 0)

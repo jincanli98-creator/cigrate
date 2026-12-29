@@ -8,7 +8,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 proj_dir = os.path.join(root, "app", "Cigrate.xcodeproj")
 
 # 版本号。build 号由云端打包时填（等于 GitHub 的 run 号）。
-VERSION = "0.1"
+VERSION = "0.2"
 # 名字和 bundle ID 还是暂定的。bundle ID 在 App Store Connect 建好 App 以后就不能改了，建之前定下来。
 BUNDLE_ID = "com.notacig.app"
 # 最低支持的系统。用到的都是 iOS 17 就有的东西（@Observable、Canvas、TimelineView）。

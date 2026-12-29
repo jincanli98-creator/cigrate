@@ -100,6 +100,11 @@ final class Store {
         journal.activeTrip?.backdrop ?? loadout.backdrop
     }
 
+    /// 真的在路上（走着一程）：旁边坐着人，要安静地玩。只是选了高铁、飞机的窗不算。
+    var isOnTrip: Bool {
+        journal.activeTrip != nil
+    }
+
     /// 窗外现在是什么样：天亮到哪了、城里的窗亮了几成、这一程走了多远。
     func scenery(now: Date = .now) -> Scenery {
         journal.scenery(place: loadout.backdrop, now: now)

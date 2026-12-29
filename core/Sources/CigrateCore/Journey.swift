@@ -65,6 +65,8 @@ struct Scenery: Equatable, Sendable {
     var isRaining = false
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
+    /// 没在走一程、只是选了高铁或者飞机的窗：算走到一小半，窗外有灯，城市还远。
+    static let onTheWay = 0.4
     /// 一共忍住了几次：城里亮着几扇「你的窗」（MyWindows 排在前这么多扇的）。
     var resisted = 0
     /// 正赶上圣诞那几天（Christmas）：天台下雪、挂彩灯、城里立着一棵树，窗外会飞过一架雪橇。

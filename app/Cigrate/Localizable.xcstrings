@@ -931,19 +931,19 @@
         }
       }
     },
-    "先坐上高铁：「窗边」顶上的「出发」" : {
+    "先坐上高铁：「换一款」里的「在哪抽」" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get on a train first: “Set off” at the top of Window"
+            "value" : "Get on a train first: “Place” in “Change style”"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先坐上高铁：「窗边」顶上的「出发」"
+            "value" : "先坐上高铁：「换一款」里的「在哪抽」"
           }
         }
       }
@@ -1775,6 +1775,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "夜里的海边，风一直往一边吹，浪一阵一阵地来。"
+          }
+        }
+      }
+    },
+    "夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A train window at night, lights near and far sliding back. Oncoming trains, tunnels, a river crossing: you may meet them all."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。"
           }
         }
       }
@@ -4587,6 +4604,23 @@
         }
       }
     },
+    "真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actually on the way? Start from “Set off” at the top: it counts down to arrival and keeps the phone quiet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。"
+          }
+        }
+      }
+    },
     "碰上过" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5122,6 +5156,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自己调"
+          }
+        }
+      }
+    },
+    "舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sea of clouds outside, one light blinking on the wingtip. With luck, the northern lights."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。"
           }
         }
       }
@@ -6407,23 +6458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高铁、飞机上不方便抽，也可以来这儿撑到到站。"
-          }
-        }
-      }
-    },
-    "高铁、飞机的窗，在顶上的「出发」里。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For a train or plane window, tap “Set off” at the top."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高铁、飞机的窗，在顶上的「出发」里。"
           }
         }
       }

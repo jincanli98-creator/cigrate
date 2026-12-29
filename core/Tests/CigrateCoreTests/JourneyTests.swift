@@ -91,7 +91,7 @@ struct JourneyTests {
         #expect(view.place == .rooftop)
         #expect(view.days == 1)
         #expect(view.isRaining)
-        #expect(view.progress == 0)
+        #expect(view.progress == Scenery.onTheWay)
         // 第 3 天雨停
         view = journal.scenery(place: .rooftop, now: date(12, 4), calendar: calendar)
         #expect(view.days == 3)
@@ -125,12 +125,15 @@ struct JourneyTests {
         #expect(try JSONDecoder().decode(Journal.self, from: data) == fresh)
     }
 
-    @Test func onlyRealPlacesCanBePicked() {
-        #expect(!Backdrop.places.contains(.train))
-        #expect(!Backdrop.places.contains(.plane))
-        #expect(Backdrop.train.isTravel && Backdrop.plane.isTravel)
-        for place in Backdrop.places {
-            #expect(!place.isTravel)
+    @Test func everyPlaceCanBePicked() {
+        #expect(Backdrop.places.count == Backdrop.allCases.count)
+        #expect(Set(Backdrop.places) == Set(Backdrop.allCases))
+        // 只是选了车窗、舷窗，没在走一程：算走到一小半
+        let journal = Journal(startDate: date(12, 1))
+        for place in [Backdrop.train, .plane] {
+            let view = journal.scenery(place: place, now: date(12, 10), calendar: calendar)
+            #expect(view.place == place)
+            #expect(view.progress == Scenery.onTheWay)
         }
     }
 
