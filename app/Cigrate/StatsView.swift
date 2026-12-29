@@ -7,7 +7,7 @@ import SwiftUI
 /// 抽了真烟也在这里记一笔（按钮就在「今天」那一块底下）。
 /// 顺序是 2026-12-22 调的：只有这个 App 才答得了的那一样（点完一根空的，还想不想抽）往上放，
 /// 钱是照「以前一天几根」估出来的，放在那几个数的最后，不当头一样。
-/// 样子是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/v2.html。
+/// 样子是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/index.html。
 struct StatsView: View {
     @Environment(Store.self) private var store
     @State private var confirmingRealSmoke = false
@@ -15,14 +15,11 @@ struct StatsView: View {
     @State private var isScrolled = false
     /// 见闻、不对劲的事点开了哪一样（云端截最底下那一张的时候开着见闻）。
     @State private var shelf: Shelf? = PreviewScreen.requested == .statsMore ? .sightings : nil
-    /// 去「窗边」、去「设置」（底下那条 Dock）。
-    let go: (RootTab) -> Void
 
     var body: some View {
         let journal = store.journal
         let now = Date.now
-        PageFrame(scenery: journal.scenery(place: .rooftop, now: now), current: .stats, isScrolled: isScrolled,
-                  go: go) { space in
+        PageFrame(scenery: journal.scenery(place: .rooftop, now: now), isScrolled: isScrolled) { space in
             ScrollView {
                 VStack(spacing: 0) {
                     NightHero(journal: journal, now: now, height: space.heroHeight)
@@ -31,7 +28,7 @@ struct StatsView: View {
                     }
                     .padding(.horizontal, PageLook.side)
                     .padding(.top, 14)
-                    .padding(.bottom, space.dockRoom)
+                    .padding(.bottom, space.bottomRoom)
                 }
                 .background(alignment: .top) {
                     ScrollMark(isScrolled: $isScrolled)

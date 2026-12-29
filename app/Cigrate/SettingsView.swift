@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
 /// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
 /// 样子是 2026-12-30 的第二版（见 PageStyle）：不用系统的灰列表，自己排——后面是虚掉的那座城，一组一块玻璃，
-/// 每一行前面一个金色的小图标，开关是金色的；底下是 Dock。版式在 prototype/pages/v2.html。
+/// 每一行前面一个金色的小图标，开关是金色的。版式在 prototype/pages/index.html。
 /// 这一页是静止的，系统的开关、加减、输入框在这里照常能用（不能用的是盖在「窗边」上面的东西，见 AGENTS.md）。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
@@ -47,13 +47,11 @@ struct SettingsView: View {
     @State private var isScrolled = false
     /// 正在哪一处打字。
     @FocusState private var field: Field?
-    /// 去「窗边」、去「记录」（底下那条 Dock）。
-    let go: (RootTab) -> Void
 
     var body: some View {
         NavigationStack {
-            PageFrame(scenery: store.journal.scenery(place: .rooftop, now: .now), current: .settings, shade: 0.2,
-                      isScrolled: isScrolled, go: go) { space in
+            PageFrame(scenery: store.journal.scenery(place: .rooftop, now: .now), shade: 0.2,
+                      isScrolled: isScrolled) { space in
                 ScrollViewReader { scroller in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
@@ -78,7 +76,7 @@ struct SettingsView: View {
                         }
                         .padding(.horizontal, PageLook.side)
                         .padding(.top, space.top + 10)
-                        .padding(.bottom, space.dockRoom)
+                        .padding(.bottom, space.bottomRoom)
                         .background(alignment: .top) {
                             ScrollMark(isScrolled: $isScrolled)
                         }
@@ -290,7 +288,6 @@ struct SettingsView: View {
         SettingsGroup(title: tr("测试版")) {
             NavigationLink {
                 OddityPickerView()
-                    .toolbar(.hidden, for: .tabBar)
             } label: {
                 LinkLabel(icon: "wand.and.stars", title: tr("下一根出哪样"),
                           value: OddityPick(stored: nextOddity)?.title ?? tr("碰运气"))
@@ -299,7 +296,6 @@ struct SettingsView: View {
             PageRule()
             NavigationLink {
                 ReadingsView()
-                    .toolbar(.hidden, for: .tabBar)
             } label: {
                 LinkLabel(icon: "speedometer", title: tr("读数"))
             }
@@ -321,7 +317,6 @@ struct SettingsView: View {
             SettingsGroup {
                 NavigationLink {
                     PrivacyView()
-                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     LinkLabel(icon: "hand.raised", title: tr("隐私说明"))
                 }

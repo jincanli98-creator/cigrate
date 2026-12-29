@@ -4,9 +4,9 @@ import SwiftUI
 /// 头一版（12-29）是棕底上一块块棕色的淡底、顶上一行小字来回切，用户看了说不好看：颜色发闷，城市以下全是小字和细条，像后台报表；
 /// 又问底下那条 Dock 怎么没了。现在是：
 /// - 那座城一直在整页的后面，虚成一片光（CityHaze）；上面一块块半透明的玻璃（pageCard）。颜色跟「窗边」一样，深蓝的夜配金色的灯。
-/// - 底下浮着一条玻璃的 Dock（PageDock）：窗边、记录、设置，正在的那一页是金色的。顶上不放东西。
+/// - 底下就是系统的那条底栏（新系统上它本来就是浮着的一条玻璃，用户叫它 Dock）：三页用同一条，这里不另画。顶上不放东西。
 /// - 一块里只说一件事，字少一点、大一点，能画成图的不写成字。
-/// 版式先在 prototype/pages/v2.html 里画的：改样子先改那里，再照着改这边。
+/// 版式先在 prototype/pages/index.html 里画的：改样子先改那里，再照着改这边。
 enum PageLook {
     /// 左右留多宽。
     static let side: CGFloat = 16
@@ -25,47 +25,37 @@ enum PageLook {
     static let rule = Color.white.opacity(0.09)
     /// 能滚的那一块的坐标叫什么（ScrollMark 拿它量滚了多少）。
     static let space = "page"
-    /// Dock 多高。
-    static let dockHeight: CGFloat = 62
 }
 
 /// 这一页在屏幕上的几个尺寸（PageFrame 量好了交给里面的内容）。
 struct PageSpace {
     /// 状态栏那一截多高。
     let top: CGFloat
-    /// 屏幕最底下系统留的那一截（有横条的手机才有）。
+    /// 屏幕最底下系统占的那一截：底栏，加上横条。
     let bottom: CGFloat
     /// 整块屏幕。
     let size: CGSize
 
-    /// Dock 离屏幕底边多远。
-    var dockLift: CGFloat {
-        max(bottom - 8, 12)
+    /// 能滚的内容最底下要留出多少，才不会被底栏挡住。
+    var bottomRoom: CGFloat {
+        bottom + 18
     }
 
-    /// 能滚的内容最底下要留出多少，才不会被 Dock 挡住。
-    var dockRoom: CGFloat {
-        dockLift + PageLook.dockHeight + 24
-    }
-
-    /// 记录页顶上那座城占多高：一打开，它底下正好露出「今天」那一块，再往下是 Dock。
+    /// 记录页顶上那座城占多高：一打开，它底下正好露出「今天」那一块，再往下是底栏。
     var heroHeight: CGFloat {
-        max(350, size.height - dockLift - PageLook.dockHeight - 216)
+        max(350, size.height - bottom - 224)
     }
 }
 
-/// 一页的架子：最底下是虚掉的那座城，上面是这一页自己的内容（一个能滚的东西），最上面浮着 Dock。
+/// 一页的架子：最底下是虚掉的那座城，上面是这一页自己的内容（一个能滚的东西）；系统的底栏浮在最上面。
 /// 内容往上滚过去了（isScrolled，ScrollMark 量的），状态栏那一截盖上一层同样的虚光：滚上去的字不跟钟点、电量叠在一起；
-/// Dock 后面也压一层，滚到那里的东西淡下去。两层盖的都是后面那片光本身，所以看不出接缝。
+/// 底栏后面也压一层，滚到那里的东西淡下去。两层盖的都是后面那片光本身，所以看不出接缝。
 struct PageFrame<Content: View>: View {
     /// 后面那座城是什么天色。
     let scenery: Scenery
-    /// 这是哪一页（Dock 上亮哪一个）。
-    let current: RootTab
     /// 后面那片光再压暗几成（设置页字多，暗一点）。
     var shade = 0.0
     let isScrolled: Bool
-    let go: (RootTab) -> Void
     @ViewBuilder let content: (PageSpace) -> Content
 
     var body: some View {
@@ -91,21 +81,18 @@ struct PageFrame<Content: View>: View {
                     .allowsHitTesting(false)
                 haze
                     .mask(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(0.86)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: space.dockRoom + 26)
+                        LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: bottom + 36)
                     }
                     .allowsHitTesting(false)
-                PageDock(current: current, go: go)
-                    .padding(.bottom, space.dockLift)
             }
             .frame(width: space.size.width, height: space.size.height)
             .ignoresSafeArea(.container, edges: .vertical)
         }
-        // 键盘出来的时候这一页不跟着缩：Dock 不会被顶到键盘上面去（设置页自己把正在填的那一行滚到上面）
+        // 键盘出来的时候这一页不跟着缩：后面那片光、顶上那座城的大小都不用重算（设置页自己把正在填的那一行滚到上面）
         .ignoresSafeArea(.keyboard)
         .background(PageLook.night.ignoresSafeArea())
         .modifier(PageArrival())
-        .toolbar(.hidden, for: .tabBar)
     }
 }
 
@@ -164,62 +151,6 @@ private enum HazeStock {
         page.interpolationQuality = .high
         page.draw(small, in: CGRect(x: 0, y: 0, width: wide, height: high))
         return page.makeImage()
-    }
-}
-
-/// 底下那条 Dock：浮着的一条玻璃，三样——窗边、记录、设置。正在的那一页是金色的。
-/// 「窗边」那一页上没有它（那里只有画面，角上四个小字）：从这里点「窗边」就回去了。
-struct PageDock: View {
-    let current: RootTab
-    let go: (RootTab) -> Void
-
-    var body: some View {
-        HStack(spacing: 2) {
-            item(.ritual, "window.casement", tr("窗边"))
-            item(.stats, "building.2", tr("记录"))
-            item(.settings, "gearshape", tr("设置"))
-        }
-        .padding(.horizontal, 7)
-        .frame(height: PageLook.dockHeight)
-        .background {
-            Capsule()
-                .fill(LinearGradient(colors: [Color(hex: 0x40425C).opacity(0.46), Color(hex: 0x141422).opacity(0.62)],
-                                     startPoint: .top, endPoint: .bottom))
-        }
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-            Capsule()
-                .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.06)],
-                                             startPoint: .top, endPoint: .bottom), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.45), radius: 16, y: 12)
-    }
-
-    private func item(_ tab: RootTab, _ icon: String, _ title: String) -> some View {
-        let isOn = tab == current
-        return Button {
-            if !isOn {
-                go(tab)
-            }
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 19))
-                    .frame(height: 22)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 11))
-                    .tracking(Ink.tracking(11, 0.1))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isOn ? PageLook.glow : PageLook.ink.opacity(0.6))
-            .shadow(color: PageLook.gold.opacity(isOn ? 0.5 : 0), radius: 6)
-            .frame(width: 78, height: 48)
-            .background(PageLook.gold.opacity(isOn ? 0.13 : 0), in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -311,7 +242,7 @@ struct PageRule: View {
 }
 
 /// 一块玻璃的底：半透明，后面那片光透过来；边上一道很细的亮线，上亮下暗。
-/// 后面的城本来就是虚的，所以这里不用再模糊一遍（只有 Dock 用了真的毛玻璃：内容会从它底下滚过去）。
+/// 后面的城本来就是虚的，所以这里不用再模糊一遍。
 struct GlassPane: View {
     var radius: CGFloat = 28
 
