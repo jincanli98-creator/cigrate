@@ -70,19 +70,21 @@ struct Shot: Sendable {
             Shot(name: "ring", moves: [.wait(0.4), .press(4.4), .release, .wait(4), .press(2.2), .release, .wait(0.2),
                                        .ring, .wait(1.4), .shoot("ring"), .flick, .wait(0.12), .shoot("flick")]),
         ]
-        for (name, strength) in [("blow-soft", 0.3), ("blow-hard", 1.0)] {
+        for (name, strength) in [("blow-softest", 0.15), ("blow-soft", 0.3), ("blow-hard", 1.0)] {
             all.append(Shot(name: name, listens: true, moves: [
                 .wait(0.4), .press(4.6), .release, .wait(0.6), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
                 .blow(strength, 0.8), .shoot("2"),
             ]))
         }
-        let sights: [(Sighting, Backdrop, Double)] = [
-            (.cat, .rooftop, 9), (.shootingStar, .rooftop, 1), (.fireworks, .rooftop, 2.4), (.lantern, .rooftop, 8),
-            (.boat, .sea, 9), (.passingTrain, .train, 1.2), (.tunnel, .train, 5), (.bridge, .train, 5),
-            (.storm, .plane, 5), (.aurora, .plane, 8),
+        let sights: [(Sighting, Scenery, Double)] = [
+            (.cat, .at(.rooftop), 9), (.shootingStar, .at(.rooftop), 1), (.fireworks, .at(.rooftop), 2.4),
+            (.lantern, .at(.rooftop), 8), (.nightFlight, .at(.rooftop), 8), (.birds, .at(.rooftop, days: 28), 6),
+            (.sleigh, .at(.rooftop, christmas: true), 5), (.lightning, .at(.rain), 0.2), (.boat, .at(.sea), 9),
+            (.passingTrain, .at(.train), 1.2), (.tunnel, .at(.train), 5), (.bridge, .at(.train), 5),
+            (.storm, .at(.plane), 5), (.aurora, .at(.plane), 8),
         ]
-        for (sighting, place, second) in sights {
-            all.append(Shot(name: "see-\(sighting.rawValue)", scenery: .at(place), moves: [
+        for (sighting, scenery, second) in sights {
+            all.append(Shot(name: "see-\(sighting.rawValue)", scenery: scenery, moves: [
                 .wait(0.3), .press(4.2), .release, .wait(3), .see(sighting, at: second, tapped: nil), .wait(0.5),
                 .shoot("0"), .see(sighting, at: second + 0.5, tapped: 0.1), .wait(0.15), .shoot("tap"),
             ]))

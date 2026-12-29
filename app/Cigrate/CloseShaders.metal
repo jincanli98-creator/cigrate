@@ -829,7 +829,8 @@ float2 vel(float2 p){ float2 v=cub((p-uG.zw)/(uG.xy*8.)); float k=clamp(length(v
 float4 shade(float2 p){ float2 v=vel(p),q=U(p-v*uDt),t=1./uRes; float c=atEdged(fwd,uv).r+.5*(atEdged(src,uv).r-atEdged(bak,uv).r);
   float2 b=(floor(q*uRes-.5)+.5)*t; float a0=atEdged(src,b).r,a1=atEdged(src,b+float2(t.x,0.)).r,a2=atEdged(src,b+float2(0.,t.y)).r,a3=atEdged(src,b+t).r;
   c=clamp(c,min(min(a0,a1),min(a2,a3)),max(max(a0,a1),max(a2,a3)));
-  float2 h=t*1.5; float av=.25*(atEdged(fwd,uv+float2(h.x,0.)).r+atEdged(fwd,uv-float2(h.x,0.)).r+atEdged(fwd,uv+float2(0.,h.y)).r+atEdged(fwd,uv-float2(0.,h.y)).r); c=mix(c,av,.22);
+  float s=sstep(82.,108.,uM.z);   // 吐得宽的那一口慢慢漫开：边上化得快，不然顶上是一条撕开的硬边
+  float2 h=t*(1.5+1.3*s); float av=.25*(atEdged(fwd,uv+float2(h.x,0.)).r+atEdged(fwd,uv-float2(h.x,0.)).r+atEdged(fwd,uv+float2(0.,h.y)).r+atEdged(fwd,uv-float2(0.,h.y)).r); c=mix(c,av,.22+.6*s);
   if(q.y<0.||q.y>1.||q.x<0.||q.x>1.) c=0.;
   c*=uK; float2 d=(p-uM.xy)/uM.z; float n=atTiled(noi,float2(p.x*.0030+uT*.11,p.y*.0022+uT*.19)).r;
   c=max(c-.018*uDt,0.)+uM.w*exp(-dot(d,d)*1.6)*(.45+1.2*sstep(.30,.70,n))*uDt; return float4(c,0.,0.,1.); }

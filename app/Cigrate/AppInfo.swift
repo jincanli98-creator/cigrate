@@ -44,6 +44,8 @@ enum AppSettings {
     static let learned = "learned"
     /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
     static let tips = "tips"
+    /// 「窗边」画多少个点这台手机跟得上（Double）。一直跟得上的就没有这个键（见 CloseCanvas）。
+    static let dots = "dots"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"

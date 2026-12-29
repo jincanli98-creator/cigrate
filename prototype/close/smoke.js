@@ -115,11 +115,11 @@ window.makeWisp = (G, air) => {
     let v = 0, n = 0, id = 0;
     for (const s of sheets) {
       const L = s.rows, M = L.length;
-      for (const r of L) if (r) { r.h = 1.9 + 1.5 * r.t + .55 * r.t * r.t; r.e = r.m * .17 * (2.2 / r.h) * ss(0, .16, r.t) * (1 - ss(LIFE * .35, LIFE, r.t)); }
+      for (const r of L) if (r) { r.h = 1.9 + 1.5 * r.t + .55 * r.t * r.t; r.e = r.m * .17 * (2.2 / r.h) * ss(0, .16, r.t) * (1 - ss(LIFE * .35, LIFE, r.t)); r.old = ss(.7, 1.6, r.t); }   // 老了以后被顶着挤成一道的地方压暗：不然是一条白线
       for (let k = 0; k < N; k++) {
         for (let i = 0; i < M; i++) {
           const r = L[i]; if (!r) { idx[n++] = 0xFFFFFFFF; continue; }
-          const a = L[i - 1] || r, b = L[i + 1] || r; let tx = b.x[k] - a.x[k], ty = b.y[k] - a.y[k]; const l = Math.hypot(tx, ty) + 1e-3, e = r.e * Math.min(1.5, 6.2 / l); tx *= r.h / l; ty *= r.h / l;
+          const a = L[i - 1] || r, b = L[i + 1] || r; let tx = b.x[k] - a.x[k], ty = b.y[k] - a.y[k]; const l = Math.hypot(tx, ty) + 1e-3, e = r.e * Math.min(1.5, 6.2 / l) * mix(1, ss(.4, 3.4, l), r.old); tx *= r.h / l; ty *= r.h / l;
           const x = r.x[k], y = r.y[k];
           vert[v] = x - ty; vert[v + 1] = y + tx; vert[v + 2] = -1; vert[v + 3] = e; vert[v + 4] = x + ty; vert[v + 5] = y - tx; vert[v + 6] = 1; vert[v + 7] = e; v += 8; idx[n++] = id++; idx[n++] = id++;
         }
@@ -138,10 +138,10 @@ window.makeMouth = (air) => {
     /// 吐一个烟圈：much 有多浓，side 往哪边偏一点
     ring(much = 1, side = 0) { if (rings.length > 4) rings.shift(); const n = 84, w = [r() * TAU, r() * TAU, r() * TAU]; rings.push({ t: 0, much, x: side, w, life: 5.2, dots: Array.from({ length: n }, (_, i) => ({ a: (i + r() * .7) / n * TAU, ox: 0, oy: 0, rot: r() * TAU, u: r(), v: r(), k: .7 + .6 * r() })) }); },
     /// puff：这一刻吐得多浓；hard：吹得多使劲；from：从哪来（1 底下的嘴，-1 对面）；back：正往回收
-    step(dt, puff, hard, wide = 1, from = 1, back = 0) {
+    step(dt, puff, hard, wide = 1, from = 1, back = 0, long = 1) {
       if (puff > .02) for (due += dt * (26 + 60 * puff); due >= 1; due--) {
         const a = (r() + r() + r() - 1.5) * .62 * wide, v = (330 + 520 * hard) * (.55 + .75 * r()) * from;
-        list.push({ x: (r() - .5) * 46, y: from > 0 ? H + 26 : -26, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, t: 0, life: 1.9 + 2.1 * r(), r0: (34 + 18 * r()) * (.7 + .3 * wide), grow: (74 + 82 * r()) * wide, rot: r() * TAU, w: (r() - .5) * .7, u: r(), v: r(), m: (.45 + .8 * r()) * (.10 + .85 * puff), drag: 1.7 + .9 * r() });
+        list.push({ x: (r() - .5) * 46, y: from > 0 ? H + 26 : -26, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, t: 0, life: (1.9 + 2.1 * r()) * long, r0: (34 + 18 * r()) * (.7 + .3 * wide), grow: (74 + 82 * r()) * wide, rot: r() * TAU, w: (r() - .5) * .7, u: r(), v: r(), m: (.45 + .8 * r()) * (.10 + .85 * puff), drag: 1.7 + .9 * r() });
       }
       for (const p of list) {
         if (back > 0) { const dx = -p.x, dy = H + 40 - p.y, l = Math.hypot(dx, dy) + 1; p.vx += dx / l * 2100 * back * dt; p.vy += dy / l * 2100 * back * dt; p.t = Math.max(.12, p.t - dt * .8); if (p.y > H + 20) p.t = p.life + 1; } else p.t += dt;

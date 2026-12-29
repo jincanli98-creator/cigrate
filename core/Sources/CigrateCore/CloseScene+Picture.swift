@@ -295,7 +295,8 @@ extension CloseScene {
         let isEnding = phase == .ending
         let fade: Double = isEnding ? 0.75 : 0.30 + 0.65 * thin
         let wide: Double = K.clamp(0.4 + 0.6 * plume.spread, 0.6, 1.5)
-        let much: Double = puff * 13 * kit.cigarette.puff * plume.dense
+        // 吐得又宽又慢的，一处就淡一点：一口烟就那么多，摊开了自然薄
+        let much: Double = puff * 13 * kit.cigarette.puff * plume.dense * min(1, plume.power / wide)
         let exposure: Double = 1.32 * light * (1 - 0.20 * flame) * (1 - 0.06 * draw) * (1 - cut)
         return Frame(
             hold: q, grip: l, hasLighter: lifted > 0.001 || raised.y > 0, view: view, window: window, ember: ember,

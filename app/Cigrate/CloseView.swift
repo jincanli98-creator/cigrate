@@ -18,9 +18,16 @@ struct CloseView: UIViewRepresentable {
 final class CloseCanvas: MTKView {
     private let model: CloseModel
     /// 最多画多少个点。画面本来就是虚的、暗的，比屏幕细看不出来；手机吃不消的时候再少画一点。
-    private var dots = CloseRenderer.most
+    private var dots = CloseCanvas.kept
     /// 再少就看得出糊了。
     private static let fewest = 8e5
+
+    /// 上一回画多少个点跟得上：下次打开就从这么多画起，不用每次都先卡一两秒。
+    private static var kept: Double {
+        let last = UserDefaults.standard.double(forKey: AppSettings.dots)
+        guard last > 0, PreviewScreen.requested == nil else { return CloseRenderer.most }
+        return min(max(last, fewest), CloseRenderer.most)
+    }
 
     init(model: CloseModel) {
         self.model = model
@@ -68,6 +75,13 @@ final class CloseCanvas: MTKView {
         guard dots > Self.fewest else { return }
         dots = max(Self.fewest, dots * 0.7)
         fit()
+        UserDefaults.standard.set(dots, forKey: AppSettings.dots)
+    }
+
+    /// 离开这一页的时候：画得很轻松的话（上一回是手机正发烫、或者别的事占着），下次打开试着多画一点。
+    func settle(cost: Double) {
+        guard dots < CloseRenderer.most, cost > 0, cost < 0.007 else { return }
+        UserDefaults.standard.set(min(CloseRenderer.most, dots / 0.7), forKey: AppSettings.dots)
     }
 
     private func fit() {

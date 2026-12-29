@@ -250,7 +250,8 @@ uniform vec4 uM; uniform float uK; uniform vec2 uRes;
 vec4 shade(vec2 p){ vec2 v=vel(p),q=U(p-v*uDt),t=1./uRes; float c=texture(fwd,uv).r+.5*(texture(src,uv).r-texture(bak,uv).r);
   vec2 b=(floor(q*uRes-.5)+.5)*t; float a0=texture(src,b).r,a1=texture(src,b+vec2(t.x,0.)).r,a2=texture(src,b+vec2(0.,t.y)).r,a3=texture(src,b+t).r;
   c=clamp(c,min(min(a0,a1),min(a2,a3)),max(max(a0,a1),max(a2,a3)));
-  vec2 h=t*1.5; float av=.25*(texture(fwd,uv+vec2(h.x,0.)).r+texture(fwd,uv-vec2(h.x,0.)).r+texture(fwd,uv+vec2(0.,h.y)).r+texture(fwd,uv-vec2(0.,h.y)).r); c=mix(c,av,.22);
+  float s=smoothstep(82.,108.,uM.z);   // 吐得宽的那一口慢慢漫开：边上化得快，不然顶上是一条撕开的硬边
+  vec2 h=t*(1.5+1.3*s); float av=.25*(texture(fwd,uv+vec2(h.x,0.)).r+texture(fwd,uv-vec2(h.x,0.)).r+texture(fwd,uv+vec2(0.,h.y)).r+texture(fwd,uv-vec2(0.,h.y)).r); c=mix(c,av,.22+.6*s);
   if(q.y<0.||q.y>1.||q.x<0.||q.x>1.) c=0.;
   c*=uK; vec2 d=(p-uM.xy)/uM.z; float n=texture(noi,vec2(p.x*.0030+uT*.11,p.y*.0022+uT*.19)).r;
   c=max(c-.018*uDt,0.)+uM.w*exp(-dot(d,d)*1.6)*(.45+1.2*smoothstep(.30,.70,n))*uDt; return vec4(c,0.,0.,1.); }

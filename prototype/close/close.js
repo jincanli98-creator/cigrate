@@ -76,6 +76,7 @@
 
   // ---------- 这一根走到哪了 ----------
   const S = {}; let wins = 0;   // 亮了几扇窗
+  const P = { power: 1, spread: 1, dense: 1, life: 1 };   // 这一口怎么吐的，都是平常的几倍（App 里对着手机吹有轻有重，见 CloseScene 的 Plume；网页上一直是 1）
   function fresh(first) {
     Object.assign(S, { mode: first ? 'door' : 'wait', t: 0, press: false, stir: false, held: 0, pose: 1, poseV: 0, show: first ? -.9 : -.2, focus: first ? 1 : 0, light: first ? .10 : 1, lt: 0, lid: 0, lidV: 0, lidTo: 0, flame: 0, flameTo: 0, flare: 0, age: 0, wheel: 0, slosh: 0, sloshV: 0, tl: 0, catch: 0, lit: false, burn: 0, ash: .02, heat: 0, draw: 0, inh: 0, puffs: 0, exh: 0, exhT: 0, exhS: 0, jerk: 0, gone: 0, bend: 0, wins0: wins, where: pick.place, cut: 0 }, first ? { zoom: 1, zx: 0, zy: 430, pan: 0 } : {});
   }
@@ -200,10 +201,10 @@
     if (S.exh > 0) {
       S.exhT += dt; if (S.exhT > 0) {
         const k = ss(0, .34, S.exhT) * ss(S.exh, S.exh * .45, S.exhT); S.puff = k * S.exhS;
-        const go = S.exhT / S.exh, reach = H - 60 - 330 * ss(0, .5, S.exhT) * S.exhS;
-        air.push(Math.sin(T * 2.3) * 14, H + 2, 78, Math.sin(T * 5.1) * 90 + Math.sin(T * 13.7) * 60, -(330 + 470 * S.exhS) * k, .5 * k);
-        air.swell(Math.sin(T * 1.7) * 30, mix(H - 40, reach, .55), 120, 5.0 * k * (1 - .4 * go)); air.swell(Math.sin(T * 2.9) * 60, reach, 104, 4.0 * k * (1 - .5 * go));
-        if (R1() < dt * 34) { const d = 30 + R1() * (H - reach + 60), a = (R1() - .5) * 1.2, m = 2600 * k; kicks.push({ x: Math.sin(a) * d, y: H - Math.cos(a) * d, r: 30 + R1() * 40, fx: (R1() - .5) * 2 * m, fy: (R1() - .5) * 1.5 * m, t: 0, life: .10 + R1() * .16 }); }
+        const go = S.exhT / S.exh, w = clamp(.4 + .6 * P.spread, .6, 1.5), reach = Math.max(60, H - 60 - 330 * ss(0, .5, S.exhT) * S.exhS * P.power);
+        air.push(Math.sin(T * 2.3) * 14, H + 2, 78 * w, (Math.sin(T * 5.1) * 90 + Math.sin(T * 13.7) * 60) * w, -(330 + 470 * S.exhS) * k * P.power, .5 * k);
+        air.swell(Math.sin(T * 1.7) * 30, mix(H - 40, reach, .55), 120, 5.0 * k * (1 - .4 * go) * w); air.swell(Math.sin(T * 2.9) * 60, reach, 104, 4.0 * k * (1 - .5 * go) * w);
+        if (R1() < dt * 34) { const d = 30 + R1() * (H - reach + 60), a = (R1() - .5) * 1.2 * w, m = 2600 * k; kicks.push({ x: Math.sin(a) * d, y: H - Math.cos(a) * d, r: 30 + R1() * 40, fx: (R1() - .5) * 2 * m, fy: (R1() - .5) * 1.5 * m, t: 0, life: .10 + R1() * .16 }); }
         if (S.exhT > S.exh) S.exh = 0;
       }
     }
@@ -212,7 +213,7 @@
     if (S.draw > .2) air.push(e[0], e[1] - 20, 46, 0, 240 * dt * S.draw, 0);
     for (const [x, y, dx, dy] of stirs) { if (S.draw < .1) air.push(x, y, 34, dx * 9, dy * 9, 0); if (S.where === 'rain') SC.pane.rub(x - dx, y - dy, x, y); } stirs.length = 0;
     air.push(Math.sin(T * .21) * 120, 260 + Math.sin(T * .17) * 180, 190, Math.sin(T * .29 + 1) * 13 * dt, 0, 0);
-    air.step(dt); mouth.step(dt, S.puff * kit.c.puff, S.exhS);
+    air.step(dt); mouth.step(dt, S.puff * kit.c.puff * P.dense, ((330 + 520 * S.exhS) * P.power - 330) / 520, P.spread, 1, 0, P.life);
     const cold = S.lit ? clamp(S.heat / .4) : 0;
     wisp.step(dt, [e[0], e[1] - 12], S.lit && S.mode !== 'end', cold * (1 - .55 * S.draw) * kit.c.wisp, [0, -1], thick);
     for (const p of sparks) { p.t += dt; p.vy += p.g * dt; if (p.g < 0) p.vx += Math.sin(T * 9 + p.life * 40) * 160 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } sparks = sparks.filter((p) => p.t < p.life);
@@ -252,10 +253,10 @@
     const mw = town.mine[clamp(wins - 1, 0, town.mine.length - 1)], dim = (1 - .24 * S.focus) * (1 - .22 * S.draw);   // 眼睛在火头上的时候，窗外暗一点
     const v = SC.draw({ place: S.where, sc: S.where === pick.place ? pick.sc : { ...pick.sc, raining: false }, T, dist, speed: S.speed, coc, focus: S.focus, shift, zoom: [S.zx, S.zy, S.zoom], dim, E, fire, fc, fp: [flS[0], flS[1]], flash: 0, mine: [mw.x, mw.y, mineK * (1 + .10 * Math.sin(T * 1.9))], lit: wins, fresh: mineK, shown: S.mode === 'end' ? 0 : 1, sight, puff: S.puff, black: 0, draw: S.draw }, R.bg, R, dt);
     const [s1, s2, s3, bgs] = R.s; for (const [a, b] of [[R.bg, s1], [s1, s2], [s2, s3]]) G.pass('down', b, { src: a, uTx: [1 / a.w, 1 / a.h] }); G.pass('up', bgs, { src: s3, uTx: [1 / s3.w, 1 / s3.h] });
-    // 吐出来的烟
-    const sm = KIT.SMOKES[pick.smoke], rb = pick.smoke === 'rainbow' ? 1 : 0, base = { air: air.send(), noi, uG: air.g, uT: T }, [d0, d1, d2, d3] = R.d;
+    // 吐出来的烟：吐得又宽又慢的，一处就淡一点（一口烟就那么多，摊开了自然薄）
+    const wide = clamp(.4 + .6 * P.spread, .6, 1.5), sm = KIT.SMOKES[pick.smoke], rb = pick.smoke === 'rainbow' ? 1 : 0, base = { air: air.send(), noi, uG: air.g, uT: T }, [d0, d1, d2, d3] = R.d;
     G.pass('go', d1, { ...base, src: d0, uDt: dt }); G.pass('go', d2, { ...base, src: d1, uDt: -dt });
-    G.pass('fix', d3, { ...base, src: d0, fwd: d1, bak: d2, uDt: dt, uM: [Math.sin(T * 2.3) * 14, H + 6, 78, S.puff * 13 * kit.c.puff], uK: Math.exp(-dt * (S.mode === 'end' ? .75 : .30)), uRes: [d0.w, d0.h] }); R.d = [d3, d1, d2, d0];
+    G.pass('fix', d3, { ...base, src: d0, fwd: d1, bak: d2, uDt: dt, uM: [Math.sin(T * 2.3) * 14, H + 6, 78 * wide, S.puff * 13 * kit.c.puff * P.dense * Math.min(1, P.power / wide)], uK: Math.exp(-dt * (S.mode === 'end' ? .75 : .30)), uRes: [d0.w, d0.h] }); R.d = [d3, d1, d2, d0];
     G.pass('copy', R.den, { src: d3, uK: .17 }); soft.reset(); mouth.fill(soft); soft.draw('puff', R.den, { noi }, 'add');
     G.pass('lit', R.smk, { den: R.den, bgs, uE: E, uFl: [flS[0], flS[1], fire * .5, 0], uFc: fc, uSm: sm, uSky: v.light.sky, uRb: rb, uT: T });
     G.clear(R.wsp); wisp.draw(R.wsp);
@@ -310,7 +311,7 @@
 
   // 给本机截图用（地址后面加 #shot）：停下来，照剧本往前走几秒再画
   if (location.hash === '#shot') window.__shot = {
-    S, cv, snd, pick, G, SC, KIT, still, mouth, air, get T() { return T; }, set T(v) { T = v; }, get kit() { return kit; }, dress, paint() { draw(1e-4); }, stop() { run = false; }, go() { if (!run) { run = true; last = performance.now(); requestAnimationFrame(tick); } },
+    S, P, cv, snd, pick, G, SC, KIT, still, mouth, air, get T() { return T; }, set T(v) { T = v; }, get kit() { return kit; }, dress, paint() { draw(1e-4); }, stop() { run = false; }, go() { if (!run) { run = true; last = performance.now(); requestAnimationFrame(tick); } },
     see(kind, t, tap = -1) { sight = kind ? { kind, t, dur: SC.DUR[kind], seed: 3, tap, tapAt: [0, 300] } : null; },
     reset(first) { fresh(!!first); wisp.clear(); mouth.clear(); air.still(); for (const q of R.d) G.clear(q); SC.pane.clear(); sparks = []; kicks = []; wins = 0; mineK = 0; },
     set wins(n) { wins = n; },

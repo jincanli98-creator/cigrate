@@ -347,7 +347,7 @@ have failed or your spending limit needs to be increased`：这不是代码的�
 - **「窗边」的画面先在小样里改，再照着写 Swift**（`prototype/close/`，2026-12-29）。两边算法、数字、先后都一样：
   `close.js` ↔ `CloseScene`，`scenes.js` ↔ `Outside`、`WetGlass`、`CloseRenderer`，`kit.js` ↔ `Kit`、`CloseArt`，`smoke.js` ↔ `AirGrid`、`WispSheet`、
   `MouthSmoke`、`CloseMath`，`town.js` ↔ `Town`，`gpu.js` ↔ `CloseGPU`：**改一边要改另一边**。画面的单位是高 844（宽跟着屏幕走），x 从正中算起、y 从上往下。
-  小样里没有、只在 Swift 这边的：对着手机吹气和轻重（`mouthful`、`Plume`）、松手往上一划（`Exhale.push`）、各处的风（`Breeze`）、
+  小样里没有、只在 Swift 这边的：对着手机吹气和轻重（`mouthful`、`Plume`；小样里留着同样几个倍数 `P`，平常都是 1，截图的时候能改着看）、松手往上一划（`Exhale.push`）、各处的风（`Breeze`）、
   跟着重力走（`tilt`）、贴在嘴边、爆珠、「不对劲」、见闻怎么排。这些都没有的时候，算出来的跟小样一样。
 - **着色器一份两用**：只改 `prototype/close/shaders.js`（WebGL2 的 GLSL），再跑 `python3 app/gen_shaders.py`，生成 `CloseShaders.metal` 和 `.swift`
   （别手改；CI 用 `--check` 查）。`shaders.js` 开头写着两边都要守的写法。

@@ -156,7 +156,7 @@ extension CloseModel {
     func disappear() {
         isShowing = false
         rest()
-        canvas?.isPaused = true
+        pause()
     }
 
     /// 退到后台、锁屏：麦克风和传感器都停；回来了再开。
@@ -167,10 +167,11 @@ extension CloseModel {
             last = 0
             refresh()
             wake()
+            canvas?.isPaused = false
         } else {
             rest()
+            pause()
         }
-        canvas?.isPaused = !active
     }
 
     /// 出发了、到站了：窗外换了，安静的玩法跟着开关。
@@ -225,6 +226,12 @@ extension CloseModel {
         Sounds.silence()
         Flashlight.off()
         Haptics.breathe(false, level: 0)
+    }
+
+    /// 画布停下的时候，记着这台手机画多少个点跟得上。
+    private func pause() {
+        canvas?.isPaused = true
+        canvas?.settle(cost: Self.lastCost)
     }
 
     /// 在路上（高铁、飞机）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器，不闪闪光灯。
