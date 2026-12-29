@@ -124,7 +124,8 @@ extension CloseScene {
         let full = K.mix(Self.heldPoint, K.add(Self.mouthPoint, Self.lips, long), p)
         var tip = K.add(full, axis, -burnt * 0.72)
         tip = K.add(tip, V3(sx, sy, 0), w)
-        let down: Double = (1 - K.ss(0, 1, show)) * 5.5 + gone * 6 + jerk * 0.22
+        // 举着打火机看的时候，嘴上这根先收下去，不挡在它前头
+        let down: Double = (1 - K.ss(0, 1, show) + K.ss(0, 1, raised.y)) * 5.5 + gone * 6 + jerk * 0.22
         tip += V3(look.x * 0.10, down, 0)
         tip += tremble
         guard raised.x > 0 else {
@@ -139,12 +140,13 @@ extension CloseScene {
         return Hold(tip: K.mix(tip, shown.tip, k), axis: way, u: u, v: K.cross(u, way), left: long - burnt)
     }
 
-    /// 举起来看的烟：斜着摆在露出来的那半截正中；点着看的时候竖起来，底下那头让面板挡着，上面留出冒烟的地方。
+    /// 举起来看的烟：斜着摆在露出来的那半截正中，最长的也两头都看得见（改长短的时候才看得出来）；
+    /// 点着看的时候竖起来，底下那头让面板挡着，上面留出冒烟的地方。
     private func shownCigarette() -> (tip: V3, axis: V3) {
         let low = K.ss(0, 1, lowered), far: Double = K.clamp(400 / room, 0.8, 1.7)
-        let z: Double = K.mix(19, 15.5, low) * far, a: Double = K.mix(0.60, 1.18, low), lean: Double = 0.10 + turn.y
+        let z: Double = K.mix(21, 15.5, low) * far, a: Double = K.mix(0.98, 1.18, low), lean: Double = 0.10 + turn.y
         let axis = K.norm(V3(cos(a) * cos(lean), -sin(a) * cos(lean), sin(lean)))
-        let flat = K.add(V3(0, (room * 0.54 - 422) / K.focal * z, z), axis, kit.cigarette.length / 2)
+        let flat = K.add(V3(0, (room * 0.53 - 422) / K.focal * z, z), axis, kit.cigarette.length / 2)
         let up = V3(0.5, (room * 0.70 - 422) / K.focal * z, z)
         return (K.mix(flat, up, low), axis)
     }

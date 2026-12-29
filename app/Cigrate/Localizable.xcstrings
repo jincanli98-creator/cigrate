@@ -1577,18 +1577,18 @@
         }
       }
     },
-    "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。" : {
+    "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在高铁、飞机的窗外才有。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Things you spot out the window while you wait. Some take a few visits; some only happen on a trip."
+            "value" : "Things you spot out the window while you wait. Some take a few visits; some only show up from a train or a plane."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"
+            "value" : "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在高铁、飞机的窗外才有。"
           }
         }
       }
@@ -1785,7 +1785,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A train window at night, lights near and far sliding back. Oncoming trains, tunnels, a river crossing: you may meet them all."
+            "value" : "A train window at night, lights sliding past. Oncoming trains, tunnels, a river: you may meet them all."
           }
         },
         "zh-Hans" : {
@@ -3422,7 +3422,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rooftop wind, from the right"
+            "value" : "Wind between the buildings, from the right"
           }
         },
         "zh-Hans" : {
@@ -3439,7 +3439,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rooftop wind, from the left"
+            "value" : "Wind between the buildings, from the left"
           }
         },
         "zh-Hans" : {
@@ -4610,7 +4610,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actually on the way? Start from “Set off” at the top: it counts down to arrival and keeps the phone quiet."
+            "value" : "Really on a trip? Use “Set off” at the top: it counts down to your stop and keeps the phone quiet."
           }
         },
         "zh-Hans" : {
@@ -5166,7 +5166,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sea of clouds outside, one light blinking on the wingtip. With luck, the northern lights."
+            "value" : "A sea of clouds, one light blinking on the wingtip. With luck, the northern lights."
           }
         },
         "zh-Hans" : {

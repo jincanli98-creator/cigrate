@@ -612,7 +612,7 @@ private struct SightingsCard: View {
                     cell(sighting, times: journal.timesSeen(sighting))
                 }
             }
-            Text(tr("在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在路上才有。"))
+            Text(tr("在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在高铁、飞机的窗外才有。"))
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
         }

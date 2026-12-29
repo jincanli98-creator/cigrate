@@ -391,7 +391,12 @@ struct CloseSceneTests {
     @Test func theCapsulePopsOnce() {
         var minty = Kit()
         minty.cigarette.hasCapsule = true
+        // 头一次用：先教怎么点着
+        var first = opened(minty)
+        run(&first, 2.6)
+        #expect(first.hint == .light)
         var scene = opened(minty)
+        scene.learned = [.light]
         run(&scene, 2.6)
         #expect(scene.hint == .capsule)
         hold(&scene, 0.05, at: V2(10, 700))
@@ -641,6 +646,8 @@ struct CloseSceneTests {
         let at = K.screen(middle), half: Double = shut.w * K.focal * at.z
         #expect(abs(at.x) < 40)
         #expect(at.y - half > 40 && at.y + half < 420)
+        // 嘴上那根收下去了，不挡在它前头
+        #expect(K.screen(scene.frame().hold.tip).y > 700)
         // 点一下
         scene.touchBegan(at: V2(0, 200))
         run(&scene, 0.1)
@@ -664,6 +671,23 @@ struct CloseSceneTests {
         // 照常点烟
         let light = hold(&scene, 4)
         #expect(light.contains(.cigLit))
+    }
+
+    /// 举着的烟两头都看得见，最长的也是：改长短的时候才看得出来。
+    @Test(arguments: [7.0, 8.3, 9.6], [440.0, 500, 550])
+    func theHeldCigaretteFitsAboveThePanel(_ length: Double, _ room: Double) {
+        var long = Kit()
+        long.cigarette.length = length
+        var scene = opened(long)
+        run(&scene, 0.3)
+        scene.raise(.init(item: .cigarette, room: room))
+        run(&scene, 1)
+        let q = scene.frame().hold
+        for end in [q.tip, K.add(q.tip, q.axis, -q.left)] {
+            let at = K.screen(end)
+            #expect(abs(at.x) < 180)
+            #expect(at.y > 36 && at.y < room - 10)
+        }
     }
 
     @Test func fingersTurnWhatIsHeldUp() {

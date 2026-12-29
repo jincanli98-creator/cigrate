@@ -111,14 +111,14 @@ jobs:
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" < /dev/null || true
           done
 
-      # PNG 一张两三兆，换成 JPEG 再上传，下载快得多
+      # PNG 一张两三兆，换成 JPEG、长边缩到 1700 再上传：下载快得多，字还看得清
       - name: Shrink the pictures
         if: always()
         run: |
           cd "$RUNNER_TEMP/shots"
           for f in *.png; do
             if [ -f "$f" ]; then
-              sips -s format jpeg -s formatOptions 85 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+              sips -Z 1700 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
             fi
           done
           ls -la . || true

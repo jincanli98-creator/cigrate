@@ -467,7 +467,9 @@ struct CloseScene: Sendable {
             return .none
         case .waiting:
             guard press == nil, stand == nil else { return .none }
-            if kit.cigarette.hasCapsule, !isCapsulePopped, !learned.contains(.capsule), clock > 2.1, clock < 7.5 {
+            // 头一根先学会点着，爆珠等下一根再说
+            if learned.contains(.light), kit.cigarette.hasCapsule, !isCapsulePopped, !learned.contains(.capsule),
+               clock > 2.1, clock < 7.5 {
                 return .capsule
             }
             // 会了的人停久一点才提

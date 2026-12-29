@@ -86,6 +86,7 @@ struct RitualView: View {
 
     @ViewBuilder
     private func onScreen(_ screen: Screen) -> some View {
+        overShade(screen)
         line(screen)
         top(screen)
         bottom(screen)
@@ -94,6 +95,19 @@ struct RitualView: View {
                 .font(Theme.serif(17, .regular))
                 .foregroundStyle(Ink.line.opacity(0.8))
         }
+    }
+
+    /// 收尾的时候画面是城，那两行字常常压在亮着窗的楼上：顶上先压暗一截，新亮的那扇窗在它底下。
+    private func overShade(_ screen: Screen) -> some View {
+        LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .black.opacity(0.52), location: 0.5),
+                               .init(color: .black.opacity(0.2), location: 0.78), .init(color: .clear, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: screen.size.height * 0.31)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .opacity(model.line == .over ? 1 : 0)
+            .animation(.easeInOut(duration: 0.9), value: model.line == .over)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// 那一行字：离顶上七分之一的地方，说完就淡掉。
@@ -109,11 +123,12 @@ struct RitualView: View {
                         Text(small)
                             .font(Theme.serif(15, .regular))
                             .tracking(Ink.tracking(15, 0.12))
-                            .foregroundStyle(Ink.line.opacity(0.64))
+                            .foregroundStyle(Ink.line.opacity(0.8))
                     }
                 }
                 .lineSpacing(6)
                 .multilineTextAlignment(.center)
+                .shadow(color: .black.opacity(model.line == .over ? 0.9 : 0), radius: 3)
                 .shadow(color: .black.opacity(0.7), radius: 9)
                 .id(model.line)
                 .transition(.opacity)

@@ -105,6 +105,13 @@ struct Shot: Sendable {
             all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
                             moves: hold(.cigarette)))
         }
+        // 自己做的：大理石上印字的打火机、烫金菱格的长烟
+        let own = Kit(cigarette: CigaretteShape(length: 9.6, paper: 0x1E2A44,
+                                                print: Print(motif: .diamonds, color: 0xD9B866, isFoil: true, text: "NOT TODAY")),
+                      lighter: LighterShape(base: 0xE9E6E0, metal: 0, matte: 0.3,
+                                            print: Print(motif: .marble, color: 0x55534F, text: "SEE YOU", ink: 0x222222)))
+        all.append(Shot(name: "hold-own-lighter", kit: own, moves: hold(.lighter)))
+        all.append(Shot(name: "hold-own-cigarette", kit: own, moves: hold(.cigarette)))
         return all
     }
 }

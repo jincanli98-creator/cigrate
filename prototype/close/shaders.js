@@ -192,7 +192,7 @@ vec4 shade(vec2 p){ vec3 fire=uFc*uFI*.060*exp(-length(p-uFp)/190.)+vec3(1.,.30,
     c=vec3(.0122,.0122,.0138)*uIn*g*(1.-.40*smoothstep(300.,844.,p.y)); c=mix(c,vec3(.0100,.0105,.0130)*uIn*(1.+.9*max(-l,0.)*1.4)+uPass*max(-l+.35,0.)*.12,well); c+=lip*vec3(.0120,.0118,.0130)*uIn*(.45+max(l,0.)); c=mix(c,vec3(.0018,.0019,.0024),smoothstep(8.+uB*.4,2.,d));
     float y=356.-b.y+uShut,cut=smoothstep(uB*.7,-uB*.7,p.y-y),rim=exp(-sq((p.y-y+5.)/(4.+uB*.5))); vec3 sh=vec3(.0150,.0148,.0165)*uIn*g+rim*vec3(.012,.0125,.0150)*uIn; float in1=1.-a; c=c*a+sh*in1*cut; a=a+in1*cut; return vec4(c+fire*a,a); }
   else { float y=p.y-(752.+.00042*p.x*p.x-7.*exp(-sq((p.x+120.)/70.))); a=smoothstep(-uB,uB,y); c=vec3(.0030,.0028,.0032)+vec3(.022,.016,.014)*exp(-max(y,0.)/7.)+vec3(.0040,.0052,.0048)*exp(-sq((p.x+128.)/64.))*exp(-sq((p.y-836.)/36.));
-    float t=22.-p.y+.0011*p.x*p.x-26.*smoothstep(60.,20.,abs(p.x-118.)); float k=smoothstep(-uB,uB,-(p.y-20.-.0009*p.x*p.x)); c=c*a+vec3(.0024,.0023,.0027)*k*(1.-a); a=max(a,k); }
+    float k=smoothstep(-uB,uB,-(p.y-20.-.0009*p.x*p.x)); c=c*a+vec3(.0024,.0023,.0027)*k*(1.-a); a=max(a,k); }
   return vec4((c+fire)*a,a); }
 
 @frag film wet noi
@@ -295,7 +295,7 @@ uniform float uK;
 vec4 shade(vec2 p){ return vec4(texture(src,uv).r*uK,0.,0.,0.); }
 
 @frag cig noi skin mat
-// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去）；uKi：x 茄衣，y 手卷，z 爆珠捏破了几成
+// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去），uPx 画面上一个点多大（打火机那边正好反过来：一个单位多少个点）；uKi：x 茄衣，y 手卷，z 爆珠捏破了几成
 uniform vec3 uTip,uAx,uU,uV,uFl,uFc,uRim,uKey,uKi; uniform float uR,uLen,uAsh,uDraw,uHeat,uLit,uBase,uFI,uT,uPx,uWm,uCut;
 float LD;
 vec4 nz(vec2 c,float k){ return textureLod(noi,c,max(LD+log2(k),0.)); }
@@ -312,7 +312,7 @@ vec4 shade(vec2 p){ vec3 d=normalize(vec3(p.x,p.y-422.,F)); LD=0.;
   float dv=dot(d,uAx),mv=-dot(uTip,uAx); vec3 dp=d-uAx*dv,mp=-uTip-uAx*mv; float A=dot(dp,dp),B=dot(dp,mp),Rb=uR*1.10,C=dot(mp,mp)-Rb*Rb,q=B*B-A*C,edge=B*B-A*(dot(mp,mp)-uR*uR),fe=max(fwidth(edge),1e-7);   // 相邻两点的差要在头一个 return 之前算好
   if(q<0.) return vec4(0.); q=sqrt(q); float t=(-B-q)/A,t1=(-B+q)/A,s=0.,u=0.,m=1.,mc=1e3,tm=t,cov=1.;
   for(int i=0;i<36;i++){ m=map(d*t,s,u); if(m<mc*t){ mc=m/t; tm=t; } if(m<.0022||t>t1) break; t+=m*.8; }
-  if(m>.02||t>t1){ cov=1.-mc*F*uPx; if(cov<.02) return vec4(0.); t=tm; m=map(d*t,s,u); }   // 擦着边过去的：照离得多近算盖住几成
+  if(m>.02||t>t1){ cov=1.-mc*F/uPx; if(cov<.02) return vec4(0.); t=tm; m=map(d*t,s,u); }   // 擦着边过去的：照离得多近算盖住几成
   if(t<2.||dot(d*t-uTip,uAx)<-uBase-uCut) return vec4(0.);
   vec3 x=d*t,n,q0=x-uTip; float s0=dot(q0,uAx); n=normalize(q0-s0*uAx); float fr=max(1.+dot(n,d),0.);
   if(s<0.&&uKi.x+uKi.y<.5) cov=clamp(edge/fe+.5,0.,1.);
@@ -383,7 +383,7 @@ vec4 ray(vec2 p){ vec3 rd=normalize(vec3(p.x,p.y-422.,F)); vec3 ro=uM*(-uO)/uSc,
   for(int i=0;i<64;i++){ h=map(ro+d*t); if(h.x<.003){ hit=true; break; } if(h.x/t<mc){ mc=h.x/t; tm=t; } t+=h.x*.92; if(t>te) break; }
   if(!hit){ cov=1.-mc*F*uPx; if(cov<.02) return vec4(0.); t=tm; }
   vec3 x=ro+d*t; if(!hit) h=map(x); float k=.007; vec3 n=normalize(vec3(map(x+vec3(k,0.,0.)).x-map(x-vec3(k,0.,0.)).x,map(x+vec3(0.,k,0.)).x-map(x-vec3(0.,k,0.)).x,map(x+vec3(0.,0.,k)).x-map(x-vec3(0.,0.,k)).x));
-  float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=vec3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(300.*t*uSc/F*uPx,1e-3)));
+  float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=vec3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   vec3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   vec3 me=env(r,mR)*mix(mA,vec3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
   vec3 pa=mA*ao*(uEnv*vec3(.030,.025,.024)*(.6+.4*N.x)+vec3(.020,.024,.036)*max(dot(N,normalize(vec3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;

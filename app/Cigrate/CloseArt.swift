@@ -281,8 +281,18 @@ enum CloseArt {
                     star(board, Double(k), x, y, w, h, size, color, stuff)
                 }
             case .marble:
-                for k in 0..<9 {
-                    vein(board, Double(k), x, y, w, h, size, color, stuff)
+                let veins = (0..<9).map { vein(Double($0), x, y, w, h, size) }
+                // 每道纹粗细沿路变；底下先一层一层晕开，再画细的那一道，纹才像长在石头里
+                for step in (0...7).reversed() {
+                    let n = Double(step), much: Double = step > 0 ? 0.30 * pow(1 - n / 8, 1.6) : 1
+                    let ink = blend(ground, color, much)
+                    for vein in veins {
+                        let more: Double = vein.thick * n * 0.9 + size * n * 0.006
+                        for off in [-w, 0, w] {
+                            board.shape(ribbon(vein.points, vein.thick, more, off), ink, step > 0 ? groundStuff : stuff,
+                                        isSolid: true)
+                        }
+                    }
                 }
             case .plain, .fade, .titanium, .pins, .flame:
                 break
@@ -302,20 +312,59 @@ enum CloseArt {
                      V2(u - q, v), V2(u - c, v - c)], color, stuff)
     }
 
-    /// 大理石的一道纹：歪歪扭扭往下走，左右各多画一道，绕一圈接得上。
-    private static func vein(_ board: Board, _ i: Double, _ x: Double, _ y: Double, _ w: Double, _ h: Double, _ size: Double,
-                             _ color: UInt32, _ stuff: Stuff) {
-        var u: Double = x + K.hash(i * 7.1) * w, v: Double = y - size, points: [V2] = [], j = 0.0
+    /// 大理石的一道纹：歪歪扭扭往下走，每个点的第三个数是那儿有多粗。画的时候左右各多画一道，绕一圈接得上。
+    private static func vein(_ i: Double, _ x: Double, _ y: Double, _ w: Double, _ h: Double,
+                             _ size: Double) -> (points: [V3], thick: Double) {
+        var u: Double = x + K.hash(i * 7.1) * w, v: Double = y - size, points: [V3] = [], j = 0.0
         let lean: Double = (K.hash(i * 3.7) - 0.35) * 1.1
         while v < y + h + size {
-            points.append(V2(u, v))
+            points.append(V3(u, v, 0.25 + 1.5 * pow(K.hash(i * 17.3 + j * 2.7), 2)))
             u += (lean + (K.hash(i * 31 + j * 1.9) - 0.5) * 1.5) * size * 0.28
             v += size * 0.28
             j += 1
         }
-        let wide: Double = size * (0.018 + 0.07 * pow(K.hash(i * 9.3), 3))
-        for off in [-w, 0, w] {
-            board.line(points.map { V2($0.x + off, $0.y) }, wide, color, stuff)
+        return (smooth(points), size * (0.012 + 0.055 * pow(K.hash(i * 9.3), 3)))
+    }
+
+    /// 一串点中间补圆：每个点都经过，拐弯的地方不留尖角。
+    private static func smooth(_ p: [V3]) -> [V3] {
+        var out: [V3] = []
+        for i in 0..<(p.count - 1) {
+            let a = p[max(0, i - 1)], b = p[i], c = p[i + 1], d = p[min(p.count - 1, i + 2)]
+            func at(_ a: Double, _ b: Double, _ c: Double, _ d: Double, _ t: Double) -> Double {
+                let one: Double = (c - a) * t
+                let two: Double = (2 * a - 5 * b + 4 * c - d) * t * t
+                let three: Double = (3 * b - a - 3 * c + d) * t * t * t
+                return 0.5 * (2 * b + one + two + three)
+            }
+            for j in 0..<6 {
+                let t: Double = Double(j) / 6
+                out.append(V3(at(a.x, b.x, c.x, d.x, t), at(a.y, b.y, c.y, d.y, t), at(a.z, b.z, c.z, d.z, t)))
+            }
+        }
+        out.append(p[p.count - 1])
+        return out
+    }
+
+    /// 沿着一串点的一条带子：粗细照每个点的第三个数，两边一共再放宽 more。
+    private static func ribbon(_ p: [V3], _ thick: Double, _ more: Double, _ off: Double) -> [V2] {
+        var left: [V2] = [], right: [V2] = []
+        for i in p.indices {
+            let a = p[max(0, i - 1)], b = p[min(p.count - 1, i + 1)], dx: Double = b.x - a.x, dy: Double = b.y - a.y
+            let d: Double = max((dx * dx + dy * dy).squareRoot(), 1e-9)
+            let q: Double = (thick * max(p[i].z, 0.15) + more) / 2
+            let nx: Double = -dy / d * q, ny: Double = dx / d * q
+            left.append(V2(p[i].x + off + nx, p[i].y + ny))
+            right.append(V2(p[i].x + off - nx, p[i].y - ny))
+        }
+        return left + right.reversed()
+    }
+
+    /// 两个颜色掺一掺。
+    private static func blend(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {
+        [16, 8, 0].reduce(UInt32(0)) { all, shift in
+            let from = Double((a >> shift) & 0xFF), to = Double((b >> shift) & 0xFF)
+            return all | UInt32((from + (to - from) * t).rounded()) << shift
         }
     }
 
@@ -424,11 +473,12 @@ enum CloseArt {
             }
         }
 
-        func shape(_ points: [V2], _ color: UInt32, _ stuff: Stuff) {
+        /// 一块面：默认叠着的地方掏空，isSolid 是全填满。
+        func shape(_ points: [V2], _ color: UInt32, _ stuff: Stuff, isSolid: Bool = false) {
             let path = Self.path(points, isClosed: true)
             both(color, stuff) {
                 $0.addPath(path)
-                $0.fillPath(using: .evenOdd)
+                $0.fillPath(using: isSolid ? .winding : .evenOdd)
             }
         }
 

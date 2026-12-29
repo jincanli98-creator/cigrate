@@ -15,7 +15,7 @@ window.KIT = (() => {
       rect(x, y, w, h, color, k = [0, 0, 0]) { both((q, c) => { q.fillStyle = c; q.fillRect(x, y, w, h); }, color, k); },
       fade(x, y, w, h, stops, k = [0, 0, 0], across = false) { both((q, c) => { if (q === g) { const r = across ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h); stops.forEach((s, i) => r.addColorStop(i / (stops.length - 1), s)); q.fillStyle = r; } else q.fillStyle = c; q.fillRect(x, y, w, h); }, '', k); },
       line(pts, wide, color, k = [0, 0, 0], closed = false) { both((q, c) => { q.strokeStyle = c; q.lineWidth = wide; q.lineCap = q.lineJoin = 'round'; q.beginPath(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); if (closed) q.closePath(); q.stroke(); }, color, k); },
-      shape(pts, color, k = [0, 0, 0]) { both((q, c) => { q.fillStyle = c; q.beginPath(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); q.fill('evenodd'); }, color, k); },
+      shape(pts, color, k = [0, 0, 0], rule = 'evenodd') { both((q, c) => { q.fillStyle = c; q.beginPath(); pts.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); q.fill(rule); }, color, k); },
       dot(x, y, r, color, k = [0, 0, 0]) { both((q, c) => { q.fillStyle = c; q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill(); }, color, k); },
       ring(x, y, r, wide, color, k = [0, 0, 0]) { both((q, c) => { q.strokeStyle = c; q.lineWidth = wide; q.beginPath(); q.arc(x, y, r, 0, TAU); q.stroke(); }, color, k); },
       /// 字：正中放在 (x, y)，size 是字高，turn 转多少，最宽不超过 most
@@ -28,6 +28,11 @@ window.KIT = (() => {
   }
   // ---------- 花纹：左右接得上（包在烟上要绕一圈），size 是一格多大 ----------
   const PATTERNS = ['plain', 'fade', 'stripes', 'diamonds', 'dots', 'waves', 'stars', 'marble'];
+  // 两个颜色掺一掺；一串点中间补圆
+  const blend = (a, b, t) => '#' + [1, 3, 5].map((i) => { const u = parseInt(a.slice(i, i + 2), 16), v = parseInt(b.slice(i, i + 2), 16); return Math.round(u + (v - u) * t).toString(16).padStart(2, '0'); }).join('');
+  const smooth = (p) => { const out = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let j = 0; j < 6; j++) { const t = j / 6; out.push([0, 1, 2].map((q) => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } out.push(p[p.length - 1]); return out; };
+  // 一条带子：第三个数是那儿有多粗，两边再各放宽 more
+  const ribbon = (p, thick, more, off) => { const l = [], r = []; p.forEach(([x, y, z], i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, q = (thick * Math.max(z, .15) + more) / 2; l.push([x + off - dy / d * q, y + dx / d * q]); r.push([x + off + dy / d * q, y - dx / d * q]); }); return l.concat(r.reverse()); };
   function pattern(A, name, x, y, w, h, a, b, k, kb, size) {
     if (name === 'fade') { A.fade(x, y, w, h, [a, a, b, b], k); return; }
     A.rect(x, y, w, h, a, k); if (name === 'plain') return;
@@ -38,7 +43,9 @@ window.KIT = (() => {
       else if (name === 'dots') for (let j = 0; j * s * .87 < h + s; j++) for (let i = -1; i <= n; i++) A.dot(x + (i + (j % 2 ? .5 : 0)) * s, y + j * s * .87, s * .21, b, kb);
       else if (name === 'waves') for (let j = -1; j * s * .55 < h + s; j++) { const p = []; for (let i = 0; i <= n * 12; i++) p.push([x + i * s / 12, y + j * s * .55 + Math.sin(i / 12 * TAU) * s * .16]); A.line(p, s * .09, b, kb); }
       else if (name === 'stars') for (let i = 0; i < w * h / (size * size) * 7; i++) { const u = x + hash(i * 1.7 + 3) * w, v = y + hash(i * 2.3 + 9) * h, r = size * (.018 + .06 * hash(i * 3.1) ** 5); A.dot(u, v, r, b, kb); if (hash(i * 5.3) > .93) { const q = size * .26; A.shape([[u, v - q], [u + q * .16, v - q * .16], [u + q, v], [u + q * .16, v + q * .16], [u, v + q], [u - q * .16, v + q * .16], [u - q, v], [u - q * .16, v - q * .16]], b, kb); } }
-      else if (name === 'marble') for (let i = 0; i < 9; i++) { let u = x + hash(i * 7.1) * w, v = y - size; const p = [], lean = (hash(i * 3.7) - .35) * 1.1; for (let j = 0; v < y + h + size; j++) { p.push([u, v]); u += (lean + (hash(i * 31 + j * 1.9) - .5) * 1.5) * size * .28; v += size * .28; } for (const o of [-w, 0, w]) A.line(p.map(([q, r]) => [q + o, r]), size * (.018 + .07 * hash(i * 9.3) ** 3), b, kb); }
+      else if (name === 'marble') { const veins = []; for (let i = 0; i < 9; i++) { let u = x + hash(i * 7.1) * w, v = y - size; const p = [], lean = (hash(i * 3.7) - .35) * 1.1; for (let j = 0; v < y + h + size; j++) { p.push([u, v, .25 + 1.5 * hash(i * 17.3 + j * 2.7) ** 2]); u += (lean + (hash(i * 31 + j * 1.9) - .5) * 1.5) * size * .28; v += size * .28; } veins.push([smooth(p), size * (.012 + .055 * hash(i * 9.3) ** 3)]); }
+        // 每道纹粗细沿路变；底下先一层一层晕开，再画细的那一道，纹才像长在石头里
+        for (let n = 7; n >= 0; n--) for (const [p, thick] of veins) for (const o of [-w, 0, w]) A.shape(ribbon(p, thick, thick * n * .9 + size * n * .006, o), blend(a, b, n ? .30 * (1 - n / 8) ** 1.6 : 1), n ? k : kb, 'nonzero'); }
     });
   }
   // ---------- 烟 ----------
