@@ -13,9 +13,17 @@ import UIKit
 /// 尺寸都照效果图写（390 宽、844 高），乘上 unit 就是这台手机上的大小。
 struct LoadoutPanel: View {
     @Environment(Store.self) private var store
+    @Environment(Shop.self) private var shop
     let model: CloseModel
     let screen: Screen
     @State private var page = Page.initial
+    /// 打开面板的时候手上的那一套：挑了没买的又不买，要钱的那几样换回它上面的。
+    @State private var before: Loadout?
+    /// 购买「全套」那一层开着。
+    @State private var isBuying = false
+    /// 那一层是点右下角的勾出来的：买了、不买，接着都是收起面板。
+    @State private var isLeaving = false
+    @State private var showsPrivacy = false
     /// 挑过烟雾的颜色：举着的那根冒着烟。
     @State private var isSmoking = false
     /// 正在做的那一样；没在做是 nil。
@@ -57,6 +65,7 @@ struct LoadoutPanel: View {
             model.raise(new)
         }
         .onAppear {
+            before = store.loadout
             if !pages.contains(page) {
                 page = .cigarette
             }
@@ -73,6 +82,11 @@ struct LoadoutPanel: View {
             Button(tr("取消"), role: .cancel) {}
         } message: { _ in
             Text(tr("删了就找不回来了。"))
+        }
+        .sheet(isPresented: $showsPrivacy) {
+            NavigationStack {
+                PrivacyView()
+            }
         }
     }
 
@@ -130,9 +144,140 @@ struct LoadoutPanel: View {
         model.raise(CloseScene.Stand(item: .lighter, isBurning: true, room: room))
     }
 
+    /// 右下角的勾。挑着没买的（FullSet）：先出购买那一层，买了才带得走。
     private func close() {
+        if isLocked, store.loadout.needsFullSet {
+            isLeaving = true
+            isBuying = true
+            return
+        }
+        leave()
+    }
+
+    private func leave() {
         model.raise(nil)
         model.isPicking = false
+    }
+
+    // MARK: - 全套
+
+    /// 没买全套：要钱的款式角上有锁，能拿起来看，带不走。
+    private var isLocked: Bool {
+        !shop.hasFullSet
+    }
+
+    /// 这一页挑着的是不是要钱的：是的话名字右边多一颗「解锁全套」。
+    private var picksPaid: Bool {
+        let loadout = store.loadout
+        switch page {
+        case .cigarette: return myCigarette != nil || !loadout.kind.isFree || !loadout.smokeTint.isFree
+        case .lighter: return myLighter != nil || !loadout.skin.isFree || !loadout.flameTint.isFree
+        case .place: return !loadout.backdrop.isFree(seat: loadout.seat(at: loadout.backdrop))
+        }
+    }
+
+    /// 点了「解锁全套」、点了带锁的「自己做」：出购买那一层，关了还留在面板上。
+    private func offer() {
+        Haptics.select()
+        isLeaving = false
+        isBuying = true
+    }
+
+    /// 买成了（或者恢复出来了）：锁都没了；是点勾出来的就接着收起面板。
+    private func bought() {
+        isBuying = false
+        if isLeaving {
+            isLeaving = false
+            leave()
+        }
+    }
+
+    /// 那一层右上角的叉。是点勾出来的：要钱的那几样换回原来手上的，收起面板；不是的话只关掉这一层，接着看。
+    private func decline() {
+        isBuying = false
+        guard isLeaving else { return }
+        isLeaving = false
+        store.setLoadout(store.loadout.withoutFullSet(backTo: before ?? FullSet.plain))
+        leave()
+    }
+
+    /// 购买那一层：画在同一页上，上面还举着刚挑的那一样（版式在 prototype/paid）。
+    private var buying: some View {
+        ZStack(alignment: .topTrailing) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                FullSetOffer(showPrivacy: { showsPrivacy = true }, done: bought) {
+                    samples
+                }
+                .padding(.horizontal, 22 * wide)
+                .padding(.top, 16)
+                .padding(.bottom, max(screen.bottom, 14) + 12)
+                .background { ground }
+            }
+            Button(action: decline) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(PageLook.ink)
+                    .frame(width: 36, height: 36)
+                    .background(Color(hex: 0x141828).opacity(0.5), in: Circle())
+                    .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+                    .padding(8)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tr("先不了"))
+            .padding(.top, screen.top + 6)
+            .padding(.trailing, 10 * wide)
+        }
+    }
+
+    /// 购买那一层里摆的一排：全套里的几个打火机、几根烟、几处窗外，都是真的样子（小样跟格子里的是同一张，不另画）。
+    private var samples: some View {
+        let loadout = store.loadout
+        return HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: -9) {
+                ForEach([LighterSkin.spectrum, .moss, .resin, .lava, .brass], id: \.rawValue) { skin in
+                    Thumb(model: model, key: skin.rawValue, item: .lighter(skin.shape), width: 42)
+                }
+            }
+            Spacer(minLength: 4)
+            HStack(alignment: .bottom, spacing: -2) {
+                ForEach([CigaretteKind.superslim, .black, .rolled, .cigar], id: \.rawValue) { kind in
+                    let hasCapsule = loadout.capsule && kind.allowsCapsule
+                    Thumb(model: model, key: kind.rawValue + (hasCapsule ? "+" : ""), item: .cigarette(shape(kind, hasCapsule)),
+                          width: 13)
+                }
+            }
+            Spacer(minLength: 4)
+            HStack(alignment: .bottom, spacing: 5) {
+                ForEach(["place-rain", "place-sea", "place-plane-front"], id: \.self) { name in
+                    let edge = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    Color.clear
+                        .frame(width: 40, height: 62)
+                        .overlay {
+                            Image(name)
+                                .resizable()
+                                .scaledToFill()
+                        }
+                        .clipShape(edge)
+                        .overlay { edge.strokeBorder(Color.white.opacity(0.12), lineWidth: 1) }
+                }
+            }
+        }
+        .frame(height: 84, alignment: .bottom)
+        .accessibilityHidden(true)
+    }
+
+    /// 没买的那一样角上的小锁；买了、本来就不花钱的没有。
+    @ViewBuilder private func lock(_ isPaid: Bool, _ size: CGFloat = 19) -> some View {
+        if isPaid, isLocked {
+            LockBadge(size: size * unit)
+        }
+    }
+
+    /// 旁白念的：没买的多一句「在全套里」。
+    private func spoken(_ title: String, _ isPaid: Bool) -> String {
+        isPaid && isLocked ? title + ", " + tr("在全套里") : title
     }
 
     /// 在路上的时候窗外就是车窗、舷窗，到站了才换回选的地方：没有「在哪抽」那一页。
@@ -148,18 +293,25 @@ struct LoadoutPanel: View {
                 blink
             }
             shade
-            VStack(spacing: 20 * unit) {
-                caption
-                ZStack(alignment: .top) {
-                    ground
-                    shownPage
+            if isBuying {
+                buying
+                    .transition(.opacity)
+            } else {
+                VStack(spacing: 20 * unit) {
+                    caption
+                    ZStack(alignment: .top) {
+                        ground
+                        shownPage
+                    }
+                    .frame(height: pageHeight, alignment: .top)
                 }
-                .frame(height: pageHeight, alignment: .top)
+                .transition(.opacity)
+                hush
+                bar
             }
-            hush
-            bar
         }
         .animation(.easeOut(duration: 0.2), value: page)
+        .animation(.easeOut(duration: 0.25), value: isBuying)
     }
 
     @ViewBuilder private var shownPage: some View {
@@ -313,7 +465,28 @@ struct LoadoutPanel: View {
             .animation(.easeOut(duration: 0.2), value: words.name + words.line)
             .allowsHitTesting(false)
             Spacer(minLength: 0)
-            if let mine {
+            if isLocked, picksPaid {
+                // 挑着没买的：拿着看可以，要带走先解锁
+                Button(action: offer) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 11 * letter, weight: .semibold))
+                        Text(tr("解锁全套"))
+                            .font(.system(size: 14 * letter, weight: .semibold))
+                            .tracking(Ink.tracking(14 * letter, 0.08))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(FullSetLook.dark)
+                    .padding(.leading, 12 * letter)
+                    .padding(.trailing, 15 * letter)
+                    .frame(height: 38 * letter)
+                    .background(FullSetLook.goldFill, in: Capsule())
+                    .shadow(color: Color(hex: 0xE9A24B).opacity(0.32), radius: 11, y: 8)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 3)
+            } else if let mine {
                 HStack(spacing: 8) {
                     Button(tr("改一改")) {
                         isNew = false
@@ -417,14 +590,14 @@ struct LoadoutPanel: View {
                     }
                     ForEach(made) { one in
                         let id = one.id.uuidString
-                        stick(id, name(one.name), picture: id, one.shape, isOn: id == selected, slot: slot) {
+                        stick(id, name(one.name), picture: id, one.shape, isOn: id == selected, isPaid: true, slot: slot) {
                             $0.ownCigarette = one.id
                         }
                     }
                     ForEach(CigaretteKind.allCases, id: \.rawValue) { kind in
                         let hasCapsule = loadout.capsule && kind.allowsCapsule
                         stick(kind.rawValue, kind.title, picture: kind.rawValue + (hasCapsule ? "+" : ""),
-                              shape(kind, hasCapsule), isOn: kind.rawValue == selected, slot: slot) {
+                              shape(kind, hasCapsule), isOn: kind.rawValue == selected, isPaid: !kind.isFree, slot: slot) {
                             $0.ownCigarette = nil
                             $0.kind = kind
                         }
@@ -463,7 +636,7 @@ struct LoadoutPanel: View {
         return shape
     }
 
-    private func stick(_ id: String, _ title: String, picture: String, _ shape: CigaretteShape, isOn: Bool,
+    private func stick(_ id: String, _ title: String, picture: String, _ shape: CigaretteShape, isOn: Bool, isPaid: Bool,
                        slot: CGFloat, change: @escaping (inout Loadout) -> Void) -> some View {
         Button {
             isSmoking = false
@@ -482,8 +655,14 @@ struct LoadoutPanel: View {
                 .animation(.easeOut(duration: 0.25), value: isOn)
         }
         .buttonStyle(.plain)
+        // 锁在架子的边底下，一排齐
+        .overlay(alignment: .bottom) {
+            lock(isPaid)
+                .offset(y: 21 * unit)
+                .allowsHitTesting(false)
+        }
         .id(id)
-        .accessibilityLabel(title)
+        .accessibilityLabel(spoken(title, isPaid))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -516,7 +695,11 @@ struct LoadoutPanel: View {
     /// 「自己做」的那一格：虚线画的一根，照着手上这一根接着改。
     private func cigaretteMaker(_ slot: CGFloat) -> some View {
         Button {
-            start(.cigarette(OwnCigarette(shape: store.kit.cigarette, date: .now)))
+            if isLocked {
+                offer()
+            } else {
+                start(.cigarette(OwnCigarette(shape: store.kit.cigarette, date: .now)))
+            }
         } label: {
             Dashed(radius: 5 * unit, seam: 148 * unit)
                 .overlay(alignment: .top) {
@@ -529,7 +712,12 @@ struct LoadoutPanel: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tr("自己做"))
+        .overlay(alignment: .bottom) {
+            lock(true)
+                .offset(y: 21 * unit)
+                .allowsHitTesting(false)
+        }
+        .accessibilityLabel(spoken(tr("自己做"), true))
     }
 
     /// 一小团烟，点了举着的那根就冒起这种颜色的烟。
@@ -545,9 +733,13 @@ struct LoadoutPanel: View {
                 .frame(width: 41 * unit, height: 41 * unit)
                 .frame(width: 41 * wide, height: 50 * unit)
                 .modifier(PickedRing(isOn: isOn, radius: 15 * unit))
+                .overlay(alignment: .bottomTrailing) {
+                    lock(!tint.isFree, 15)
+                        .padding(1)
+                }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tint.title)
+        .accessibilityLabel(spoken(tint.title, !tint.isFree))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -606,13 +798,13 @@ struct LoadoutPanel: View {
                     }
                     ForEach(made) { one in
                         let id = one.id.uuidString
-                        tile(id, name(one.name), .lighter(one.shape), isOn: id == selected) {
+                        tile(id, name(one.name), .lighter(one.shape), isOn: id == selected, isPaid: true) {
                             $0.ownLighter = one.id
                         }
                     }
                     ForEach(LighterSkin.rack, id: \.rawValue) { skin in
                         tile(skin.rawValue, skin.title, skin == .match ? .match : .lighter(skin.shape),
-                             isOn: skin.rawValue == selected) {
+                             isOn: skin.rawValue == selected, isPaid: !skin.isFree) {
                             $0.ownLighter = nil
                             $0.skin = skin
                         }
@@ -643,7 +835,7 @@ struct LoadoutPanel: View {
         }
     }
 
-    private func tile(_ id: String, _ title: String, _ item: Thumbs.Item, isOn: Bool,
+    private func tile(_ id: String, _ title: String, _ item: Thumbs.Item, isOn: Bool, isPaid: Bool,
                       change: @escaping (inout Loadout) -> Void) -> some View {
         let edge = RoundedRectangle(cornerRadius: 20 * unit, style: .continuous)
         return Button {
@@ -665,19 +857,27 @@ struct LoadoutPanel: View {
                             .transition(.opacity)
                     }
                 }
+                .overlay(alignment: .topTrailing) {
+                    lock(isPaid)
+                        .padding(10 * unit)
+                }
                 .contentShape(edge)
                 .animation(.easeOut(duration: 0.2), value: isOn)
         }
         .buttonStyle(.plain)
         .id(id)
-        .accessibilityLabel(title)
+        .accessibilityLabel(spoken(title, isPaid))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     /// 「自己做」的那一格：虚线画的一个打火机，照着手上这一个接着改。
     private var lighterMaker: some View {
         Button {
-            start(.lighter(OwnLighter(shape: store.kit.lighter, date: .now)))
+            if isLocked {
+                offer()
+            } else {
+                start(.lighter(OwnLighter(shape: store.kit.lighter, date: .now)))
+            }
         } label: {
             Dashed(radius: 12 * unit, seam: 47 * unit)
                 .overlay(alignment: .top) {
@@ -696,10 +896,14 @@ struct LoadoutPanel: View {
                 .frame(width: 92 * unit, height: 134 * unit)
                 .frame(maxWidth: .infinity)
                 .frame(height: 162 * unit)
+                .overlay(alignment: .topTrailing) {
+                    lock(true)
+                        .padding(10 * unit)
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tr("自己做"))
+        .accessibilityLabel(spoken(tr("自己做"), true))
     }
 
     /// 火：六种颜色、三种大小。形状是真打着了截下来的。
@@ -708,7 +912,7 @@ struct LoadoutPanel: View {
         return HStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(FlameTint.allCases, id: \.self) { tint in
-                    fire(tint, tall: 45, slot: 38, title: tint.title, isOn: loadout.flameTint == tint) {
+                    fire(tint, tall: 45, slot: 38, title: tint.title, isOn: loadout.flameTint == tint, isPaid: !tint.isFree) {
                         $0.flameTint = tint
                     }
                 }
@@ -742,7 +946,7 @@ struct LoadoutPanel: View {
         [tr("小火"), tr("中火"), tr("大火")]
     }
 
-    private func fire(_ tint: FlameTint, tall: CGFloat, slot: CGFloat, title: String, isOn: Bool,
+    private func fire(_ tint: FlameTint, tall: CGFloat, slot: CGFloat, title: String, isOn: Bool, isPaid: Bool = false,
                       change: @escaping (inout Loadout) -> Void) -> some View {
         Button {
             choose(change)
@@ -755,9 +959,13 @@ struct LoadoutPanel: View {
                 .padding(.bottom, 2 * unit)
                 .frame(width: slot * wide, height: 50 * unit, alignment: .bottom)
                 .modifier(PickedRing(isOn: isOn, radius: 15 * unit))
+                .overlay(alignment: .bottomTrailing) {
+                    lock(isPaid, 15)
+                        .padding(1)
+                }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel(spoken(title, isPaid))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -775,7 +983,7 @@ struct LoadoutPanel: View {
     }
 
     private func wall(_ shown: Spot, tall: CGFloat) -> some View {
-        let isOn = shown == spot
+        let isOn = shown == spot, isPaid = !shown.place.isFree(seat: shown.seat)
         let edge = RoundedRectangle(cornerRadius: 17 * unit, style: .continuous)
         let dark = Color(hex: 0x050810)
         return Button {
@@ -811,10 +1019,14 @@ struct LoadoutPanel: View {
                 .overlay {
                     edge.strokeBorder(isOn ? PageLook.gold : Color.white.opacity(0.12), lineWidth: isOn ? 2.4 : 1)
                 }
+                .overlay(alignment: .topTrailing) {
+                    lock(isPaid)
+                        .padding(7 * unit)
+                }
                 .contentShape(edge)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(shown.title)
+        .accessibilityLabel(spoken(shown.title, isPaid))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -930,6 +1142,21 @@ struct LoadoutPanel: View {
 }
 
 // MARK: - 面板上的几样小东西
+
+/// 没买的那一样角上的小金锁（收法见 AGENTS.md「收费」；哪些要钱在 core 的 FullSet）。
+private struct LockBadge: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.system(size: size * 0.48, weight: .semibold))
+            .foregroundStyle(PageLook.glow)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0x080C19).opacity(0.66), in: Circle())
+            .overlay { Circle().strokeBorder(PageLook.gold.opacity(0.42), lineWidth: 1) }
+            .accessibilityHidden(true)
+    }
+}
 
 /// 「自己做」那一格的虚线框，当中一道细线：烟是滤嘴接着纸的地方，打火机是盖子的缝。
 private struct Dashed: View {

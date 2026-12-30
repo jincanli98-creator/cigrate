@@ -98,7 +98,7 @@ final class Shop {
         pretends = UserDefaults.standard.bool(forKey: AppSettings.pretendFullSet)
     }
 
-    /// 云端截图用的：不问苹果，价钱照国区的摆，买没买看启动参数「-fullSet year」（forever；不写是没买）。
+    /// 云端截图用的：不问苹果，价钱照国区的摆。
     init(sample holding: Holding) {
         isSample = true
         self.holding = holding
@@ -107,10 +107,15 @@ final class Shop {
         prices = [.year: Price(whole: "¥12", monthly: "¥1"), .forever: Price(whole: "¥28", monthly: nil)]
     }
 
-    /// 云端截图：照启动参数来的那一个。
+    /// 云端截图：照启动参数来的那一个。没写的当买了（以前的截图命令照旧看得到要钱的款式），
+    /// 「-fullSet none」是没买的样子（「换一款」里有锁）；只有「全套」那一页没写的当没买，好看两种买法。
     static func sample() -> Shop {
-        let asked = UserDefaults.standard.string(forKey: AppSettings.fullSet)
-        return Shop(sample: asked == "year" ? .year(until: Date.now.addingTimeInterval(200 * 86400)) : Holding(stored: asked))
+        switch UserDefaults.standard.string(forKey: AppSettings.fullSet) {
+        case "year": Shop(sample: .year(until: Date.now.addingTimeInterval(200 * 86400)))
+        case "forever": Shop(sample: .forever)
+        case "none": Shop(sample: .none)
+        default: Shop(sample: PreviewScreen.requested == .fullSet ? .none : .forever)
+        }
     }
 
     /// 测试版里的那个开关。
