@@ -34,6 +34,7 @@ final class CloseRenderer {
         let back: CloseGPU.Canvas
         /// 窗外缩小、化开以后的那张：照烟雾。
         let blurs: [CloseGPU.Canvas]
+        /// 合好的一帧。透明度那一格记着哪儿是打火机（着色器的 mix：那儿泛光收着点），所以不能用没有透明度的格式。
         let mixed: CloseGPU.Canvas
         let object: CloseGPU.Canvas
         let soft: CloseGPU.Canvas
@@ -231,7 +232,7 @@ final class CloseRenderer {
                 steps.map { gpu.canvas(w / pow(2, $0), h / pow(2, $0), dull) }
             }
             sheets = Sheets(width: width, height: height, back: gpu.canvas(w, h, dull), blurs: chain([1, 2, 3, 2]),
-                            mixed: gpu.canvas(w, h, dull), object: gpu.canvas(w, h), soft: gpu.canvas(w, h),
+                            mixed: gpu.canvas(w, h), object: gpu.canvas(w, h), soft: gpu.canvas(w, h),
                             lighter: gpu.canvas(w, h), wisp: gpu.canvas(w, h, .r16Float),
                             down: chain([1, 2, 3, 4, 5, 6]), up: chain([1, 2, 3, 4, 5, 6]))
             pane = nil

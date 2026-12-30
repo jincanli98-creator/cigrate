@@ -54,13 +54,13 @@ final class CloseGPU {
                 Recipe(name: "frame", format: dull, blend: .over),
                 Recipe(name: "puff", isScreen: false, format: one, blend: .add),
                 Recipe(name: "wisp", isScreen: false, format: one, blend: .add),
-                Recipe(name: "lit"), Recipe(name: "cig"), Recipe(name: "soft"),
-                Recipe(name: "spark", isScreen: false, format: dull, blend: .over),
+                Recipe(name: "lit"), Recipe(name: "cig"), Recipe(name: "soft"), Recipe(name: "mix"),
+                Recipe(name: "spark", isScreen: false, blend: .over),
                 Recipe(name: "up", format: dull, blend: .add),
                 Recipe(name: "out", format: .bgra8Unorm),
                 Recipe(name: "still", format: .rgba8Unorm),
             ]
-            all += ["disc", "bgTown", "bgTrain", "bgPlane", "bgSea", "bgDark", "glass", "mix", "down", "up"].map {
+            all += ["disc", "bgTown", "bgTrain", "bgPlane", "bgSea", "bgDark", "glass", "down", "up"].map {
                 Recipe(name: $0, format: dull)
             }
             all += ["go", "fix", "copy"].map { Recipe(name: $0, format: one) }
