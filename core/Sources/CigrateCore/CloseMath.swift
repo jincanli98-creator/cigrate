@@ -84,6 +84,20 @@ enum K {
         V3(p.x / p.z * focal, 422 + p.y / p.z * focal, 1 / p.z)
     }
 
+    /// 镜头里的一点落在画面哪，只要位置。
+    static func spot(_ p: V3) -> V2 {
+        let q = screen(p)
+        return V2(q.x, q.y)
+    }
+
+    /// 画面上的一点离线段 a-b 多远。
+    static func away(_ p: V2, _ a: V2, _ b: V2) -> Double {
+        let d = b - a, long: Double = d.x * d.x + d.y * d.y
+        let along: Double = (p.x - a.x) * d.x + (p.y - a.y) * d.y
+        let t: Double = long > 0 ? clamp(along / long) : 0
+        return hypot(p.x - a.x - d.x * t, p.y - a.y - d.y * t)
+    }
+
     /// 0xRRGGBB 换成着色器里用的线性颜色。
     static func linear(_ hex: UInt32) -> V3 {
         func one(_ shift: UInt32) -> Double {

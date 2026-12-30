@@ -1202,8 +1202,8 @@ fragment float4 copyPixel(ScreenOut in [[stage_in]], constant U_copy &u [[buffer
 }
 
 // ---- cig
-struct U_cig { float3 uTip; float3 uAx; float3 uU; float3 uV; float3 uFl; float3 uFc; float3 uRim; float3 uKey; float3 uKi; float2 uCap; float uR; float uLen; float uAsh; float uDraw; float uHeat; float uLit; float uBase; float uFI; float uT; float uPx; float uWm; float uCut; float uW; };
-// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去），uPx 画面上一个点多大（打火机那边正好反过来：一个单位多少个点）；uKi：x 茄衣，y 手卷；uCap：爆珠离嘴多远，捏破了几成
+struct U_cig { float3 uTip; float3 uAx; float3 uU; float3 uV; float3 uFl; float3 uFc; float3 uRim; float3 uKey; float3 uFill; float3 uKi; float2 uCap; float uR; float uLen; float uAsh; float uDraw; float uHeat; float uLit; float uBase; float uFI; float uT; float uPx; float uWm; float uCut; float uW; };
+// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去），uPx 画面上一个点多大（打火机那边正好反过来：一个单位多少个点）；uKi：x 茄衣，y 手卷；uFill：屋里从身后来的一点光，没点着、整根摆在眼前的时候靠它看得清；uCap：爆珠离嘴多远，捏破了几成
 #define uTip (U_->uTip)
 #define uAx (U_->uAx)
 #define uU (U_->uU)
@@ -1212,6 +1212,7 @@ struct U_cig { float3 uTip; float3 uAx; float3 uU; float3 uV; float3 uFl; float3
 #define uFc (U_->uFc)
 #define uRim (U_->uRim)
 #define uKey (U_->uKey)
+#define uFill (U_->uFill)
 #define uKi (U_->uKi)
 #define uCap (U_->uCap)
 #define uR (U_->uR)
@@ -1252,9 +1253,10 @@ float4 shade(float2 p){ float3 d=normalize(float3(p.x,p.y-422.,F)); LD=0.;
   if(q<0.) return float4(0.); q=sqrt(q); float t=(-B-q)/A,t1=(-B+q)/A,s=0.,u=0.,m=1.,mc=1e3,tm=t,cov=1.;
   for(int i=0;i<36;i++){ m=map(d*t,s,u); if(m<mc*t){ mc=m/t; tm=t; } if(m<.0022||t>t1) break; t+=m*.8; }
   if(m>.02||t>t1){ cov=1.-mc*F/uPx; if(cov<.02) return float4(0.); t=tm; m=map(d*t,s,u); }   // 擦着边过去的：照离得多近算盖住几成
-  if(t<2.||dot(d*t-uTip,uAx)<-uBase-uCut) return float4(0.);
+  float end=(dot(d*t-uTip,uAx)+uBase+uCut)/(t/F*uPx); if(t<2.||end<-.5) return float4(0.);
   float3 x=d*t,n,q0=x-uTip; float s0=dot(q0,uAx); n=normalize(q0-s0*uAx); float fr=max(1.+dot(n,d),0.);
   if(s<0.&&uKi.x+uKi.y<.5) cov=clamp(edge/fe+.5,0.,1.);
+  cov*=clamp(end+.5,0.,1.);   // 整根露着的时候，滤嘴那头切齐，边上不起锯齿
   if(s>0.||uKi.x+uKi.y>.5){ float a,b,k=.012,m0=map(x,a,b); n=normalize(float3(map(x+float3(k,0.,0.),a,b),map(x+float3(0.,k,0.),a,b),map(x+float3(0.,0.,k),a,b))-m0+1e-6); if(dot(n,d)>0.) n=normalize(n-d*dot(n,d)*1.02); if(s>0.){ float nv=max(-dot(n,d),0.); fr=1.3*(1.-nv)*sstep(0.,.42,nv); } }   // 灰的褶子快要背过去的那一线不勾边：不到一个点宽，看着像刻出来的白线
   LD=log2(max(256.*t/F*uPx/max(sqrt(1.-dv*dv),.25),1e-3)); fr=fr*fr*fr;
   float lap=s0+uBase; // 从嘴那头量过来
@@ -1280,7 +1282,7 @@ float4 shade(float2 p){ float3 d=normalize(float3(p.x,p.y-422.,F)); LD=0.;
     em+=bb(hot*(.10+1.05*cr+.80*sstep(.42,.72,b.g)*(.4+.6*a.g)+uDraw*.16)*(1.0+1.35*uDraw)*glow*fl)*uLit; mt=float4(0.); }
   if(uLit<.5){ float c=sstep(-.02,.0,s); alb=mix(alb,float3(.30,.17,.07)*(.5+k.b),c*step(.0,s)); }
   // 光：背后的窗外勾边，左上一点天光，屋里几乎没有光；火和烟头是两盏真的灯
-  float up=-n.y*.5+.5; float3 L=mix(float3(.006,.005,.006),float3(.012,.0135,.020),up)+uKey*max(dot(n,normalize(float3(-.74,-.60,-.28))),0.);
+  float up=-n.y*.5+.5; float3 L=mix(float3(.006,.005,.006),float3(.012,.0135,.020),up)+uKey*max(dot(n,normalize(float3(-.74,-.60,-.28))),0.)+uFill*max(dot(n,normalize(float3(-.66,-.20,-.72))),0.);
   L+=uRim*fr*.95;
   float3 l=uFl-x; float ll=dot(l,l),nl=max(dot(n,l/sqrt(ll)),0.); L+=uFc*uFI*(nl*.85+.15)/(.35+ll*.42)*2.6;
   float3 h2=normalize(l/sqrt(ll)-d); float sp=uFI*pow(max(dot(n,h2),0.),24.)/(.35+ll*.42)*2.2;
@@ -1299,6 +1301,7 @@ float4 shade(float2 p){ float3 d=normalize(float3(p.x,p.y-422.,F)); LD=0.;
 #undef uFc
 #undef uRim
 #undef uKey
+#undef uFill
 #undef uKi
 #undef uCap
 #undef uR
@@ -1354,12 +1357,13 @@ fragment float4 softPixel(ScreenOut in [[stage_in]], constant U_soft &u [[buffer
 }
 
 // ---- flip
-struct U_flip { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+struct U_flip { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1400,9 +1404,10 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float3 lidside(float3 p){ return turn(p-float3(-1.87,0.,0.),uLid)+float3(-1.87,0.,0.); }
-float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.62,0.),float3(1.88,3.6,.64),.22),1.);
+float2 map(float3 p){ float hl=(uSk.w-uSk.y-.05)*.5; float2 d=float2(box(p-float3(0.,-.01-hl,0.),float3(1.88,hl-.01,.64),.22),1.);   // 机身多长看外壳那张图
   d=mn(d,float2(box(p-float3(0.,.03,0.),float3(1.74,.12,.50),.06),2.));
   float3 c=p-float3(-.12,.72,0.); float s=box(c,float3(.95,.66,.42),.16); s=max(s,-box(c-float3(0.,.30,0.),float3(.88,.80,.35),.12));
   float2 h=c.xy-float2(0.,-.06); h.y=abs(h.y)-.20; h.x=abs(abs(h.x)-.27); h.x=min(h.x,abs(abs(c.x)-.62)); s=max(s,-(length(h)-.115));
@@ -1414,7 +1419,7 @@ float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.62,0.),float3(1.88,3.6,
   float l=box(k,float3(1.88,.95,.64),.22); l=max(l,-box(k+float3(0.,.35,0.),float3(1.78,1.15,.55),.16)); d=mn(d,float2(l,1.5));
   return d; }
 void stuff(float id,float3 x,thread float3 &n,float lod){
-  if(id<1.8){ face(id<1.2?x:lidside(x),id<1.2?n:turn(n,uLid),float2(.22,.64),lod); if(mK>.5){ float b=atTiled(noi,float2(x.y*1.9,x.x*.045)).b+atTiled(noi,float2(x.y*3.1+.3,x.x*.06)).b-1.; n=normalize(n+float3(0.,b*.16*(1.-mE),0.)); mA*=1.+b*.5; } mE=0.; }
+  if(id<1.8){ face(id<1.2?x:lidside(x),id<1.2?n:turn(n,uLid),float2(.22,.64),lod); if(id<1.2) swell(x,n); if(mK>.5){ float b=atTiled(noi,float2(x.y*1.9,x.x*.045)).b+atTiled(noi,float2(x.y*3.1+.3,x.x*.06)).b-1.; n=normalize(n+float3(0.,b*.16*(1.-mE),0.)); mA*=1.+b*.5; } mE=0.; }
   else if(id<2.5){ mA=float3(.50,.495,.48); mR=.45; float b=atTiled(noi,x.xy*.9).b-.5; n=normalize(n+float3(b,b,0.)*.07); }
   else if(id<3.5){ mA=float3(.30,.29,.28); mR=.6; }
   else { mA=float3(.11,.095,.08); mK=0.; mR=1.; } }
@@ -1429,7 +1434,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1439,6 +1444,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1460,13 +1466,14 @@ fragment float4 flipPixel(ScreenOut in [[stage_in]], constant U_flip &u [[buffer
 }
 
 // ---- plastic
-struct U_plastic { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+struct U_plastic { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
 // 塑料的一次性打火机：壳是透的，看得见里头的液面；外壳那张图印在前面
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1508,6 +1515,7 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.12,0.),float3(1.24,3.06,.62),.56),1.);
   d=mn(d,float2(box(p-float3(0.,.02,0.),float3(1.13,.14,.52),.10),2.));
@@ -1533,7 +1541,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1543,6 +1551,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1564,13 +1573,14 @@ fragment float4 plasticPixel(ScreenOut in [[stage_in]], constant U_plastic &u [[
 }
 
 // ---- torch
-struct U_torch { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+struct U_torch { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
 // 防风的：一整块金属，顶上一个喷口，侧面一个按钮
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1611,6 +1621,7 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float b=box(p-float3(0.,-3.22,0.),float3(1.52,3.26,.76),.24); b=max(b,dot(p.xy-float2(1.52,-.42),normalize(float2(.62,1.)))); float2 d=float2(b,1.);
   float s=tube(p.xz-float2(-.22,0.),p.y-.30,.50,.40); s=max(s,-tube(p.xz-float2(-.22,0.),p.y-.62,.34,.50)); d=mn(d,float2(s-.02,2.));
@@ -1618,7 +1629,7 @@ float2 map(float3 p){ float b=box(p-float3(0.,-3.22,0.),float3(1.52,3.26,.76),.2
   d=mn(d,float2(box(p-float3(1.50-uWheel*.10,-1.45,0.),float3(.17,.60,.36),.12),5.));
   d=mn(d,float2(box(p-float3(-.95,-5.35,.72),float3(.17,.62,.07),.06),3.)); return d; }
 void stuff(float id,float3 x,thread float3 &n,float lod){
-  if(id<1.5){ face(x,n,float2(.24,.76),lod); if(mK>.5){ float b=atTiled(noi,x.xy*float2(1.3,1.3)).b+atTiled(noi,x.xy*2.9+.3).b-1.; n=normalize(n+float3(b,b,0.)*.05); mR=max(mR,.40); } mE=0.; }
+  if(id<1.5){ face(x,n,float2(.24,.76),lod); swell(x,n); if(mK>.5){ float b=atTiled(noi,x.xy*float2(1.3,1.3)).b+atTiled(noi,x.xy*2.9+.3).b-1.; n=normalize(n+float3(b,b,0.)*.05); mR=max(mR,.40); } mE=0.; }
   else if(id<2.5){ mA=mix(float3(.42),uL0,.5); mR=.38; } else if(id<3.5){ mA=float3(.10,.10,.09); mK=0.; mR=.08; } else if(id<4.5){ mA=float3(.55,.42,.20); mR=.5; } else { mA=uL2; mR=.34; mK=.65; } }
 float3 glint(float id,float3 x,float3 n,float3 rd,float3 N,float lit){ if(id>2.5&&id<3.5) return float3(.05,.045,.03)*sstep(-5.2,-5.9,x.y); return id>3.5&&id<4.5?uFc*uFI*1.4:float3(0.); }
 // 一束光线进去碰上什么；擦着边过去的按擦得多近给一点，边上就不起锯齿
@@ -1631,7 +1642,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1641,6 +1652,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1662,13 +1674,14 @@ fragment float4 torchPixel(ScreenOut in [[stage_in]], constant U_torch &u [[buff
 }
 
 // ---- arc
-struct U_arc { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+struct U_arc { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
 // 电弧的：一条长长的机身，开盖，四个电极，正面一个亮圈的按钮
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1709,14 +1722,15 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float3 lidside(float3 p){ return turn(p-float3(-1.09,0.,0.),uLid)+float3(-1.09,0.,0.); }
-float2 map(float3 p){ float2 d=float2(box(p-float3(0.,-3.74,0.),float3(1.10,3.72,.58),.17),1.);
+float2 map(float3 p){ float hl=(uSk.w-uSk.y-.01)*.5; float2 d=float2(box(p-float3(0.,-.01-hl,0.),float3(1.10,hl-.01,.58),.17),1.);
   d=mn(d,float2(box(p-float3(0.,.12,0.),float3(.95,.20,.44),.05),2.)); float3 c=float3(abs(p.x),p.y-.40,abs(p.z)); d=mn(d,float2(tube(c.xz-float2(.46,.17),c.y,.055,.20),3.));
   float2 b=float2(length(p.xy-float2(0.,-1.45)),p.z-.58); d=mn(d,float2(length(max(abs(b)-float2(.36,.03),float2(0.)))-.02,5.));
   float3 k=lidside(p)-float3(0.,.72,0.); float l=box(k,float3(1.10,.70,.58),.17); l=max(l,-box(k+float3(0.,.30,0.),float3(1.00,.86,.49),.12)); d=mn(d,float2(l,1.5)); return d; }
 void stuff(float id,float3 x,thread float3 &n,float lod){
-  if(id<1.8){ face(id<1.2?x:lidside(x),id<1.2?n:turn(n,uLid),float2(.17,.58),lod); if(mK>.5){ float b=atTiled(noi,float2(x.y*2.4,x.x*.05)).b-.5; n=normalize(n+float3(0.,b*.10,0.)); } mE=0.; }
+  if(id<1.8){ face(id<1.2?x:lidside(x),id<1.2?n:turn(n,uLid),float2(.17,.58),lod); if(id<1.2) swell(x,n); if(mK>.5){ float b=atTiled(noi,float2(x.y*2.4,x.x*.05)).b-.5; n=normalize(n+float3(0.,b*.10,0.)); } mE=0.; }
   else if(id<2.5){ mA=float3(.55,.53,.50); mK=0.; mR=.7; } else if(id<3.5){ mA=float3(.58,.57,.55); mR=.3; } else { mA=mix(uL0,float3(.3),.3); mR=.4; } }
 float3 glint(float id,float3 x,float3 n,float3 rd,float3 N,float lit){ if(id<4.5) return id>2.5&&id<3.5?uFc*uFI*.5:float3(0.); float r=length(x.xy-float2(0.,-1.45)); return uL2*(.10+.55*uFI)*exp(-sq((r-.27)/.045)); }
 // 一束光线进去碰上什么；擦着边过去的按擦得多近给一点，边上就不起锯齿
@@ -1729,7 +1743,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1739,6 +1753,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1760,13 +1775,14 @@ fragment float4 arcPixel(ScreenOut in [[stage_in]], constant U_arc &u [[buffer(0
 }
 
 // ---- match
-struct U_match { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+struct U_match { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
 // 捏着的一根火柴：木杆、火柴头；烧过的那一截发黑、弯一点。uBurn 烧到杆上多长
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1807,9 +1823,10 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ float bend=.030*uBurn*sq(max(p.y+uBurn+.2,0.)); float3 q=p-float3(bend,0.,0.); float thin=1.-.35*sstep(-uBurn-.1,-uBurn+.5,q.y)*step(.02,uBurn);
-  float2 d=float2(box(q-float3(0.,-4.67,0.),float3(.105*thin,4.6,.105*thin),.02),1.); float3 h=q/float3(.17,.27,.17); d=mn(d,float2((length(h)-1.)*.16*(1.-.0*uBurn),2.)); return d; }
+  float2 d=float2(box(q-float3(0.,-2.47,0.),float3(.105*thin,2.4,.105*thin),.02),1.); float3 h=q/float3(.17,.27,.17); d=mn(d,float2((length(h)-1.)*.16*(1.-.0*uBurn),2.)); return d; }
 void stuff(float id,float3 x,thread float3 &n,float lod){ float b=atTiled(noi,float2(x.x*1.2+x.z,x.y*.22)).b,char1=sstep(-uBurn-.30,-uBurn-.02,x.y)*step(.01,uBurn);
   if(id<1.5){ mA=mix(float3(.60,.42,.22)*(.72+.56*b),float3(.018,.015,.013),char1); mK=0.; mR=.85; } else { float g=atTiled(noi,x.xy*1.7).b; mA=mix(uL2*(.7+.6*g),float3(.022,.019,.018),step(.01,uBurn)); mK=0.; mR=.95; n=normalize(n+float3(g-.5,atTiled(noi,x.xy*1.7+.4).b-.5,0.)*.35); }
   mE=0.; }
@@ -1824,7 +1841,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1834,6 +1851,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1855,13 +1873,14 @@ fragment float4 matchPixel(ScreenOut in [[stage_in]], constant U_match &u [[buff
 }
 
 // ---- matchbox
-struct U_matchbox { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
+struct U_matchbox { float3 uO; float3 uFl; float3 uFc; float3 uEnv; float3 uFill; float3 uL0; float3 uL1; float3 uL2; float4 uSk; float4 uBx; float3x3 uM; float uLid; float uFI; float uT; float uWheel; float uSc; float uPx; float uBurn; float uWrap; float uW; };
 // 火柴盒：正面是外壳那张图，侧面一条擦皮
-// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
+// 打火机都用的：没有牌子，反的是窗外的灯和自己的火。uFill：屋里从身后来的一点光，不反光的壳靠它看得清。uSk：外壳那张图对着机身的哪一块；uWrap：花纹铺满的，顶上也接着折过去
 #define uO (U_->uO)
 #define uFl (U_->uFl)
 #define uFc (U_->uFc)
 #define uEnv (U_->uEnv)
+#define uFill (U_->uFill)
 #define uL0 (U_->uL0)
 #define uL1 (U_->uL1)
 #define uL2 (U_->uL2)
@@ -1902,6 +1921,7 @@ float2 onSkin(float3 x,float3 n,float2 e){ float3 a=abs(n); float t=atan2(max(a.
   if(a.x>a.y){ if(w<0.) return float2((uSk.z+((x.x>0.)!=back?-w:c+w))/(uSk.z+c),(uSk.y-x.y)/uSk.w); x.x+=(f-w)*sign(x.x); }
   else if(uWrap>0.){ x.y+=(f-abs(w))*sign(n.y); back=back&&w>0.; }   // 顶上、底下：从正面的边接着折过去
   float u=x.x-uSk.x; return float2((back?uSk.z-u:u)/(uSk.z+c),(uSk.y-x.y)/uSk.w); }
+void swell(float3 x,thread float3 &n){ if(abs(n.z)>.9) n=normalize(n+float3(x.x*.085,(x.y-uSk.y+uSk.w*.5)*.030,0.)); }   // 机身微微鼓着：反光从一边滑到另一边，不然一整面一个颜色，像纸板
 void face(float3 x,float3 n,float2 e,float lod){ float2 q=onSkin(x,n,e); mA=lin(atTiledLod(skin,q,lod).rgb); float4 m=atTiledLod(mat,q,lod); mK=m.r; mR=mix(.30,.62,m.g); mE=m.b; }
 float2 map(float3 p){ return float2(box(p-float3(0.,0.,0.),float3(2.55,1.72,.62),.05),abs(p.y)>1.66?3.:1.); }
 void stuff(float id,float3 x,thread float3 &n,float lod){ if(id<1.5){ face(x,n,float2(.05,.62),lod); mR=.7; float b=atTiled(noi,x.xy*.7).b-.5; n=normalize(n+float3(b,-b,0.)*.05); } else { float g=atTiled(noi,x.xz*2.3).b; mA=float3(.085,.050,.042)*(.6+.9*g); mK=0.; mR=.95; } mE=0.; }
@@ -1916,7 +1936,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)); float3 ro=uM*
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=0.; stuff(h.y,x,n,log2(max(max(512./uSk.z,1024./uSk.w)*.7*t/F/uPx,1e-3)));   // 外皮的一个点在画面上有多大，就取哪一级
   float3 N=n*uM, r=reflect(rd,N), X=rd*t*uSc, l=uFl-X; float ll=dot(l,l); l/=sqrt(ll); warm=1.5/(1.+ll*.30)*(.55+.45*exp(-sq((x.x+.1)/1.3))); float sp=pow(max(dot(r,l),0.),mix(60.,9.,mR)),df=max(dot(N,l),0.),nv=-dot(N,rd),fr=pow(clamp(1.-nv,0.,1.),4.),fall=1./(.18+ll*.17);
   float3 me=env(r,mR)*mix(mA,float3(1.),fr*.6)*ao+uFc*uFI*(sp*1.5+df*.11+.012)*mA*ao*fall;
-  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
+  float3 pa=mA*ao*(uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+float3(.020,.024,.036)*max(dot(N,normalize(float3(-.6,-.6,-.5))),0.)+uFill*max(dot(N,normalize(float3(-.45,-.50,-.74))),0.)+uFc*uFI*(df*.50+.04)*fall)+env(r,mR)*(.045+.75*fr)*ao+uFc*uFI*sp*.30*(1.-mR)*fall;
   float3 c=mix(pa,me,mK)+mA*mE; c+=glint(h.y,x,n,rd,N,df*fall); c*=.12+.88*sstep(.02,.30,nv);   // 快要背过去的那一线反光不到一个点宽，留着就是一串虚点
   return float4(c*cov,cov); }
 // 上沿那几道亮边不到一个点宽，一个点里走四条光线，边才是连着的
@@ -1926,6 +1946,7 @@ float4 shade(float2 p){ warm=0.; float k=1./uPx; return .25*(ray(p+k*float2(.125
 #undef uFl
 #undef uFc
 #undef uEnv
+#undef uFill
 #undef uL0
 #undef uL1
 #undef uL2
@@ -1997,8 +2018,8 @@ float3 jet(float2 p){ float2 q=(p-uFs.xy)/uFs.z; float cs=cos(uFs.w),sn=sin(uFs.
   float n=atTiled(noi,float2(.4,y*.5-uFt*2.6)).b-.5,v=clamp(y/(1.+.05*n),0.,1.),w=.070*(1.-.35*v)*pow(1.-v,.55)*(1.+.25*n)+.0004,d=abs(x)/w,a=abs(x)/(w*.42*pow(max(1.-v*1.75,0.),.6)+.0004);
   float di=.72+.42*sq(sin(v*22.-1.))*(1.-v);
   return (uF0*1.5*exp(-d*d*1.6)*(1.-v*v)+uF1*4.6*exp(-a*a*1.4)*sstep(.60,.35,v)*di+uF0*.16*exp(-d*.55)*(1.-v))*uFI*sstep(-.03,.02,y); }
-float bolt(float2 p,float2 a,float2 b,float k){ float2 d=b-a; float n=length(d),h=dot(p-a,d)/(n*n); if(h<-.02||h>1.02) return 0.; float w=4.*h*(1.-h),t=floor(uFt*24.),j=(atTiled(noi,float2(h*.30+hash(float2(t,k)),k*.37)).g-.5)*24.*w+(atTiled(noi,float2(h*1.1+hash(float2(t,k+2.)),.6)).b-.5)*9.*w-9.*w; float e=dot(p-a,float2(-d.y,d.x)/n)-j; return exp(-e*e/2.6)+.16*exp(-abs(e)/5.)+.035*exp(-abs(e)/18.); }
-float3 fire(float2 p){ if(uFk<.5) return flame(p); if(uFk<1.5) return jet(p); float f=.8+.4*hash(float2(floor(uFt*30.),3.)); float2 a=uAr.xy,b=uAr.zw,o=float2(0.,7.); return (mix(uF0,uF1,.35)*2.4*(bolt(p,a-o*.5,b+o*.5,1.)+bolt(p,a+o*.5,b-o*.5,5.)))*f*uFI; }
+float bolt(float2 p,float2 a,float2 b,float k){ float2 d=b-a; float n=length(d),h=dot(p-a,d)/(n*n); if(h<-.02||h>1.02) return 0.; float w=4.*h*(1.-h)*min(n/56.,1.),t=floor(uFt*24.),j=(atTiled(noi,float2(h*.30+hash(float2(t,k)),k*.37)).g-.5)*24.*w+(atTiled(noi,float2(h*1.1+hash(float2(t,k+2.)),.6)).b-.5)*9.*w-9.*w; float e=dot(p-a,float2(-d.y,d.x)/n)-j; return exp(-e*e/2.6)+.16*exp(-abs(e)/5.)+.035*exp(-abs(e)/18.); }
+float3 fire(float2 p){ if(uFk<.5) return flame(p); if(uFk<1.5) return jet(p); float f=.8+.4*hash(float2(floor(uFt*30.),3.)); float2 a=uAr.xy,b=uAr.zw,o=float2(0.,min(length(b-a)*.125,7.)); return (mix(uF0,uF1,.35)*2.4*(bolt(p,a-o*.5,b+o*.5,1.)+bolt(p,a+o*.5,b-o*.5,5.)))*f*uFI; }
 float lu(float4 v){ return dot(v.rgb/(1.+v.rgb),float3(.3,.59,.11))+v.a*.35; }
 // 打火机的边是直的，锯齿看得见：顺着边的方向抹一下（FXAA 那个公开的做法）
 float4 fine(){ float4 m=atEdged(litr,uv); float A=lu(atEdged(litr,uv-uTx)),B=lu(atEdged(litr,uv+uTx*float2(1.,-1.))),C=lu(atEdged(litr,uv+uTx*float2(-1.,1.))),D=lu(atEdged(litr,uv+uTx)),M=lu(m),lo=min(M,min(min(A,B),min(C,D))),hi=max(M,max(max(A,B),max(C,D)));

@@ -13,11 +13,16 @@ import Metal
 /// 照剧本往前走：按住、松手、等着、点一下……到 shoot 就存一张。
 enum Move: Sendable {
     case wait(Double)
-    /// 让它自己点着（旁白的「点火」就是这么来的）：开盖、打着、凑上去，三秒多头一口吸完，再一秒多吐完。
+    /// 让它自己点着（旁白的「点火」就是这么来的）：开盖、打着、送到烟头下面烤着，两秒多点着，
+    /// 打火机收走，烟再一秒半落到底下、拿到嘴边。
     case light(Double)
-    /// 点一下（捏爆珠、开盖、打火）。
-    case tap(Double, Double)
-    /// 按住打火机，把火拖到烟头上，不松手。
+    /// 点一下滤嘴，捏破爆珠。
+    case pinch
+    /// 点一下打火机，翻开盖子。
+    case lid
+    /// 在火轮上往下搓，搓到打着为止（连着两下没着，第三下一定着）。
+    case roll
+    /// 抓着打火机，把火拖到烟头下面，不松手。
     case bring(Double)
     /// 按住（抽着的时候就是吸），不松。
     case press(Double)
@@ -42,27 +47,34 @@ struct Shot: Sendable {
     var listens = false
     var moves: [Move]
 
-    /// 点着、吸第一口、吐出来、歇着。
+    /// 点着、烟落下来、吸第一口、吐出来、歇着。
     static let lightUp: [Move] = [
-        .wait(2), .shoot("a-waiting"), .light(1.5), .shoot("b-flame"), .wait(1), .shoot("c-draw"), .wait(1.9),
-        .shoot("d-exhale"), .wait(4.2), .shoot("e-idle"),
+        .wait(2), .shoot("a-waiting"), .light(1.6), .shoot("b-flame"), .wait(0.9), .shoot("c-lit"), .wait(0.8),
+        .shoot("d-lowering"), .wait(1.7), .press(2), .shoot("e-draw"), .release, .wait(0.9), .shoot("f-exhale"),
+        .wait(4.2), .shoot("g-idle"),
     ]
-    /// 自己动手点：捏破爆珠、翻开盖子、打着、把火拖到烟头上。
+    /// 自己动手点：捏破爆珠、翻开盖子、搓火轮、把火拖到烟头下面；手指不抬，烟拿到跟前接着就是头一口。
     static let byHand: [Move] = [
-        .wait(3), .tap(0, 700), .wait(0.5), .shoot("0-capsule"), .tap(110, 700), .wait(0.6), .shoot("1-lid"),
-        .tap(110, 700), .wait(0.4), .shoot("2-flame"), .bring(0.5), .shoot("3-bring"), .wait(1.2), .shoot("4-lit"),
-        .wait(0.8), .shoot("5-away"), .release, .wait(1), .shoot("6-exhale"),
+        .wait(3), .pinch, .wait(0.5), .shoot("0-capsule"), .lid, .wait(0.6), .shoot("1-lid"), .roll, .shoot("2-flame"),
+        .bring(0.5), .shoot("3-bring"), .wait(0.9), .shoot("4-lit"), .wait(2.4), .shoot("5-draw"), .release, .wait(1),
+        .shoot("6-exhale"),
     ]
     /// 只看窗外。
     static let look: [Move] = [
-        .wait(2), .shoot("a-waiting"), .light(4.4), .wait(5), .shoot("e-idle"),
+        .wait(2), .shoot("a-waiting"), .light(6), .wait(3), .shoot("g-idle"),
     ]
-    /// 点着，吐完第一口。
+    /// 点着，烟拿到跟前。
     static let start: [Move] = [.wait(2), .light(6)]
     /// 抽几口、掐灭，看那扇窗亮起来。
     static let finish: [Move] = [
-        .press(2), .release, .wait(4), .press(2), .release, .wait(4), .stub, .wait(3), .shoot("f-end"), .wait(6),
-        .shoot("g-window"),
+        .press(2), .release, .wait(4), .press(2), .release, .wait(4), .stub, .wait(3), .shoot("h-end"), .wait(6),
+        .shoot("i-window"),
+    ]
+
+    /// 抽两口，吐一个烟圈，弹一下灰。
+    static let rings: [Move] = [
+        .press(2.2), .release, .wait(4), .press(2.2), .release, .wait(0.2), .ring, .wait(1.4), .shoot("ring"), .flick,
+        .wait(0.12), .shoot("flick"),
     ]
 
     static var all: [Shot] {
@@ -82,8 +94,7 @@ struct Shot: Sendable {
             Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp + finish),
             Shot(name: "violet", kit: .of(.superslim, .burgundy, tint: .violet, smoke: .violet), moves: lightUp),
             Shot(name: "rainbow", kit: .of(.wide, .blackDiamonds, tint: .rainbow, smoke: .rainbow), moves: lightUp),
-            Shot(name: "ring", moves: [.wait(2), .light(4.6), .wait(4), .press(2.2), .release, .wait(0.2),
-                                       .ring, .wait(1.4), .shoot("ring"), .flick, .wait(0.12), .shoot("flick")]),
+            Shot(name: "ring", moves: start + rings),
         ]
         // 高铁、飞机的每个位子：半路上、快到了，抽完在那儿收尾
         for place in [Backdrop.train, .plane] {
@@ -98,10 +109,11 @@ struct Shot: Sendable {
             }
         }
         for (name, strength) in [("blow-softest", 0.15), ("blow-soft", 0.3), ("blow-hard", 1.0)] {
-            all.append(Shot(name: name, listens: true, moves: [
-                .wait(2), .light(4.1), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
+            let blow: [Move] = [
+                .press(2), .release, .wait(0.4), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
                 .blow(strength, 0.8), .shoot("2"),
-            ]))
+            ]
+            all.append(Shot(name: name, listens: true, moves: start + blow))
         }
         let sights: [(Sighting, Scenery, Double)] = [
             (.cat, .at(.rooftop), 9), (.shootingStar, .at(.rooftop), 1), (.fireworks, .at(.rooftop), 2.4),
@@ -116,13 +128,14 @@ struct Shot: Sendable {
         ]
         for (sighting, scenery, second) in sights {
             let from = scenery.seat == .window ? "" : "-\(scenery.place.rawValue)-\(scenery.seat.rawValue)"
-            all.append(Shot(name: "see-\(sighting.rawValue)\(from)", scenery: scenery, moves: [
-                .wait(2), .light(4.4), .wait(3),
+            let see: [Move] = [
+                .wait(1.4),
                 // 先让眼睛看过去，再回到要拍的那一刻
                 .see(sighting, at: 0.4, tapped: nil), .wait(min(2.4, sighting.duration - 0.6)),
                 .see(sighting, at: second, tapped: nil), .wait(0.1), .shoot("0"),
                 .see(sighting, at: second + 0.1, tapped: 0.1), .wait(0.15), .shoot("tap"),
-            ]))
+            ]
+            all.append(Shot(name: "see-\(sighting.rawValue)\(from)", scenery: scenery, moves: start + see))
         }
         // 举起来看：合着、转过去、打着火（冒着烟）、放下去
         func hold(_ item: CloseScene.Stand.Item) -> [Move] {
@@ -199,6 +212,24 @@ struct Studio {
         renderer.air()
         scene.open()
         let target = gpu.canvas(Double(size.width), Double(size.height), .rgba8Unorm)
+        /// 往前走这么久，一帧一帧画。
+        func run(_ seconds: Double) {
+            for _ in 0..<Int((seconds * 30).rounded()) {
+                scene.advance(1.0 / 60)
+                scene.advance(1.0 / 60)
+                _ = scene.takeEvents()
+                scene.spot = renderer.outside.spot
+                gpu.begin()
+                renderer.draw(scene, seconds: 1.0 / 30, to: target.texture)
+                gpu.end()
+            }
+        }
+        /// 点一下。
+        func tap(_ p: V2) {
+            scene.touchBegan(at: p)
+            run(0.07)
+            scene.touchEnded()
+        }
         for move in shot.moves {
             var seconds = 0.0
             scene.blow = 0
@@ -208,14 +239,20 @@ struct Studio {
             case let .light(time):
                 scene.act()
                 seconds = time
-            case let .tap(x, y):
-                scene.touchBegan(at: V2(x, y))
-                scene.advance(0.05)
+            case .pinch: tap(scene.capsuleAt)
+            case .lid: tap(scene.grip().spot(V3(0, -2, 0)))
+            case .roll:
+                let wheel = scene.grip().spot(scene.kit.lighter.kind.feel.wheel ?? .zero)
+                scene.touchBegan(at: wheel)
+                for i in 1...40 where scene.flame < 0.6 {
+                    scene.touchMoved(to: V2(wheel.x, wheel.y + Double(i) * 4))
+                    run(0.07)
+                }
                 scene.touchEnded()
             case let .bring(time):
-                let from = V2(110, 700), g = K.screen(scene.goal()), by = V2(g.x - scene.at.x, g.y - scene.at.y)
-                scene.touchBegan(at: from)
-                scene.touchMoved(to: from + by)
+                let body = scene.grip().spot(V3(0, -2, 0)), by = scene.goal() - scene.at
+                scene.touchBegan(at: body)
+                scene.touchMoved(to: body + by)
                 seconds = time
             case let .press(time):
                 if !scene.isTouched {
@@ -240,15 +277,7 @@ struct Studio {
                 renderer.draw(scene, seconds: 0, to: target.texture)
                 save(gpu.read(target), "\(shot.name)-\(name)")
             }
-            for _ in 0..<Int((seconds * 30).rounded()) {
-                scene.advance(1.0 / 60)
-                scene.advance(1.0 / 60)
-                _ = scene.takeEvents()
-                scene.spot = renderer.outside.spot
-                gpu.begin()
-                renderer.draw(scene, seconds: 1.0 / 30, to: target.texture)
-                gpu.end()
-            }
+            run(seconds)
         }
     }
 

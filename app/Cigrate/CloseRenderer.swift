@@ -506,18 +506,18 @@ final class CloseRenderer {
 
     private func paintCigarette(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ sheets: Sheets) {
         let shape = scene.kit.cigarette, q = frame.hold, light = outside.light, studio = frame.studio
-        // 举起来看的时候，四周的光亮一些：看得清纸和花纹
+        // 举起来看的时候四周亮一些：看得清纸和花纹
         let rim = K.mix(light.rim, V3(0.89, 0.72, 0.60), studio), key = K.mix(light.key, V3(0.43, 0.45, 0.50), studio)
         gpu.screen(CigShader(
             uTip: q.tip.f, uAx: q.axis.f, uU: q.u.f, uV: q.v.f, uFl: frame.lamp.f, uFc: frame.lampColor.f,
-            uRim: rim.f, uKey: key.f, uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
+            uRim: rim.f, uKey: key.f, uFill: frame.lift.f,
+            uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
             uCap: SIMD2((shape.filterLength - 1.55).f, frame.popped.f), uR: shape.radius.f, uLen: shape.length.f, uAsh: frame.ash.f, uDraw: frame.draw.f, uHeat: frame.heat.f,
             uLit: frame.isLit.f, uBase: q.left.f, uFI: frame.lampPower.f, uT: frame.view.time.f,
-            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * max(0, 1 - studio * 16)).f, noi: noise, skin: skins.skin,
+            uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * K.ss(0.5, 0.8, frame.closeness)).f, noi: noise, skin: skins.skin,
             mat: skins.stuff), to: sheets.object)
-        // 离嘴近的那一截虚着；没点着的时候滤嘴也要看得清（爆珠在那儿）
-        let tip = K.screen(q.tip), low = K.screen(K.add(q.tip, q.axis, -4))
-        let depth: Double = 190 * (1 - studio) * (1 - 0.88 * frame.offered)
+        // 拿到嘴边以后，离嘴近的那一截虚着；没点着的时候整根都看得清（爆珠在滤嘴里）
+        let tip = K.screen(q.tip), low = K.screen(K.add(q.tip, q.axis, -4)), depth: Double = 190 * frame.closeness
         gpu.screen(SoftShader(uA: tip.f, uB: low.f, uFz: (tip.z * 0.985).f, uK: depth.f, uNear: frame.near.f,
                               uR: shape.radius.f, src: sheets.object.texture), to: sheets.soft)
     }
@@ -530,6 +530,8 @@ final class CloseRenderer {
         var lampColor: V3
         var lampPower: Double
         var env: V3
+        /// 屋里从身后来的一点光：不反光的壳靠它看得清。
+        var fill = V3.zero
         var skin: V4
         var box: V4
         var lid = 0.0
@@ -543,8 +545,9 @@ final class CloseRenderer {
 
     private func paint<S: CastShader>(_ type: S.Type, _ shape: LighterShape, _ skins: Skins, _ p: Pose,
                                       to canvas: CloseGPU.Canvas) {
-        gpu.screen(S(uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uL0: K.linear(shape.base).f,
-                     uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f, uSk: p.skin.f, uBx: p.box.f,
+        gpu.screen(S(uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uFill: p.fill.f,
+                     uL0: K.linear(shape.base).f, uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f,
+                     uSk: p.skin.f, uBx: p.box.f,
                      uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
                      uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
                      skin: skins.skin, mat: skins.stuff), to: canvas, .over)
@@ -560,8 +563,9 @@ final class CloseRenderer {
         case .match: paint(MatchShader.self, shape, skins, p, to: canvas)
         case .plastic:
             gpu.screen(PlasticShader(
-                uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uL0: K.linear(shape.base).f,
-                uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f, uSk: p.skin.f, uBx: p.box.f,
+                uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uFill: p.fill.f,
+                uL0: K.linear(shape.base).f, uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f,
+                uSk: p.skin.f, uBx: p.box.f,
                 uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
                 uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
                 skin: skins.skin, mat: skins.stuff, bgs: back.texture), to: canvas, .over)
@@ -576,21 +580,20 @@ final class CloseRenderer {
     private func paintLighter(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ back: CloseGPU.Canvas,
                               _ canvas: CloseGPU.Canvas) {
         let shape = scene.kit.lighter, build = shape.kind.build, grip = frame.grip
-        // 歇在边上的时候，照着它的光亮一点，不然只剩一个黑影
-        let around = K.mul(outside.light.env, 1 + 0.7 * (1 - grip.near))
-        let env = K.mix(around, V3(3.0, 2.8, 2.75), frame.studio)
-        var p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.lamp,
-                     lampColor: frame.lampColor, lampPower: frame.lampPower, env: env, skin: build.skin,
-                     box: build.box, lid: frame.lid, wheel: frame.wheel, burnt: frame.burnt, time: frame.view.time,
-                     scale: CloseScene.big, pixel: Double(canvas.height) / K.height)
+        // 照着它的光比外头亮一点，不然只剩一个黑影
+        let env = K.mix(K.mul(outside.light.env, 1.7), V3(3.0, 2.8, 2.75), frame.studio)
+        let p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.lamp,
+                     lampColor: frame.lampColor, lampPower: frame.lampPower, env: env, fill: frame.fill,
+                     skin: build.skin, box: build.box, lid: frame.lid, wheel: frame.wheel, burnt: frame.burnt,
+                     time: frame.view.time, scale: grip.big, pixel: Double(canvas.height) / K.height)
         if shape.kind == .match, grip.box > 0.001 {
             var side = p
-            side.origin = K.add(grip.boxOrigin, V3(-1.2, 3.4, 0), 1 - grip.box)
+            side.origin = K.add(grip.boxOrigin, V3(-1.2, 6, 0), 1 - grip.box)
             side.axes = (grip.boxX, grip.boxY, grip.boxZ)
             side.box = V4(0, 0, 2.7, 1.9)
+            side.scale = grip.boxBig
             paint(MatchboxShader.self, shape, skins, side, to: canvas)
         }
-        p.box = build.box
         paint(shape, skins, p, back, to: canvas)
     }
 
@@ -602,7 +605,7 @@ final class CloseRenderer {
         gpu.screen(MixShader(
             uE: f.ember.f, uTipS: SIMD3(f.smokeRoot.x.f, f.smokeRoot.y.f, 0), uFc: f.colors.light.f, uSm: f.tone.f,
             uSky: light.sky.f, uGl: light.ceiling.f, uT: f.view.time.f, uLt: f.hasLighter ? 1 : 0,
-            uRf: light.reflection.f, uRb: f.rainbow.f, uTx: sheets.mixed.texel, uFs: f.flame.f, uBend: f.bend.f,
+            uRf: (light.reflection * K.mix(0.4, 1, f.closeness)).f, uRb: f.rainbow.f, uTx: sheets.mixed.texel, uFs: f.flame.f, uBend: f.bend.f,
             uFI: f.shine.f, uFk: Float(fire.rawValue), uFt: f.flameTime.f, uF0: f.colors.outer.f,
             uF1: f.colors.inner.f, uF2: f.colors.root.f, uAr: f.arcs.f, noi: noise, bg: sheets.back.texture,
             bgs: sheets.blurs[3].texture, smk: (haze ?? sheets.soft).texture, wsp: sheets.wisp.texture,
@@ -665,7 +668,7 @@ extension CloseRenderer {
         let u = K.add(K.mul(u0, cos(turn)), v0, sin(turn)), v = K.cross(u, axis)
         gpu.screen(CigShader(
             uTip: tip.f, uAx: axis.f, uU: u.f, uV: v.f, uFl: Self.lamp.f, uFc: Self.lampColor.f,
-            uRim: SIMD3(0.62, 0.50, 0.42), uKey: SIMD3(0.30, 0.31, 0.35),
+            uRim: SIMD3(0.62, 0.50, 0.42), uKey: SIMD3(0.30, 0.31, 0.35), uFill: .zero,
             uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0), uCap: SIMD2(0, 0), uR: shape.radius.f,
             uLen: shape.length.f,
             uAsh: 0, uDraw: 0, uHeat: 0, uLit: 0, uBase: shape.length.f, uFI: 1, uT: 0,
@@ -720,8 +723,9 @@ extension CloseRenderer {
 
 /// 几类打火机的着色器要的数都一样（塑料的多一张后头的窗，单独写）。
 private protocol CastShader: CloseScreen {
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>,
-         uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float,
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>,
+         uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>,
+         uM: simd_float3x3, uLid: Float,
          uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float,
          noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture)
 }

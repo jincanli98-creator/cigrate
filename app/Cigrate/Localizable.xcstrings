@@ -931,23 +931,6 @@
         }
       }
     },
-    "先吸一口，手拿开，看靠在窗台边的打火机" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take a draw, let go, and watch the lighter by the sill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先吸一口，手拿开，看靠在窗台边的打火机"
-          }
-        }
-      }
-    },
     "先坐上高铁：「换一款」里的「在哪抽」" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1016,19 +999,19 @@
         }
       }
     },
-    "再点一下，打着火" : {
+    "再烤一会儿" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap again to strike it"
+            "value" : "Hold it there a little longer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再点一下，打着火"
+            "value" : "再烤一会儿"
           }
         }
       }
@@ -1692,6 +1675,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在哪抽"
+          }
+        }
+      }
+    },
+    "在火轮上往下搓" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down on the wheel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在火轮上往下搓"
+          }
+        }
+      }
+    },
+    "在火轮上往下搓，搓着了按住别松" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe down on the wheel, and keep holding once it lights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在火轮上往下搓，搓着了按住别松"
           }
         }
       }
@@ -3031,6 +3048,40 @@
         }
       }
     },
+    "把火苗拖到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the flame under the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把火苗拖到烟头下面"
+          }
+        }
+      }
+    },
+    "把电弧凑到烟头上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring the arc to the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把电弧凑到烟头上"
+          }
+        }
+      }
+    },
     "抽了真烟" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3082,6 +3133,40 @@
         }
       }
     },
+    "按一下正面的按钮" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the button on the front"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下正面的按钮"
+          }
+        }
+      }
+    },
+    "按住别松，把火苗拖到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding, and drag the flame under the tip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住别松，把火苗拖到烟头下面"
+          }
+        }
+      }
+    },
     "按住吸，松手吐" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3112,40 +3197,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住吸，松手，再吹出来"
-          }
-        }
-      }
-    },
-    "按住打火机，把火移到烟头上" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold the lighter, bring the flame to the tip"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住打火机，把火移到烟头上"
-          }
-        }
-      }
-    },
-    "按住，把火移到烟头上" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold, and bring the flame to the tip"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住，把火移到烟头上"
           }
         }
       }
@@ -3201,19 +3252,19 @@
         }
       }
     },
-    "捏住火柴，顺着盒边一划" : {
+    "捏住火柴，在火柴盒边上划一下" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drag the match along the side of the box"
+            "value" : "Hold the match and strike it along the box"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "捏住火柴，顺着盒边一划"
+            "value" : "捏住火柴，在火柴盒边上划一下"
           }
         }
       }
@@ -3909,6 +3960,23 @@
         }
       }
     },
+    "没划着，再划一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It didn’t catch. Strike again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没划着，再划一下"
+          }
+        }
+      }
+    },
     "没听到。再吹一口，或者点一下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3939,6 +4007,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没回答"
+          }
+        }
+      }
+    },
+    "没打着，再搓一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No flame. Swipe again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没打着，再搓一下"
+          }
+        }
+      }
+    },
+    "没打着，再点一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No flame. Tap again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没打着，再点一下"
           }
         }
       }
@@ -4317,6 +4419,23 @@
         }
       }
     },
+    "点一下打火机，打着火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the lighter to light it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下打火机，打着火"
+          }
+        }
+      }
+    },
     "点一下打火机，打着看看；手指拨着转。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4669,23 +4788,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "现在出不来"
-          }
-        }
-      }
-    },
-    "现在的打火机没有盖子，先换一个" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This lighter has no lid. Switch to another one first"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在的打火机没有盖子，先换一个"
           }
         }
       }
@@ -6025,6 +6127,23 @@
         }
       }
     },
+    "趁着火柴没烧完，凑到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring it under the tip before it burns out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "趁着火柴没烧完，凑到烟头下面"
+          }
+        }
+      }
+    },
     "跟着你亮的窗" : {
       "localizations" : {
         "en" : {
@@ -6442,6 +6561,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这张照片打不开，换一张试试。"
+          }
+        }
+      }
+    },
+    "这根烧完了，换一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That one burned out. Here’s another"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这根烧完了，换一根"
           }
         }
       }

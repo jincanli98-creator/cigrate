@@ -14,7 +14,7 @@ enum OddityPick: Hashable {
     init?(stored: String) {
         if stored == Self.tunnelName {
             self = .darkTunnel
-        } else if let oddity = Oddity(rawValue: stored) {
+        } else if let oddity = Oddity(rawValue: stored), Oddity.current.contains(oddity) {
             self = .oddity(oddity)
         } else {
             return nil
@@ -69,12 +69,13 @@ enum OddityPick: Hashable {
         switch self {
         case .oddity(.hangingAsh): tr("攒一截烟灰，点一下屏幕弹掉，看它往下掉")
         case .oddity(.returningSmoke): tr("吸一大口，吐完先别动，看那团烟")
-        case .oddity(.restlessLighter): tr("先吸一口，手拿开，看靠在窗台边的打火机")
         case .oddity(.otherBreath): tr("手拿开，等几秒，看屏幕顶上")
         case .oddity(.borrowedWindow): tr("在窗边吸一口，看对面那座城")
         case .oddity(.phantomPuff): tr("手拿开，等几秒，看烟头")
         case .oddity(.lateFlame): tr("打火的时候只蹦火星，别管它，等它自己着")
         case .oddity(.strangeFlame): tr("打着火，看火苗的颜色")
+        // 不再出了，也不列在这一页
+        case .oddity(.restlessLighter): ""
         case .darkTunnel: tr("坐着高铁点一根，过几秒就进隧道")
         }
     }
@@ -88,7 +89,7 @@ struct OddityPickerView: View {
 
     /// 后加的排在前头：先要试的多半是它们。隧道灭灯跟最后加的那三样是一起做的，排在它们后面。
     private static let picks: [OddityPick] = {
-        var picks: [OddityPick] = Oddity.allCases.reversed().map { OddityPick.oddity($0) }
+        var picks: [OddityPick] = Oddity.current.reversed().map { OddityPick.oddity($0) }
         picks.insert(.darkTunnel, at: 3)
         return picks
     }()
@@ -132,7 +133,6 @@ struct OddityPickerView: View {
             return nil
         }
         switch oddity {
-        case .restlessLighter: return tr("现在的打火机没有盖子，先换一个")
         case .lateFlame: return tr("先换成翻盖的打火机")
         case .strangeFlame: return tr("彩虹的火变不出来，先换个颜色")
         case .borrowedWindow where store.place != .rooftop: return tr("先换到窗边那一处")

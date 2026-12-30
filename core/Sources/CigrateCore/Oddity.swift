@@ -12,7 +12,8 @@ enum Oddity: String, CaseIterable, Sendable {
     case hangingAsh
     /// 吐出去的那口烟，散到一半又倒着收了回来。
     case returningSmoke
-    /// 合着的打火机自己开了一下盖子，又合上（有盖子的才有）。
+    /// 自己动的打火机：**不再出了**（2026-12-30）。原先打火机一直摆在画面上，它只是自己开一下盖子；
+    /// 改成点着以后就收走，它得从底下冒上来，用户抽到一半碰上，当成了出毛病。名字留着：以前碰上过的，记录里还认得。
     case restlessLighter
     /// 对面（屏幕顶上）来了一口不是你吐的烟。
     case otherBreath
@@ -26,12 +27,15 @@ enum Oddity: String, CaseIterable, Sendable {
     /// 打着的火苗变成另一种颜色，一动不动地停两秒，又变回来。
     case strangeFlame
 
+    /// 现在还会出的那几样。
+    static let current: [Oddity] = Oddity.allCases.filter { $0 != .restlessLighter }
+
     /// 在这个地方、手上是这种打火机、火是这种颜色的时候，这一样出不出得来。
     /// windowIsFree 是「你的窗」还有没亮的（borrowedWindow 借的是下一扇）。
     func canHappen(place: Backdrop, lighter: LighterSpec, tint: FlameTint, windowIsFree: Bool) -> Bool {
         switch self {
         case .hangingAsh, .returningSmoke, .otherBreath, .phantomPuff: true
-        case .restlessLighter: lighter.hasLid
+        case .restlessLighter: false
         case .borrowedWindow: place == .rooftop && windowIsFree
         case .lateFlame: lighter.ignition == .wheel
         case .strangeFlame: tint.stranger != nil

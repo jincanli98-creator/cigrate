@@ -716,7 +716,7 @@ private struct Shelves: View {
     var body: some View {
         let listed = self.listed
         let seen = listed.filter { journal.timesSeen($0) > 0 }
-        let met = Oddity.allCases.filter { journal.timesMet($0) > 0 }
+        let odd = journal.listedOddities, met = odd.filter { journal.timesMet($0) > 0 }
         VStack(spacing: PageLook.gap) {
             HStack(alignment: .top, spacing: PageLook.gap) {
                 ShelfTile(title: tr("见闻"), have: seen.count, total: listed.count, icons: seen.map(\.icon),
@@ -724,7 +724,7 @@ private struct Shelves: View {
                     toggle(.sightings)
                 }
                 if !met.isEmpty {
-                    ShelfTile(title: tr("不对劲的事"), have: met.count, total: Oddity.allCases.count,
+                    ShelfTile(title: tr("不对劲的事"), have: met.count, total: odd.count,
                               icons: met.map(\.icon), isSecret: true, room: 5, isOpen: open == .oddities) {
                         toggle(.oddities)
                     }
@@ -906,7 +906,7 @@ private struct OdditiesBoard: View {
     let met: [Oddity]
 
     var body: some View {
-        let left = Oddity.allCases.count - met.count
+        let left = journal.listedOddities.count - met.count
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(met.enumerated()), id: \.element) { index, oddity in
                 if index > 0 {

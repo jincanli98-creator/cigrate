@@ -193,7 +193,7 @@ enum CloseArt {
             board.photo(photo, 0, isPlastic ? 0.3 : 0, w, h, print)
         }
         if print.motif == .flame {
-            let (outer, inner) = emblem(mid, top + 1.1, 4.6)
+            let (outer, inner) = emblem(mid, top + 0.5, 4.2)
             board.shape(outer, print.color, Stuff(1, 0.8, 1))
             board.shape(inner, s.base, Stuff(1, 0, 0))
         }

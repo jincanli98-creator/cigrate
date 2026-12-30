@@ -250,6 +250,11 @@ extension Journal {
         Set((oddities ?? []).compactMap(\.oddity))
     }
 
+    /// 记录页上一共数几样「不对劲」：现在还会出的，加上碰上过、后来不再出了的（Oddity.restlessLighter）。
+    var listedOddities: [Oddity] {
+        Oddity.allCases.filter { Oddity.current.contains($0) || timesMet($0) > 0 }
+    }
+
     /// 这一程里忍住了几次。
     func resistedCount(during trip: Trip, now: Date) -> Int {
         let until = trip.end ?? now

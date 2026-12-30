@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// 「窗边」：屏幕底边就是嘴，手里一根烟，眼前一扇窗。打火机歇在右下角：翻开盖子、打着、把火移到烟头上，自己点；
-/// 点着以后它收走。按住吸，松手吐，点一下弹灰，划过去搅烟，越抽越短；
+/// 「窗边」：眼前一扇窗，整根烟斜着摆在窗前，打火机站在左下边：翻开盖子、搓火轮、把火苗拖到烟头下面，自己点。
+/// 点着以后打火机收走，烟落下来、拿到嘴边：屏幕底边就是嘴，按住吸，松手吐，点一下弹灰，划过去搅烟，越抽越短；
 /// 抽完烟收下去，在哪抽的就在哪收尾：镜头推到城里（在别处是看向远处），一扇窗为这一次亮起来，
 /// 再轻轻问一句「现在还想抽吗」，记一次忍住了。
 /// 也可以用身体来抽：吸完对着手机吹气把烟吐出来（Breath，要麦克风），手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
@@ -87,9 +87,10 @@ struct RitualView: View {
         }
     }
 
-    /// 底下的标签栏：没点着的时候一直在，火着了就收起来，抽完再回来（2026-12-29 用户要的，早先这一页一直没有）。
+    /// 底下的标签栏：没点着的时候一直在，烟点着了就收起来，抽完再回来（2026-12-29 用户要的，早先这一页一直没有）。
     private var showsTabs: Bool {
-        (model.phase == .waiting || model.phase == .closed) && !model.isPicking && !model.showsArrival
+        let isSmoking = model.phase == .smoking || model.phase == .ending
+        return !isSmoking && !model.isPicking && !model.showsArrival
     }
 
     // MARK: - 画面上的字
@@ -206,14 +207,37 @@ struct RitualView: View {
         case .none: nil
         case .capsule: tr("点一下滤嘴，捏破爆珠")
         case .lid: Motion.wantsFlick ? tr("甩一下手机，翻开盖子；点一下也行") : tr("点一下打火机，翻开盖子")
-        case .strike: tr("再点一下，打着火")
-        case .hold: tr("按住打火机，把火移到烟头上")
-        case .scrape: tr("捏住火柴，顺着盒边一划")
-        case .bring: tr("按住，把火移到烟头上")
+        case .strike: strikeWords
+        case .again:
+            switch store.kit.lighter.kind {
+            case .flip, .plastic: tr("没打着，再搓一下")
+            case .torch, .arc: tr("没打着，再点一下")
+            case .match: tr("没划着，再划一下")
+            }
+        case .spent: tr("这根烧完了，换一根")
+        case .bring:
+            switch store.kit.lighter.kind {
+            case .flip, .torch: tr("把火苗拖到烟头下面")
+            case .plastic: tr("按住别松，把火苗拖到烟头下面")
+            case .arc: tr("把电弧凑到烟头上")
+            case .match: tr("趁着火柴没烧完，凑到烟头下面")
+            }
+        case .toast: tr("再烤一会儿")
         case .draw: Breath.isListening ? tr("按住吸，松手，再吹出来") : tr("按住吸，松手吐")
         case .ash: tr("点一下，弹灰")
         case .blow: tr("对着手机吹，把烟吐出来")
         case .tap: tr("没听到。再吹一口，或者点一下")
+        }
+    }
+
+    /// 手上这一类打火机怎么打着。
+    private var strikeWords: String {
+        switch store.kit.lighter.kind {
+        case .flip: tr("在火轮上往下搓")
+        case .plastic: tr("在火轮上往下搓，搓着了按住别松")
+        case .torch: tr("点一下打火机，打着火")
+        case .arc: tr("按一下正面的按钮")
+        case .match: tr("捏住火柴，在火柴盒边上划一下")
         }
     }
 
@@ -331,9 +355,9 @@ struct RitualView: View {
         return HStack(alignment: .bottom, spacing: 0) {
             corner(tr("掐灭"), isOut: isIdle && model.canStub) { model.stub() }
             Spacer(minLength: 0)
-            if voiceOver, model.phase == .waiting || model.phase == .smoking, !model.isPicking {
-                // 按住不放、松手吐，开着旁白不好做，换成一个按钮
-                Button(model.phase == .waiting ? tr("点火") : tr("吸一口")) { model.act() }
+            if voiceOver, model.phase != .closed, model.phase != .ending, !model.isPicking {
+                // 搓火轮、拖着走、按住不放，开着旁白不好做，换成一个按钮
+                Button(model.phase == .smoking ? tr("吸一口") : tr("点火")) { model.act() }
                     .buttonStyle(StageButtonStyle(kind: .primary))
                     .frame(maxWidth: 150)
                 Spacer(minLength: 0)

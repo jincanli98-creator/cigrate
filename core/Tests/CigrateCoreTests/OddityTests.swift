@@ -54,8 +54,8 @@ struct OddityTests {
     }
 
     @Test func theOnesNotMetYetComeFirst() {
-        let all = Set(Oddity.allCases)
-        for missing in Oddity.allCases {
+        let all = Set(Oddity.current)
+        for missing in Oddity.current {
             let cue = OddityPlan.cue(count: OddityPlan.firstAt, day: 20_200, place: .rooftop,
                                      seen: all.subtracting([missing]))
             #expect(cue?.kind == missing)
@@ -66,11 +66,10 @@ struct OddityTests {
 
     @Test func onlyWhatCanHappenHere() {
         for count in 2..<200 {
-            // 没有盖子的打火机不会自己开盖，不搓火轮的没有「迟到的火」；不在天台没有那片城的窗；
+            // 不搓火轮的没有「迟到的火」；不在窗边没有那片城的窗；
             // 彩虹的火本来就一直在变颜色，变不出来
             if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, lighter: LighterKind.torch.spec,
                                         tint: .rainbow, seen: []) {
-                #expect(cue.kind != .restlessLighter)
                 #expect(cue.kind != .borrowedWindow)
                 #expect(cue.kind != .lateFlame)
                 #expect(cue.kind != .strangeFlame)
@@ -88,10 +87,24 @@ struct OddityTests {
         }
     }
 
+    /// 「自己动的打火机」不再出了（用户当成了出毛病）：哪儿都排不上，点名要也没有；以前碰上过的，记录里还列着。
+    @Test func theRestlessLighterIsRetired() {
+        #expect(Oddity.current.count == Oddity.allCases.count - 1 && !Oddity.current.contains(.restlessLighter))
+        for count in 2..<300 {
+            let cue = OddityPlan.cue(count: count, day: 20_400, place: .rooftop, seen: Set(Oddity.current))
+            #expect(cue?.kind != .restlessLighter)
+        }
+        #expect(OddityPlan.requested(.restlessLighter, count: 3, place: .rooftop) == nil)
+        var journal = Journal(startDate: .now)
+        #expect(journal.listedOddities == Oddity.current)
+        journal.oddities = [OddityRecord(.restlessLighter, date: .now)]
+        #expect(journal.listedOddities == Oddity.allCases)
+    }
+
     // MARK: - 测试版里点名要的
 
     @Test func aRequestedOneComesRightAway() {
-        for kind in Oddity.allCases {
+        for kind in Oddity.current {
             // 头一根就有，不碰运气；点着几秒就来
             let cue = OddityPlan.requested(kind, count: 0, place: .rooftop)
             #expect(cue == OddityCue(kind: kind, after: OddityPlan.requestedAfter, window: 0))
@@ -103,7 +116,6 @@ struct OddityTests {
 
     @Test func aRequestedOneStillNeedsTheRightThings() {
         // 手上的打火机、火的颜色、站的地方不对：这一根什么都不出
-        #expect(OddityPlan.requested(.restlessLighter, count: 3, place: .rooftop, lighter: LighterKind.torch.spec) == nil)
         #expect(OddityPlan.requested(.lateFlame, count: 3, place: .rooftop, lighter: LighterKind.plastic.spec) == nil)
         #expect(OddityPlan.requested(.strangeFlame, count: 3, place: .rooftop, tint: .rainbow) == nil)
         #expect(OddityPlan.requested(.borrowedWindow, count: 3, place: .sea) == nil)

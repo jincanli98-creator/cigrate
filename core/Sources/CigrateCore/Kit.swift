@@ -258,18 +258,30 @@ struct LighterBuild: Sendable {
     let box: V4
     /// 盖子翻开多少（弧度）；没有盖子是 0。
     let lid: Double
-    /// 拿着的时候歪多少。
-    let roll: Double
-    /// 火多高（画面的单位）。
+    /// 火多高（画面的单位，离眼睛十五厘米那么近的时候）。
     let flame: Double
     let fire: Fire
-    /// 点烟的时候，火的根离烟头多远。
-    let gap: Double
 
     /// 侧面那一条有多宽：顺着圆角量，从正面的边到背面的边。
     var side: Double {
         2 * edge.y - 0.8584 * edge.x
     }
+}
+
+/// 自己动手点的时候，这一类是什么手感（怎么走的在 CloseScene 的「点火」里）。
+struct LighterFeel: Sendable {
+    /// 火轮、按钮在机身上哪儿（厘米，从机身上沿的正中量起）；手指离它多近算按着。防风的点哪儿都行，火柴是划的，没有这一样。
+    var wheel: V3?
+    var reach = 30.0
+    /// 打一下有几成着（连着两下没着，第三下一定着）；打了以后隔多久火才起来。
+    var luck = 1.0
+    var fuse = 0.05
+    /// 烤着一根烟要多久，是翻盖的几倍；着多久自己灭（电弧到时间了，火柴烧到头了），nil 是一直着。
+    var slow = 1.0
+    var lasts: Double?
+    /// 没有手指、自己来的时候：第几秒开盖、第几秒打（火柴是第几秒开始划）。
+    var opens: Double?
+    var strikes = 0.45
 }
 
 /// 举着点给人看的时候（换一款、自己做）每一类怎么打着：几秒开盖、几秒搓、几秒有火。没有的那一步是 nil。
@@ -287,31 +299,41 @@ extension LighterKind {
     var build: LighterBuild {
         switch self {
         case .flip:
-            LighterBuild(root: V3(-0.12, 1.22, 0), skin: V4(-1.88, 1.93, 3.76, 9.2), edge: V2(0.22, 0.64),
-                         box: V4(-2.1, -1.6, 4.1, 5.9), lid: 2.05, roll: 0.30, flame: 168, fire: .soft, gap: 0.80)
+            LighterBuild(root: V3(-0.12, 1.22, 0), skin: V4(-1.88, 1.93, 3.76, 7.3), edge: V2(0.22, 0.64),
+                         box: V4(-2.1, -0.58, 4.1, 4.95), lid: 2.05, flame: 168, fire: .soft)
         case .plastic:
             LighterBuild(root: V3(-0.34, 0.98, 0), skin: V4(-1.24, 0, 2.48, 6.2), edge: V2(0.56, 0.62),
-                         box: V4(0, -2.6, 1.5, 3.8), lid: 0, roll: 0.24, flame: 146, fire: .soft, gap: 0.78)
+                         box: V4(0, -2.6, 1.5, 3.8), lid: 0, flame: 146, fire: .soft)
         case .torch:
             LighterBuild(root: V3(-0.22, 0.70, 0), skin: V4(-1.52, 0.06, 3.04, 6.6), edge: V2(0.24, 0.76),
-                         box: V4(0, -2.8, 1.85, 3.9), lid: 0, roll: 0.20, flame: 156, fire: .jet, gap: 0.98)
+                         box: V4(0, -2.8, 1.85, 3.9), lid: 0, flame: 156, fire: .jet)
         case .arc:
-            LighterBuild(root: V3(0, 0.62, 0), skin: V4(-1.10, 1.43, 2.20, 8.9), edge: V2(0.17, 0.58),
-                         box: V4(-1.2, -2.7, 2.5, 4.9), lid: 1.95, roll: 0.16, flame: 60, fire: .arc, gap: 0.06)
+            LighterBuild(root: V3(0, 0.62, 0), skin: V4(-1.10, 1.43, 2.20, 7.5), edge: V2(0.17, 0.58),
+                         box: V4(-1.2, -1.98, 2.5, 4.2), lid: 1.95, flame: 60, fire: .arc)
         case .match:
             LighterBuild(root: V3(0, 0.10, 0), skin: V4(-2.55, 1.72, 5.1, 3.44), edge: V2(0.05, 0.62),
-                         box: V4(0, -4.45, 0.7, 5.0), lid: 0, roll: 0.62, flame: 138, fire: .soft, gap: 0.62)
+                         box: V4(0, -2.32, 0.7, 2.75), lid: 0, flame: 138, fire: .soft)
         }
     }
 
-    /// 没点着的时候歇在哪：火的根在画面上哪（x 从正中算）、离眼睛几厘米、歪多少。
+    /// 没点着的时候站在哪：火的根在画面上哪（x 从正中算）、画成真的几成大、歪多少。整个打火机都在画面里，站在烟的左下边。
     var rest: V4 {
         switch self {
-        case .flip: V4(102, 588, 25, 0.10)
-        case .plastic: V4(104, 580, 21, 0.14)
-        case .torch: V4(100, 580, 22.5, 0.10)
-        case .arc: V4(104, 588, 22, 0.10)
-        case .match: V4(108, 566, 16.4, 0.36)
+        case .flip: V4(-50, 540, 0.75, 0.02)
+        case .plastic: V4(-86, 540, 0.82, 0.02)
+        case .torch: V4(-84, 546, 0.80, 0.02)
+        case .arc: V4(-78, 540, 0.84, 0.02)
+        case .match: V4(-56, 584, 0.88, 0.50)
+        }
+    }
+
+    var feel: LighterFeel {
+        switch self {
+        case .flip: LighterFeel(wheel: V3(1.24, 0.92, 0), luck: 0.72, fuse: 0.11, opens: 0.30, strikes: 0.85)
+        case .plastic: LighterFeel(wheel: V3(0.64, 0.56, 0), luck: 0.72, fuse: 0.11)
+        case .torch: LighterFeel(luck: 0.92, slow: 0.5)
+        case .arc: LighterFeel(wheel: V3(0, -1.45, 0.6), reach: 24, slow: 0.65, lasts: 9, opens: 0.30, strikes: 0.85)
+        case .match: LighterFeel(luck: 0.62, slow: 1.2, lasts: 15.8, strikes: 0.30)
         }
     }
 
@@ -333,8 +355,8 @@ extension LighterKind {
     /// 单独摆出来、盖子合着的时候，整个装得下的盒子（火柴是那一盒）：正中、半宽、半高。
     var shut: V4 {
         switch self {
-        case .flip: V4(0, -2.65, 2.0, 4.9)
-        case .arc: V4(0, -3.0, 1.2, 4.7)
+        case .flip: V4(0, -1.7, 2.0, 3.95)
+        case .arc: V4(0, -2.33, 1.2, 4.0)
         case .match: V4(0, 0, 2.7, 1.9)
         case .plastic, .torch: build.box
         }
