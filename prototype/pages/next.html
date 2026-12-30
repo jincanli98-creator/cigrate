@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>记录页的下一版：记每一根真烟</title>
+<!--
+  2026-12-30：用户在真机上试了 0.2 (21)，说这两页的样子留用、内容要改（「到底怎么记」），又发来「今日抽烟」当参考：
+  它记的是每一根真烟（一个大按钮，一点记一根），看今天几根、离上一根多久、花了多少钱、按月按时段的统计。
+  这一张是照那个方向画的记录页，样子还是 index.html 那一套（后面虚掉的城、玻璃、夜色配金色），只换内容：
+    · 最大的数字从「没抽真烟的日子」换成「今天抽的真烟」，旁边是今天点的空烟；
+    · 天色不再跟着「没抽真烟的日子」，跟着「比以前少抽了多少」（最近七天平均一天几根，对着以前一天几根）；
+    · 头一块就是「离上一根真烟多久了」和「记一根真烟」（一点就记上，记错了能撤销，不再弹框确认）；
+    · 这七天一天一栋小楼（暗的是真的，亮的是空的，虚线是以前的量）、按天的月历、少抽的烟和少花的钱（照实算，不用估）。
+  还只是效果图，没给用户看过之前不要照着改 Swift。
+  打开：next.html?scroll=0（scroll 是往上划了多少）；加 &just=1 是刚记了一根真烟的样子。
+-->
+<style>
+  :root {
+    --ink: #F6F0E5; --dim: rgba(246,240,229,.64); --faint: rgba(246,240,229,.36); --gold: #F3BC6B; --gold2: #FFDDA6; --ember: #FF7A45;
+    --sans: "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    --serif: "New York", "Sitka Display", "Sitka Text", Cambria, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05060C; }
+  body { width: 390px; height: 844px; overflow: hidden; position: relative; color: var(--ink); font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; font-weight: 400; }
+  .cap { font-size: 13px; color: var(--dim); letter-spacing: .04em; }
+
+  .back { position: absolute; inset: 0; overflow: hidden; }
+  .back img { position: absolute; height: 1180px; top: -150px; left: 50%; transform: translateX(-53%); filter: blur(30px) saturate(1.3) brightness(.7); }
+  .back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,6,12,.5) 0, rgba(5,6,12,.38) 40%, rgba(5,6,12,.72) 100%); }
+  .scroll { position: absolute; left: 0; right: 0; top: 0; }
+  .clip { position: absolute; inset: 0; overflow: hidden; }
+  .clip.on { -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 40px, #000 84px); }
+  .status { position: absolute; z-index: 9; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between; font: 600 16px "Segoe UI", sans-serif; }
+
+  .dock { position: absolute; z-index: 9; left: 50%; bottom: 26px; transform: translateX(-50%); height: 62px; padding: 0 8px; display: flex; align-items: center; gap: 2px;
+          border-radius: 31px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(180deg, rgba(64,66,92,.5), rgba(20,20,34,.66));
+          backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.45); }
+  .dock a { width: 78px; height: 48px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            font-size: 11px; letter-spacing: .1em; color: rgba(246,240,229,.6); }
+  .dock a svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .dock a.on { color: var(--gold2); background: rgba(243,188,107,.13); text-shadow: 0 0 12px rgba(243,188,107,.5); }
+  .dock a.on svg { filter: drop-shadow(0 0 5px rgba(243,188,107,.55)); }
+
+  /* 顶上清楚的那一幅 */
+  .hero { position: relative; height: 532px; }
+  .hero .pic { position: absolute; inset: 0 0 -40px 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0,0,0,0) 100%); }
+  .hero .pic::after { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(180deg, rgba(5,6,12,.66) 0, rgba(5,6,12,.12) 17%, rgba(5,6,12,0) 34%, rgba(5,6,12,.34) 68%, rgba(5,6,12,.5) 100%); }
+  .hero .pic img { position: absolute; width: 933.3px; height: 584.9px; left: -271.7px; top: -12px; }
+  .hero .mine { position: absolute; width: 3px; height: 3.4px; background: #FFC470; box-shadow: 0 0 7px 2px rgba(255,196,112,.75); }
+  .hero .foot { position: absolute; left: 24px; right: 24px; bottom: 8px; }
+  .hero .row { display: flex; align-items: flex-end; justify-content: space-between; }
+  .days .num { font-size: 132px; line-height: .8; letter-spacing: -.03em; font-weight: 300; text-shadow: 0 2px 24px rgba(0,0,0,.55); }
+  .days .cap { margin-top: 14px; font-size: 15px; color: rgba(246,240,229,.92); }
+  .side { text-align: right; }
+  .side .num { font-size: 40px; line-height: 1; color: var(--gold2); text-shadow: 0 0 22px rgba(255,190,110,.45); }
+  .side .cap { margin-top: 6px; }
+  .track { position: relative; height: 34px; margin-top: 16px; }
+  .track .rail { position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.16); }
+  .track .done { position: absolute; left: 0; bottom: 5px; height: 2px; border-radius: 1px; background: linear-gradient(to right, #7E90BE, #C9A985 55%, var(--gold)); }
+  .track .dot { position: absolute; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #FFE8BE; box-shadow: 0 0 12px 4px rgba(255,196,112,.8); }
+  .track svg { position: absolute; bottom: 14px; width: 15px; height: 15px; margin-left: -7.5px; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .track .past { stroke: var(--gold); } .track .ahead { stroke: rgba(255,255,255,.4); }
+  .hint { display: flex; justify-content: space-between; gap: 10px; padding: 12px 2px 0; font-size: 13px; color: var(--dim); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .hint b { font-weight: 400; color: var(--gold); white-space: nowrap; }
+
+  .grid { padding: 14px 16px 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wide { grid-column: 1 / 3; }
+  .tile { position: relative; border-radius: 28px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.1);
+          background: linear-gradient(180deg, rgba(58,60,84,.34), rgba(22,22,36,.46)); backdrop-filter: blur(24px) saturate(1.4);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 32px rgba(0,0,0,.22); }
+  .tile h3 { font-size: 13px; font-weight: 400; letter-spacing: .1em; color: var(--dim); display: flex; justify-content: space-between; align-items: baseline; }
+  .tile h3 b { font: 400 17px var(--serif); color: var(--ink); letter-spacing: 0; }
+  .tile h3 em { font-style: normal; color: var(--gold); letter-spacing: .04em; }
+
+  /* 离上一根真烟：一直在走的钟，旁边一个小环是离身体恢复的下一步还有多远；底下一点就记上。 */
+  .since .line { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .since .clock { display: flex; align-items: baseline; gap: 4px; }
+  .since .clock .num { font-size: 50px; line-height: 1; color: var(--gold2); text-shadow: 0 0 26px rgba(255,190,110,.35); }
+  .since .clock small { font-size: 14px; color: var(--dim); margin-right: 6px; }
+  .since .next { margin-top: 8px; font-size: 13px; color: var(--dim); }
+  .since .next b { font-weight: 400; color: var(--ink); }
+  .log { margin-top: 14px; width: 100%; height: 50px; border-radius: 25px; border: 1px solid rgba(255,255,255,.18); background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+         color: var(--ink); font: 16px var(--sans); letter-spacing: .08em; display: flex; align-items: center; justify-content: center; gap: 10px;
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .log svg { width: 26px; height: 12px; }
+  .logged { margin-top: 14px; height: 50px; border-radius: 25px; border: 1px solid rgba(255,255,255,.1); background: rgba(10,10,20,.3); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 22px; font-size: 15px; color: var(--dim); }
+  .logged b { font-weight: 400; color: var(--gold); letter-spacing: .08em; }
+
+  /* 这七天：一天一栋小楼。暗的窗是真的，亮的窗是空的；虚线是以前一天的量。 */
+  .week svg { display: block; margin-top: 10px; }
+  .key { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--dim); align-items: center; }
+  .key i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: -0.5px; }
+  .key .r { background: rgba(214,104,74,.62); } .key .e { background: #FFD58E; box-shadow: 0 0 8px rgba(255,196,112,.8); }
+  .key span:last-child { margin-left: auto; color: var(--faint); }
+
+  .half .count { margin-top: 10px; font-size: 40px; line-height: 1; }
+  .half .count.am { color: var(--gold2); text-shadow: 0 0 24px rgba(255,190,110,.3); }
+  .half .count small { font-size: 20px; color: var(--faint); }
+  .half p { margin-top: 8px; font-size: 12px; color: var(--faint); line-height: 1.45; }
+  .medals { display: flex; margin-top: 14px; }
+  .medals i { width: 34px; height: 34px; margin-right: -7px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+              font: normal 15px "Segoe UI Symbol"; color: var(--gold); background: #2B2A3C; border: 1.5px solid rgba(20,20,32,.9); }
+  .medals i.q { color: var(--faint); background: rgba(255,255,255,.05); font-size: 13px; }
+
+  /* 月历：一天一格，像一面墙上的窗。抽得越少越亮，格子里的数是那天抽了几根真的。 */
+  .month h3 span { display: flex; align-items: baseline; gap: 12px; }
+  .month h3 span i { font-style: normal; color: var(--faint); font-size: 15px; }
+  .month h3 span b { font-size: 19px; letter-spacing: .08em; }
+  .wd, .cal { display: grid; grid-template-columns: repeat(7, 38px); justify-content: space-between; }
+  .wd { margin-top: 14px; font-size: 11px; color: var(--faint); text-align: center; }
+  .cal { margin-top: 8px; row-gap: 7px; }
+  .cal div { position: relative; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding-top: 7px;
+             font: 400 17px var(--serif); font-variant-numeric: lining-nums; }
+  .cal div u { position: absolute; left: 6px; top: 3px; text-decoration: none; font: 9px var(--sans); color: rgba(246,240,229,.5); }
+  .cal .none u { position: static; font-size: 12px; color: rgba(246,240,229,.2); }
+  .cal .none { padding-top: 0; }
+  .cal .now { outline: 1.5px solid rgba(255,255,255,.9); outline-offset: 2px; }
+  .three { display: flex; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.09); }
+  .three div { flex: 1; }
+  .three .num { font-size: 24px; line-height: 1.1; }
+  .three .cap { font-size: 12px; margin-top: 3px; letter-spacing: 0; }
+
+  .ring { display: flex; align-items: center; gap: 20px; margin-top: 14px; }
+  .ring svg { flex: none; }
+  .ring .legend { flex: 1; }
+  .ring .legend div { display: flex; align-items: center; gap: 9px; padding: 7px 0; font-size: 14px; color: var(--dim); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .ring .legend div:last-child { border: 0; }
+  .ring .legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .ring .legend b { margin-left: auto; font: 400 19px var(--serif); color: var(--ink); }
+
+  .heal { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+  .heal .when { font-size: 26px; color: var(--gold2); line-height: 1.1; }
+  .heal p { margin-top: 5px; font-size: 15px; line-height: 1.4; }
+  .stepdots { display: flex; align-items: center; margin-top: 18px; }
+  .stepdots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.22); flex: none; }
+  .stepdots i.on { border: 0; background: var(--gold); box-shadow: 0 0 8px rgba(243,188,107,.6); }
+  .stepdots i.now { border-color: var(--gold); }
+  .stepdots s { flex: 1; height: 1.5px; background: rgba(255,255,255,.14); }
+  .stepdots s.on { background: rgba(243,188,107,.55); }
+  .src { margin-top: 12px; font-size: 11.5px; line-height: 1.5; color: var(--faint); }
+
+  .clockrow { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+  .clockrow .txt .num { font-size: 26px; color: var(--gold2); }
+  .clockrow .txt p { margin-top: 10px; font-size: 12px; color: var(--faint); line-height: 1.5; }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search), scroll = +(q.get('scroll') || 0), just = q.get('just') === '1';
+const city = '../../app/City.xcassets/CityMoon.imageset/CityMoon.jpg';
+
+// 示例数据：以前一天 20 根，一包 25 块（一根 1.25）。12 月 13 日开始用，今天 12 月 30 日周三。
+const before = 20, each = 1.25;
+const real = { 13: 18, 14: 17, 15: 16, 16: 16, 17: 15, 18: 14, 19: 13, 20: 14, 21: 12, 22: 13, 23: 12, 24: 12, 25: 10, 26: 11, 27: 8, 28: 9, 29: 7, 30: just ? 4 : 3 };
+const empty = { 13: 2, 14: 3, 15: 4, 16: 3, 17: 5, 18: 4, 19: 5, 20: 4, 21: 6, 22: 4, 23: 5, 24: 3, 25: 4, 26: 2, 27: 5, 28: 4, 29: 6, 30: 5 };
+const today = 30, days = Object.keys(real).map(Number);
+const sum = (o, from, to) => days.filter(d => d >= from && d <= to).reduce((s, d) => s + o[d], 0);
+const month = sum(real, 13, 30), week = sum(real, 24, 30), last = sum(real, 17, 23), usual = Math.round(week / 7);
+const fewer = before * days.length - month, money = (n) => '¥' + (Math.round(n * each * 100) / 100).toString();
+
+const icon = {
+  rain: '<path d="M4.2 9.2a2.6 2.6 0 01.5-5.1 3.3 3.3 0 016.2.9 2.1 2.1 0 01-.3 4.2z"/><path d="M5.5 11.6l-.7 1.8M8 11.6l-.7 1.8M10.5 11.6l-.7 1.8"/>',
+  moon: '<path d="M11.8 9.6A5 5 0 015.6 3 5 5 0 1011.8 9.6z"/>',
+  rise: '<path d="M1.5 12.5h12M4.3 12.5a3.2 3.2 0 016.4 0M7.5 5.2V3.4M3 7l-1.1-1.1M12 7l1.1-1.1"/>',
+  sun: '<circle cx="7.5" cy="7.5" r="2.7"/><path d="M7.5 1.6v1.5M7.5 11.9v1.5M1.6 7.5h1.5M11.9 7.5h1.5M3.3 3.3l1.1 1.1M10.6 10.6l1.1 1.1M3.3 11.7l1.1-1.1M10.6 4.4l1.1-1.1"/>',
+};
+const dockIcon = {
+  ritual: '<rect x="4" y="3" width="14" height="16" rx="2.4"/><path d="M11 3v16M4 11h14"/>',
+  stats: '<path d="M3.500 19V8.500l6-3V19M9.500 19V3.500l9 4.500V19M2 19h18M6 11v.1M6 14.500v.1M13 10v.1M13 13.500v.1M16 11.500v.1M16 15v.1"/>',
+  settings: '<circle cx="11" cy="11" r="2.800"/><path d="M11 2.500l1.300 2.300 2.600-.600.900 2.500 2.500.900-.600 2.600 2.300 1.300-2.300 1.300.600 2.600-2.500.900-.900 2.500-2.600-.600L11 20.500l-1.300-2.300-2.600.600-.900-2.500-2.500-.900.600-2.600L2 11.500l2.300-1.300-.600-2.600 2.500-.900.900-2.500 2.600.600z"/>',
+};
+const bar = `<div class="status"><span>9:41</span><span></span></div>
+  <div class="dock">${[['ritual', '窗边'], ['stats', '记录'], ['settings', '设置']].map(([k, t]) =>
+    `<a class="${t === '记录' ? 'on' : ''}"><svg viewBox="0 0 22 22">${dockIcon[k]}</svg>${t}</a>`).join('')}</div>`;
+
+// 天色走到哪：左头是以前的量，右头是一根不抽。少了一半月亮出来，少了八成天边变白，一根不抽日出。
+const gone = 1 - usual / before, at = (p) => (p * 100).toFixed(2) + '%';
+const mark = (p, name) => `<svg viewBox="0 0 15 15" class="${p <= gone ? 'past' : 'ahead'}" style="left:${p >= 1 ? 'calc(100% - 7.5px)' : p <= 0 ? '7.5px' : at(p)}">${icon[name]}</svg>`;
+const track = `<div class="track"><div class="rail"></div><div class="done" style="width:${at(gone)}"></div>
+  ${mark(0, 'rain')}${mark(.5, 'moon')}${mark(.8, 'rise')}${mark(1, 'sun')}<div class="dot" style="left:${at(gone)}"></div></div>`;
+
+function ringSvg(size, share, w = 9) {
+  const r = (size - w) / 2 - 6, c = 2 * Math.PI * r, m = size / 2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <defs><linearGradient id="g${size}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE3AE"/><stop offset="1" stop-color="#EFA94F"/></linearGradient></defs>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="${w}"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="rgba(243,188,107,.16)" stroke-width="${w + 9}" stroke-linecap="round"
+      stroke-dasharray="${c * share} ${c}" transform="rotate(-90 ${m} ${m})"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="url(#g${size})" stroke-width="${w}" stroke-linecap="round"
+      stroke-dasharray="${c * share} ${c}" transform="rotate(-90 ${m} ${m})"/>`;
+}
+
+// 这七天：一天一栋，两扇窗一层，从下往上先是真的（暗），再是空的（亮）。
+function weekSvg() {
+  const W = 318, floor = 11, ww = 11, wh = 7.5, gap = 3, ground = 126, slot = W / 7, names = ['周四', '周五', '周六', '周日', '周一', '周二', '今天'];
+  let out = `<svg width="${W}" height="172" viewBox="0 0 ${W} 172">`;
+  const line = ground - before / 2 * floor;
+  out += `<line x1="0" x2="${W - 46}" y1="${line}" y2="${line}" stroke="rgba(255,255,255,.3)" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="${W}" y="${line + 4}" text-anchor="end" font-size="11" fill="rgba(246,240,229,.5)">以前 ${before}</text>
+    <line x1="0" x2="${W}" y1="${ground + 2.5}" y2="${ground + 2.5}" stroke="rgba(255,255,255,.14)"/>`;
+  for (let k = 0; k < 7; k++) {
+    const d = 24 + k, r = real[d], e = empty[d], cx = slot * k + slot / 2, x0 = cx - ww - gap / 2;
+    const floors = Math.ceil((r + e) / 2), top = ground - floors * floor;
+    out += `<rect x="${x0 - 4}" y="${top - 3}" width="${ww * 2 + gap + 8}" height="${ground - top + 5.5}" rx="3" fill="rgba(10,10,20,.55)"/>`;
+    for (let n = 0; n < r + e; n++) {
+      const x = x0 + (n % 2) * (ww + gap), y = ground - (Math.floor(n / 2) + 1) * floor + (floor - wh) / 2;
+      out += n < r ? `<rect x="${x}" y="${y}" width="${ww}" height="${wh}" rx="1.6" fill="rgba(214,104,74,.62)"/>`
+                   : `<rect x="${x}" y="${y}" width="${ww}" height="${wh}" rx="1.6" fill="#FFD58E" style="filter:drop-shadow(0 0 3px rgba(255,196,112,.9))"/>`;
+    }
+    const now = k === 6;
+    out += `<text x="${cx}" y="${ground + 20}" text-anchor="middle" font-size="11" fill="${now ? '#F3BC6B' : 'rgba(246,240,229,.5)'}">${names[k]}</text>
+      <text x="${cx}" y="${ground + 40}" text-anchor="middle" font-size="16" fill="${now ? '#FFDDA6' : '#F6F0E5'}" font-family="Sitka Display, Cambria, serif">${r}</text>`;
+  }
+  return out + '</svg>';
+}
+
+// 月历：2026 年 12 月 1 日是周二。
+function calendar() {
+  let out = '';
+  for (let k = 0; k < 1; k++) out += '<span></span>';
+  for (let d = 1; d <= 31; d++) {
+    if (!(d in real)) { out += `<div class="none"><u>${d}</u></div>`; continue; }
+    // 一格是一扇窗：抽得越少，灯从底下亮得越高、越亮；跟以前一样多的那天只是暗着，不发红。
+    const t = 1 - Math.min(1, real[d] / before), high = Math.round(30 + 110 * t), a = .15 + .85 * t, lit = t > .75;
+    const glow = t > .55 ? `box-shadow:0 0 ${Math.round(22 * (t - .45))}px rgba(255,190,105,${(.9 * (t - .45)).toFixed(2)});` : '';
+    out += `<div class="${d === today ? 'now' : ''}" style="background:linear-gradient(to top, rgba(255,214,150,${a.toFixed(2)}) 0%, rgba(250,186,100,${(a * .6).toFixed(2)}) ${Math.round(high * .6)}%, rgba(250,186,100,0) ${high}%), rgba(120,126,170,.17);${glow}color:${lit ? '#2A1C0C' : t > .4 ? '#F6F0E5' : 'rgba(246,240,229,.78)'}${lit ? '' : ';text-shadow:0 1px 5px rgba(10,10,20,.7)'}"><u style="color:${lit ? 'rgba(42,28,12,.62)' : 'rgba(246,240,229,.42)'}">${d}</u>${real[d]}</div>`;
+  }
+  return out;
+}
+
+function page() {
+  const mine = [[61, 318], [88, 352], [120, 300], [146, 366], [171, 331], [205, 308], [232, 356], [256, 322], [283, 344], [309, 301],
+    [330, 362], [96, 280], [188, 276], [271, 286], [141, 258], [224, 250], [300, 262], [52, 372], [351, 332], [76, 246], [112, 334], [246, 292], [318, 320], [162, 292]]
+    .map(([x, y]) => `<i class="mine" style="left:${x}px;top:${Math.round(y * 1.2) + 30}px"></i>`).join('');
+  const smoke = '<svg viewBox="0 0 26 12" fill="none"><rect x="1" y="3.5" width="19" height="5" rx="1.2" stroke="rgba(246,240,229,.75)" stroke-width="1.2"/><rect x="20" y="3.5" width="5" height="5" rx="1.2" fill="#FF7A45"/><path d="M6 3.5v5" stroke="rgba(246,240,229,.5)" stroke-width="1.2"/></svg>';
+  const since = just ? `<b class="num">0</b><small>分</small>` : `<b class="num">2</b><small>小时</small><b class="num">13</b><small>分</small>`;
+  return `<div class="back"><img src="${city}"></div>${bar}
+  <div class="clip ${scroll ? 'on' : ''}"><div class="scroll" style="transform:translateY(${-scroll}px)">
+    <div class="hero"><div class="pic"><img src="${city}">${mine}</div>
+      <div class="foot"><div class="row">
+        <div class="days"><div class="num">${real[today]}</div><div class="cap">今天抽的真烟</div></div>
+        <div class="side"><div class="num">${empty[today]}</div><div class="cap">今天点的空烟</div></div></div>${track}
+        <div class="hint"><span>最近七天，平均一天 ${usual} 根；以前 ${before} 根</span><b>少了一半多</b></div></div>
+    </div>
+    <div class="grid">
+      <div class="tile wide since"><h3>离上一根真烟</h3>
+        <div class="line"><div class="clock">${since}</div>${ringSvg(58, just ? 0.004 : .185, 5)}</svg></div>
+        <div class="next">${just ? '再过 <b>20 分钟</b>，心率和血压降下来' : '再过 <b>9 小时 47 分</b>，血液里的一氧化碳降到正常水平'}</div>
+        ${just ? `<div class="logged"><span>记上了，今天第 ${real[today]} 根</span><b>撤销</b></div>` : `<button class="log">${smoke}记一根真烟</button>`}</div>
+      <div class="tile wide week"><h3>这七天<em>比前七天少了 ${last - week} 根</em></h3>${weekSvg()}
+        <div class="key"><span><i class="r"></i>真的</span><span><i class="e"></i>空的</span><span>点一栋，看那一天</span></div></div>
+      <div class="tile half"><h3>少抽的烟</h3><div class="num count am">${fewer}</div><p>照以前一天 ${before} 根算，从开始用的那天起</p></div>
+      <div class="tile half"><h3>少花的钱</h3><div class="num count am">${money(fewer)}</div><p>照你记下的真烟算，不是估的</p></div>
+      <div class="tile wide month"><h3><span><i>‹</i><b>十二月</b><i style="opacity:.35">›</i></span></h3>
+        <div class="wd"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal">${calendar()}</div>
+        <div class="three"><div><div class="num">${month}</div><div class="cap">这个月抽的真烟</div></div>
+          <div><div class="num">${money(month)}</div><div class="cap">花在烟上的钱</div></div>
+          <div><div class="num">${sum(empty, 13, 30)}</div><div class="cap">点的空烟</div></div></div></div>
+      <div class="tile wide"><h3>一天里什么时候抽</h3>
+        <div class="clockrow"><svg id="clock" width="150" height="150" viewBox="0 0 150 150"></svg>
+          <div class="txt"><div class="cap">真烟最多的时候</div><div class="num">14:00–15:00</div><p>里面一圈金色的点，是点空烟的钟点</p></div></div></div>
+      <div class="tile wide"><h3>点完一根空的，没那么想抽了</h3>
+        <div class="ring">${ringSvg(112, .84)}<text x="56" y="64" text-anchor="middle" font-size="30" fill="#F6F0E5" font-family="Sitka Display, Cambria, serif">84<tspan font-size="16" fill="rgba(246,240,229,.64)">%</tspan></text></svg>
+          <div class="legend"><div><i style="--c:#F3BC6B"></i>不想了<b>37</b></div><div><i style="--c:rgba(243,188,107,.5)"></i>好一点了<b>25</b></div>
+            <div><i style="--c:rgba(255,255,255,.22)"></i>还是想<b>12</b></div></div></div></div>
+      <div class="tile half"><h3>见闻</h3><div class="num count">4<small> / 13</small></div>
+        <div class="medals"><i>★</i><i>🐈︎</i><i>✈</i><i>❂</i><i class="q">+9</i></div></div>
+      <div class="tile half"><h3>不对劲的事</h3><div class="num count">2<small> / 8</small></div>
+        <div class="medals"><i>❚❚</i><i>≋</i><i class="q">?</i><i class="q">?</i><i class="q">?</i></div></div>
+      <div class="tile wide"><h3>身体在恢复<b>1 / 8</b></h3>
+        <div class="heal">${ringSvg(76, .185, 7)}</svg><div><div class="num when">12 小时</div><p>血液里的一氧化碳降到正常水平</p></div></div>
+        <div class="stepdots"><i class="on"></i><s class="on"></s><i class="now"></i><s></s><i></i><s></s><i></i><s></s><i></i><s></s><i></i><s></s><i></i><s></s><i></i></div>
+        <div class="src">从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。</div></div>
+    </div>
+  </div></div>`;
+}
+
+// 钟面：往外的一道一道是真烟（最多的那个钟点是橙色），里面一圈金色的点是空烟。
+function drawClock() {
+  const s = document.getElementById('clock'); if (!s) return;
+  const counts = [1, 0, 0, 0, 0, 0, 2, 9, 12, 10, 11, 9, 14, 13, 21, 12, 10, 11, 13, 15, 16, 12, 6, 2];
+  const blank = [0, 0, 0, 0, 0, 0, 0, 1, 3, 2, 4, 3, 2, 5, 6, 4, 3, 2, 5, 6, 9, 8, 7, 4];
+  const m = 75, outer = 75 - 6, inner = outer * .5, most = Math.max(...counts), peak = counts.indexOf(most);
+  let out = '';
+  counts.forEach((c, h) => {
+    const a = (h + .5) / 24 * 2 * Math.PI - Math.PI / 2, len = c ? Math.max(5, (outer - inner) * c / most) : 2, top = h === peak;
+    const x1 = m + Math.cos(a) * inner, y1 = m + Math.sin(a) * inner, x2 = m + Math.cos(a) * (inner + len), y2 = m + Math.sin(a) * (inner + len);
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${top ? '#FF7A45' : c ? 'rgba(222,124,94,.6)' : 'rgba(255,255,255,.14)'}" stroke-width="3.6" stroke-linecap="round" ${top ? 'style="filter:drop-shadow(0 0 6px rgba(255,122,69,.9))"' : ''}/>`;
+    if (blank[h]) { const r = inner - 7, size = 1 + blank[h] * .22;
+      out += `<circle cx="${m + Math.cos(a) * r}" cy="${m + Math.sin(a) * r}" r="${size}" fill="#FFD58E" opacity="${.45 + blank[h] * .06}"/>`; }
+  });
+  out += `<text x="${m}" y="${m + 5}" text-anchor="middle" font-size="14" fill="#F6F0E5" font-family="Sitka Display, Cambria, serif">14:00</text>`;
+  s.innerHTML = out;
+}
+
+document.body.innerHTML = page();
+drawClock();
+</script>
+</body>
+</html>
