@@ -603,8 +603,10 @@ float shell(vec3 p){ float m=uSk.y-uSk.w*.5; p.y+=crown(p.x)*smoothstep(-.4,uSk.
 vec2 skinAt(vec3 p){ float X=abs(p.x),Z=abs(p.z),a=max(X-1.66,0.),b=max(Z-.42,0.),s=min(X,1.66),e=uSk.y-crown(p.x)-p.y,f=p.y-uSk.y+uSk.w,v=uSk.y-p.y,z=max(.66-Z,0.); if(a>0.) s+=.24*atan2(a,max(b,1e-5))+max(.42-Z,0.);
   v+=z*(smoothstep(.12,.0,e)-smoothstep(.12,.0,f)); return vec2((1.9+(p.x*p.z<0.?-s:s))/(uSk.z+1.114),v/uSk.w); }
 float skinned(vec3 p,float d){ if(uRel<.001||bare>.5) return d; if(d>uRel+.04) return d-uRel; return d-textureLod(skin,skinAt(p),LD+1.).a*mix(.42,1.,smoothstep(1.90,1.55,abs(p.x))*smoothstep(uSk.y-crown(p.x),uSk.y-crown(p.x)-.35,p.y)*smoothstep(uSk.y-uSk.w,uSk.y-uSk.w+.35,p.y)); }
-vec2 map(vec3 p){ vec2 o=vec2(cut(skinned(p,shell(p)),p.y+.012),1.); vec3 k=lidside(p); float l=cut(skinned(k,shell(k)),.012-k.y);
-  if(uLid>.01){ l=max(l,-box(k-vec3(0.,uSk.y*.5-.30,0.),vec3(1.78,uSk.y*.5+.18,.54),.16)); o=mn(o,vec2(box(p-vec3(0.,.03,0.),vec3(1.74,.12,.50),.06),2.));
+// 合着的时候身子和盖子是同一个外形，算一遍就够；开着的，离得远的那几样只算到它有多远（往少里算，走得慢一点不会穿过去）
+vec2 map(vec3 p){ if(uLid<=.01){ float b=skinned(p,shell(p)); return mn(vec2(cut(b,p.y+.012),1.),vec2(cut(b,.012-p.y),1.5)); }
+  vec2 o=vec2(p.y+.012,1.); if(p.y<.4) o.x=cut(skinned(p,shell(p)),o.x); vec3 k=lidside(p); float l=.012-k.y; if(l<.4){ l=cut(skinned(k,shell(k)),l); l=max(l,-box(k-vec3(0.,uSk.y*.5-.30,0.),vec3(1.78,uSk.y*.5+.18,.54),.16)); }
+  float g=length(max(abs(p-vec3(0.,.70,0.))-vec3(1.74,.79,.50),vec3(0.))); if(g>.3) o=mn(o,vec2(g,2.)); else { o=mn(o,vec2(box(p-vec3(0.,.03,0.),vec3(1.74,.12,.50),.06),2.));
     vec3 c=p-vec3(-.12,.72,0.); float s=box(c,vec3(.95,.66,.42),.16); s=max(s,-box(c-vec3(0.,.30,0.),vec3(.88,.80,.35),.12)); vec2 h=c.xy-vec2(0.,-.06); h.y=abs(h.y)-.20; h.x=abs(abs(h.x)-.27); h.x=min(h.x,abs(abs(c.x)-.62)); s=max(s,-(length(h)-.115)); o=mn(o,vec2(s,2.));
     vec3 w=p-vec3(1.24,.92,0.); float a=atan2(w.y,w.x)+uWheel; o=mn(o,vec2(tube(w.xy,w.z,.40+.016*cos(a*38.),.21),3.)); o=mn(o,vec2(box(p-vec3(1.28,.36,0.),vec3(.20,.34,.24),.05),2.)); o=mn(o,vec2(length(vec2(length(c.xz),max(abs(c.y-.25)-.42,0.)))-.10,4.)); }
   return mn(o,vec2(l,1.5)); }
@@ -624,7 +626,7 @@ vec4 ray(vec2 p){ vec3 rd=normalize(vec3(p.x,p.y-422.,F)),ro=uM*(-uO)/uSc,d=uM*r
   bare=0.; LD=max(log2(max(uGr*.8*t/F/uPx,1e-3)),0.); vec2 h=vec2(1.); bool hit=false; float mc=1e3,tm=t,cov=1.,go=uRel>.001?.70:.94;
   for(int i=0;i<72;i++){ h=map(ro+d*t); if(h.x<.003){ hit=true; break; } if(h.x/t<mc){ mc=h.x/t; tm=t; } t+=h.x*go; if(t>te) break; }
   if(!hit){ cov=1.-mc*F*uPx; if(cov<.02) return vec4(0.); t=tm; }
-  vec3 x=ro+d*t; if(!hit) h=map(x); bare=1.; float k=.006; vec3 n=normalize(vec3(map(x+vec3(k,0.,0.)).x-map(x-vec3(k,0.,0.)).x,map(x+vec3(0.,k,0.)).x-map(x-vec3(0.,k,0.)).x,map(x+vec3(0.,0.,k)).x-map(x-vec3(0.,0.,k)).x)+1e-7);
+  vec3 x=ro+d*t; if(!hit) h=map(x); bare=1.; vec2 k=vec2(.006,-.006); vec3 n=normalize(k.xyy*map(x+k.xyy).x+k.yyx*map(x+k.yyx).x+k.yxy*map(x+k.yxy).x+k.xxx*map(x+k.xxx).x+1e-9);
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=vec3(.5); mR=.35; mK=1.; mE=vec3(0.); mH=0.; dark=1.; float id=h.y; vec3 s0=n;
   if(id<1.8){ bool on=id>1.2; vec3 y=on?lidside(x):x,m=on?turn(n,uLid):n; float in1=step(.07,-shell(y)); if(on&&in1>.5){ mA=vec3(.34,.335,.33); mR=.42; } else { vec3 m2=m; face(y,m2); n=on?turn(m2,-uLid):m2;
       if(uFin.x>.01){ float a=max(dot(m2,-(on?turn(d,uLid):d)),0.); mA=mix(mA,mA*rainbow(.86+y.x*.225-y.y*.030+(1.-a)*1.30+.22*texture(noi,y.xy*vec2(.05,.03)).r),uFin.x); }
@@ -635,8 +637,11 @@ vec4 ray(vec2 p){ vec3 rd=normalize(vec3(p.x,p.y-422.,F)),ro=uM*(-uO)/uSc,d=uM*r
   vec3 soft=uFill*(vec3(.105,.115,.140)*(.55-.45*N.y)+vec3(1.02,1.05,1.12)*max(mix(kn,kn*.72+.28,uFin.w),0.)*dark*.92+vec3(.30,.22,.15)*max(dot(N,normalize(vec3(.90,-.05,-.42))),0.))+uEnv*vec3(.030,.025,.024)*(.6+.4*N.x)+uFc*uFI*(df*.50+.04)*fall;
   vec2 at=((x-vec3(0.,uSk.y-uSk.w*.5,0.))*uM).xy*.19; vec3 c=mA*(1.-mK)*soft+env(r,mR,at)*fr*mix(1.,dark,.72)+uFc*uFI*sp*fr*fall*1.5; if(uFin.y>.01){ vec3 r2=reflect(rd,normalize(mix(S,N,.35))); c+=uFin.y*env(r2,.02,at)*(.05+.95*fz)*1.5; } c+=mA*uFill*(uFin.w*.55*sq(1.-nv)+uFin.x*.20);
   c=c*ao+mE; return vec4(c*cov,cov); }
-// 边上不到一个点宽的亮线，一个点里走四条光线才连得起来
-vec4 shade(vec2 p){ float k=1./uPx; return .25*(ray(p+k*vec2(.125,.375))+ray(p+k*vec2(-.375,.125))+ray(p+k*vec2(-.125,-.375))+ray(p+k*vec2(.375,-.125))); }
+// 边上不到一个点宽的亮线，一个点里只走一条光线会断成一截一截的：走四条；画得细的三条就够（手机上都是：最粗的一档一格也有一个半点）。
+// 合起来之前先把特别亮的压一压，合好再放开：不然碰巧照到亮线的那一条说了算，线还是一粒一粒的
+vec4 calm(vec4 c){ return vec4(c.rgb/(1.+max(c.r,max(c.g,c.b))),c.a); }
+vec4 shade(vec2 p){ float k=1./uPx; vec4 s; if(uPx>1.4) s=(calm(ray(p+k*vec2(.0,-.333)))+calm(ray(p+k*vec2(.333,.0)))+calm(ray(p+k*vec2(-.333,.333))))/3.;
+  else s=.25*(calm(ray(p+k*vec2(.125,.375)))+calm(ray(p+k*vec2(-.375,.125)))+calm(ray(p+k*vec2(-.125,-.375)))+calm(ray(p+k*vec2(.375,-.125)))); return vec4(s.rgb/(1.-min(max(s.r,max(s.g,s.b)),.97)),s.a); }
 
 @part flame
 // 火苗。uF0 外焰，uF1 里头，uF2 根上那点蓝

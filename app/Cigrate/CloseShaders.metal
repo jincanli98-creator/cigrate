@@ -1569,8 +1569,10 @@ float shell(float3 p){ float m=uSk.y-uSk.w*.5; p.y+=crown(p.x)*sstep(-.4,uSk.y,p
 float2 skinAt(float3 p){ float X=abs(p.x),Z=abs(p.z),a=max(X-1.66,0.),b=max(Z-.42,0.),s=min(X,1.66),e=uSk.y-crown(p.x)-p.y,f=p.y-uSk.y+uSk.w,v=uSk.y-p.y,z=max(.66-Z,0.); if(a>0.) s+=.24*atan2(a,max(b,1e-5))+max(.42-Z,0.);
   v+=z*(sstep(.12,.0,e)-sstep(.12,.0,f)); return float2((1.9+(p.x*p.z<0.?-s:s))/(uSk.z+1.114),v/uSk.w); }
 float skinned(float3 p,float d){ if(uRel<.001||bare>.5) return d; if(d>uRel+.04) return d-uRel; return d-atTiledLod(skin,skinAt(p),LD+1.).a*mix(.42,1.,sstep(1.90,1.55,abs(p.x))*sstep(uSk.y-crown(p.x),uSk.y-crown(p.x)-.35,p.y)*sstep(uSk.y-uSk.w,uSk.y-uSk.w+.35,p.y)); }
-float2 map(float3 p){ float2 o=float2(cut(skinned(p,shell(p)),p.y+.012),1.); float3 k=lidside(p); float l=cut(skinned(k,shell(k)),.012-k.y);
-  if(uLid>.01){ l=max(l,-box(k-float3(0.,uSk.y*.5-.30,0.),float3(1.78,uSk.y*.5+.18,.54),.16)); o=mn(o,float2(box(p-float3(0.,.03,0.),float3(1.74,.12,.50),.06),2.));
+// 合着的时候身子和盖子是同一个外形，算一遍就够；开着的，离得远的那几样只算到它有多远（往少里算，走得慢一点不会穿过去）
+float2 map(float3 p){ if(uLid<=.01){ float b=skinned(p,shell(p)); return mn(float2(cut(b,p.y+.012),1.),float2(cut(b,.012-p.y),1.5)); }
+  float2 o=float2(p.y+.012,1.); if(p.y<.4) o.x=cut(skinned(p,shell(p)),o.x); float3 k=lidside(p); float l=.012-k.y; if(l<.4){ l=cut(skinned(k,shell(k)),l); l=max(l,-box(k-float3(0.,uSk.y*.5-.30,0.),float3(1.78,uSk.y*.5+.18,.54),.16)); }
+  float g=length(max(abs(p-float3(0.,.70,0.))-float3(1.74,.79,.50),float3(0.))); if(g>.3) o=mn(o,float2(g,2.)); else { o=mn(o,float2(box(p-float3(0.,.03,0.),float3(1.74,.12,.50),.06),2.));
     float3 c=p-float3(-.12,.72,0.); float s=box(c,float3(.95,.66,.42),.16); s=max(s,-box(c-float3(0.,.30,0.),float3(.88,.80,.35),.12)); float2 h=c.xy-float2(0.,-.06); h.y=abs(h.y)-.20; h.x=abs(abs(h.x)-.27); h.x=min(h.x,abs(abs(c.x)-.62)); s=max(s,-(length(h)-.115)); o=mn(o,float2(s,2.));
     float3 w=p-float3(1.24,.92,0.); float a=atan2(w.y,w.x)+uWheel; o=mn(o,float2(tube(w.xy,w.z,.40+.016*cos(a*38.),.21),3.)); o=mn(o,float2(box(p-float3(1.28,.36,0.),float3(.20,.34,.24),.05),2.)); o=mn(o,float2(length(float2(length(c.xz),max(abs(c.y-.25)-.42,0.)))-.10,4.)); }
   return mn(o,float2(l,1.5)); }
@@ -1590,7 +1592,7 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)),ro=uM*(-uO)/uS
   bare=0.; LD=max(log2(max(uGr*.8*t/F/uPx,1e-3)),0.); float2 h=float2(1.); bool hit=false; float mc=1e3,tm=t,cov=1.,go=uRel>.001?.70:.94;
   for(int i=0;i<72;i++){ h=map(ro+d*t); if(h.x<.003){ hit=true; break; } if(h.x/t<mc){ mc=h.x/t; tm=t; } t+=h.x*go; if(t>te) break; }
   if(!hit){ cov=1.-mc*F*uPx; if(cov<.02) return float4(0.); t=tm; }
-  float3 x=ro+d*t; if(!hit) h=map(x); bare=1.; float k=.006; float3 n=normalize(float3(map(x+float3(k,0.,0.)).x-map(x-float3(k,0.,0.)).x,map(x+float3(0.,k,0.)).x-map(x-float3(0.,k,0.)).x,map(x+float3(0.,0.,k)).x-map(x-float3(0.,0.,k)).x)+1e-7);
+  float3 x=ro+d*t; if(!hit) h=map(x); bare=1.; float2 k=float2(.006,-.006); float3 n=normalize(k.xyy*map(x+k.xyy).x+k.yyx*map(x+k.yyx).x+k.yxy*map(x+k.yxy).x+k.xxx*map(x+k.xxx).x+1e-9);
   float ao=clamp(map(x+n*.16).x/.16,0.,1.)*.6+.4; mA=float3(.5); mR=.35; mK=1.; mE=float3(0.); mH=0.; dark=1.; float id=h.y; float3 s0=n;
   if(id<1.8){ bool on=id>1.2; float3 y=on?lidside(x):x,m=on?turn(n,uLid):n; float in1=step(.07,-shell(y)); if(on&&in1>.5){ mA=float3(.34,.335,.33); mR=.42; } else { float3 m2=m; face(y,m2); n=on?turn(m2,-uLid):m2;
       if(uFin.x>.01){ float a=max(dot(m2,-(on?turn(d,uLid):d)),0.); mA=mix(mA,mA*rainbow(.86+y.x*.225-y.y*.030+(1.-a)*1.30+.22*atTiled(noi,y.xy*float2(.05,.03)).r),uFin.x); }
@@ -1601,8 +1603,11 @@ float4 ray(float2 p){ float3 rd=normalize(float3(p.x,p.y-422.,F)),ro=uM*(-uO)/uS
   float3 soft=uFill*(float3(.105,.115,.140)*(.55-.45*N.y)+float3(1.02,1.05,1.12)*max(mix(kn,kn*.72+.28,uFin.w),0.)*dark*.92+float3(.30,.22,.15)*max(dot(N,normalize(float3(.90,-.05,-.42))),0.))+uEnv*float3(.030,.025,.024)*(.6+.4*N.x)+uFc*uFI*(df*.50+.04)*fall;
   float2 at=((x-float3(0.,uSk.y-uSk.w*.5,0.))*uM).xy*.19; float3 c=mA*(1.-mK)*soft+env(r,mR,at)*fr*mix(1.,dark,.72)+uFc*uFI*sp*fr*fall*1.5; if(uFin.y>.01){ float3 r2=reflect(rd,normalize(mix(S,N,.35))); c+=uFin.y*env(r2,.02,at)*(.05+.95*fz)*1.5; } c+=mA*uFill*(uFin.w*.55*sq(1.-nv)+uFin.x*.20);
   c=c*ao+mE; return float4(c*cov,cov); }
-// 边上不到一个点宽的亮线，一个点里走四条光线才连得起来
-float4 shade(float2 p){ float k=1./uPx; return .25*(ray(p+k*float2(.125,.375))+ray(p+k*float2(-.375,.125))+ray(p+k*float2(-.125,-.375))+ray(p+k*float2(.375,-.125))); }
+// 边上不到一个点宽的亮线，一个点里只走一条光线会断成一截一截的：走四条；画得细的三条就够（手机上都是：最粗的一档一格也有一个半点）。
+// 合起来之前先把特别亮的压一压，合好再放开：不然碰巧照到亮线的那一条说了算，线还是一粒一粒的
+float4 calm(float4 c){ return float4(c.rgb/(1.+max(c.r,max(c.g,c.b))),c.a); }
+float4 shade(float2 p){ float k=1./uPx; float4 s; if(uPx>1.4) s=(calm(ray(p+k*float2(.0,-.333)))+calm(ray(p+k*float2(.333,.0)))+calm(ray(p+k*float2(-.333,.333))))/3.;
+  else s=.25*(calm(ray(p+k*float2(.125,.375)))+calm(ray(p+k*float2(-.375,.125)))+calm(ray(p+k*float2(-.125,-.375)))+calm(ray(p+k*float2(.375,-.125)))); return float4(s.rgb/(1.-min(max(s.r,max(s.g,s.b)),.97)),s.a); }
 };
 #undef uO
 #undef uFl

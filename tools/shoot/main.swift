@@ -187,7 +187,7 @@ struct Studio {
     let gpu: CloseGPU
     let renderer: CloseRenderer
     let folder: URL
-    let size = (width: 390, height: 844)
+    var size = (width: 390, height: 844)
 
     func save(_ image: CGImage?, _ name: String) {
         let url = folder.appendingPathComponent(name + ".jpg") as CFURL
@@ -276,6 +276,24 @@ struct Studio {
                 save(gpu.read(target), "\(shot.name)-\(name)")
             }
             run(seconds)
+        }
+    }
+
+    /// 照手机那么细画（CloseRenderer.most 个点），一帧要几毫秒，写在日志里。这台 Mac 的显卡跟手机的不是一回事，
+    /// 只拿来几样之间比、改之前跟改之后比。
+    func pace() {
+        let phone = Studio(gpu: gpu, renderer: renderer, folder: folder, size: (832, 1802))
+        func time(_ what: String, _ kit: Kit, _ moves: [Move]) {
+            gpu.forgetCost()
+            phone.take(Shot(name: "pace", kit: kit, moves: moves))
+            print("一帧 \((gpu.cost * 10000).rounded() / 10) 毫秒：\(what)")
+        }
+        time("抽着，手上没有打火机", Kit(), [.wait(1), .light(6), .wait(2)])
+        for skin in [LighterSkin.chrome, .dragon, .moss, .ice] {
+            let kit = Kit.of(.regular, skin)
+            time("\(skin.rawValue) 摆着", kit, [.wait(2.5)])
+            time("\(skin.rawValue) 举着", kit, [.raise(.init(item: .lighter)), .wait(2.5)])
+            time("\(skin.rawValue) 举着、打着火", kit, [.raise(.init(item: .lighter, isBurning: true)), .wait(3.5)])
         }
     }
 
@@ -393,6 +411,10 @@ func go() async throws {
     if isWanted("own") {
         await studio.own()
         lap("own")
+    }
+    if isWanted("pace") {
+        studio.pace()
+        lap("pace")
     }
     print("画到了才建的程序：\(gpu.late)")
 }
