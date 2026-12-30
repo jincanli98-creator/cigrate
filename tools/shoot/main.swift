@@ -135,11 +135,11 @@ struct Shot: Sendable {
             ]
             all.append(Shot(name: "see-\(sighting.rawValue)\(from)", scenery: scenery, moves: start + see))
         }
-        // 举起来看：合着、转过去、打着火（冒着烟）、放下去
+        // 举起来看（照「换一款」面板露出来的那么高）：合着、转过去、打着火（冒着烟）、放下去
         func hold(_ item: CloseScene.Stand.Item) -> [Move] {
-            [.wait(0.5), .raise(.init(item: item)), .wait(1.1), .shoot("0"), .drag(150, 30), .wait(0.1), .shoot("1"),
-             .release, .raise(.init(item: item, isBurning: true)), .wait(2.4), .shoot("2"), .raise(nil), .wait(0.25),
-             .shoot("3"), .wait(0.6), .shoot("4")]
+            [.wait(0.5), .raise(.init(item: item, room: 350)), .wait(1.1), .shoot("0"), .drag(150, 30), .wait(0.1),
+             .shoot("1"), .release, .raise(.init(item: item, isBurning: true, room: 350)), .wait(2.4), .shoot("2"),
+             .raise(nil), .wait(0.25), .shoot("3"), .wait(0.6), .shoot("4")]
         }
         for skin in [LighterSkin.chrome, .dragon, .moss, .lava, .ice] {
             all.append(Shot(name: "hold-\(skin.rawValue)", kit: .of(.regular, skin), moves: hold(.lighter)))
@@ -147,6 +147,11 @@ struct Shot: Sendable {
         for kind in [CigaretteKind.regular, .superslim, .cigar] {
             all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
                             moves: hold(.cigarette)))
+        }
+        // 挑「在哪抽」：什么都不举，烟和打火机都收下去，只看窗外
+        for place in [Backdrop.rooftop, .rain] {
+            all.append(Shot(name: "hold-nothing-\(place.rawValue)", scenery: .at(place),
+                            moves: [.wait(2), .raise(.init(item: .nothing, room: 350)), .wait(1.5), .shoot("0")]))
         }
         // 自己做的：大理石上印字的打火机、烫金菱格的长烟（字印在滤嘴和烟草相接的那一圈）
         let own = Kit(cigarette: CigaretteShape(length: 9.6, paper: 0x1E2A44,

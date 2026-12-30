@@ -44,7 +44,7 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 能选的几种打火机，都是翻盖的，一种一样料子；长什么样在 Kit.swift（shape）。排的先后就是选款面板上的先后。
+/// 能选的几种打火机，都是翻盖的，一种一样料子；长什么样在 Kit.swift（shape）。选款面板上的先后看 rack。
 /// 名字存在设置里：chrome、brass 是早先就有的，照着换了新样子；别的旧名字读不出来，落回头一种。
 enum LighterSkin: String, CaseIterable, Codable, Sendable {
     /// 雾面钢。
@@ -71,6 +71,11 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
     case folded
     /// 冰裂。
     case ice
+
+    /// 选款面板上排的先后（照效果图 prototype/loadout 排的：一打开先看见最不一样的几个）。
+    static let rack: [LighterSkin] = [
+        .dragon, .spectrum, .moss, .resin, .chrome, .lava, .brass, .dew, .mended, .waves, .folded, .ice,
+    ]
 }
 
 /// 在哪抽：窗外是什么、什么风（Breeze）、什么声音（SoundSynth.ambience）。画法在 Outside 和 App 的 CloseRenderer。
@@ -115,8 +120,10 @@ enum Seat: String, CaseIterable, Codable, Sendable {
 
 /// 用户选的这一套：哪种烟、要不要爆珠、用哪个打火机、火的颜色和大小、在哪抽。
 struct Loadout: Equatable, Sendable {
-    /// 火能调多小、多大（1 是本来的大小）。
+    /// 火能有多小、多大（1 是本来的大小）。
     static let flameSizes: ClosedRange<Double> = 0.6...1.6
+    /// 选款面板上摆着的三种大小。
+    static let flameSteps = [0.7, 1, 1.4]
 
     var kind = CigaretteKind.regular
     /// 想要爆珠。雪茄没有爆珠，选了也不算。
@@ -135,6 +142,11 @@ struct Loadout: Equatable, Sendable {
     /// 用的是自己做的哪一根、哪一个（OwnThings）；nil 是用上面选的现成的。
     var ownCigarette: UUID?
     var ownLighter: UUID?
+
+    /// 现在的火算三种大小里的第几种。早先是一根能拖的条，存下来的数归到最近的一种（存着的不动，点了才换）。
+    var flameStep: Int {
+        Self.flameSteps.indices.min { abs(Self.flameSteps[$0] - flameSize) < abs(Self.flameSteps[$1] - flameSize) } ?? 1
+    }
 
     /// 在那儿坐哪个位子。只有一个角度的地方都算靠窗。
     func seat(at place: Backdrop) -> Seat {

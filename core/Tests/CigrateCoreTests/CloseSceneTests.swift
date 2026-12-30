@@ -1192,6 +1192,57 @@ struct CloseSceneTests {
         #expect(scene.raised == .zero)
     }
 
+    /// 挑「在哪抽」：手里的都放下去，窗外看得清清楚楚；按着、甩一下都不点烟，也不会点着什么。收了又都回来。
+    @Test func bothHandsGoDownToLookOutside() {
+        var scene = opened(kit(.dragon))
+        run(&scene, 3)
+        #expect(scene.lifted == 1)
+        scene.raise(.init(item: .nothing, room: 350))
+        run(&scene, 1.5)
+        let frame = scene.frame()
+        #expect(scene.stowed == 1 && scene.raised == .zero && scene.lifted == 0)
+        #expect(!frame.hasLighter && frame.view.focus < 0.05)
+        // 整根烟都收到面板后面去了，上半截只有窗外
+        #expect(K.screen(frame.hold.tip).y > 780)
+        scene.touchBegan(at: V2(0, 200))
+        run(&scene, 0.1)
+        scene.touchEnded()
+        scene.act()
+        scene.shake()
+        let touched: [Event] = [.lidOpen, .wheel, .ignite, .cigLit, .inhale]
+        #expect(!run(&scene, 3).contains { touched.contains($0) })
+        #expect(scene.stand?.isBurning == false && scene.flame == 0 && scene.lid < 0.01 && !scene.isLit)
+        // 换到挑烟的那一页：烟从底下举上来
+        scene.raise(.init(item: .cigarette, room: 350))
+        run(&scene, 1)
+        #expect(scene.stowed == 0 && scene.raised.x == 1)
+        scene.raise(.init(item: .nothing, room: 350))
+        run(&scene, 1)
+        scene.raise(nil)
+        run(&scene, 3)
+        #expect(scene.stowed == 0 && scene.lifted == 1)
+        #expect(lightByHand(&scene).contains(.cigLit))
+    }
+
+    /// 选款面板上摆的样子（照效果图）：打着火的时候翻开的盖子、火苗、机身都露在名字上头，合上、打着都不出画面。
+    @Test(arguments: Loadout.flameSteps)
+    func theLitLighterFitsAboveThePanel(_ size: Double) {
+        var kit = kit(.dragon)
+        kit.flameSize = size
+        var scene = opened(kit)
+        run(&scene, 0.3)
+        scene.raise(.init(item: .lighter, isBurning: true, room: 350))
+        run(&scene, 3)
+        let frame = scene.frame(), grip = frame.grip
+        #expect(scene.flame > 0.9 && scene.lid > 1.8)
+        #expect(frame.flame.y - frame.flame.z > 24 && frame.flame.y < 230)
+        // 机身的下沿；翻开的盖子最左边
+        let foot = grip.spot(V3(0, Lighter.skin.y - Lighter.skin.w, 0))
+        #expect(foot.y > 330 && foot.y < 385)
+        let lid = grip.spot(V3(-5, 1, 0))
+        #expect(lid.x > -195 && lid.x < -100)
+    }
+
     /// 看烟雾是什么颜色：举着的那根冒着细烟，烟头亮着，放下来还是没点过的。
     @Test func theHeldCigaretteSmokes() {
         var scene = opened()

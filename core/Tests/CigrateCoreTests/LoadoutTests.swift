@@ -12,6 +12,8 @@ struct LoadoutTests {
         }
         // 早先就有、现在还在的：选过的人不用重选
         #expect(LighterSkin(rawValue: "chrome") == .chrome && LighterSkin(rawValue: "brass") == .brass)
+        // 面板上排的先后另有一份：一种都没漏，也没重
+        #expect(LighterSkin.rack.count == LighterSkin.allCases.count && Set(LighterSkin.rack) == Set(LighterSkin.allCases))
     }
 
     @Test func onlyPaperCigarettesTakeACapsule() {
@@ -53,5 +55,17 @@ struct LoadoutTests {
         #expect(loadout.kit(own: OwnThings()).flameSize == Loadout.flameSizes.upperBound)
         loadout.flameSize = 0
         #expect(loadout.kit(own: OwnThings()).flameSize == Loadout.flameSizes.lowerBound)
+    }
+
+    /// 火的三种大小都在能调的范围里，本来的大小是当中那种；早先拖出来的数归到最近的一种。
+    @Test func oldFlameSizesFallOnTheNearestStep() {
+        let steps = Loadout.flameSteps
+        #expect(steps.count == 3 && steps == steps.sorted() && steps[1] == Loadout().flameSize)
+        #expect(steps.allSatisfy { Loadout.flameSizes.contains($0) })
+        for (size, step) in [(0.6, 0), (0.7, 0), (0.8, 0), (0.9, 1), (1, 1), (1.15, 1), (1.25, 2), (1.6, 2)] {
+            var loadout = Loadout()
+            loadout.flameSize = size
+            #expect(loadout.flameStep == step)
+        }
     }
 }

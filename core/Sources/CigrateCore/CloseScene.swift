@@ -108,6 +108,8 @@ struct CloseScene: Sendable {
     struct Stand: Equatable, Sendable {
         enum Item: Equatable, Sendable {
             case cigarette, lighter
+            /// 什么都不举：烟和打火机都收到底下去，只看窗外（挑「在哪抽」的时候）。
+            case nothing
         }
 
         var item = Item.cigarette
@@ -265,6 +267,8 @@ struct CloseScene: Sendable {
     /// 烟、打火机各举上来几成；点着看的时候往下让出地方几成；烟头的火星亮起来几成。
     private(set) var raised = V2.zero
     private(set) var lowered = 0.0
+    /// 什么都不举的时候，摆着的烟收下去几成（打火机跟着收，看 lifted）。
+    private(set) var stowed = 0.0
     private(set) var embers = 0.0
     /// 手指拨着转：绕着竖的转了多少、前后仰多少；松手以后还转着的劲。
     private(set) var turn = V2.zero
@@ -724,7 +728,9 @@ struct CloseScene: Sendable {
 
     /// 手指按下去。
     mutating func touchBegan(at p: V2) {
-        guard stand == nil else {
+        if let stand {
+            // 什么都没举着：窗外只给看，按着不点烟
+            guard stand.item != .nothing else { return }
             grab = (p, p, 0)
             spin = 0
             return
@@ -844,7 +850,7 @@ struct CloseScene: Sendable {
             grab = nil
             let moved: Double = K.hypot(held.last.x - held.start.x, held.last.y - held.start.y)
             if held.held < 0.3, moved < 10, !isCancelled {
-                stand?.isBurning.toggle()
+                toggleStand()
             }
             return
         }
@@ -866,7 +872,7 @@ struct CloseScene: Sendable {
     mutating func act() {
         guard press == nil else { return }
         if stand != nil {
-            stand?.isBurning.toggle()
+            toggleStand()
             return
         }
         switch phase {
@@ -897,7 +903,7 @@ struct CloseScene: Sendable {
             }
         case .waiting, .lighting:
             if stand != nil {
-                stand?.isBurning.toggle()
+                toggleStand()
                 return
             }
             guard byItself == nil, press == nil, lifted > 0.85 else { return }
@@ -1542,6 +1548,12 @@ struct CloseScene: Sendable {
         stand = new
     }
 
+    /// 点一下（甩一下）举着的那样：点着给人看，再来一下就灭。什么都没举着的时候不做事。
+    private mutating func toggleStand() {
+        guard let now = stand, now.item != .nothing else { return }
+        stand?.isBurning = !now.isBurning
+    }
+
     /// 手指拨着它转。
     private mutating func twist(by d: V2) {
         turn.x += d.x * 0.011
@@ -1557,6 +1569,7 @@ struct CloseScene: Sendable {
         // 打火机：站在那儿的那个先收下去，再举到眼前来
         raised = V2(climb(raised.x, now?.item == .cigarette),
                     climb(raised.y, now?.item == .lighter && (raised.y > 0 || lifted <= 0)))
+        stowed = climb(stowed, now?.item == .nothing)
         guard raised != .zero || now != nil else {
             lowered = 0
             embers = 0

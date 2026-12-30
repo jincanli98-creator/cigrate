@@ -135,8 +135,9 @@ extension CloseScene {
         tip = K.add(tip, V3(sx, sy, 0), w)
         tip += V3(look.x * 0.10, gone * 6 + jerk * 0.22, 0)
         if near < 1 {
-            // 刚打开的时候从底下拿上来；举着打火机看的时候收下去，不挡在它前头
-            let z = Self.tipPlace.z, low: Double = min(1, 1 - K.ss(0, 1, show) + K.ss(0, 1, raised.y))
+            // 刚打开的时候从底下拿上来；举着打火机看、只看窗外的时候收下去，不挡在前头
+            let z = Self.tipPlace.z, away: Double = K.ss(0, 1, max(raised.y, stowed))
+            let low: Double = min(1, 1 - K.ss(0, 1, show) + away)
             let px: Double = (Self.tipPlace.x + moved.x) / K.focal * z
             let py: Double = (Self.tipPlace.y + moved.y - 422) / K.focal * z
             let x: Double = px + sx * 0.6 * calm + low * 4
@@ -171,15 +172,16 @@ extension CloseScene {
         return (K.mix(flat, up, low), axis)
     }
 
-    /// 举起来看的打火机：合着的时候整个看得见，手指拨着转；打着火的时候往下让一截，给火苗腾地方。
+    /// 举起来看的打火机：合着的时候整个看得见，手指拨着转；打着火的时候退远一点、往右下让一截，
+    /// 翻开的盖子和火苗才都看得见（照 prototype/loadout 的效果图摆的）。
     private func shownLighter() -> Grip {
         let body = Lighter.shutBox, big = Self.big
         let low = K.ss(0, 1, lowered), far: Double = K.clamp(400 / room, 0.8, 1.7)
         let sink: Double = (1 - K.ss(0, 1, raised.y)) * 10 * far
         let whole: Double = max(body.w * 2 / 300, body.z * 2 / 300) * K.focal
         let axes = Self.axes(pitch: 0.12 + turn.y, yaw: -0.34 + turn.x, roll: 0)
-        let z: Double = K.mix(max(whole, 15), 21, low) * far
-        let middle = V3(0, (room * K.mix(0.56, 0.68, low) - 422) / K.focal * z + sink, z)
+        let z: Double = K.mix(max(whole, 15), 23.9, low) * far
+        let middle = V3(38 * low / K.focal * z, (room * K.mix(0.56, 0.68, low) - 422) / K.focal * z + sink, z)
         let origin = K.add(middle, axes.y, -body.y * (1 - low) * big)
         var wick = K.add(origin, axes.x, Lighter.root.x * big)
         wick = K.add(wick, axes.y, Lighter.root.y * big)
@@ -203,7 +205,7 @@ extension CloseScene {
 
     /// 火苗这会儿多高（画面的单位）。
     func flameHeight(_ l: Grip) -> Double {
-        let scale: Double = raised.y > 0 ? 15.4 / l.wick.z : Self.low
+        let scale: Double = raised.y > 0 ? 16.9 / l.wick.z : Self.low
         return Lighter.flame * scale * kit.flameSize * (1 + flare * 0.1) * (0.55 + 0.45 * flame)
     }
 
