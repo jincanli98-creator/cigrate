@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>「全套」：哪些要钱、怎么买</title>
+<!--
+  2026-12-30：收法定了（用户说「就这么定」）：免费下载，款式分免费的和「全套」里的；全套有两种买法并排放，一年 ¥12、永久 ¥28。
+  不做按周、按月，不做「免费试用几天后自动扣钱」，不放广告。这一张是效果图：锁长什么样、挑中了没买的怎么办、购买那一层。
+  版式就是 prototype/loadout（「换一款」）那三页，图也是那里的（../loadout/img），这里只多了锁和购买那一层：
+    · 没买的照样是真的样子，角上一把小锁；照样能拿起来看、转、打着火，名字右边多一颗「解锁全套」。
+    · 挑着没买的点右下角的勾：出购买那一层；点「先不了」就换回原来那一样。
+    · 购买那一层画在同一页上（不是系统的面板）：上面还举着刚才挑的那一样。
+  打开（要起服务）：/paid/?p=cig（lighter、place），加 &buy=1 是购买那一层，再加 &plan=year 是选着一年的。
+  火柴加回来以后放进免费的（那边还在画，这张图上先没有）。
+-->
+<style>
+  :root {
+    --ink: #F6F0E5; --dim: rgba(246,240,229,.64); --faint: rgba(246,240,229,.36); --gold: #F3BC6B; --glow: #FFDDA6;
+    --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STZhongsong", "SimSun", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05060C; }
+  i { font-style: normal; }
+  body { width: 390px; height: 844px; overflow: hidden; position: relative; color: var(--ink); font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+
+  .status { position: absolute; z-index: 9; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between; font: 600 16px "Segoe UI", sans-serif; }
+
+  .stage { position: absolute; inset: 0 0 auto 0; height: 844px; overflow: hidden; }
+  .stage .bg { position: absolute; left: 0; top: 0; width: 390px; -webkit-mask-image: linear-gradient(180deg, #000 380px, transparent 462px); }
+  .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,9,18,.42) 0, rgba(6,9,18,0) 12%, rgba(6,9,18,0) 34%, rgba(7,11,22,.62) 45%, rgba(8,12,25,.95) 53%, #080C19 60%); }
+  .held { position: absolute; z-index: 1; left: 92px; top: 62px; width: 213px; filter: drop-shadow(0 12px 26px rgba(0,0,0,.45)); }
+
+  .name { position: absolute; z-index: 3; left: 22px; right: 18px; top: 318px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .name b { font: 600 32px/1.1 var(--serif); letter-spacing: .06em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .name small { display: block; margin-top: 7px; font-size: 13px; letter-spacing: .04em; color: rgba(246,240,229,.74); text-shadow: 0 1px 10px rgba(0,0,0,.7); }
+
+  /* 名字右边：解锁全套 */
+  .get { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 12px; margin-bottom: 3px; border-radius: 19px; font-size: 14px; font-weight: 600; letter-spacing: .08em; color: #22150A;
+         background: linear-gradient(180deg, #FFD08A, #E9A24B); box-shadow: 0 8px 22px rgba(233,162,75,.32), inset 0 1px 0 rgba(255,255,255,.5); }
+  .get svg { width: 13px; height: 13px; fill: none; stroke: #22150A; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 锁：一把很小的金锁 */
+  .lock { position: absolute; z-index: 2; width: 19px; height: 19px; border-radius: 10px; display: grid; place-items: center; background: rgba(8,12,25,.66); box-shadow: inset 0 0 0 1px rgba(243,188,107,.42); }
+  .lock svg { width: 10px; height: 10px; fill: none; stroke: var(--glow); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .foot { position: absolute; z-index: 8; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; gap: 10px; }
+  .foot::before { content: ""; position: absolute; left: 0; right: 0; bottom: -26px; height: 132px; background: linear-gradient(180deg, rgba(8,12,25,0), rgba(8,12,25,.86) 52%, #080C19); }
+  .bar { position: relative; height: 58px; padding: 5px; display: flex; border-radius: 29px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(180deg, rgba(74,82,118,.52), rgba(24,28,46,.70));
+         backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.45); }
+  .bar a { width: 80px; border-radius: 24px; display: grid; place-items: center; font-size: 15px; letter-spacing: .08em; color: rgba(246,240,229,.7); }
+  .ok { position: relative; width: 58px; height: 58px; border-radius: 29px; display: grid; place-items: center; background: linear-gradient(180deg, #FFD08A, #E9A24B); box-shadow: 0 10px 28px rgba(233,162,75,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+  .ok svg { width: 24px; height: 24px; stroke: #22150A; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .page { display: none; position: absolute; z-index: 4; left: 0; right: 0; top: 398px; bottom: 0; }
+
+  /* 烟 */
+  .shelf { position: absolute; left: 14px; right: 14px; top: 2px; height: 256px; display: flex; align-items: flex-end; }
+  .shelf i { position: relative; flex: 1; height: 100%; }
+  .shelf img { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: 38px; }
+  .shelf .mirror { bottom: auto; top: calc(100% - 13px); transform: translateX(-50%) scaleY(-1); opacity: .17; -webkit-mask-image: linear-gradient(to top, #000, transparent 12%); }
+  .shelf .on img { bottom: 32px; filter: drop-shadow(0 0 12px rgba(255,196,112,.55)); }
+  .shelf .on .mirror { display: none; }
+  .shelf .on::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 74px; height: 20px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,210,140,.95), rgba(243,170,90,.38) 45%, rgba(243,170,90,0)); }
+  .shelf .make::before { content: ""; position: absolute; left: 50%; bottom: 14px; width: 21px; height: 214px; transform: translateX(-50%); border-radius: 5px; border: 1.3px dashed rgba(243,188,107,.62); background: linear-gradient(180deg, transparent 148px, rgba(243,188,107,.5) 148px, rgba(243,188,107,.5) 149px, transparent 149px); }
+  .shelf .make::after { content: "+"; position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; font: 300 25px/1 var(--sans); color: var(--glow); }
+  .shelf .lock { left: 50%; bottom: -17px; margin-left: -9.5px; }
+  .floor { position: absolute; left: 0; right: 0; top: 244px; height: 1px; background: linear-gradient(90deg, rgba(255,221,166,0), rgba(255,221,166,.34) 20%, rgba(255,221,166,.34) 80%, rgba(255,221,166,0)); }
+
+  .smoke { position: absolute; left: 14px; right: 18px; top: 296px; display: flex; align-items: center; justify-content: space-between; }
+  .puffs { display: flex; gap: 1px; }
+  .puffs i { position: relative; width: 41px; height: 50px; border-radius: 15px; display: grid; place-items: center; }
+  .puffs i.on { background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .puffs img { width: 41px; border-radius: 15px; }
+  .puffs .lock, .fire .lock { right: 1px; bottom: 1px; width: 15px; height: 15px; }
+  .puffs .lock svg, .fire .lock svg { width: 8px; height: 8px; }
+  .bead { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px 0 11px; border-radius: 23px; font-size: 14px; letter-spacing: .06em; background: rgba(110,206,176,.13); box-shadow: inset 0 0 0 1.5px rgba(126,224,192,.55); }
+  .bead::before { content: ""; width: 20px; height: 20px; border-radius: 10px; background: radial-gradient(circle at 35% 30%, #E9FFF7, #7FE3C4 38%, #2F9C7E 78%, #1B6B56); box-shadow: 0 0 12px rgba(110,220,184,.6); }
+
+  /* 打火机 */
+  .fire { position: absolute; left: 14px; right: 16px; top: 2px; display: flex; align-items: center; justify-content: space-between; }
+  .fire div { display: flex; align-items: flex-end; }
+  .fire i { position: relative; width: 38px; height: 50px; border-radius: 15px; display: grid; place-items: center; }
+  .fire i.on { background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .fire img { display: block; }
+  .fire .size i { width: 31px; align-items: end; padding-bottom: 2px; }
+  .fire .cut { width: 1px; height: 26px; background: rgba(255,255,255,.14); align-self: center; }
+  .grid { position: absolute; left: 14px; right: 14px; top: 62px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+  .grid i { position: relative; height: 162px; border-radius: 20px; display: grid; place-items: center; }
+  .grid img { width: 99px; filter: drop-shadow(0 10px 16px rgba(0,0,0,.5)); }
+  .grid .on { background: radial-gradient(120% 90% at 50% 60%, rgba(255,190,110,.24), rgba(255,190,110,.05) 70%); box-shadow: inset 0 0 0 1.6px var(--gold), 0 0 26px rgba(243,188,107,.16); }
+  .grid .make::before { content: ""; position: absolute; left: 50%; top: 14px; width: 92px; height: 134px; transform: translateX(-50%); border-radius: 13px 13px 11px 11px; border: 1.4px dashed rgba(243,188,107,.62); background: linear-gradient(180deg, transparent 47px, rgba(243,188,107,.5) 47px, rgba(243,188,107,.5) 48px, transparent 48px); }
+  .grid .make span { position: relative; text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--glow); padding-top: 34px; }
+  .grid .make span::before { content: "+"; display: block; font: 300 30px/1 var(--sans); margin-bottom: 4px; }
+  .grid .lock { right: 10px; top: 10px; }
+
+  /* 在哪抽 */
+  .walls { position: absolute; left: 14px; right: 14px; top: 0; display: grid; gap: 8px; }
+  .walls div { display: grid; gap: 8px; }
+  .walls .four { grid-template-columns: repeat(4, 1fr); } .walls .four i { height: 116px; }
+  .walls .three { grid-template-columns: repeat(3, 1fr); } .walls .three i { height: 103px; }
+  .walls i { position: relative; border-radius: 17px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .walls img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .walls i::after { content: ""; position: absolute; inset: 0; border-radius: 17px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(5,8,16,0) 52%, rgba(5,8,16,.74)); }
+  .walls i.on::after { box-shadow: inset 0 0 0 2.4px var(--gold); }
+  .walls span { position: absolute; z-index: 1; left: 10px; bottom: 7px; font-size: 13px; font-weight: 500; letter-spacing: .05em; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .walls .on span { color: var(--glow); }
+  .walls .lock { right: 7px; top: 7px; }
+
+  [data-p=place] .foot::before { height: 100px; }
+  [data-p=cig] .cig, [data-p=lighter] .lighter, [data-p=place] .place { display: block; }
+  [data-p=cig] .a1, [data-p=lighter] .a2, [data-p=place] .a3 { color: var(--glow); background: rgba(255,255,255,.12); font-weight: 600; }
+
+  /* 购买那一层：画在同一页上，上面还举着刚才挑的那一样 */
+  .buy { display: none; position: absolute; z-index: 10; left: 0; right: 0; top: 0; bottom: 0; }
+  [data-buy] .buy { display: block; }
+  [data-buy] .page, [data-buy] .foot, [data-buy] .name { display: none; }
+  .buy::before { content: ""; position: absolute; left: 0; right: 0; top: 250px; bottom: 0; background: linear-gradient(180deg, rgba(8,12,25,0), rgba(8,12,25,.9) 86px, #080C19 150px); }
+  .buy .close { position: absolute; right: 18px; top: 60px; width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; background: rgba(20,24,40,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); backdrop-filter: blur(14px); }
+  .buy .close svg { width: 13px; height: 13px; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; fill: none; }
+  .buy .in { position: absolute; left: 22px; right: 22px; top: 330px; }
+  .buy h1 { font: 600 34px/1.1 var(--serif); letter-spacing: .1em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .buy p { margin-top: 8px; font-size: 14px; letter-spacing: .04em; color: rgba(246,240,229,.78); }
+  .strip { margin: 20px -4px 0; height: 84px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .strip img { display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+  .strip .lt { height: 62px; margin-right: -9px; }
+  .strip .lt:last-child, .strip .cg:last-child { margin-right: 0; }
+  .strip .cg { height: 84px; margin-right: -2px; }
+  .strip .pl { width: 40px; height: 62px; object-fit: cover; border-radius: 10px; margin-left: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); filter: none; }
+  .strip div { display: flex; align-items: flex-end; }
+  .plans { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .plans i { position: relative; height: 112px; padding: 15px 16px 0; border-radius: 22px; background: linear-gradient(180deg, rgba(74,82,118,.34), rgba(24,28,46,.5)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .plans i.on { background: radial-gradient(120% 100% at 50% 0, rgba(255,190,110,.26), rgba(255,190,110,.06) 75%); box-shadow: inset 0 0 0 1.8px var(--gold), 0 0 26px rgba(243,188,107,.16); }
+  .plans span { display: block; font-size: 14px; letter-spacing: .1em; color: rgba(246,240,229,.78); }
+  .plans b { display: block; margin-top: 3px; font: 600 33px/1.15 var(--serif); letter-spacing: .01em; }
+  .plans b em { font: 500 17px/1 var(--sans); font-style: normal; margin-right: 2px; vertical-align: 5px; }
+  .plans small { display: block; margin-top: 4px; font-size: 12.5px; letter-spacing: .04em; color: rgba(246,240,229,.6); }
+  .plans i.on span, .plans i.on small { color: var(--glow); }
+  .plans i.on::after { content: ""; position: absolute; right: 13px; top: 13px; width: 20px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, #FFD08A, #E9A24B) center / 100% no-repeat; }
+  .plans i.on::before { content: ""; position: absolute; z-index: 1; right: 19px; top: 18.5px; width: 8px; height: 4.5px; border-left: 2px solid #22150A; border-bottom: 2px solid #22150A; transform: rotate(-45deg); }
+  .go { margin-top: 16px; height: 56px; border-radius: 28px; display: grid; place-items: center; font-size: 17px; font-weight: 600; letter-spacing: .14em; color: #22150A; background: linear-gradient(180deg, #FFD08A, #E9A24B); box-shadow: 0 12px 30px rgba(233,162,75,.34), inset 0 1px 0 rgba(255,255,255,.5); }
+  .fine { margin-top: 13px; text-align: center; font-size: 12.5px; letter-spacing: .03em; color: rgba(246,240,229,.58); }
+  .links { position: absolute; left: 0; right: 0; bottom: 36px; display: flex; justify-content: center; gap: 22px; font-size: 13px; letter-spacing: .05em; color: rgba(246,240,229,.62); }
+</style>
+</head>
+<body>
+  <div class="status"><span>22:47</span><span>100%</span></div>
+  <div class="stage" id="stage"></div>
+  <div class="name"><div><b id="n"></b><small id="s"></small></div><div class="get" id="get"></div></div>
+
+  <div class="page cig">
+    <div class="shelf" id="shelf"></div><div class="floor"></div>
+    <div class="smoke"><div class="puffs" id="puffs"></div><div class="bead">爆珠</div></div>
+  </div>
+  <div class="page lighter">
+    <div class="fire"><div id="tints"></div><div class="cut"></div><div class="size" id="sizes"></div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="page place"><div class="walls" id="walls"></div></div>
+
+  <div class="foot"><div class="bar"><a class="a1">烟</a><a class="a2">打火机</a><a class="a3">在哪抽</a></div><div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.6L19 7.6"/></svg></div></div>
+
+  <div class="buy">
+    <div class="close"><svg viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12"/></svg></div>
+    <div class="in">
+      <h1>全套</h1>
+      <p>所有的烟、打火机、颜色和窗外，再加自己做。</p>
+      <div class="strip" id="strip"></div>
+      <div class="plans">
+        <i id="year"><span>一年</span><b><em>¥</em>12</b><small>一个月一块钱</small></i>
+        <i id="life"><span>永久</span><b><em>¥</em>28</b><small>买一次，一直用</small></i>
+      </div>
+      <div class="go">解锁全套</div>
+      <div class="fine" id="fine"></div>
+    </div>
+    <div class="links"><span>恢复购买</span><span>使用条款</span><span>隐私说明</span></div>
+  </div>
+
+<script>
+  const q = new URLSearchParams(location.search), p = q.get('p') || 'lighter', $ = (id) => document.getElementById(id);
+  const owned = q.get('own') === '1';
+  document.body.dataset.p = p;
+  if (q.get('buy') === '1') document.body.dataset.buy = '1';
+  const img = '../loadout/img/';
+  const padlock = '<svg viewBox="0 0 14 14"><rect x="2.6" y="6.2" width="8.8" height="6.2" rx="1.6"/><path d="M4.6 6.2V4.4a2.4 2.4 0 0 1 4.8 0v1.8"/></svg>';
+  const lock = (paid) => paid && !owned ? `<b class="lock">${padlock}</b>` : '';
+
+  // 免费的：三种普通的烟、雾面钢（火柴回来以后也算）、本色的火和烟、窗边、暗处、高铁和飞机靠窗的位子
+  const free = { cig: ['regular', 'slim', 'wide'], lighter: ['steel'], tint: ['natural'], place: ['window', 'dark', 'train', 'plane'] };
+
+  const stage = { cig: `<img class="bg" src="${img}stage-soft.webp"><img class="held" src="${img}held.webp">`, lighter: `<img class="bg" src="${img}stage-lighter.webp">`, place: `<img class="bg" src="${img}stage-place.webp">` };
+  const says = { cig: ['黑纸', '黑纸黑滤嘴，一道金线'], lighter: ['龙鳞', '点一下合上，手指拨着转'], place: ['雨夜', '同一扇窗，下着大雨'] };
+  $('stage').innerHTML = stage[p]; $('n').textContent = says[p][0]; $('s').textContent = says[p][1];
+  if (owned) $('get').remove(); else $('get').innerHTML = padlock + '解锁全套';
+
+  $('shelf').innerHTML = `<i class="make">${lock(true)}</i>` + ['regular', 'slim', 'superslim', 'wide', 'black', 'rolled', 'cigarillo', 'cigar'].map((n) => `<i class="${n === 'black' ? 'on' : ''}"><img src="${img}cg-${n}.webp"><img class="mirror" src="${img}cg-${n}.webp">${lock(!free.cig.includes(n))}</i>`).join('');
+  $('puffs').innerHTML = ['natural', 'ice', 'violet', 'rose', 'gold', 'rainbow'].map((n, i) => `<i class="${i === 0 ? 'on' : ''}"><img src="${img}sm-${n}.webp">${lock(!free.tint.includes(n))}</i>`).join('');
+
+  const flame = (n, h) => `<img src="${img}fl-${n}.webp" style="height:${h}px">`;
+  $('tints').innerHTML = ['natural', 'ice', 'emerald', 'violet', 'crimson', 'rainbow'].map((n, i) => `<i class="${i === 0 ? 'on' : ''}">${flame(n, 45)}${lock(!free.tint.includes(n))}</i>`).join('');
+  $('sizes').innerHTML = [25, 35, 47].map((h, i) => `<i class="${i === 1 ? 'on' : ''}">${flame('natural', h)}</i>`).join('');
+  $('grid').innerHTML = `<i class="make"><span>自己做</span>${lock(true)}</i>` + ['dragon', 'spectrum', 'moss', 'resin', 'steel', 'lava', 'brass', 'dew', 'mended', 'waves', 'folded'].map((n) => `<i class="${n === 'dragon' ? 'on' : ''}"><img src="${img}lt-${n}.webp">${lock(!free.lighter.includes(n))}</i>`).join('');
+
+  const W = (n, t, on) => `<i class="${on ? 'on' : ''}"><img src="${img}pl-${n}.webp"><span>${t}</span>${lock(!free.place.includes(n))}</i>`;
+  $('walls').innerHTML = `<div class="four">${W('window', '窗边')}${W('rain', '雨夜', 1)}${W('sea', '海边')}${W('dark', '暗处')}</div><div class="three">${W('train', '高铁')}${W('train-front', '司机位')}${W('train-back', '车尾')}</div><div class="three">${W('plane', '飞机')}${W('plane-front', '驾驶舱')}${W('plane-below', '往下看')}</div>`;
+
+  // 购买那一层：里面有什么，拿真的样子摆一排
+  $('strip').innerHTML = `<div>${['spectrum', 'moss', 'resin', 'lava', 'brass'].map((n) => `<img class="lt" src="${img}lt-${n}.webp">`).join('')}</div><div>${['superslim', 'black', 'rolled', 'cigar'].map((n) => `<img class="cg" src="${img}cg-${n}.webp">`).join('')}</div><div>${['rain', 'sea', 'plane-front'].map((n) => `<img class="pl" src="${img}pl-${n}.webp">`).join('')}</div>`;
+  const plan = q.get('plan') === 'year' ? 'year' : 'life';
+  $(plan).className = 'on';
+  $('fine').textContent = plan === 'year' ? '一年后自动续费，随时能在系统设置里取消。' : '只付这一次，不会续费。记录、小组件一直免费。';
+</script>
+</body>
+</html>
