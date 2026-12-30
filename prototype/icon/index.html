@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>图标效果图</title>
+<style>
+  html,body{margin:0;background:#0a0b10;color:#f6f0e5;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  body.one{background:#000}
+  body.one canvas{display:block}
+  .board{width:1200px;padding:40px 40px 48px;box-sizing:border-box}
+  h1{font-family:"Songti SC","STSong",serif;font-weight:500;font-size:30px;margin:0 0 6px;letter-spacing:2px}
+  .sub{color:#b9b2a6;font-size:15px;margin-bottom:30px}
+  .cols{display:flex;gap:30px}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center}
+  .big{width:300px;height:300px;border-radius:22.4%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+  .big canvas,.ic canvas{width:100%;height:100%;display:block}
+  .name{font-family:"Songti SC","STSong",serif;font-size:24px;margin:22px 0 6px}
+  .name b{color:#f3bc6b;font-weight:500;margin-right:8px}
+  .about{color:#b9b2a6;font-size:14px;line-height:1.6;text-align:center;width:300px;min-height:68px}
+  .pick{margin-top:6px;color:#f3bc6b;font-size:13px;letter-spacing:1px}
+  .homes{display:flex;gap:30px;margin-top:34px}
+  .home{flex:1;border-radius:26px;padding:22px 0 18px;display:flex;justify-content:center;gap:22px}
+  .home.dark{background:radial-gradient(120% 140% at 30% 0%,#2b3350 0%,#141826 55%,#0b0d14 100%)}
+  .home.light{background:linear-gradient(160deg,#e9d9c6 0%,#c9d3df 55%,#a9b8c9 100%)}
+  .app{display:flex;flex-direction:column;align-items:center;width:64px}
+  .ic{width:62px;height:62px;border-radius:14px;overflow:hidden}
+  .ph{width:62px;height:62px;border-radius:14px}
+  .dark .ph{background:rgba(255,255,255,.10)}
+  .light .ph{background:rgba(255,255,255,.55)}
+  .lbl{font-size:11px;margin-top:6px;height:14px}
+  .dark .lbl{color:#fff}
+  .light .lbl{color:#1b1b1b}
+  .row2{display:flex;gap:30px;margin-top:18px}
+  .tiny{flex:1;display:flex;justify-content:center;align-items:center;gap:14px;color:#b9b2a6;font-size:13px}
+  .tiny .ic{width:29px;height:29px;border-radius:7px}
+  .tiny .ic.s40{width:40px;height:40px;border-radius:9px}
+</style>
+</head>
+<body>
+<script>
+// 三个方向的图标：一扇亮着的窗、空心的火、那座城。都画在 1024 见方的画布上。
+const Q = new URLSearchParams(location.search)
+const GOLD = '#F3BC6B'
+
+function rnd(seed){ let s = seed>>>0; return ()=>{ s = (s*1664525+1013904223)>>>0; return s/4294967296 } }
+
+function stars(c, n, top, seed){
+  const r = rnd(seed)
+  for(let i=0;i<n;i++){
+    const x = r()*1024, y = r()*top, a = .25+r()*.6, s = .8+r()*1.8
+    c.fillStyle = `rgba(246,240,229,${a*(1-y/top*.7)})`
+    c.beginPath(); c.arc(x,y,s,0,7); c.fill()
+  }
+}
+
+function moon(c, x, y, r, cut){
+  const h = c.createRadialGradient(x,y,r*.6,x,y,r*4.2)
+  h.addColorStop(0,'rgba(246,235,214,.22)'); h.addColorStop(1,'rgba(246,235,214,0)')
+  c.fillStyle = h; c.fillRect(x-r*5,y-r*5,r*10,r*10)
+  const o = document.createElement('canvas'); o.width = o.height = Math.ceil(r*3)
+  const m = o.getContext('2d'), cx = o.width/2
+  m.fillStyle = '#F6ECD6'; m.beginPath(); m.arc(cx,cx,r,0,7); m.fill()
+  m.globalCompositeOperation = 'destination-out'
+  m.beginPath(); m.arc(cx+cut[0]*r,cx+cut[1]*r,r*cut[2],0,7); m.fill()
+  c.drawImage(o,x-cx,y-cx)
+}
+
+function vignette(c, a){
+  const v = c.createRadialGradient(512,512,380,512,512,760)
+  v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,`rgba(0,0,0,${a})`)
+  c.fillStyle = v; c.fillRect(0,0,1024,1024)
+}
+
+// 一、你的窗：近处一栋楼，一扇窗亮着
+function drawWindow(c){
+  let g = c.createLinearGradient(0,0,0,1024)
+  g.addColorStop(0,'#04060F'); g.addColorStop(.40,'#0A1330'); g.addColorStop(.62,'#172453'); g.addColorStop(1,'#25305A')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  stars(c, 46, 430, 7)
+  moon(c, 770, 210, 58, [.42,-.30,.86])
+  // 远处的楼
+  const r = rnd(11)
+  c.fillStyle = '#0F1836'
+  let x = -20
+  while(x < 1044){
+    const w = 50+r()*70, h = 70+r()*170
+    c.fillRect(x, 560-h, w, 600); x += w + r()*6
+  }
+  const r2 = rnd(23)
+  for(let i=0;i<120;i++){
+    const wx = r2()*1024, wy = 420+r2()*170
+    c.fillStyle = `rgba(255,${190+r2()*40|0},120,${.18+r2()*.35})`
+    c.fillRect(wx,wy,4,5)
+  }
+  // 地平线上一点暖光
+  g = c.createRadialGradient(512,620,40,512,620,620)
+  g.addColorStop(0,'rgba(255,176,96,.16)'); g.addColorStop(1,'rgba(255,176,96,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  // 近处这栋楼：墙几乎是黑的，窗是黑玻璃，映一点天
+  const L = 214, R = 810, T = 388
+  g = c.createLinearGradient(0,T,0,1024)
+  g.addColorStop(0,'#0B1128'); g.addColorStop(1,'#05070F')
+  c.fillStyle = g; c.fillRect(L,T,R-L,1024-T)
+  c.fillStyle = '#151E3E'; c.fillRect(L-8,T-12,R-L+16,14)    // 楼顶的檐
+  g = c.createLinearGradient(R-18,0,R,0)                      // 月光照的那条边
+  g.addColorStop(0,'rgba(60,78,130,0)'); g.addColorStop(1,'rgba(110,130,190,.45)')
+  c.fillStyle = g; c.fillRect(R-18,T,18,1024-T)
+  for(let y=T+170;y<1024;y+=190){ c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(L,y,R-L,3) }  // 每层一道缝
+  const W = 118, H = 138, cols = [262, 453, 644], rows = [440, 630, 820]
+  const lx = 453, ly = 630
+  for(const wy of rows) for(const wx of cols){
+    if(wx===lx && wy===ly) continue
+    g = c.createLinearGradient(wx,wy,wx+W,wy+H)
+    g.addColorStop(0,'#141C3A'); g.addColorStop(1,'#070B18')
+    c.fillStyle = g; c.fillRect(wx,wy,W,H)
+    c.save(); c.beginPath(); c.rect(wx,wy,W,H); c.clip()       // 玻璃上斜着一道反光
+    c.fillStyle = 'rgba(140,160,220,.07)'
+    c.beginPath(); c.moveTo(wx+W*.25,wy); c.lineTo(wx+W*.6,wy); c.lineTo(wx+W*.15,wy+H); c.lineTo(wx-W*.2,wy+H); c.fill()
+    c.restore()
+    c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(wx+W/2-2,wy,4,H)
+    c.fillStyle = '#03050C'; c.fillRect(wx-6,wy+H,W+12,9)
+  }
+  // 亮着的那扇：光洒到墙上、窗台下面
+  c.save(); c.globalCompositeOperation = 'lighter'
+  g = c.createRadialGradient(lx+W/2,ly+H/2,30,lx+W/2,ly+H/2,460)
+  g.addColorStop(0,'rgba(243,178,96,.50)'); g.addColorStop(.3,'rgba(243,160,80,.16)'); g.addColorStop(1,'rgba(243,160,80,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  g = c.createLinearGradient(0,ly+H,0,ly+H+150)
+  g.addColorStop(0,'rgba(243,170,90,.13)'); g.addColorStop(1,'rgba(243,170,90,0)')
+  c.fillStyle = g
+  c.beginPath(); c.moveTo(lx-6,ly+H); c.lineTo(lx+W+6,ly+H); c.lineTo(lx+W+50,ly+H+150); c.lineTo(lx-50,ly+H+150); c.fill()
+  c.restore()
+  // 屋里：暖光，左边拉着半扇帘子
+  g = c.createRadialGradient(lx+W*.62,ly+H*.55,6,lx+W*.55,ly+H*.5,W*1.0)
+  g.addColorStop(0,'#FFF4DA'); g.addColorStop(.4,'#FFD58E'); g.addColorStop(1,'#DE8F3E')
+  c.fillStyle = g; c.fillRect(lx,ly,W,H)
+  g = c.createLinearGradient(lx,0,lx+W*.34,0)
+  g.addColorStop(0,'rgba(170,80,30,.75)'); g.addColorStop(1,'rgba(200,110,45,.25)')
+  c.fillStyle = g; c.fillRect(lx,ly,W*.34,H)
+  for(let i=1;i<4;i++){ c.fillStyle = 'rgba(120,50,15,.25)'; c.fillRect(lx+W*.085*i,ly,2,H) }
+  c.fillStyle = 'rgba(110,50,15,.7)'; c.fillRect(lx+W/2-2,ly,4,H)   // 窗框中间那根
+  c.fillStyle = '#F2BE76'; c.fillRect(lx-6,ly+H,W+12,9)             // 窗台给照亮了
+  vignette(c,.4)
+}
+
+// 二、空燃：一团空心的火（外面一圈带侧边的火舌，里面一个小的火芯）
+function flamePath(c){
+  c.beginPath()
+  c.moveTo(528,160)
+  c.bezierCurveTo(548,262,650,330,698,432)
+  c.bezierCurveTo(742,524,744,604,728,674)
+  c.bezierCurveTo(704,782,616,850,512,850)
+  c.bezierCurveTo(400,850,300,772,296,652)
+  c.bezierCurveTo(292,560,330,486,382,430)
+  c.bezierCurveTo(388,494,408,536,444,556)
+  c.bezierCurveTo(424,430,456,290,528,160)
+  c.closePath()
+}
+function corePath(c){
+  c.beginPath()
+  c.moveTo(514,596)
+  c.bezierCurveTo(540,646,590,682,590,730)
+  c.bezierCurveTo(590,774,556,800,514,800)
+  c.bezierCurveTo(472,800,438,774,438,730)
+  c.bezierCurveTo(438,684,490,648,514,596)
+  c.closePath()
+}
+function flameBack(c){
+  let g = c.createRadialGradient(512,600,40,512,560,760)
+  g.addColorStop(0,'#1A2548'); g.addColorStop(.55,'#0B1129'); g.addColorStop(1,'#04060E')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  stars(c, 30, 1024, 5)
+  g = c.createRadialGradient(512,640,10,512,620,260)            // 里面一点暖
+  g.addColorStop(0,'rgba(255,190,110,.10)'); g.addColorStop(1,'rgba(255,190,110,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+}
+function neon(c, path, w){
+  const sg = c.createLinearGradient(0,176,0,838)
+  sg.addColorStop(0,'#FFF2CF'); sg.addColorStop(.35,'#FFD283'); sg.addColorStop(.8,'#F2A04A'); sg.addColorStop(1,'#D9793A')
+  c.lineJoin = 'round'; c.lineCap = 'round'
+  // 光：几层糊开的线叠上去，贴着线最亮、往外慢慢没了，没有硬边
+  c.save(); c.globalCompositeOperation = 'lighter'
+  for(const [k,b,a] of [[1.0,5,.6],[1.25,16,.4],[1.6,42,.24],[2.2,90,.14]]){
+    c.filter = `blur(${b*K}px)`
+    c.strokeStyle = `rgba(255,165,72,${a})`; c.lineWidth = w*k
+    path(c); c.stroke()
+  }
+  c.restore()
+  c.strokeStyle = sg; c.lineWidth = w; path(c); c.stroke()
+  c.strokeStyle = 'rgba(255,248,230,.55)'; c.lineWidth = w*.21; path(c); c.stroke()
+}
+function flameCore(c){
+  const cg = c.createLinearGradient(0,596,0,800)
+  cg.addColorStop(0,'#FFF4D8'); cg.addColorStop(1,'#FFC871')
+  c.lineJoin = 'round'
+  c.save(); c.globalCompositeOperation = 'lighter'
+  for(const [k,b,a] of [[1.0,5,.5],[1.3,16,.3],[1.8,40,.16]]){
+    c.filter = `blur(${b*K}px)`
+    c.strokeStyle = `rgba(255,190,100,${a})`; c.lineWidth = 28*k; corePath(c); c.stroke()
+  }
+  c.restore()
+  c.strokeStyle = cg; c.lineWidth = 28; corePath(c); c.stroke()
+}
+function drawFlame(c){ flameBack(c); neon(c, flamePath, 38); flameCore(c); vignette(c,.3) }
+
+// 一扇亮着的窗（暖光、左边半扇帘子、中间一根窗框、光往外洒）
+function litWindow(c, x, y, w, h, glow){
+  const cx = x+w/2, cy = y+h/2
+  c.save(); c.globalCompositeOperation = 'lighter'
+  let g = c.createRadialGradient(cx,cy,10,cx,cy,glow)
+  g.addColorStop(0,'rgba(255,190,105,.55)'); g.addColorStop(.35,'rgba(255,170,90,.18)'); g.addColorStop(1,'rgba(255,170,90,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.restore()
+  // 上面半圆的拱顶，中间一根竖的窗框
+  const arch = (k)=>{ c.beginPath(); c.moveTo(x-k,y+h+k); c.lineTo(x-k,y+w/2); c.arc(cx,y+w/2,w/2+k,Math.PI,0); c.lineTo(x+w+k,y+h+k); c.closePath() }
+  c.fillStyle = 'rgba(70,30,10,.9)'; arch(w*.07); c.fill()
+  c.save(); arch(0); c.clip()
+  g = c.createRadialGradient(x+w*.62,y+h*.6,4,x+w*.55,y+h*.55,h*.8)
+  g.addColorStop(0,'#FFF5DC'); g.addColorStop(.42,'#FFD68F'); g.addColorStop(1,'#E39744')
+  c.fillStyle = g; c.fillRect(x,y,w,h)
+  g = c.createLinearGradient(x,0,x+w*.36,0)
+  g.addColorStop(0,'rgba(170,80,30,.70)'); g.addColorStop(1,'rgba(200,110,45,.15)')
+  c.fillStyle = g; c.fillRect(x,y,w*.36,h)
+  c.fillStyle = 'rgba(110,50,15,.7)'; c.fillRect(cx-w*.03,y,w*.06,h)
+  c.restore()
+  c.fillStyle = '#F6C77E'; c.beginPath(); c.roundRect(x-w*.16,y+h+w*.07,w*1.32,w*.11,w*.04); c.fill()
+}
+
+// 结合一：火芯换成一扇亮着的窗
+function drawFlameWin(c){
+  flameBack(c); neon(c, flamePath, 38)
+  litWindow(c, 514-56, 552, 112, 172, 300)
+  vignette(c,.3)
+}
+
+// 结合二：火里面是夜空，有月亮，底下亮着一扇窗
+function drawFlameNight(c){
+  flameBack(c)
+  c.save(); flamePath(c); c.clip()
+  let g = c.createLinearGradient(0,170,0,850)
+  g.addColorStop(0,'#0B1433'); g.addColorStop(.6,'#16255A'); g.addColorStop(1,'#23336A')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  stars(c, 60, 1024, 9)
+  moon(c, 560, 452, 34, [.42,-.30,.86])
+  c.restore()
+  neon(c, flamePath, 38)
+  litWindow(c, 514-44, 608, 88, 134, 240)
+  vignette(c,.3)
+}
+
+// 结合三：火本身就是一扇窗：中间一横一竖的窗框，右下那一格亮着
+function framePath(c){
+  c.beginPath(); c.moveTo(514,608); c.lineTo(514,860); c.moveTo(270,608); c.lineTo(760,608)
+}
+function drawFlameFrame(c){
+  flameBack(c)
+  c.save(); flamePath(c); c.clip()
+  let g = c.createLinearGradient(300,170,740,850)                  // 黑玻璃，映一点天
+  g.addColorStop(0,'#16224A'); g.addColorStop(1,'#080D20')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.fillStyle = 'rgba(150,170,230,.06)'
+  for(const [x0,y0] of [[330,260],[560,300],[330,640]]){
+    c.beginPath(); c.moveTo(x0+60,y0); c.lineTo(x0+130,y0); c.lineTo(x0+30,y0+220); c.lineTo(x0-40,y0+220); c.fill()
+  }
+  // 亮着的那一格
+  c.save(); c.beginPath(); c.rect(514,608,260,260); c.clip()
+  g = c.createRadialGradient(600,720,6,600,720,230)
+  g.addColorStop(0,'#FFF5DC'); g.addColorStop(.4,'#FFD68F'); g.addColorStop(1,'#E08E3E')
+  c.fillStyle = g; c.fillRect(514,608,260,260)
+  g = c.createLinearGradient(514,0,600,0)
+  g.addColorStop(0,'rgba(170,80,30,.55)'); g.addColorStop(1,'rgba(200,110,45,0)')
+  c.fillStyle = g; c.fillRect(514,608,90,260)
+  c.restore()
+  c.restore()
+  c.save(); c.globalCompositeOperation = 'lighter'
+  g = c.createRadialGradient(610,715,20,610,715,360)
+  g.addColorStop(0,'rgba(255,180,100,.30)'); g.addColorStop(1,'rgba(255,180,100,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.restore()
+  c.save(); flamePath(c); c.clip(); neon(c, framePath, 22); c.restore()
+  neon(c, flamePath, 38)
+  vignette(c,.3)
+}
+
+// 三、那座城：App 里画的那座城，有月亮、有江
+function drawCity(c, img){
+  // 原图 1200×752，取月亮和江那一块见方的
+  const s = 700, sx = 292, sy = 52
+  c.imageSmoothingQuality = 'high'
+  c.drawImage(img, sx, sy, s, s, 0, 0, 1024, 1024)
+  // 压一点细节、把月亮和江提亮
+  c.save(); c.globalCompositeOperation = 'lighter'
+  let g = c.createRadialGradient((642-sx)/s*1024,(212-sy)/s*1024,10,(642-sx)/s*1024,(212-sy)/s*1024,160)
+  g.addColorStop(0,'rgba(246,235,214,.18)'); g.addColorStop(1,'rgba(246,235,214,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.restore()
+  // 天往夜蓝里调一点（原图偏紫），金色的灯不动
+  c.save(); c.globalCompositeOperation = 'soft-light'
+  g = c.createLinearGradient(0,0,0,1024)
+  g.addColorStop(0,'rgba(20,40,110,.85)'); g.addColorStop(.45,'rgba(20,40,110,.6)'); g.addColorStop(1,'rgba(20,40,110,.15)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.restore()
+  vignette(c,.45)
+}
+
+// —— 火加一缕烟 ——
+function cubic(P, t){
+  const u = 1-t
+  return [0,1].map(i => u*u*u*P[0][i] + 3*u*u*t*P[1][i] + 3*u*t*t*P[2][i] + t*t*t*P[3][i])
+}
+// 一缕烟：沿着几段三次曲线，一路变粗、变淡；靠近火的那头带一点暖
+function wisp(c, segs, o){
+  const pts = []
+  segs.forEach((P,si) => { for(let i=0;i<=120;i++){ const t = i/120; pts.push([...cubic(P,t), (si+t)/segs.length]) } })
+  // 每一点是一团边上自己就软的光（径向渐变），不用画布的模糊，放大了也不起块
+  const puff = (x, y, r, rgb, a) => {
+    const g = c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(.5,`rgba(${rgb},${a*.55})`); g.addColorStop(1,`rgba(${rgb},0)`)
+    c.fillStyle = g; c.beginPath(); c.arc(x,y,r,0,7); c.fill()
+  }
+  c.save()
+  for(const [x,y,t] of pts){                                   // 外面一层又宽又淡的雾
+    if(t < .2) continue
+    const r = (o.w0 + (o.w1-o.w0)*t) * 2.6
+    puff(x+14*t, y, r, '215,222,238', o.a*.10*Math.pow(1-t,1.4))
+  }
+  for(const [x,y,t] of pts){                                   // 烟本身
+    const r = (o.w0 + (o.w1-o.w0)*t) * (1 + .18*Math.sin(t*23)) * 1.7
+    const a = o.a * 1.25 * Math.pow(1-t, 1.3) * Math.min(1, t*8+.25)
+    const warm = o.warm === false ? 0 : Math.max(0, 1-t*3)
+    puff(x, y, r, [225+30*warm|0, 230, 242-90*warm|0].join(','), a)
+  }
+  c.filter = `blur(${1.2*K}px)`                                 // 当中一道细细的亮线
+  c.strokeStyle = `rgba(240,242,248,${o.a*1.4})`; c.lineWidth = 2.5; c.lineCap = 'round'
+  c.beginPath(); pts.forEach(([x,y,t],i) => { if(t>.7) return; i ? c.lineTo(x,y) : c.moveTo(x,y) }); c.stroke()
+  c.restore()
+}
+function lowered(c, fn){ c.save(); c.translate(512,622); c.scale(.8,.8); c.translate(-512,-505); fn(); c.restore() }
+// 火尖在挪下来以后的位置：(528,160) → (528-512)*.8+512, (160-505)*.8+622
+const TIP = [524.8, 346]
+
+// 一、火上一缕烟
+function drawSmokeTop(c){
+  flameBack(c)
+  wisp(c, [
+    [TIP,[523,305],[528,272],[520,240]],
+    [[520,240],[510,205],[548,180],[544,146]],
+    [[544,146],[540,118],[506,112],[514,84]],
+  ], {w0:3, w1:30, a:.17, blur:6})
+  lowered(c, ()=>{ neon(c, flamePath, 38); flameCore(c) })
+  vignette(c,.3)
+}
+
+// 二、火往上烧着烧着化成了烟：火尖那一截淡成烟，接着往上飘
+function neonFade(c, path, w){
+  // 底下这截是清楚的金色火；越往上越淡
+  const mask = (y0, y1, a0, a1) => { const g = c.createLinearGradient(0,y0,0,y1); g.addColorStop(0,a0); g.addColorStop(1,a1); return g }
+  const o = document.createElement('canvas'); o.width = o.height = c.canvas.width
+  const m = o.getContext('2d'); m.setTransform(c.getTransform())
+  const saveK = K
+  neon(m, path, w)
+  m.setTransform(1,0,0,1,0,0); m.globalCompositeOperation = 'destination-in'
+  m.fillStyle = mask(c.getTransform().f + 380*c.getTransform().d, c.getTransform().f + 600*c.getTransform().d, 'rgba(0,0,0,0)', 'rgba(0,0,0,1)')
+  m.fillRect(0,0,o.width,o.height)
+  c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = 'lighter'; c.drawImage(o,0,0); c.restore()
+  // 上面那截：糊开的白烟色，接到火尖上头的那缕烟
+  const o2 = document.createElement('canvas'); o2.width = o2.height = c.canvas.width
+  const n = o2.getContext('2d'); n.setTransform(c.getTransform())
+  n.lineJoin = 'round'; n.lineCap = 'round'
+  n.filter = `blur(${7*saveK}px)`; n.strokeStyle = 'rgba(232,236,246,.5)'; n.lineWidth = w*1.25; path(n); n.stroke()
+  n.filter = `blur(${2*saveK}px)`; n.strokeStyle = 'rgba(240,242,250,.35)'; n.lineWidth = w*.35; path(n); n.stroke()
+  n.setTransform(1,0,0,1,0,0); n.filter = 'none'; n.globalCompositeOperation = 'destination-in'
+  const T = c.getTransform(), Y = v => T.f + v*T.d
+  const g = n.createLinearGradient(0,Y(150),0,Y(620))
+  g.addColorStop(0,'rgba(0,0,0,.9)'); g.addColorStop(.55,'rgba(0,0,0,.8)'); g.addColorStop(1,'rgba(0,0,0,0)')
+  n.fillStyle = g; n.fillRect(0,0,o2.width,o2.height)
+  c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = 'screen'; c.drawImage(o2,0,0); c.restore()
+}
+function drawSmokeTurn(c){
+  flameBack(c)
+  wisp(c, [
+    [[TIP[0],TIP[1]+10],[523,300],[530,268],[520,236]],
+    [[520,236],[510,200],[550,176],[544,142]],
+    [[544,142],[540,114],[506,108],[514,80]],
+  ], {w0:9, w1:32, a:.17, blur:7, warm:false})
+  lowered(c, ()=>{ neonFade(c, flamePath, 38); flameCore(c) })
+  vignette(c,.3)
+}
+
+// 三、刚吹灭：火只剩一圈淡淡的余光，火芯还红着，冒一缕烟
+function drawSmokeOut(c){
+  flameBack(c)
+  lowered(c, ()=>{
+    c.save(); c.globalAlpha = .3; neon(c, flamePath, 30); c.restore()
+  })
+  // 火芯：一点暗红的余烬
+  const ex = 512, ey = 622+(730-505)*.8
+  c.save(); c.globalCompositeOperation = 'lighter'
+  let g = c.createRadialGradient(ex,ey,4,ex,ey,170)
+  g.addColorStop(0,'rgba(255,150,70,.55)'); g.addColorStop(.3,'rgba(255,110,50,.16)'); g.addColorStop(1,'rgba(255,110,50,0)')
+  c.fillStyle = g; c.fillRect(0,0,1024,1024)
+  c.restore()
+  g = c.createRadialGradient(ex,ey-8,2,ex,ey,30)
+  g.addColorStop(0,'#FFE2B0'); g.addColorStop(.5,'#FF9A4A'); g.addColorStop(1,'rgba(200,70,30,0)')
+  c.fillStyle = g; c.beginPath(); c.arc(ex,ey,30,0,7); c.fill()
+  wisp(c, [
+    [[ex,ey-14],[514,760],[504,720],[512,680]],
+    [[512,680],[524,620],[566,580],[548,520]],
+    [[548,520],[528,450],[456,420],[474,340]],
+    [[474,340],[490,270],[560,240],[548,160]],
+  ], {w0:3, w1:48, a:.2, blur:6})
+  vignette(c,.3)
+}
+
+const DRAW = { window: drawWindow, flame: drawFlame, city: drawCity, flameWin: drawFlameWin, flameNight: drawFlameNight, flameFrame: drawFlameFrame, smokeTop: drawSmokeTop, smokeTurn: drawSmokeTurn, smokeOut: drawSmokeOut }
+let cityImg = null, K = 1
+function paint(cv, kind){
+  const c = cv.getContext('2d'); K = cv.width/1024
+  c.save(); c.scale(cv.width/1024, cv.height/1024)
+  DRAW[kind](c, cityImg); c.restore()
+}
+function canvas(kind, px){ const cv = document.createElement('canvas'); cv.width = cv.height = px; paint(cv, kind); return cv }
+
+function board(){
+  const SETS = {
+    first: { title: '图标 · 三个方向', mark: 'window', kinds: [
+      ['window','你的窗','近处一栋楼，夜里只有一扇窗亮着。<br>每忍住一次，城里亮一扇你的窗。'],
+      ['flame','空燃','一团空心的火：烧着，但里面是空的。<br>就是名字的意思。'],
+      ['city','那座城','App 里那座城本身：月亮、江、两岸的灯。<br>跟记录页、小组件是同一幅。'] ] },
+    mix: { title: '图标 · 空燃加上你的窗', mark: 'flameNight', kinds: [
+      ['flameWin','火芯是一扇窗','空心的火，当中亮着的不是火芯，<br>是一扇拱顶的窗。'],
+      ['flameNight','火里是夜','火里面是窗外的夜：星星、月亮，<br>底下亮着一扇窗。'],
+      ['flameFrame','火就是一扇窗','火就是一扇拱顶的窗：火尖是顶上那片玻璃，<br>底下两扇，右边那扇亮着。'] ] },
+  }
+  SETS.smoke = { title: '图标 · 空燃加一缕烟', mark: 'smokeTurn', kinds: [
+      ['smokeTop','火上一缕烟','空心的火照旧，<br>火尖上头升起一缕烟。'],
+      ['smokeTurn','烧成了烟','火往上烧，烧着烧着就淡成了烟，<br>空的，只剩一缕往上飘。'],
+      ['smokeOut','刚吹灭','火吹灭了，只剩一圈淡淡的余光，<br>火芯还红着，冒一缕烟。'] ] }
+  const SET = SETS[Q.get('set') || 'smoke'], KINDS = SET.kinds
+  const b = document.createElement('div'); b.className = 'board'
+  b.innerHTML = `<h1>${SET.title}</h1><div class="sub">上面是大图（App Store 里看到的样子），下面是放在桌面上的真实大小：深色、浅色壁纸各一排，最底下是设置里、通知里那么小。</div>`
+  const cols = document.createElement('div'); cols.className = 'cols'
+  for(const [k,n,a] of KINDS){
+    const col = document.createElement('div'); col.className = 'col'
+    const big = document.createElement('div'); big.className = 'big'; big.appendChild(canvas(k,600))
+    col.appendChild(big)
+    col.insertAdjacentHTML('beforeend', `<div class="name">${k===SET.mark?'<b>推荐</b>':''}${n}</div><div class="about">${a}</div>`)
+    cols.appendChild(col)
+  }
+  b.appendChild(cols)
+  for(const tone of ['dark','light']){
+    const homes = document.createElement('div'); homes.className = 'homes'
+    for(const [k] of KINDS){
+      const h = document.createElement('div'); h.className = 'home '+tone
+      for(let i=0;i<4;i++){
+        const a = document.createElement('div'); a.className = 'app'
+        if(i===1){ const ic = document.createElement('div'); ic.className = 'ic'; ic.appendChild(canvas(k,180)); a.appendChild(ic); a.insertAdjacentHTML('beforeend','<div class="lbl">空燃</div>') }
+        else a.innerHTML = '<div class="ph"></div><div class="lbl"></div>'
+        h.appendChild(a)
+      }
+      homes.appendChild(h)
+    }
+    b.appendChild(homes)
+  }
+  const row = document.createElement('div'); row.className = 'row2'
+  for(const [k] of KINDS){
+    const t = document.createElement('div'); t.className = 'tiny'
+    const a = document.createElement('div'); a.className = 'ic s40'; a.appendChild(canvas(k,120))
+    const s = document.createElement('div'); s.className = 'ic'; s.appendChild(canvas(k,90))
+    t.append(a, s); t.insertAdjacentHTML('beforeend','<span>通知、设置里</span>')
+    row.appendChild(t)
+  }
+  b.appendChild(row)
+  document.body.appendChild(b)
+}
+
+const img = new Image()
+img.onload = ()=>{
+  cityImg = img
+  const one = Q.get('one')
+  if(one){ document.body.className = 'one'; document.body.appendChild(canvas(one, +(Q.get('px')||1024))) }
+  else board()
+}
+img.src = Q.get('cityimg') || '../../app/City.xcassets/CityMoon.imageset/CityMoon.jpg'
+</script>
+</body>
+</html>

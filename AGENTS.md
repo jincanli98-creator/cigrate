@@ -272,7 +272,12 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 
 - **商标没查过**。App 已经在 App Store Connect 建好了（名称 NotACig，bundle ID `com.notacig.app`，
   对应 `app/gen_project.py` 里的 `BUNDLE_ID`，**不能再改**）。第一个 TestFlight 版本 0.1 (2) 是 2026-12-12 传的。
-- **图标**：`Assets.xcassets/AppIcon.appiconset/icon.png` 是占位的。
+- **图标**（2026-12-30 定的）：「烧成了烟」：夜蓝底上一团空心的金色火，下半截是火，越往上越淡，到火尖已经是一缕白烟往上飘，就是「空燃」的意思。
+  文件是 `Assets.xcassets/AppIcon.appiconset/icon.png`（1024，不透明），画法在 `prototype/icon/`。
+  用户试过三个方向（你的窗、空燃、那座城），「肯定选空燃」；把「你的窗」塞进火里他说「还不如不加」，**别再往图标里放窗**。
+  烟卷不能上图标（2.3.8：图标要按 4+ 来，哪怕 App 是 18+，烟草算不过），一缕烟可以，跟蜡烛吹灭了冒的烟一样。
+  深色、单色两种没另外配，让系统自己生成：论坛上有人报过另配了以后 iOS 17 的手机显示成深色那张、TestFlight 和商店里显示成单色那张（我们最低 iOS 17）。
+  **真手机桌面上还没看过**。
 - **上架还差什么**（2026-12-26 用户问「现在能去上架了吗」，对着苹果的规定和商店页逐样核对过）：**还不能交**。
   谁做什么、先后次序写在 `reports/上架清单.md`（只在本机）。应用里还要改的四样：
   「身体在恢复」那张的来源要点得开（世界卫生组织的网页），「一阵烟瘾通常几分钟就过去」也给个来源，再提醒一句身体上的事问医生（1.4.1）；
@@ -378,6 +383,9 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
 - `prototype/loadout/`：「换一款」三页的效果图（静止的网页，`?p=cig`、`?p=lighter`、`?p=place`；要起上面那个服务才看得到图）。
   图都是小样里画出来的真东西，在 `img/`。App 里就是照它排的（390 宽、844 高，`LoadoutPanel` 里的尺寸跟它一个数）：
   **改版式先改这里，给用户看过再动 App。**
+- `prototype/icon/`：App 图标的效果图和画法（一张静止的网页，浏览器直接打开）。`?set=smoke` 是定下来的那一轮，
+  `first`、`mix` 是前两轮没选的；`?one=smokeTurn&px=2048` 只画那一张：用 Edge 无界面截成 2048 的图，缩到 1024、转成不带透明的，
+  再把上面三百行轻轻糊一下（烟顶上很淡的雾有渐变的网点），就是 `icon.png`。
 - `prototype/`、`prototype/rain/`：早先的两个小样（Canvas 2D 的旧画面、雨夜），App 里已经不照它们了，留着参考。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面，有测试。源码直接编进 App 和小组件，不走 SPM。
   - 窗边：`CloseScene`（一根烟从自己打火到窗亮起来的整套状态；`CloseScene+Picture` 是这一帧要画什么）、`Kit`（烟和打火机长什么样、
