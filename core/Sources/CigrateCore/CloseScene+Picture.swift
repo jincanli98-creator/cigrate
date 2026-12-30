@@ -215,9 +215,9 @@ extension CloseScene {
 
     /// 盒子站好了的时候在哪：没点着的时候在烟的下边，侧着一点；举起来看的时候在露出来的那半截正中，点着看的时候给右边那根让一点地方。
     private func boxInPlace() -> Grip {
-        let isShown = raised.y > 0, low = K.ss(0, 1, lowered), z: Double = isShown ? 21 * showFar : Self.deep
+        let isShown = raised.y > 0, low = K.ss(0, 1, lowered), z: Double = isShown ? 22 * showFar : Self.deep
         let x: Double = isShown ? 14 * low : Matchbox.place.x
-        let y: Double = isShown ? room * K.mix(0.64, 0.57, low) : Matchbox.place.y
+        let y: Double = isShown ? room * K.mix(0.64, 0.615, low) : Matchbox.place.y
         let middle = V3(x / K.focal * z, (y - 422) / K.focal * z, z)
         let axes = Self.axes(pitch: boxPitch, yaw: boxYaw, roll: isShown ? 0 : 0.02)
         return Grip(origin: middle, x: axes.x, y: axes.y, z: axes.z, wick: middle, lean: 0,
@@ -250,9 +250,10 @@ extension CloseScene {
         return box
     }
 
-    /// 抽屉推出来几厘米：火柴抽出来以后退回去一点。
+    /// 抽屉推出来几厘米：头一根抽出来以后退回去一点，就停在那儿，再抽的从那儿抽。举着看的一直退着，不然顶上够得到手机的小岛。
     var slid: Double {
-        Matchbox.slide * lid * (1 - 0.40 * K.ss(0.5, 1, stick.out))
+        let back: Double = stick.used > 0 || raised.y > 0 ? 1 : K.ss(0.5, 1, stick.out)
+        return Matchbox.slide * lid * (1 - 0.40 * back)
     }
 
     /// 盒边的擦皮划得着的一段，火柴头挨着它的时候在画面上哪：上头、下头。举着看的时候盒子在转，用转到右手边的那一面。

@@ -1173,6 +1173,30 @@ struct CloseSceneTests {
         #expect(scrape(&scene).contains(.matchLit))
     }
 
+    /// 换一根、放回去、合上，抽屉都是一点一点地走，不会忽然跳一截；合严了再推开，又是满满一盒。
+    @Test func theDrawerNeverJumps() {
+        var scene = holdingAMatch()
+        func watch(_ seconds: Double) {
+            for _ in 0..<Int(seconds * 60) {
+                let was = scene.slid, had = scene.stick.used
+                run(&scene, 1.0 / 60)
+                #expect(abs(scene.slid - was) < 0.25)
+                #expect(had == 0 || scene.stick.used > 0 || scene.slid < 0.05)
+            }
+        }
+        scrape(&scene)
+        run(&scene, 0.5)
+        scene.shake()
+        watch(2.5)
+        #expect(scene.stick.used == 1 && scene.stick.out == 1 && scene.lid > 0.95)
+        scene.shake()
+        watch(1.5)
+        #expect(scene.lid < 0.02 && scene.stick.out == 0 && scene.stick.used == 0)
+        scene.shake()
+        watch(1.5)
+        #expect(scene.stick.used == 0 && scene.stick.out == 1 && scene.lid > 0.95)
+    }
+
     /// 甩一下（点一下）着着的火柴是甩灭，盒子还开着，接着又抽出来一根；手上那根没着的时候甩，是放回去、合上。
     @Test func aBurningMatchIsShakenOut() {
         var scene = holdingAMatch()
@@ -1251,7 +1275,23 @@ struct CloseSceneTests {
         var events = run(&scene, 3)
         #expect(events.filter { $0 == .matchLit }.count == 1 && !events.contains(.boxOpen))
         #expect(scene.flame > 0.9 && scene.phase == .waiting && scene.hint == .none)
-        run(&scene, 30)
+        /// 盒子和推开的抽屉最高到哪、最低到哪。
+        func ends() -> (top: Double, foot: Double) {
+            let box = scene.matchbox(), half = Matchbox.half
+            var top = 844.0, foot = 0.0
+            for side in [-half.x, half.x] {
+                for back in [-half.z, half.z] {
+                    top = min(top, box.spot(V3(side, half.y + scene.slid, back)).y)
+                    foot = max(foot, box.spot(V3(side, -half.y, back)).y)
+                }
+            }
+            return (top, foot)
+        }
+        // 自己慢慢地转着，转到哪一面都不钻到手机的小岛后头去，底下也不压着名字
+        for _ in 0..<30 {
+            run(&scene, 1)
+            #expect(ends().top > 49 && ends().foot < 320)
+        }
         #expect(scene.flame > 0.9 && scene.charred <= 0.5)
         let frame = scene.frame(), fire = frame.flameSpot, box = K.spot(scene.matchbox().origin)
         #expect(fire.x > box.x + 80 && fire.x < 180 && fire.y > 60 && fire.y < 250)
@@ -1265,6 +1305,7 @@ struct CloseSceneTests {
         }
         #expect(tap() == [.matchOut])
         #expect(scene.flame < 0.01 && scene.lid > 0.95 && scene.frame().matches?.stick == nil)
+        #expect(ends().top > 49 && ends().foot < 335)
         events = tap()
         #expect(events.contains(.matchLit) && scene.flame > 0.9)
         // 放下去：跟没拿过一样

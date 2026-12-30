@@ -132,7 +132,7 @@
   /// 火柴盒：o 是套子的正中。low：收在底下几成
   function boxPose(low = 1 - ss(0, 1, S.lt)) { const [x, y, z] = axes(.13, BOX[2], .02); return { o: [BOX[0] / F * DEEP, (BOX[1] - 422) / F * DEEP + low * 12, DEEP], x, y, z, m: matOf([x, y, z]), big: MT.big }; }
   /// 抽屉推出来几厘米：火柴抽出来以后退回去一点
-  const slide = () => MT.slide * S.lid * (1 - .40 * ss(.5, 1, S.out));
+  const slide = () => MT.slide * S.lid * (1 - .40 * (S.used ? 1 : ss(.5, 1, S.out)));
   /// 侧面那条擦皮划得着的一段，火柴头挨着它的时候在画面上哪：[上头, 下头]
   const strip = () => { const b = boxPose(0); return MT.strip.map((v) => { const s = scr(inside(b, [MT.half[0], v, 0])); return [s[0] + 5, s[1]]; }); };
   /// 没碰过的时候在哪：打火机是火的根，火柴是头（挨着擦皮的上头）
@@ -289,7 +289,7 @@
   /// 火柴自己的那几样：抽屉推开了，火柴自己抽出来；要关上，先放回去再推；烧完的、甩灭的往下掉，掉没了再抽一根
   function matches(dt) {
     S.lidV += (((S.lidTo || S.out > .05 ? 1 : 0) - S.lid) * 170 - S.lidV * 21) * dt; if (S.swipe > 0) swipe(dt); if (S.flameTo && S.age > MT.lasts) putOut();
-    if (!S.spent && !S.lit) S.out = clamp(S.out + (S.lidTo && S.lid > .80 ? dt / .62 : S.lidTo ? 0 : -dt / .34)); if (S.out <= 0 && !S.lidTo && !S.lit) { S.used = 0; S.at = restAt(); }
+    if (!S.spent && !S.lit) S.out = clamp(S.out + (S.lidTo && S.lid > .80 ? dt / .62 : S.lidTo ? 0 : -dt / .34)); if (S.out <= 0 && !S.lidTo && !S.lit) { if (S.lid < .02) S.used = 0; S.at = restAt(); }
     // 着了就竖起来捏着，绕着手指转
     const was = S.tilt, h = S.hold; S.tilt += ((S.flameTo || S.spent || S.lit ? UPRIGHT : HOLD) - S.tilt) * (1 - Math.exp(-dt * 6)); if (h && S.flameTo && (h.on === 'wheel' || h.on === 'lighter')) { const d = S.tilt - was, c = Math.cos(d), n = Math.sin(d), x = S.at[0] - h.px, y = S.at[1] - h.py; S.at = [h.px + x * c - y * n, h.py + x * n + y * c]; h.dx = S.at[0] - h.px; h.dy = S.at[1] - h.py; }
     const isOut = !S.flameTo && S.age > 0 && (S.spent || S.lit) && S.lt > 0; S.wag = isOut ? Math.sin(T * 31) * .30 * (S.spent ? ss(.62, .25, S.fall) : 1) : 0;

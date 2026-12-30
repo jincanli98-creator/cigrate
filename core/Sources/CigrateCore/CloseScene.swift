@@ -1787,7 +1787,8 @@ struct CloseScene: Sendable {
         }
         if stick.out <= 0, !isLit, isShown || lidTo <= 0 {
             // 都在盒子里：再抽出来的时候从盒边的上头拿起（举着看的时候盒子在转，盒边也跟着挪）
-            if !isShown {
+            if !isShown, lid < 0.02 {
+                // 合严了才算新的一盒：还看得见抽屉的时候换，那个空会忽然补上
                 stick.used = 0
             }
             at = restAt
