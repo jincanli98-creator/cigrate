@@ -1,11 +1,13 @@
 import Foundation
 
 /// 「窗边」那个近景：这一根走到哪了。第一人称，屏幕底边就是嘴，烟从那里伸出去；
-/// 手指按住是送到嘴边吸，松手是拿开、把烟吐出来，点一下是弹灰，划着是搅烟。没点着的时候按住就是打火。
+/// 手指按住是送到嘴边吸，松手是拿开、把烟吐出来，点一下是弹灰，划着是搅烟。
+/// 没点着的时候打火机歇在右下角，自己点：翻开盖子（甩一下手机也行）、打着、拖到烟头上；点着以后它自己收下去。
+/// 爆珠点烟以前就能捏：滤嘴整段露在外面，点一下。
 ///
-/// 照小样写（prototype/close/close.js 的 S、step、down、up、flick、finish）：算法和数字一样，改一边要改另一边。
+/// 照小样写（prototype/close/close.js 的 S、step、grab、drag、drop、up、flick、finish）：算法和数字一样，改一边要改另一边。
 /// 小样里没有、只在这边的：对着手机吹气（mouthful）、松手往上一划（Exhale.push）、每个地方自己的风（draft）、
-/// 手机拿歪了（tilt）、贴在嘴边（Press.lips）、爆珠、「不对劲」（oddities）、照编号排好的见闻。
+/// 手机拿歪了（tilt）、贴在嘴边（Press.lips）、「不对劲」（oddities）、照编号排好的见闻。
 /// 这些都关着的时候，算出来的跟小样一样。
 /// 这里只算数，不碰界面：这一帧画什么在 CloseScene+Picture，画在 App 的 CloseRenderer；
 /// 该震、该响、该闪的时刻由界面拿 takeEvents() 的结果去放。
@@ -13,12 +15,12 @@ struct CloseScene: Sendable {
     enum Phase: Sendable {
         /// 还黑着：画面没准备好。
         case closed
-        /// 叼着一根没点的。
+        /// 叼着一根没点的，打火机歇在右下角。
         case waiting
-        /// 按住了，打火机凑上来。
+        /// 火着着：正往烟头上送，或者正烤着。
         case lighting
         case smoking
-        /// 抽完了：镜头推到那座城里，一扇窗亮起来。
+        /// 抽完了：在哪抽的就在哪收尾，城里亮起一扇窗，或者远处亮起一盏灯。
         case ending
     }
 
@@ -41,10 +43,10 @@ struct CloseScene: Sendable {
         case bump
         /// 使劲一吹，烟灰等不到弹就被吹散了。
         case ashBlown
-        /// 城里亮了一扇窗，是你的。
+        /// 城里亮了一扇窗，是你的（在别处抽的，是远处那盏灯）。
         case window
-        /// 雨夜：雨刷刮一趟。
-        case wiper
+        /// 打雷：远处闷闷的一阵；就在跟前的，先「咔」地裂开（Storm）。
+        case thunder, crack
     }
 
     /// 这一根吸了几口、用了多久、有几口是自己使劲吹出去的。
@@ -57,8 +59,18 @@ struct CloseScene: Sendable {
     /// 画面上那一行字该说哪一句。
     enum Hint: Equatable, Sendable {
         case none
-        /// 按住，点上。
-        case light
+        /// 点一下滤嘴，捏破爆珠。
+        case capsule
+        /// 点一下打火机，翻开盖子。
+        case lid
+        /// 再点一下，打着火（翻盖的）。
+        case strike
+        /// 按住打火机，火着着的时候移到烟头上（一松手就灭的那几种）。
+        case hold
+        /// 捏住火柴，顺着盒边一划。
+        case scrape
+        /// 火着了：按住，移到烟头上。
+        case bring
         /// 按住吸，松手吐。
         case draw
         /// 点一下，弹灰。
@@ -67,8 +79,6 @@ struct CloseScene: Sendable {
         case blow
         /// 没听到吹气：再吹一口，或者点一下屏幕。
         case tap
-        /// 点一下滤嘴，捏破爆珠。
-        case capsule
     }
 
     /// 一粒火星、一片烟灰。
@@ -132,6 +142,8 @@ struct CloseScene: Sendable {
     var plan = SightingPlan.none
     /// 哪几个动作已经会了：不用再提示。
     var learned: Set<Lesson> = []
+    /// 点着以后窗外要不要虚掉（设置里的开关，平常不虚）。
+    var softens = false
 
     // MARK: - 走到哪了
 
@@ -150,32 +162,39 @@ struct CloseScene: Sendable {
     /// 烟在手上（0）还是在嘴上（1）。
     private(set) var pose = 1.0
     private var poseSpeed = 0.0
-    /// 从底下伸上来几成；眼睛看近处几成；画面亮起来几成；抽完收下去几成；换到城里时黑几成。
+    /// 从底下伸上来几成；眼睛看近处几成；画面亮起来几成；抽完收下去几成。
     private(set) var show = -0.2
     private(set) var focus = 0.0
     private(set) var light = 1.0
     private(set) var gone = 0.0
-    private(set) var cut = 0.0
+    /// 刚打开的时候，窗外从一片光斑慢慢清楚起来：还虚着几成。
+    private(set) var veil = 0.0
     /// 弹灰、颠簸时手上那一下。
     private(set) var jerk = 0.0
     private(set) var jolt = 0.0
     /// 手指在画面的哪边：画面跟着偏一点。
     private(set) var look = V2.zero
     private var lookTo = V2.zero
-    /// 这会儿画的是哪儿（抽完以后都换到那座城）。
+    /// 这会儿画的是哪儿、坐在哪个位子看出去。
     private(set) var place = Backdrop.rooftop
-    /// 走了多少米、这会儿一秒多少米（高铁、飞机）。
+    private(set) var seat = Seat.window
+    /// 这一程走到哪了，0...1（高铁、飞机）：真的在路上照钟点，不然一根烟就是一程（Scenery.stretch）。
+    private(set) var journey = Scenery.onTheWay
+    /// 走了多少米、这会儿一秒多少米。
     private(set) var distance = 5200.0
     private(set) var speed = 0.0
 
     // 打火机
-    /// 凑上来几成；这一次打火走了几秒；烤了几成。
+    /// 从底下拿上来几成；火的根在画面上哪（跟着手指走）；火凑到烟头边上、吸过去停住了；烤了几成。
     private(set) var lifted = 0.0
-    private(set) var reach = 0.0
+    private(set) var at = V2.zero
+    private(set) var isSnapped = false
     private(set) var catching = 0.0
+    /// 没点着的时候烟往上抬了多少厘米：滤嘴整段露出来。
+    private(set) var offered = CloseScene.offering
     private(set) var lid = 0.0
     private var lidSpeed = 0.0
-    private var lidTo = 0.0
+    private(set) var lidTo = 0.0
     private(set) var flame = 0.0
     private(set) var flameTo = 0.0
     private(set) var flare = 0.0
@@ -186,12 +205,22 @@ struct CloseScene: Sendable {
     private(set) var slosh = 0.0
     private(set) var sloshSpeed = 0.0
     private(set) var bend = 0.0
-    private var litReach = 0.0
     private var lidShutAt: Double?
-    /// 火被吹灭以后，过一会儿自己再打一次。火柴灭了要放下去，重新划一根。
-    private var relightAt: Double?
-    private var isRestriking = false
+    /// 打了一下，火还要过多久才起来；0 是没在等。
+    private var fuse = 0.0
     private var blownFor = 0.0
+    /// 火柴：头贴在盒边上几成、贴在哪（从左到右）、划了多长；盒子露出来几成；这一根用过了，要换新的。
+    private(set) var onBox = 0.0
+    private(set) var along = 0.0
+    private var scraped = 0.0
+    private(set) var boxShown = 0.0
+    private var isSpent = false
+    /// 没有手指，自己来（旁白的按钮、演示）：走到第几秒了。
+    private var byItself: Double?
+    /// 手停下来多久了：隔一会儿才提一句该怎么做。
+    private var idle = 0.0
+    /// 举着打火机点给人看的时候，照它的动作走了几秒。
+    private var reach = 0.0
 
     // 手指、嘴
     private var press: Press?
@@ -215,7 +244,9 @@ struct CloseScene: Sendable {
     private(set) var pan = 0.0
     /// 卡片要出来的时候，画面往上让多少：新亮的那扇窗停在卡片上头。
     private(set) var rise = 0.0
-    /// 新亮的那扇窗亮起来几成；亮了没有；以前亮着几扇。
+    /// 不在那座城里抽完的：眼睛往远处那盏灯移过去多少。
+    private(set) var lean = V2.zero
+    /// 新亮的那扇窗（远处那盏灯）亮起来几成；亮了没有；以前亮着几扇。
     private(set) var fresh = 0.0
     private(set) var isWindowLit = false
     private(set) var windowsBefore = 0
@@ -254,6 +285,8 @@ struct CloseScene: Sendable {
     // 爆珠
     private(set) var isCapsulePopped = false
     private(set) var mint = 0.0
+    /// 滤嘴上洇开几成。
+    private(set) var popped = 0.0
 
     // 窗外
     private(set) var happening: Outside.Happening?
@@ -272,6 +305,9 @@ struct CloseScene: Sendable {
     private var visitor = 0.0
     private var recall = 0.0
     private var lateAt: Double?
+    /// 刚才那一下只蹦了火星；一共空了几下。
+    private var isDud = false
+    private var duds = 0
     private var strangeAt: Double?
     /// 火苗变了颜色几成；火苗自己的钟（变了颜色的时候停着）。
     private(set) var strange = 0.0
@@ -282,9 +318,12 @@ struct CloseScene: Sendable {
     private var events: [Event] = []
     private var dice = Mulberry(3)
     private var weather: SeededRandom
+    /// 闪电的钟从几点走起：每次打开不一样，不然头一道老在同一秒、长得也一样。
+    private var stormStart = 0.0
 
     init(seed: UInt64 = UInt64.random(in: 0...UInt64.max)) {
         weather = SeededRandom(seed: seed)
+        stormStart = Double(seed % 5000)
     }
 
     /// 手机最多算歪到多少（八十多度）：再歪就是倒过来了，不跟。
@@ -296,11 +335,20 @@ struct CloseScene: Sendable {
             case finger
             /// 手机贴在嘴边。
             case lips
-            /// 没人按，它自己来的（旁白的按钮、迟到的火）：到 until 秒松开；nil 是点着了再松。
-            case itself(until: Double?)
+            /// 没人按，它自己来的（旁白的按钮）：到 until 秒松开。
+            case itself(until: Double)
+        }
+
+        /// 按在什么上。
+        enum Aim: Sendable {
+            /// 抽着：送到嘴边。
+            case mouth
+            /// 没点着的时候：打火机、滤嘴、窗玻璃。
+            case lighter, filter, glass
         }
 
         var source: Source
+        var aim = Aim.mouth
         var start = V2.zero
         var point = V2.zero
         var held = 0.0
@@ -311,6 +359,10 @@ struct CloseScene: Sendable {
         /// 手指这一刻往上走得多快（点每秒，平滑过）。
         var lift = 0.0
         var swept: V2?
+        /// 按在打火机上的：按下去的时候它在哪、火着着没有、手指一共走了多远。
+        var from = V2.zero
+        var wasBurning = false
+        var travelled = 0.0
 
         var isFinger: Bool {
             if case .finger = source { return true }
@@ -410,9 +462,14 @@ struct CloseScene: Sendable {
         visit != nil
     }
 
-    /// 正按着吸（或者打着火）。
+    /// 正按着吸。
     var isPressed: Bool {
-        press.map { !$0.isStirring } ?? false
+        press.map { $0.aim == .mouth && !$0.isStirring } ?? false
+    }
+
+    /// 没点着，手上摆弄着打火机（火可能已经着了）。
+    private var isOffering: Bool {
+        (phase == .waiting || phase == .lighting) && !isLit
     }
 
     /// 烟含着，在等吹气。
@@ -465,17 +522,13 @@ struct CloseScene: Sendable {
     /// 那一行字。
     var hint: Hint {
         switch phase {
-        case .closed, .ending, .lighting:
+        case .closed, .ending:
             return .none
-        case .waiting:
-            guard press == nil, stand == nil else { return .none }
-            // 头一根先学会点着，爆珠等下一根再说
-            if learned.contains(.light), kit.cigarette.hasCapsule, !isCapsulePopped, !learned.contains(.capsule),
-               clock > 2.1, clock < 7.5 {
-                return .capsule
-            }
-            // 会了的人停久一点才提
-            return clock > (learned.contains(.light) ? 6 : 2.1) ? .light : .none
+        case .waiting, .lighting:
+            // 手停下来一会儿才说；正按着、火正往烟头上凑、火马上要起来的时候都不说
+            guard press == nil, stand == nil, byItself == nil, !isLit, !isSnapped, fuse <= 0, lateAt == nil, !isSpent,
+                  idle > 1.1 else { return .none }
+            return nextMove
         case .smoking:
             if let mouthful, !mouthful.hasStarted {
                 if mouthful.age > Self.blowReminder { return .tap }
@@ -486,6 +539,19 @@ struct CloseScene: Sendable {
             if puffs >= 2, ash > 0.55, !learned.contains(.ash) { return .ash }
             return .none
         }
+    }
+
+    /// 没点着的时候，接下来该做哪一步。
+    private var nextMove: Hint {
+        let kind = kit.lighter.kind
+        if flameTo <= 0, lidTo <= 0, kit.cigarette.hasCapsule, !isCapsulePopped, !learned.contains(.capsule), idle < 9 {
+            return .capsule
+        }
+        if learned.contains(kind.lesson) { return .none }
+        if flameTo > 0 { return .bring }
+        if kind == .match { return .scrape }
+        if kind.hasLid, lidTo <= 0 { return .lid }
+        return kind == .flip ? .strike : .hold
     }
 
     /// 能不能掐灭、能不能吐烟圈：那两个淡淡的按钮看它。
@@ -511,6 +577,7 @@ struct CloseScene: Sendable {
         renew()
         show = -0.9
         focus = 1
+        veil = 1
         light = 0
     }
 
@@ -534,10 +601,12 @@ struct CloseScene: Sendable {
         poseSpeed = 0
         show = -0.2
         gone = 0
-        cut = 0
         jerk = 0
         jolt = 0
         lifted = 0
+        at = restAt
+        isSnapped = false
+        offered = Self.offering
         reach = 0
         catching = 0
         lid = 0
@@ -550,8 +619,13 @@ struct CloseScene: Sendable {
         wag = 0
         bend = 0
         lidShutAt = nil
-        relightAt = nil
-        isRestriking = false
+        fuse = 0
+        onBox = 0
+        scraped = 0
+        boxShown = 0
+        isSpent = false
+        byItself = nil
+        idle = -1.3
         press = nil
         inhaled = 0
         isFull = false
@@ -562,6 +636,7 @@ struct CloseScene: Sendable {
         hardFor = 0
         isWindowLit = false
         isCapsulePopped = false
+        popped = 0
         flakeAt = nil
         damp = 0
         plan = .none
@@ -578,6 +653,8 @@ struct CloseScene: Sendable {
         visitor = 0
         recall = 0
         lateAt = nil
+        isDud = false
+        duds = 0
         strangeAt = nil
         strange = 0
         endStats = nil
@@ -585,25 +662,30 @@ struct CloseScene: Sendable {
         embers = 0
         grab = nil
         windowsBefore = scenery.resisted
-        hasMoved = false
-        move(to: scenery.place)
+        move()
         breeze = Breeze(place: place, random: &weather)
     }
 
-    /// 换了个地方：黑一下，从那边亮起来。
-    private mutating func move(to new: Backdrop) {
-        guard place != new else { return }
-        place = new
+    /// 换了个地方、换了个位子坐：黑一下，从那边亮起来。没真的在路上的高铁、飞机，每一根都从远处重新走起：
+    /// 上一根抽完，那座城都到跟前了，也黑一下（真的在路上、隔了好一阵才回来看的也一样）。
+    private mutating func move() {
+        let isFarOff = place.seats.count > 1 && abs(journey - destination) > 0.1
+        guard place != scenery.place || seat != scenery.seat || isFarOff else { return }
+        place = scenery.place
+        seat = scenery.seat
+        journey = destination
+        happening = nil
         glass.clear()
         light = 0
         focus = max(focus, 0.5)
         zoom.z = 1
         pan = 0
         rise = 0
+        lean = .zero
         fresh = 0
     }
 
-    /// 换了烟、打火机，或者换了个地方：没点着的时候马上换上。
+    /// 换了烟、打火机，或者换了个地方、换了个位子：没点着的时候马上换上。
     mutating func change(kit: Kit, scenery: Scenery) {
         let isNewKit = kit != self.kit, isNewPlace = scenery.place != place
         self.scenery = scenery
@@ -613,11 +695,13 @@ struct CloseScene: Sendable {
         }
         self.kit = kit
         windowsBefore = scenery.resisted
+        move()
         if isNewKit || isNewPlace {
-            move(to: scenery.place)
             isCapsulePopped = false
+            popped = 0
             breeze = Breeze(place: place, random: &weather)
             clock = 0
+            idle = 0
         }
     }
 
@@ -633,8 +717,24 @@ struct CloseScene: Sendable {
         lookTo = V2(K.clamp(p.x / (width / 2), -1, 1), K.clamp((p.y - 422) / 422, -1, 1))
         guard phase != .closed, phase != .ending else { return }
         if let press, press.isFinger { return }
-        begin(Press(source: .finger, start: p, point: p))
+        guard isOffering else {
+            begin(Press(source: .finger, start: p, point: p))
+            return
+        }
+        idle = 0
+        if canPinch(p) {
+            press = Press(source: .finger, aim: .filter, start: p, point: p)
+        } else if flameTo > 0 || (p.y > Self.reachable && (p.x > Self.beside || kit.lighter.kind == .match || !isGlassWet)) {
+            pickUp(at: p)
+        } else {
+            press = Press(source: .finger, aim: .glass, start: p, point: p)
+        }
     }
+
+    /// 没点着的时候，从画面多高往下算是伸手去拿打火机；再往上是窗玻璃（下雨、起雾的时候能在上面画）。
+    static let reachable = 430.0
+    /// 玻璃上有雾的时候，这条线左边也算窗玻璃：打火机歇在右边，左边留给手指擦。
+    static let beside = -30.0
 
     private mutating func begin(_ new: Press) {
         var new = new
@@ -659,10 +759,19 @@ struct CloseScene: Sendable {
         }
         lookTo = V2(K.clamp(p.x / (width / 2), -1, 1), K.clamp((p.y - 422) / 422, -1, 1))
         guard var now = press, now.isFinger else { return }
-        if now.held < 0.24, K.hypot(p.x - now.start.x, p.y - now.start.y) > 14, phase != .lighting {
-            now.isStirring = true
+        let by = V2(p.x - now.point.x, p.y - now.point.y), away: Double = K.hypot(p.x - now.start.x, p.y - now.start.y)
+        if now.aim == .lighter {
+            now.travelled += K.hypot(by.x, by.y)
+            now.point = p
+            press = now
+            scrape(by: by.x)
+            return
         }
-        let by = V2(p.x - now.point.x, p.y - now.point.y)
+        if now.aim == .mouth, now.held < 0.24, away > 14 {
+            now.isStirring = true
+        } else if now.aim == .filter, away > 30 {
+            now.aim = .glass
+        }
         if K.hypot(by.x, by.y) > 3 {
             strokes.append((p, by))
             now.point = p
@@ -702,7 +811,10 @@ struct CloseScene: Sendable {
             return
         }
         switch phase {
-        case .waiting: begin(Press(source: .itself(until: nil)))
+        case .waiting:
+            if byItself == nil {
+                byItself = 0
+            }
         case .smoking:
             if isHolding {
                 letOut()
@@ -713,7 +825,7 @@ struct CloseScene: Sendable {
         }
     }
 
-    /// 手机被甩了一下：抽着的时候弹灰；没点着的时候，手里的打火机冒上来，盖子开一下又合上。
+    /// 手机被甩了一下：抽着的时候弹灰；没点着的时候甩开（甩上）打火机的盖子，火柴的火一甩就灭。
     mutating func shake() {
         switch phase {
         case .smoking:
@@ -723,16 +835,40 @@ struct CloseScene: Sendable {
         case .waiting:
             if stand != nil {
                 stand?.isBurning.toggle()
-            } else if press == nil, visit == nil, lifted <= 0, kit.lighter.kind.hasLid {
-                visit = 0
+            } else if byItself == nil, lifted > 0.6, !isSpent {
+                idle = 0
+                sloshSpeed += 7
+                if lidTo > 0 {
+                    putOut(shutting: true)
+                } else {
+                    openLid()
+                }
             }
-        case .closed, .lighting, .ending: break
+        case .lighting:
+            guard !isLit, !isSnapped, byItself == nil, press == nil else { return }
+            putOut(shutting: true)
+        case .closed, .ending: break
         }
     }
 
     private mutating func release(_ now: Press, isCancelled: Bool = false) {
         press = nil
-        // 不管怎么松的手，吸就停了：没点着就松开的、按着变成搅烟的，都不能还算在吸（吸气声会一直响下去）
+        switch now.aim {
+        case .mouth: break
+        case .glass:
+            idle = 0
+            return
+        case .filter:
+            idle = 0
+            if !isCancelled {
+                popCapsule()
+            }
+            return
+        case .lighter:
+            letGoOfLighter(now, isCancelled: isCancelled)
+            return
+        }
+        // 不管怎么松的手，吸就停了：按着变成搅烟的，都不能还算在吸（吸气声会一直响下去）
         defer {
             if press == nil {
                 inhaled = 0
@@ -749,20 +885,7 @@ struct CloseScene: Sendable {
             if isLit {
                 phase = .smoking
                 clock = 0
-                putOut()
                 breathe(push: 0)
-            } else if holdsBackFlame, reach >= (kit.lighter.kind.moves.strikes.first ?? 9) {
-                // 迟到的火：手拿开了，过一会儿它自己着
-                lateAt = time + Self.lateBy
-                press = Press(source: .itself(until: nil))
-            } else {
-                phase = .waiting
-                clock = 0
-                putOut()
-                // 点一下常常比打火机冒上来的那一刻（0.12 秒）长一点：还是点了一下，滤嘴照样捏得破
-                if now.held < 0.3, !isCancelled {
-                    tap(now.start)
-                }
             }
         case .smoking:
             if now.isLettingOut {
@@ -777,11 +900,7 @@ struct CloseScene: Sendable {
                 let push: Double = throwsOut ? K.clamp((now.lift - 250) / 1100) : 0
                 breathe(push: push)
             }
-        case .waiting:
-            if now.held < 0.3, !isCancelled {
-                tap(now.start)
-            }
-        case .closed, .ending: break
+        case .waiting, .closed, .ending: break
         }
     }
 
@@ -796,9 +915,6 @@ struct CloseScene: Sendable {
                 tapped = (now.kind, time, V2(p.x, min(p.y, 380)))
                 return
             }
-            if place == .rain {
-                glass.sweep()
-            }
             flick()
         }
     }
@@ -809,13 +925,14 @@ struct CloseScene: Sendable {
         return tapped.sighting == now.kind && time - tapped.at < now.kind.reactionSeconds
     }
 
-    /// 点在滤嘴上（画面底下正中）、爆珠还没捏破。抽着的时候只认最底下那一截：别处点一下是弹灰。
+    /// 点在滤嘴上（画面底下正中）、爆珠还没捏破。没点着的时候滤嘴整段露着；抽着的时候只认最底下那一截：别处点一下是弹灰。
     private func canPinch(_ p: V2) -> Bool {
-        kit.cigarette.hasCapsule && !isCapsulePopped && abs(p.x) < 90 && p.y > (phase == .waiting ? 540 : 760)
+        guard kit.cigarette.hasCapsule, !isCapsulePopped else { return false }
+        return isOffering ? abs(p.x) < 58 && p.y > 590 : abs(p.x) < 90 && p.y > 760
     }
 
     mutating func popCapsule() {
-        guard phase == .waiting || phase == .smoking, stand == nil, kit.cigarette.hasCapsule, !isCapsulePopped else { return }
+        guard isOffering || phase == .smoking, stand == nil, kit.cigarette.hasCapsule, !isCapsulePopped else { return }
         isCapsulePopped = true
         jerk = 0.35
         events.append(.capsule)
@@ -874,31 +991,23 @@ struct CloseScene: Sendable {
         endStats = Stats(puffs: puffs, seconds: time - litTime, blown: blown)
         phase = .ending
         clock = 0
-        hasMoved = !isAtTown
         press = nil
         inhaled = 0
         isDrawing = false
         mouthful = nil
         phantom = 0
         borrowed = nil
-        tapped = nil
         events.append(.stub)
-        if place == .rain {
-            glass.sweep()
-        }
     }
 
-    /// 火收掉，盖子跟着合上。
-    private mutating func putOut() {
-        if flameTo > 0, lidTo <= 0 {
-            events.append(.flameOut)
-        }
-        flameTo = 0
-        relightAt = nil
-        isRestriking = false
-        if lidTo > 0, lidShutAt == nil {
-            lidShutAt = time + 0.09
-        }
+    // MARK: - 点火
+
+    /// 翻开盖子。
+    private mutating func openLid() {
+        guard kit.lighter.kind.hasLid, lidTo <= 0 else { return }
+        lidShutAt = nil
+        lidTo = 1
+        events.append(.lidOpen)
     }
 
     private mutating func shutLid() {
@@ -907,6 +1016,308 @@ struct CloseScene: Sendable {
         lidTo = 0
         events.append(.lidClose)
     }
+
+    /// 火收掉。shutting 是盖子跟着合上。没点着的话回到等着的样子；灭了的火柴不能再用，换一根。
+    private mutating func putOut(shutting: Bool) {
+        let shuts = shutting && lidTo > 0
+        if flameTo > 0, !shuts {
+            events.append(.flameOut)
+        }
+        flameTo = 0
+        fuse = 0
+        isSnapped = false
+        if shuts, lidShutAt == nil {
+            lidShutAt = time + 0.09
+        }
+        if phase == .lighting, !isLit {
+            phase = .waiting
+            clock = 0
+            idle = 0
+            isSpent = kit.lighter.kind == .match
+        }
+    }
+
+    /// 手指按在打火机上：有盖子的先翻开；开着的打一下；火着着的就是拿起来，拖着走。
+    private mutating func pickUp(at p: V2) {
+        byItself = nil
+        // 不等它自己着了，又来搓
+        lateAt = nil
+        press = Press(source: .finger, aim: .lighter, start: p, point: p, from: at, wasBurning: flameTo > 0)
+        guard flameTo <= 0, !isSpent, lifted > 0.4 else { return }
+        let kind = kit.lighter.kind
+        if kind == .match {
+            scraped = 0
+            along = K.clamp((p.x * Self.boxScale + 1.75) / 0.98, Self.edge.lowerBound, Self.edge.upperBound)
+        } else if kind.hasLid, lidTo <= 0 {
+            openLid()
+        } else {
+            strikeOnce()
+        }
+    }
+
+    /// 打一下：搓火轮的蹦一把火星，按按钮的「嗒」一声；过一小会儿火才起来。
+    private mutating func strikeOnce() {
+        let kind = kit.lighter.kind
+        lidShutAt = nil
+        events.append(.wheel)
+        if kind == .flip || kind == .plastic {
+            wheel += 1.3
+            throwSparks(kind == .plastic ? 18 : 26, spread: 1.5, from: -1.9, power: 420)
+        }
+        if holdsBackFlame {
+            // 迟到的火：只蹦火星。手拿开以后它自己着
+            isDud = true
+            duds += 1
+            return
+        }
+        fuse = kind == .flip ? 0.13 : kind == .plastic ? 0.10 : 0.05
+    }
+
+    /// 火柴头贴着盒边走：划够长就着了。
+    private mutating func scrape(by dx: Double) {
+        guard kit.lighter.kind == .match, flameTo <= 0, !isSpent, lifted > 0.4 else { return }
+        let next: Double = K.clamp(along + dx * Self.boxScale / 0.98, Self.edge.lowerBound, Self.edge.upperBound)
+        rub(to: next)
+    }
+
+    /// 火柴头挪到盒边的 next 那儿。
+    private mutating func rub(to next: Double) {
+        let moved: Double = abs(next - along)
+        along = next
+        guard onBox > 0.5, moved > 0 else { return }
+        if scraped <= 0.1, scraped + moved > 0.1 {
+            events.append(.wheel)
+        }
+        scraped += moved
+        throwSparks(2, spread: 1.6, from: -2.4, power: 240)
+        if scraped > 1.5 {
+            ignite()
+        }
+    }
+
+    /// 手从打火机上拿开了。塑料的、防风的、电弧的一松手就灭；翻盖的火还着着，点一下是合上；火柴接着烧。
+    private mutating func letGoOfLighter(_ now: Press, isCancelled: Bool) {
+        idle = 0
+        guard !isLit else { return }
+        if isDud {
+            isDud = false
+            lateAt = time + Self.lateBy
+            return
+        }
+        switch kit.lighter.kind {
+        case .plastic, .torch, .arc:
+            if flameTo > 0 || fuse > 0 {
+                putOut(shutting: false)
+            }
+        case .flip:
+            if now.wasBurning, now.travelled < 12, now.held < 0.32, !isSnapped, !isCancelled {
+                putOut(shutting: true)
+            }
+        case .match: break
+        }
+    }
+
+    /// 火着了。
+    private mutating func ignite() {
+        fuse = 0
+        flameTo = 1
+        flare = 1
+        flameAge = 0
+        blownFor = 0
+        events.append(.ignite)
+        let isMatch = kit.lighter.kind == .match
+        if isMatch {
+            throwSparks(22, spread: 3, from: -3.1, power: 300)
+        }
+        // 举着点给人看的，不算点烟
+        guard stand == nil, phase == .waiting else { return }
+        phase = .lighting
+        clock = 0
+        catching = 0
+        isSnapped = false
+        guard isMatch else { return }
+        // 从盒边上拿起来：位置接着现在的，往后跟着手指走
+        let q = K.screen(grip().wick)
+        at = V2(q.x, q.y)
+        if var now = press, now.aim == .lighter {
+            now.from = at
+            now.start = now.point
+            press = now
+        }
+    }
+
+    /// 点烟的时候火的根该在镜头里的哪儿：烟头底下。
+    func goal() -> V3 {
+        var tip = K.add(Self.mouthPoint, Self.lips, kit.cigarette.length)
+        tip.y -= offered
+        return V3(tip.x - 0.31, tip.y + kit.lighter.kind.build.gap, tip.z + 0.27)
+    }
+
+    /// 打火机歇着的时候，火的根在画面上哪。抽着的时候自己冒上来的那一回在左边，让开手里的烟。
+    var restAt: V2 {
+        let rest = kit.lighter.kind.rest
+        return visit == nil ? V2(rest.x, rest.y) : V2(-88, 604)
+    }
+
+    /// 点火：打火机跟着手指走；火凑到烟头边上就吸过去停住，烤一会儿就着；点着以后它自己灭了火、合上盖子收下去。
+    private mutating func kindle(_ dt: Double) {
+        let kind = kit.lighter.kind
+        if isOffering, byItself != nil {
+            playItself(dt)
+        }
+        idle += dt
+        if fuse > 0 {
+            fuse -= dt
+            if fuse <= 0 {
+                ignite()
+            }
+        }
+        if let due = lateAt, time >= due {
+            lateAt = nil
+            if phase == .waiting, flameTo <= 0, lidTo > 0 {
+                ignite()
+                reveal(.lateFlame)
+            }
+        }
+        let g = K.screen(goal()), aim = V2(g.x, g.y)
+        let isHot = flame > 0.5 && flameTo > 0 && (kind != .match || flameAge > 0.3)
+        var to = restAt, pace = 5.0, isHeld = false
+        if isOffering, var now = press, now.aim == .lighter {
+            if kind == .match, flameTo > 0 {
+                // 捏着杆子：火头慢慢挪到手指上头一点
+                now.from = V2(K.go(now.from.x, now.start.x + 8, 7, dt), K.go(now.from.y, now.start.y - 86, 7, dt))
+                press = now
+            }
+            let x: Double = now.from.x + now.point.x - now.start.x, y: Double = now.from.y + now.point.y - now.start.y
+            to = V2(K.clamp(x, 34 - width / 2, width / 2 - 26), K.clamp(y, 300, 720))
+            pace = 28
+            isHeld = true
+        } else if byItself != nil, flameTo > 0, flameAge > 0.15 {
+            to = aim
+            pace = 6.5
+        }
+        if phase == .lighting, !isLit {
+            let off: Double = K.hypot(to.x - aim.x, to.y - aim.y)
+            if !isSnapped, isHot, off < 66 {
+                isSnapped = true
+            } else if isSnapped, isHeld, off > 115 {
+                isSnapped = false
+            }
+        }
+        if isSnapped || (isLit && lifted > 0 && visit == nil) {
+            to = aim
+            pace = 11
+        }
+        let before = at
+        at = V2(K.go(at.x, to.x, pace, dt), K.go(at.y, to.y, pace, dt))
+        if lifted <= 0 {
+            at = restAt
+        } else {
+            // 拿着走的时候，塑料壳里的液体跟着晃
+            let rush: Double = (at.x - before.x) / dt
+            sloshSpeed -= K.clamp(rush * 0.1, -30, 30) * dt
+        }
+        if isOffering {
+            let isTouching = phase == .lighting && isHot && K.hypot(at.x - aim.x, at.y - aim.y) < 24
+            let gain: Double = isTouching ? 1 / (1.05 * kit.cigarette.light) : -0.5
+            catching = max(0, catching + gain * dt)
+            if catching >= 1 {
+                lightUp()
+            } else if phase == .lighting, kind == .match, flameAge > 9.5 {
+                // 火柴烧到头了
+                putOut(shutting: false)
+            } else if phase == .lighting, press == nil, idle > Self.unattended {
+                // 打着了放在一边，人走开了：自己合上（着着火的时候屏幕不会自己熄）
+                putOut(shutting: true)
+            }
+        }
+        if isLit, strangeAt == nil {
+            retire()
+        }
+        onBox = K.go(onBox, kind == .match && flameTo <= 0 && !isSpent && (isHeld || byItself != nil) ? 1 : 0,
+                     flameTo > 0 ? 9 : 14, dt)
+        if onBox < 0.002 {
+            onBox = 0
+        }
+        boxShown = K.go(boxShown, kind == .match && flameTo <= 0 && isOffering ? 1 : 0, 4, dt)
+        let high: Double = phase == .waiting || phase == .closed ? Self.offering : isOffering ? Self.offering * 0.3 : 0
+        offered = K.go(offered, high, isLit ? 1.5 : 3.2, dt)
+        popped = K.go(popped, isCapsulePopped ? 1 : 0, 3.2, dt)
+    }
+
+    /// 烟头着了。手指还按着的话，接着就是头一口。
+    private mutating func lightUp() {
+        isLit = true
+        heat = 0.8
+        ash = 0.24
+        litTime = time
+        byItself = nil
+        events.append(.cigLit)
+        if var now = press, now.aim == .lighter {
+            now.aim = .mouth
+            now.held = 0.3
+            now.isStirring = false
+            press = now
+        }
+    }
+
+    /// 点着了，打火机没事了：灭火、合盖、收下去。没按着的话，头一口自己吐出来。
+    private mutating func retire() {
+        let past: Double = time - litTime
+        if past > 0.7, flameTo > 0 {
+            flameTo = 0
+            if lidTo <= 0 {
+                events.append(.flameOut)
+            }
+        }
+        if past > 0.95, visit == nil {
+            shutLid()
+        }
+        if phase == .lighting, !isPressed, past > 0.9 {
+            phase = .smoking
+            clock = 0
+            breathe(push: 0)
+        }
+    }
+
+    /// 没有手指，自己来：到了几秒开盖、几秒打一下，火着了就往烟头上送；火柴自己顺着盒边划过去。
+    private mutating func playItself(_ dt: Double) {
+        guard let a = byItself, lifted > 0.9, !isSpent else { return }
+        let b: Double = a + dt, kind = kit.lighter.kind
+        byItself = b
+        func pass(_ x: Double) -> Bool {
+            a <= x && b > x
+        }
+        guard flameTo <= 0 else { return }
+        if kind == .match {
+            if a == 0 {
+                scraped = 0
+                along = Self.edge.lowerBound
+            }
+            if b > 0.30 {
+                rub(to: K.mix(Self.edge.lowerBound, Self.edge.upperBound, K.ss(0.30, 0.56, b)))
+            }
+            return
+        }
+        if kind.hasLid, pass(0.30) {
+            openLid()
+        }
+        if pass(kind.hasLid ? 0.85 : 0.45) {
+            strikeOnce()
+            if isDud {
+                isDud = false
+                lateAt = time + Self.lateBy
+            }
+        }
+    }
+
+    /// 打着了火、手拿开这么多秒没再碰：火自己灭。
+    static let unattended = 25.0
+    /// 没点着的时候烟往上抬多少厘米。
+    static let offering = 1.1
+    /// 火柴盒边上那一道擦皮从哪到哪；画面上的一个点在那儿是多少厘米。
+    static let edge = -2.1...2.2
+    private static let boxScale = 15.1 / K.focal
 
     // MARK: - 弹灰
 
@@ -967,7 +1378,7 @@ struct CloseScene: Sendable {
         let grip = self.grip(), q = K.screen(K.add(grip.wick, grip.y, 0.05)), isMatch = kit.lighter.kind == .match
         for _ in 0..<n {
             let a: Double = from + dice() * spread, v: Double = power * (0.3 + dice())
-            let x: Double = q.x + (isMatch ? 0 : 26) + dice() * 8
+            let x: Double = q.x + (isMatch ? 0 : 18) + dice() * 8
             let vx: Double = cos(a) * v - (isMatch ? -60 : 130), vy: Double = sin(a) * v
             let life: Double = 0.10 + dice() * 0.26, r: Double = 0.7 + dice() * 0.8
             bits.append(Bit(x: x, y: q.y - 6, vx: vx, vy: vy, g: 700, life: life, isHot: true, r: r, isStreak: true))
@@ -990,9 +1401,33 @@ struct CloseScene: Sendable {
             left -= dt
         }
         if isGlassWet {
-            glass.step(frameSeconds, busy: place == .rain ? 34 : 15, width: width)
-            if glass.hasSetOff {
-                events.append(.wiper)
+            glass.step(frameSeconds, busy: place == .rain ? 26 : 13, width: width)
+            roar()
+        }
+    }
+
+    /// 正打着的那一道闪电：碰上的那件小事是打闪的，就在眼前；下雨的时候隔一阵自己也来一道。
+    var strike: Storm.Strike? {
+        if let now = happening, now.kind == .lightning {
+            return Storm.Strike(seed: now.seed * 3.1 + 2, age: now.time, far: 0, isOnce: isCalm)
+        }
+        guard isGlassWet else { return nil }
+        var far = Storm.strike(at: time + stormStart, isWild: place == .rain)
+        far?.isOnce = isCalm
+        return far
+    }
+
+    /// 打雷：闪电过后，那一声才传到。
+    private mutating func roar() {
+        if let now = happening, now.kind == .lightning {
+            let due = Storm.delay(far: 0)
+            if now.time >= due, now.time - frameSeconds < due {
+                events.append(.crack)
+            }
+        } else {
+            let now: Double = time + stormStart
+            if let far = Storm.heard(from: now - frameSeconds, to: now, isWild: place == .rain) {
+                events.append(far < 0.45 ? .crack : .thunder)
             }
         }
     }
@@ -1005,16 +1440,7 @@ struct CloseScene: Sendable {
         settle(dt)
         letGo()
         showOff(dt)
-        if phase == .waiting, isPressed, (press?.held ?? 0) > 0.12, lifted < 0.05, raised.y <= 0 {
-            phase = .lighting
-            clock = 0
-            reach = 0
-            catching = 0
-            flameAge = 0
-        }
-        if phase == .lighting {
-            strike(dt)
-        }
+        kindle(dt)
         workLighter(dt)
         smoke(dt)
         turnEyes(dt)
@@ -1026,8 +1452,22 @@ struct CloseScene: Sendable {
         moveBits(dt)
     }
 
+    /// 这一程该走到哪了：真的在路上照钟点；不然一根烟就是一程，烟烧掉几成就走了几成。
+    private var destination: Double {
+        guard !scenery.isOnTrip else { return scenery.progress }
+        let way = Scenery.stretch(seat), share: Double = K.clamp(burnt / (kit.cigarette.length * 0.5))
+        return K.mix(way.lowerBound, way.upperBound, share)
+    }
+
     private mutating func travel(_ dt: Double) {
-        speed = place == .plane ? 240 : 82 * (1 - 0.8 * K.ss(0.94, 1, scenery.progress))
+        journey = K.go(journey, destination, 0.5, dt)
+        if place == .plane {
+            // 往下看的时候，抽完了地面慢慢停住：脚底下亮起来的那扇窗才不会跟着跑掉
+            let isStopping = phase == .ending && seat == .below
+            speed = 240 * (isStopping ? 1 - 0.97 * K.ss(0.4, 3.4, clock) : 1)
+        } else {
+            speed = 82 * (1 - 0.8 * K.ss(0.94, 1, journey))
+        }
         distance += speed * dt
     }
 
@@ -1051,14 +1491,8 @@ struct CloseScene: Sendable {
 
     /// 自己来的那一下，到时候松开。
     private mutating func letGo() {
-        guard let now = press, case .itself(let until) = now.source else { return }
-        if let until {
-            if time >= until {
-                release(now)
-            }
-        } else if phase == .lighting, isLit, reach > litReach + 1.0 {
-            release(now)
-        }
+        guard let now = press, case .itself(let until) = now.source, time >= until else { return }
+        release(now)
     }
 
     // MARK: 举起来看
@@ -1071,12 +1505,15 @@ struct CloseScene: Sendable {
                 turn = .zero
                 spin = 0
             }
+            byItself = nil
+            lateAt = nil
             if let now = press, now.isFinger {
                 press = nil
             }
             room = new.room
         } else {
             clock = 0
+            idle = 0
         }
         grab = nil
         stand = new
@@ -1095,11 +1532,15 @@ struct CloseScene: Sendable {
         flame = 0
         flameTo = 0
         flameAge = 0
+        fuse = 0
+        lateAt = nil
+        isSpent = false
         lid = 0
         lidSpeed = 0
         lidTo = 0
         lidShutAt = nil
         raised.y *= 0.4
+        lifted = 0
     }
 
     private mutating func showOff(_ dt: Double) {
@@ -1107,7 +1548,9 @@ struct CloseScene: Sendable {
         func climb(_ x: Double, _ isUp: Bool) -> Double {
             K.clamp(x + (isUp ? dt / 0.55 : -dt / 0.4))
         }
-        raised = V2(climb(raised.x, now?.item == .cigarette), climb(raised.y, now?.item == .lighter))
+        // 打火机：歇在边上的那个先收下去，再举到眼前来
+        raised = V2(climb(raised.x, now?.item == .cigarette),
+                    climb(raised.y, now?.item == .lighter && (raised.y > 0 || lifted <= 0)))
         guard raised != .zero || now != nil else {
             lowered = 0
             embers = 0
@@ -1127,61 +1570,18 @@ struct CloseScene: Sendable {
         }
         if burns, now?.item == .lighter {
             if raised.y > 0.55 {
-                work(dt, holdsBack: false)
+                work(dt)
             }
-        } else if phase == .waiting, visit == nil, flameTo > 0 || lidTo > 0 || reach > 0 {
-            putOut()
+        } else if phase == .waiting, flameTo > 0 || lidTo > 0 || reach > 0 || fuse > 0 {
+            putOut(shutting: true)
             reach = 0
         }
     }
 
     // MARK: 打火
 
-    /// 按住以后，照这一类打火机的动作一步一步来：开盖、搓、着了、把烟头烤红。
-    private mutating func strike(_ dt: Double) {
-        guard !isRestriking else { return }
-        let holdsBack = holdsBackFlame
-        work(dt, holdsBack: holdsBack)
-        if let due = lateAt, time >= due {
-            lateAt = nil
-            if flameTo == 0 {
-                ignite()
-                reveal(.lateFlame)
-            }
-        }
-        if let again = relightAt, time >= again {
-            // 刚才被吹灭了，还按着：再打一下
-            relightAt = nil
-            events.append(.wheel)
-            throwSparks(16, spread: 1.5, from: -1.9, power: 380)
-            ignite()
-        }
-        if flame > 0.7, kit.lighter.kind != .match || reach > 1.1 {
-            catching += dt / (1.05 * kit.cigarette.light)
-        }
-        if catching >= 1, !isLit {
-            isLit = true
-            heat = 0.8
-            ash = 0.24
-            litReach = reach
-            litTime = time
-            events.append(.cigLit)
-        }
-        if isLit, strangeAt == nil {
-            if reach > litReach + 1.1, flameTo > 0 {
-                flameTo = 0
-                if lidTo <= 0 {
-                    events.append(.flameOut)
-                }
-            }
-            if reach > litReach + 1.4 {
-                shutLid()
-            }
-        }
-    }
-
-    /// 打火机往下走 dt 秒：到了时候就开盖、搓、按、划，最后着了。holdsBack 是火迟迟不来的那一次。
-    private mutating func work(_ dt: Double, holdsBack: Bool) {
+    /// 举着打火机点给人看：照这一类的动作一步一步来，到了时候就开盖、搓、按，最后着了。
+    private mutating func work(_ dt: Double) {
         let kind = kit.lighter.kind, moves = kind.moves, a = reach
         reach += dt
         let b = reach
@@ -1190,47 +1590,21 @@ struct CloseScene: Sendable {
             return a < x && b >= x
         }
         if pass(moves.open) {
-            lidTo = 1
-            events.append(.lidOpen)
+            openLid()
         }
-        // 迟到的火：头两下只蹦火星；还按着的话再搓两下，第四下照常着。手已经拿开了就不再搓
-        var strikes = moves.strikes
-        if holdsBack {
-            strikes = lateAt == nil ? strikes + [Self.thirdStrike, Self.fourthStrike] : []
-        }
-        for x in strikes where pass(x) {
+        for x in moves.strikes where pass(x) {
             wheel += 1.3
             events.append(.wheel)
             throwSparks(kind == .plastic ? 18 : 26, spread: 1.5, from: -1.9, power: 420)
         }
-        if pass(moves.press) {
+        if pass(moves.press) || pass(moves.scrape) {
             events.append(.wheel)
         }
-        if let from = moves.scrape {
-            if pass(from) {
-                events.append(.wheel)
-            }
-            if b > from, b < moves.on, dice() < dt * 60 {
-                throwSparks(3, spread: 1.6, from: -2.4, power: 260)
-            }
+        if let from = moves.scrape, b > from, b < moves.on, dice() < dt * 60 {
+            throwSparks(3, spread: 1.6, from: -2.4, power: 260)
         }
-        if holdsBack {
-            if lateAt == nil, pass(Self.fourthStrike) {
-                ignite()
-            }
-        } else if pass(moves.on) {
+        if pass(moves.on) {
             ignite()
-        }
-    }
-
-    private mutating func ignite() {
-        flameTo = 1
-        flare = 1
-        flameAge = 0
-        blownFor = 0
-        events.append(.ignite)
-        if kit.lighter.kind == .match {
-            throwSparks(22, spread: 3, from: -3.1, power: 300)
         }
     }
 
@@ -1239,11 +1613,15 @@ struct CloseScene: Sendable {
         if let shut = lidShutAt, time >= shut {
             shutLid()
         }
-        var isUp = phase == .lighting && !isRestriking && !(isLit && reach > litReach + 1.6 && strangeAt == nil)
-        if isRestriking, lifted <= 0 || phase != .lighting {
-            isRestriking = false
-            reach = 0
-            flameAge = 0
+        // 点着以后再停一秒；没点着的时候一直歇在右下角，举着东西看的时候先收下去
+        var isUp = isLit ? time < litTime + 1.1 || strangeAt != nil : false
+        if isOffering {
+            isUp = show > 0.55 && !isSpent && stand == nil && raised.y <= 0
+            if lifted <= 0, raised.y <= 0, flameTo <= 0 {
+                // 收到底下去了：再上来的是一根新的火柴
+                isSpent = false
+                flameAge = 0
+            }
         }
         if var t = visit {
             // 自己冒上来的：盖子开一下，又合上，沉下去
@@ -1259,7 +1637,7 @@ struct CloseScene: Sendable {
             isUp = t < 1.75
             visit = t > 2.4 ? nil : t
         }
-        lifted = K.clamp(lifted + (isUp ? dt / 0.5 : -dt / 0.55))
+        lifted = K.clamp(lifted + (isUp ? dt / 0.6 : stand == nil ? -dt / 0.5 : -dt / 0.22))
         flare = K.go(flare, 0, 5, dt)
         if flame > 0.1 {
             flameAge += dt
@@ -1268,7 +1646,7 @@ struct CloseScene: Sendable {
                 flameAge = min(flameAge, 2)
             }
         }
-        let isShaking = kind == .match && flameTo == 0 && lifted > 0 && reach > 1 && visit == nil
+        let isShaking = kind == .match && flameTo == 0 && lifted > 0 && (isSpent || isLit)
         wag = isShaking ? sin(time * 38) * K.ss(0, 0.3, lifted) : 0
         lidSpeed += ((lidTo * build.lid - lid) * 420 - lidSpeed * 26) * dt
         lid += lidSpeed * dt
@@ -1277,7 +1655,8 @@ struct CloseScene: Sendable {
             lidSpeed *= -0.25
         }
         // 塑料壳里的液体：找平，上来下去的时候晃
-        let level: Double = tan(K.clamp((raised.y > 0 ? 0 : build.roll) + tilt, -0.9, 0.9))
+        let lean: Double = raised.y > 0 ? 0 : K.mix(kind.rest.w, build.roll, nearness)
+        let level: Double = tan(K.clamp(lean + tilt, -0.9, 0.9))
         let push: Double = (lifted > 0.02 && lifted < 0.98 ? (isUp ? 9 : -9) : 0) - spin * 6
         sloshSpeed += ((level - slosh) * 60 - sloshSpeed * 2.4 + push) * dt
         slosh += sloshSpeed * dt
@@ -1285,12 +1664,19 @@ struct CloseScene: Sendable {
         flame = K.go(flame, flameTo, flameTo > 0 ? (build.fire == .soft ? 9 : 22) : 16, dt)
         flameClock += dt * (1 - strange)
         // 被吸进去的火苗、被风吹歪的火苗
-        let lean: Double = phase == .lighting ? 0.10 + 0.16 * K.ss(0.3, 0.8, catching) : 0
+        let pull: Double = phase == .lighting && isSnapped ? 0.10 + 0.16 * K.ss(0.3, 0.8, catching) : 0
         let wind: Double = K.clamp(draft.x * 0.0024, -0.22, 0.22)
-        bend = K.go(bend, lean + wind, 5, dt)
+        bend = K.go(bend, pull + wind, 5, dt)
     }
 
-    /// 对着火吹气：软的火苗一吹就灭（防风的、电弧的吹不灭）；还按着的话过一会儿自己再打一下。
+    /// 打火机离烟头多近：0 是歇在右下，1 是凑上去了。越近越往前送、越歪过来。
+    var nearness: Double {
+        let g = K.screen(goal()), rest = kit.lighter.kind.rest
+        let whole: Double = K.hypot(rest.x - g.x, rest.y - g.y), off: Double = K.hypot(at.x - g.x, at.y - g.y)
+        return K.ss(0, 1, 1 - (off - 6) / max(whole - 6, 1))
+    }
+
+    /// 对着火吹气：软的火苗一吹就灭（防风的、电弧的吹不灭），要重新打。
     private mutating func blowAtFlame(_ dt: Double) {
         guard phase == .lighting, flameTo > 0, !isLit, kit.lighter.kind.build.fire == .soft, blow > 0.6 else {
             blownFor = 0
@@ -1299,23 +1685,22 @@ struct CloseScene: Sendable {
         blownFor += dt
         guard blownFor > 0.18 else { return }
         blownFor = 0
-        flameTo = 0
-        events.append(.flameOut)
-        if kit.lighter.kind == .match {
-            // 火柴灭了只能重新划一根
-            isRestriking = true
-        } else {
-            relightAt = time + 0.7
-        }
+        putOut(shutting: false)
     }
 
     // MARK: 吸
 
     private mutating func smoke(_ dt: Double) {
-        var isSucking = false, isLifting = false
-        if let press, !press.isStirring, !press.isLettingOut {
-            isSucking = (phase == .smoking && press.held > 0.16) || (phase == .lighting && catching > 0.35)
-            isLifting = phase == .smoking && press.held > 0.12
+        // 火凑在烟头上烤着的时候，自己就在吸
+        var isSucking = phase == .lighting && catching > 0.35, isLifting = false
+        if phase == .smoking, let press, !press.isStirring, !press.isLettingOut {
+            isSucking = press.held > 0.16
+            isLifting = press.held > 0.12
+        }
+        if !isSucking, isDrawing, isOffering {
+            // 还没着火就拿开了
+            isDrawing = false
+            inhaled = 0
         }
         let isBreathing = exhale.map { $0.t < 0.15 } ?? false
         let toLips: Double = phase == .waiting || phase == .lighting || phase == .closed || isLifting
@@ -1336,7 +1721,7 @@ struct CloseScene: Sendable {
                 events.append(.full)
             }
         }
-        if phase == .smoking, inhaled > 3.7, let now = press {
+        if phase == .smoking || isLit, inhaled > 3.7, let now = press {
             // 吸满了，自己松口
             release(now)
         }
@@ -1384,10 +1769,10 @@ struct CloseScene: Sendable {
         case .closed:
             to = 1
         case .waiting:
-            pace = visit == nil && stand == nil ? 1.7 : 3.2
-            to = stand != nil ? 1 : visit == nil ? 0 : 0.7
+            pace = stand == nil ? 1.7 : 3.2
+            to = stand == nil ? 0 : 1
         case .lighting:
-            to = 1
+            to = isLit || isSnapped ? 1 : 0.35
         case .smoking:
             if isPressed {
                 to = 1
@@ -1401,12 +1786,14 @@ struct CloseScene: Sendable {
             pace = clock > 0.9 ? 1.25 : 0.2
         }
         focus = K.go(focus, to, pace, dt)
+        veil = K.go(veil, phase == .closed ? 1 : 0, 1.7, dt)
         if phase == .ending {
             lookAtWindow(dt)
         } else {
             zoom.z = K.go(zoom.z, 1, 1.5, dt)
             pan = K.go(pan, 0, 1.5, dt)
             rise = K.go(rise, 0, 1.5, dt)
+            lean = V2(K.go(lean.x, 0, 1.5, dt), K.go(lean.y, 0, 1.5, dt))
             fresh = K.go(fresh, 0, 1.4, dt)
         }
     }
@@ -1416,67 +1803,67 @@ struct CloseScene: Sendable {
         place == .rooftop || place == .rain
     }
 
-    /// 不是在那座城抽的，抽完要先换过去：结束的那一下记住。
-    private(set) var hasMoved = false
-
     /// 新亮的是哪一扇。
     var freshWindow: Int {
         windowsBefore % MyWindows.count
     }
 
-    /// 抽完了：烟收下去，镜头推到城里，一扇窗亮起来。在别处抽的，淡黑一下，换到那座城。
+    /// 抽完了，烟收下去，在哪抽的就在哪收尾：窗边、雨夜是镜头推到城里，一扇窗亮起来；别处是远处亮起一盏灯，
+    /// 眼睛慢慢移过去（2026-12-30 改的：早先淡黑一下都换回那座城，用户说在飞机上抽完又回到了城里，不对劲）。
     private mutating func lookAtWindow(_ dt: Double) {
-        let calm: Double = isCalm ? 0.25 : 1, late: Double = hasMoved ? 1.1 : 0
+        let calm: Double = isCalm ? 0.25 : 1
         gone = K.ss(0.1, 0.8, clock)
-        if hasMoved {
-            cut = K.ss(0.9, 1.5, clock) * K.ss(2.5, 1.7, clock)
-            if clock > 1.6 {
-                if !isAtTown {
-                    place = .rooftop
-                    happening = nil
-                    glass.clear()
-                }
-                focus = max(focus, 0.35 * K.ss(2.6, 1.6, clock))
-            }
-        }
-        if clock > 2.4 + late, !isWindowLit {
+        if clock > 2.4, !isWindowLit {
             isWindowLit = true
             events.append(.window)
         }
-        let k: Double = K.ss(1.2 + late, 6.5 + late, clock), m = MyWindows.all[freshWindow]
-        // 卡片出来以后，窗停在画面上三分之一那儿；靠下的窗要多推近一点，不然底下露出画到头的那一边
-        let card: Double = K.ss(5.9 + late, 8.6 + late, clock), close: Double = 1 + 0.42 * k * calm
-        zoom = V3(m.x, m.y, K.mix(close, max(close, (K.height - Self.windowAt) / (870 - m.y)), card))
-        pan = 0.62 * k * calm
-        rise = (Self.windowAt - m.y - (430 - m.y) * pan) * card
+        /// 卡片要出来了：新亮的那一点停在画面上三分之一那儿，在字的上头。
+        let k: Double = K.ss(1.2, 6.5, clock), card: Double = K.ss(5.9, 8.6, clock)
+        if let far = Outside.home(place, seat) {
+            lean = V2(-far.x * 0.4 * k * calm, (Self.windowAt - far.y) * max(k * calm, card))
+        } else {
+            // 靠下的窗要多推近一点，不然底下露出画到头的那一边
+            let m = MyWindows.all[freshWindow], close: Double = 1 + 0.42 * k * calm
+            zoom = V3(m.x, m.y, K.mix(close, max(close, (K.height - Self.windowAt) / (870 - m.y)), card))
+            pan = 0.62 * k * calm
+            rise = (Self.windowAt - m.y - (430 - m.y) * pan) * card
+        }
         fresh = K.go(fresh, isWindowLit ? 1 : 0, 1.4, dt)
     }
 
-    /// 卡片出来以后，新亮的那扇窗停在画面上多高的地方。
+    /// 卡片出来以后，新亮的那扇窗（远处那盏灯）停在画面上多高的地方。
     static let windowAt = 292.0
 
     /// 抽完以后，那一行「这一阵，过去了」什么时候出来；底下的卡片什么时候出来。
     var isLastLineDue: Bool {
-        phase == .ending && clock > (hasMoved ? 5.2 : 4.4)
+        phase == .ending && clock > 4.4
     }
 
     var isCardDue: Bool {
-        phase == .ending && clock > (hasMoved ? 7.6 : 6.8)
+        phase == .ending && clock > 6.8
     }
 
     // MARK: 窗外
 
     private mutating func lookOut(_ dt: Double) {
-        guard phase == .smoking, let (slot, progress) = plan.active(at: smokingSeconds) else {
-            happening = nil
+        if phase == .smoking, let (slot, progress) = plan.active(at: smokingSeconds) {
+            let seconds: Double = progress * slot.sighting.duration
+            happening = answered(Outside.Happening(kind: slot.sighting, time: seconds, seed: slot.seed))
             return
         }
-        var now = Outside.Happening(kind: slot.sighting, time: progress * slot.sighting.duration, seed: slot.seed)
-        if let tapped, tapped.sighting == now.kind {
-            now.tapped = time - tapped.at
-            now.spot = tapped.spot
-        }
-        happening = now
+        // 抽完了（换上新的一根也一样）：正走着的那一件接着走完，不出新的。隧道走快一点，不然远处那盏灯亮了也看不见
+        guard var now = happening else { return }
+        now.time += phase == .ending && now.kind == .tunnel ? dt * 2 : dt
+        happening = now.time < now.duration ? answered(now) : nil
+    }
+
+    /// 点中过它的话，写上过了几秒、点在哪。
+    private func answered(_ one: Outside.Happening) -> Outside.Happening {
+        guard let tapped, tapped.sighting == one.kind else { return one }
+        var one = one
+        one.tapped = time - tapped.at
+        one.spot = tapped.spot
+        return one
     }
 
     /// 单独看窗外的一件小事（预览截图用）：停在第几秒、点中以后几秒。
@@ -1490,7 +1877,7 @@ struct CloseScene: Sendable {
     /// 隧道里的灯灭了几成。
     var blackout: Double {
         guard let now = happening, now.kind == .tunnel, lightsCanFail else { return 0 }
-        return now.blackout
+        return now.blackout(from: seat)
     }
 
     // MARK: 风
@@ -1667,7 +2054,7 @@ struct CloseScene: Sendable {
             if draw < 0.1 {
                 air.push(stroke.at.x, stroke.at.y, 34, stroke.by.x * 9, stroke.by.y * 9)
             }
-            if place == .rain {
+            if isGlassWet {
                 glass.rub(from: stroke.at - stroke.by, to: stroke.at)
             }
         }
@@ -1738,10 +2125,8 @@ struct CloseScene: Sendable {
 
     // MARK: - 不对劲
 
-    /// 迟到的火隔多久才着；一直按着不放的话，第三下、第四下是什么时候搓。
+    /// 迟到的火：手拿开以后隔多久才着。
     static let lateBy = 0.6
-    private static let thirdStrike = 1.75
-    private static let fourthStrike = 2.35
 
     /// 安排的是这一样、到时候了、还没出来。
     private func isDue(_ kind: Oddity) -> Bool {
@@ -1758,7 +2143,7 @@ struct CloseScene: Sendable {
     /// 这一把该不该只蹦火星、把火留到后头自己着（搓火轮的翻盖才有）。
     private var holdsBackFlame: Bool {
         oddityCue?.kind == .lateFlame && oddity == nil && kit.lighter.kind == .flip && !isLit && flameTo == 0
-            && reach < Self.fourthStrike
+            && duds < 2
     }
 
     /// 借哪一扇窗：从这一根抽完会亮的那一扇起往后找，头一扇没被烟挡住的。
@@ -1775,7 +2160,7 @@ struct CloseScene: Sendable {
     }
 
     /// 每一步：安排的那一样到了时候，等到合适的那一下就让它出来；已经出来的接着演完。
-    /// （不肯掉的灰在 flick 里，迟到的火在 strike、release 里。）
+    /// （不肯掉的灰在 flick 里，迟到的火在 strikeOnce、letGoOfLighter 里。）
     private mutating func oddities(_ dt: Double) {
         guard oddityCue != nil || oddity != nil else { return }
         let isQuiet = press == nil && !isExhaling && mouthful == nil
@@ -1832,10 +2217,10 @@ struct CloseScene: Sendable {
 
 extension Outside.Happening {
     /// 隧道里车厢的灯灭了几成，0...1：有一半的隧道，走到一小半的时候灯闪两下就灭了，过四秒又闪着亮回来。
-    /// 灭着的时候唯一的光就是烟头那点火星。
-    var blackout: Double {
+    /// 灭着的时候唯一的光就是烟头那点火星。坐在最前头的先看见洞口、后进洞，灭得也晚一点。
+    func blackout(from seat: Seat) -> Double {
         guard kind == .tunnel, K.hash(seed * 1.7 + 9 * 13.3) < 0.5 else { return 0 }
-        switch time / duration {
+        switch time / duration - (seat == .front ? 0.1 : 0) {
         // 闪两下，灭
         case 0.26..<0.272: return 0.7
         case 0.272..<0.286: return 0.15

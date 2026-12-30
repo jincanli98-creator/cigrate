@@ -73,8 +73,8 @@ enum OddityPick: Hashable {
         case .oddity(.otherBreath): tr("手拿开，等几秒，看屏幕顶上")
         case .oddity(.borrowedWindow): tr("在窗边吸一口，看对面那座城")
         case .oddity(.phantomPuff): tr("手拿开，等几秒，看烟头")
-        case .oddity(.lateFlame): tr("按住点烟，只蹦火星就松手，等它自己着")
-        case .oddity(.strangeFlame): tr("按住点烟，看火苗的颜色")
+        case .oddity(.lateFlame): tr("打火的时候只蹦火星，别管它，等它自己着")
+        case .oddity(.strangeFlame): tr("打着火，看火苗的颜色")
         case .darkTunnel: tr("坐着高铁点一根，过几秒就进隧道")
         }
     }

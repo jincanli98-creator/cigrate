@@ -1,5 +1,5 @@
 // 窗外：每个地方画什么。灯一盏一盏放进 lamps，黑影和光线一笔一笔放进 ink，天、地、水、云在着色器里。
-// 哪一盏在哪，只看现在几点、走了多远，自己不存东西（雨珠和雨刷除外）。
+// 哪一盏在哪，只看现在几点、走了多远，自己不存东西（玻璃上的水和雾除外）。
 'use strict';
 window.makeScenes = (G, noi) => {
   const { clamp, mix, ss, hash, lerp3, TAU, F, H } = window.K;
@@ -36,7 +36,7 @@ window.makeScenes = (G, noi) => {
   const cars = (() => { const r = window.K.rng(5), out = []; for (let i = 0; i < 46; i++) { const s = r() < .5 ? -1 : 1, away = r() < .5; out.push({ s, off: BANK + 9 + (away ? 3 : -3), z: r() * 2338, v: (away ? 1 : -1) * (9 + 8 * r()), away }); } for (let i = 0; i < 7; i++) out.push({ bridge: true, x: r() * 2 * (BANK + 10), v: (r() < .5 ? 1 : -1) * (7 + 5 * r()) }); return out; })();
   function drawTown(v, dst) {
     const w = v.sky, T = v.T, lit = 1 - .80 * w.dawn, W2 = G.W / 2;
-    G.pass('bgTown', dst, { b0: city[0], b1: city[1], b2: city[2], b3: city[3], noi, uC: v.coc, uS: v.shift, uT: T, uZ: v.zoom, uG: v.dim, uFlash: v.flash, uMine: v.mine });
+    G.pass('bgTown', dst, { b0: city[0], b1: city[1], b2: city[2], b3: city[3], noi, uC: v.coc, uS: v.shift, uT: T, uZ: v.zoom, uG: v.dim, uFlash: v.flash, uBolt: v.bolt, uMine: v.mine });
     for (const p of town.points) {
       const k = p.wet ? 1.7 * Math.max(0, Math.sin(T * (1.6 + p.k * 1.9) + p.t) * Math.sin(T * (2.7 + p.k) + p.t * 2)) : 1 - .18 * (p.k > .7 ? .5 + .5 * Math.sin(T * (1 + p.k * 3) + p.t) : 0);
       if (k > .02) L(p.x, p.y, 1.2, mul(p.c, k), p.f * lit);
@@ -80,20 +80,119 @@ window.makeScenes = (G, noi) => {
       const a = ss(.10, .16, s.t) * ss(s.dur - .55, s.dur - .62, s.t); if (a > .01) { const q = wrap(s.t * 6.4 + s.seed, 1), k = a * (q < .10 ? .12 : 1) * (.82 + .18 * Math.sin(s.t * 71)), W = G.W; I(-W, 452, W, 452, [.0060, .0058, .0065], .97 * a, 214, 214, 6); I(-W, 384, W, 384, mul([.20, .165, .12], k * v.dim), 0, 41, 41, 9); for (let i = 0; i < 9; i++) { const yy = 352 + 64 * hash(i * 3.7 + s.seed), w2 = 1.5 + 9 * hash(i * 5.1), b = .10 + .55 * hash(i * 7.9 + Math.floor(s.t * 9) * .7); I(-W, yy, W, yy, mul(hash(i * 2.3) < .75 ? [.92, .76, .54] : [.72, .84, .95], b * k * v.dim), 0, w2, w2, 3 + w2 * .6); } I(-W, 440, W, 440, mul([.10, .085, .06], k), 0, 3, 3, 14); I(-W, 560, W, 560, mul([.030, .034, .045], a), 0, 5, 5, 10); flash([1, .86, .64], .95 * k); }
     }
   }
+  // ---------- 高铁的司机位、车尾 ----------
+  // 线路正对着眼睛，汇到 (RX, RY) 那一点；眼睛离钢轨三米高。车尾往回看，方向反过来，旁边那条线路在左手边
+  const RX = -66, RY = 436, RE = 3.1, at = (X, h, z) => [RX + X * F / z, RY + (RE - h) * F / z];
+  /// 按里程摆的东西，从远到近：each 收到 (编号的骰子, 多远, 里程, 第几个)。jit 是在自己那一格里挪开多少
+  const along = (D, dir, id, step, z0, z1, jit, each) => { const a = dir > 0 ? D + z0 : D - z1, b = dir > 0 ? D + z1 : D - z0, k0 = Math.floor(a / step) - 1, k1 = Math.ceil(b / step); for (let i = 0; i <= k1 - k0; i++) { const k = dir > 0 ? k1 - i : k0 + i, n = k * 1.37 + id * 91.7, M = (k + jit * hash(n + 5.1)) * step, z = dir * (M - D); if (z >= z0 && z <= z1) each(n, z, M, k); } };
+  function drawRails(v, dst) {
+    const { T, dist: D, speed: sp } = v, s = v.sight, p = v.sc.progress, lead = v.seat === 'front', dir = lead ? 1 : -1, g = v.dim;
+    const own = lead ? -.9 : .35, by = own + 5 * dir, wl = lead ? own - 3.8 : by - 3.7, wr = lead ? by + 3.7 : own + 3.8, mid = (own + by) / 2;
+    const city = lead ? ss(.72, .99, p) : 1 - ss(.02, .34, p), much = .45 + .55 * ss(0, .8, p), glow = Math.max(.12 + .5 * ss(.15, 1, p), city);
+    const span = (a, b) => lead ? [sp * (a - s.t), sp * (b - s.t)] : [sp * (s.t - b), sp * (s.t - a)];   // 从第 a 秒到第 b 秒经过的那一段，现在在多远
+    const tu = s && s.kind === 'tunnel' ? (lead ? span(3.2, s.dur - .5) : span(.1, s.dur - 2.8)) : [0, 0], br = s && s.kind === 'bridge' ? (lead ? span(2.6, s.dur - .4) : span(.3, s.dur - 2.6)) : [0, 0];
+    const within = (q, z) => z > q[0] && z < q[1], inside = within(tu, 0), hill = s && s.kind === 'tunnel' ? ss(0, 1.2, s.t) * ss(s.dur, s.dur - .8, s.t) : 0, water = s && s.kind === 'bridge' ? ss(0, 1.6, s.t) * ss(s.dur, s.dur - 1.6, s.t) : 0;
+    G.pass('bgRails', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D * dir, uGlow: glow, uSnow: v.sc.christmas ? 1 : 0, uWater: water, uLead: lead ? 1 : 0, uHill: hill, uS: v.shift, uTu: tu, uTr: [own, by, wl, wr] }); v.pass = [0, 0, 0];
+    const flash = (c, k) => { v.pass = v.pass.map((q, i) => q + c[i] * k); };
+    /// 外头的一盏灯看不看得见：在洞里只看得见洞口那一圈，前面的山挡着后面的
+    const seen = (x, y, z) => { const e = inside ? tu[1] : tu[0]; if (!(tu[1] > 0) || z < tu[0]) return true; const [cx, cy] = at(mid, 2.1, e), r = 6.9 * F / e, far = z > tu[1] && Math.hypot(x - cx, y - cy) < 6.9 * F / tu[1]; return inside ? far : far || (RY - y) * e / F + RE > 34 * hill; };
+    const lamp = (X, h, z, size, c, f, drag = 0) => { const [x, y] = at(X, h, z); if (seen(x, y, z)) L(x, y, size, c, f * g, drag); };
+    along(D, dir, 11, 8, 70, 2900, 1, (n, z, M) => {   // 桥底下的村子
+      const side = hash(n + 2.2) < .5 ? -1 : 1, X = side * (18 + 980 * hash(n + 3.3) ** 2), c = ss(.40, .78, wave(M / 420 + side * 9, 3)) * much + .12 * much; if (hash(n + 2.3) > c * (1 - .8 * water)) return;
+      const q = hash(n + 3.7); lamp(X, -8 + 5 * hash(n + 8.1), z, 1 + 50 / z, q < .80 ? WARM[Math.floor(q * 4.9)] : q < .95 ? WHITE : RED, 24 + 40 * hash(n + 4.4) ** 2 + 5200 / z, sp * Math.abs(X) * F / (z * z) / 90);
+    });
+    const RD = dir * -34;   // 一条顺着铁路的公路：路灯一盏一盏排到天边，车一红一白
+    if (water < .5) {
+      along(D, dir, 12, 40, 60, 1700, 0, (n, z, M) => { const u = wave(M / 900, 7); if (u < .52 - .18 * much) return; lamp(RD, -4, z, 1.1 + 40 / z, wave(M / 2600, 2) < .5 ? [1, .46, .12] : [.98, .88, .70], (40 + 7000 / z) * ss(.52 - .18 * much, .66, u), sp * 34 * F / (z * z) / 90); });
+      for (const d of [1, -1]) along(D - dir * d * 27 * T, dir, 13 + d, 70, 60, 1500, .8, (n, z, M) => { if (wave((M + dir * d * 27 * T) / 900, 7) < .56 - .18 * much || hash(n + 2.3) > .6) return; const c = (d > 0) === lead ? RED : [1, .90, .74]; for (const w of [-.8, .8]) lamp(RD + d * 3 * dir + w, -11, z, 1 + 20 / z, c, ((d > 0) === lead ? 22 : 44) + 3000 / z, .8); });
+    }
+    if (city > .01) for (let i = 0; i < 380; i++) {   // 前面（或者背后）那座城，一栋一栋
+      const q = Math.floor(i / 7), z = mix(5600, 1500, city) * (.75 + .6 * hash(q * 1.7)), X = (hash(q * 3.3 + 1) - .5) * 2300, near = Math.exp(-((X / 520) ** 2)), top = 14 + (40 + 190 * near) * hash(q * 3.1 + 4) ** 1.6, h = -8 + top * hash(i * 2.9);
+      lamp(X + (hash(i * 7.7) - .5) * 46, h, z, 1.05, hash(i * 3.7) < .7 ? WARM[Math.floor(hash(i * 4.9) * 4)] : hash(i * 4.9) < .8 ? WHITE : BLUE, (24 + 46 * hash(i * 6.1) ** 2) * ss(0, .35, city));
+    }
+    along(D, dir, 15, 900, 40, 1500, 0, (n, z) => lamp(lead ? wl + 1 : wr - 1, 3.4, z, 1.3 + 20 / z, lead ? GREEN : RED, 90 + 9000 / z));   // 信号灯
+    along(D, dir, 16, 25, 7, 520, 0, (n, z) => { if (!within(tu, z)) return; for (const w of [-1, 1]) { const [x, y] = at(mid + w * 6.3, 3.5, z); L(x, y, 1 + 30 / z, [1, .80, .52], Math.min(60 + 5200 / z, 900) * g, sp * 6.3 * F / (z * z) / 110); } flash([1, .80, .52], .20 * Math.exp(-(((z - 9) / 8) ** 2))); });   // 洞壁上的灯
+    // 立柱和电线：一根一根过去
+    const lit = (z) => lead ? .060 * Math.exp(-z / 62) * ss(8, 26, z) : 0, steel = (z) => [.0018 + lit(z), .0020 + lit(z) * .94, .0027 + lit(z) * .80], put = (a, b, z0, z1, r, soft = 0, k = .97) => { const p0 = at(a[0], a[1], z0), p1 = at(b[0], b[1], z1); if (seen(p0[0], p0[1], z0) && seen(p1[0], p1[1], z1)) I(p0[0], p0[1], p1[0], p1[1], steel((z0 + z1) / 2), k, Math.max(.3, r * F / z0), Math.max(.3, r * F / z1), soft); };
+    along(D, dir, 17, 25, 11, 560, 0, (n, z, M, k) => {
+      const blur = sp * 5 * F / (z * z) / 130, pole = k % 2 === 0;
+      if (within(br, z)) { const hi = 9.2, a = wl - .7, b = wr + .7; put([a, -2], [a, hi], z, z, .26, blur); put([b, -2], [b, hi], z, z, .26, blur); put([a, hi], [b, hi], z, z, .24, blur * .4); put([a, hi - 2.4], [mid, hi], z, z, .12, blur * .4); put([b, hi - 2.4], [mid, hi], z, z, .12, blur * .4); return; }   // 钢桥的门架
+      if (!pole || within(tu, z)) return; for (const [X, to] of [[lead ? wl + .5 : wr - .5, own], [lead ? wr - .5 : wl + .5, by]]) { put([X, -.4], [X, 7.7], z, z, .13, blur); put([X, 7.3], [to, 6.75], z, z, .045, blur * .5); put([X, 5.6], [to, 6.5], z, z, .045, blur * .5); put([to - .3, 5.6], [to + .3, 5.6], z, z, .035, blur * .5); }
+    });
+    for (const [a, h] of [[wl - .7, -1], [wr + .7, -1], [wl - .7, 9.2], [wr + .7, 9.2]]) if (br[1] > 9) { const z0 = Math.max(6, br[0]), z1 = br[1]; put([a, h], [a, h], z0, z1, .24, 1.5); }   // 门架上下两道长梁
+    for (const X of [own, by]) {
+      const wire = (h0, z0, h1, z1, r) => { const p0 = at(X, h0, z0), p1 = at(X, h1, z1); I(p0[0], p0[1], p1[0], p1[1], [.0022, .0024, .0032], .75, Math.max(.32, r * F / z0), .28); };
+      const end = inside ? tu[1] : 700; wire(5.35, 4, 5.35, end, .006);
+      along(D, dir, 18, 50, -50, 260, 0, (n, z) => { for (let j = 0; j < 6; j++) { const u = (q) => q / 6, z0 = z + dir * 0 + 50 * u(j), z1 = z + 50 * u(j + 1), sag = (q) => 6.75 - 3.2 * q * (1 - q) * .55; if (z0 > 4) wire(sag(u(j)), z0, sag(u(j + 1)), z1, .005); } });
+    }
+    if (s && s.kind === 'passingTrain') {   // 对面来车：车头先是远远两盏灯，到跟前一整排窗贴着过去
+      const len = 200, nose = lead ? 2 * sp * (1.9 - s.t) : 2 * sp * (s.t - .12), z0 = lead ? nose : nose - len, z1 = lead ? nose + len : nose, X = by - dir * 1.7, a = Math.max(z0, 5), front = lead ? z0 : z1;
+      if (z1 > 5) {
+        const body = (h, r, c, k, soft = 0, za = a, zb = z1) => { if (zb <= za) return; const p0 = at(X, h, za), p1 = at(X, h, zb); I(p0[0], p0[1], p1[0], p1[1], c, k, r * F / za, r * F / zb, soft); };
+        if (a < 400) { body(1.9, 2.0, [.0050, .0051, .0060], .97 * ss(420, 300, a)); body(1.0, .10, [.05, .012, .010], .5); }
+        body(2.25, .40, mul([1.05, .88, .62], .55 * g), .6, 1.2, Math.max(z0 + 5, a), z1 - 5);   // 一整排窗
+        for (let j = 1; j < 8; j++) { const z = z0 + j * 25; if (z > a && z < 260) { const p0 = at(X, 1.6, z), p1 = at(X, 2.9, z); I(p0[0], p0[1], p1[0], p1[1], [.0050, .0051, .0060], .97, .16 * F / z, .16 * F / z, 1 + 260 / z); } }   // 两节车之间的缝
+        if (z0 > 5) {   // 车头（或者车尾）的脸和灯
+          const [x, y0] = at(by, 1.3, z0), y1 = at(by, 2.5, z0)[1], r = 1.45 * F / z0; if (z0 < 400) I(x, y0, x, y1, lead ? [.0105, .0108, .0122] : [.0046, .0047, .0056], .97, r, r * .9, .5);
+          const eye = (w, h, c, k, q) => { const [ex, ey] = at(by + w, h, z0); I(ex, ey, ex + .1, ey, mul(c, k * g), 0, q * F / z0 + .9, q * F / z0 + .9, .5); const R = 7 + q * 4.5 * F / z0; I(ex, ey, ex + .1, ey, mul(c, .22 * k * g), 0, R * .3, R * .3, R); };
+          for (const w of [-.95, .95]) eye(w, 1.05, lead ? [1, .95, .84] : RED, lead ? 3.4 : 1.5, .11); if (lead) eye(0, 3.05, [1, .95, .84], 2.4, .09);
+        }
+        if (z0 < 9 && z1 > 9) flash([1, .86, .64], .55 * (.72 + .28 * Math.sin(s.t * 41))); else if (lead && z0 > 9) flash([1, .95, .84], .5 * Math.exp(-z0 / 60));
+      }
+    }
+    if (v.sc.christmas && !inside) for (let i = 0; i < 240; i++) { const z = wrap(hash(i * 1.7) * 60 - D * dir, 60) + 3, X = (hash(i * 3.1) - .5) * 26, h = -1 + 12 * hash(i * 5.3), [x, y] = at(X, h, z), [x2, y2] = at(X, h, z + sp / 45); I(x, y, x2, y2, mul([.075, .078, .088], lead ? 2.0 * Math.exp(-z / 26) + .2 : .22), .1, .5 + 9 / z, .4 + 4 / z, .4); }   // 雪迎着车灯扑过来
+  }
   // ---------- 飞机 ----------
+  /// 雷暴云、极光这一刻多亮：x 在哪，on 有没有，k 闪得多亮，au 极光
+  function stormy(v) {
+    const s = v.sight, on = s && s.kind === 'storm' ? ss(0, 2.5, s.t) * ss(s.dur, s.dur - 2.5, s.t) : 0, a = s && s.kind === 'aurora' ? ss(0, 5, s.t) * ss(s.dur, s.dur - 5, s.t) : 0; let k = 0, x = 0;
+    if (on) { x = -58 + 44 * hash(s.seed) - 24 * s.t / s.dur; const q = Math.floor(s.t * 1.15 + s.seed), u = wrap(s.t * 1.15 + s.seed, 1), one = (c) => Math.exp(-(((u - c) / .035) ** 2)); k = hash(q * 3.3) < .75 ? (one(.2) + .7 * one(.31) + .5 * one(.38)) * (.4 + .6 * hash(q * 1.7)) : 0; if (s.tap >= 0) k = Math.max(k, 1.5 * Math.exp(-s.tap * 5) * (.6 + .4 * Math.sin(s.tap * 60))); }
+    return { x, on, k, au: a * (s && s.tap >= 0 ? 1 + 1.3 * Math.exp(-s.tap * 1.5) : 1) };
+  }
   function drawPlane(v, dst) {
-    const { T, dist: D } = v, s = v.sight, p = v.sc.progress, open = ss(.70, .95, p), g = v.dim, storm = s && s.kind === 'storm' ? ss(0, 2.5, s.t) * ss(s.dur, s.dur - 2.5, s.t) : 0, au = s && s.kind === 'aurora' ? ss(0, 5, s.t) * ss(s.dur, s.dur - 5, s.t) : 0;
-    let bolt = 0, sx = 0; if (storm) { sx = -58 + 44 * hash(s.seed) - 24 * s.t / s.dur; const q = Math.floor(s.t * 1.15 + s.seed), u = wrap(s.t * 1.15 + s.seed, 1), one = (a) => Math.exp(-(((u - a) / .035) ** 2)); bolt = hash(q * 3.3) < .75 ? (one(.2) + .7 * one(.31) + .5 * one(.38)) * (.4 + .6 * hash(q * 1.7)) : 0; if (s.tap >= 0) bolt = Math.max(bolt, 1.5 * Math.exp(-s.tap * 5) * (.6 + .4 * Math.sin(s.tap * 60))); }
-    G.pass('bgPlane', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: open, uAu: au * (s && s.tap >= 0 ? 1 + 1.3 * Math.exp(-s.tap * 1.5) : 1), uS: v.shift, uMo: [62, 215, 9], uSt: [sx, 452, bolt, storm] }); v.pass = [0, 0, 0]; if (storm > .3) v.at = [sx, 445, 70]; else if (au > .3) v.at = [0, 300, 150];
-    if (storm && s.tap >= 0 && s.tap < .5) zig(sx + 4, 416, sx - 14 + 20 * hash(s.seed + 4), 470, 7, mul([1.5, 1.4, 2.0], Math.exp(-s.tap * 7) * g), 1.0, s.seed);
+    const { T, dist: D } = v, s = v.sight, p = v.sc.progress, open = ss(.70, .95, p), g = v.dim, st = stormy(v);
+    G.pass('bgPlane', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: open, uAu: st.au, uS: v.shift, uMo: [62, 215, 9], uSt: [st.x, 452, st.k, st.on] }); v.pass = [0, 0, 0]; if (st.on > .3) v.at = [st.x, 445, 70]; else if (st.au > .3) v.at = [0, 300, 150];
+    if (st.on && s.tap >= 0 && s.tap < 1.2) bolt(s.seed * 2.3 + 1, st.x + 4, 414, st.x - 14 + 20 * hash(s.seed + 4), 474, s.tap, g, .62, () => true);
     if (open > .02) for (let i = 0; i < 420; i++) {   // 云开的地方，底下一座城
       const z = 9500 + 46000 * hash(i * 1.7 + .3) ** 1.35, X = wrap(hash(i * 3.1) * 34000 - D, 34000) - 17000, x = X * F / z, y = 452 + 4300 * F / z, road = hash(i * 5.7) < .5 ? Math.round(X / 900) * 900 * F / z : x; if (Math.abs(x) > 150) continue;
       L(road, y, .8, hash(i * 2.9) < .8 ? WARM[Math.floor(hash(i * 4.3) * 4)] : WHITE, 15 * open * g * (.25 + .75 * ss(.35, .7, wave((X + D) / 5200, 4))) * (.7 + .5 * hash(i * 9.1)) * ss(0, 14, y - 456));
     }
     // 机翼：贴着右下角伸出去的一片，翼尖翘着；红灯一直亮，白灯一下一下双闪
-    const c = [.0105, .0135, .0215], st = wrap(T, 1.25), blink = Math.exp(-(((st - .1) / .028) ** 2)) + Math.exp(-(((st - .26) / .028) ** 2)), up = mul([.040, .050, .078], .9 + 1.6 * blink * .6), W2 = G.W / 2;
+    const c = [.0105, .0135, .0215], q = wrap(T, 1.25), blink = Math.exp(-(((q - .1) / .028) ** 2)) + Math.exp(-(((q - .26) / .028) ** 2)), up = mul([.040, .050, .078], .9 + 1.6 * blink * .6), W2 = G.W / 2;
     I(28, 482, W2 + 60, 640, c, 1, 5, 96, .4); I(30, 480, 16, 412, c, 1, 8.5, 3.0, .3); I(40, 478, W2 + 50, 545, up, .45, 1.5, 11, 4); I(70, 500, W2 + 50, 596, [.0040, .0050, .0085], .8, .5, 1.8, .5); I(110, 540, W2 + 50, 672, [.0040, .0050, .0085], .8, .5, 1.8, .5); I(26, 474, 15, 414, mul([.05, .062, .095], 1 + blink), .5, 1.8, 1.0, .8);
     L(15.5, 411, 1.2, RED, 74 * g); L(17, 419, 1.6, [.92, .96, 1], 620 * blink * g); v.pass = mul([.75, .85, 1], blink * .10);
+  }
+  /// 驾驶舱：云头一排一排迎面过来；快到的时候云散了，底下是城，前面是跑道
+  function drawAhead(v, dst) {
+    const { T, dist: D } = v, s = v.sight, p = v.sc.progress, open = ss(.80, .92, p), g = v.dim, st = stormy(v);
+    G.pass('bgAhead', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: open, uAu: st.au, uS: v.shift, uMo: [-126, 190, 9], uSt: [st.x, 452, st.k, st.on] }); v.pass = [0, 0, 0]; if (st.on > .3) v.at = [st.x, 445, 70]; else if (st.au > .3) v.at = [0, 300, 150];
+    if (st.on && s.tap >= 0 && s.tap < 1.2) bolt(s.seed * 2.3 + 1, st.x + 4, 414, st.x - 14 + 20 * hash(s.seed + 4), 474, s.tap, g, .62, () => true);
+    if (open > .01) {
+      const low = mix(1900, 430, ss(.86, 1, p)), here = (X, z, up = 0) => [-66 + X * F / z, 452 + (low - up) * F / z], zr = mix(16000, 2300, ss(.86, 1, p) ** .7);
+      for (let i = 0; i < 760; i++) {   // 底下的城：一条街一条街迎面过来
+        const by = i % 2 ? [4200, 1900] : [15000, 9000], z = wrap(hash(i * 1.7 + .3) * by[0] - D * .45, by[0]) + 900, X0 = (hash(i * 3.1) - .5) * by[1], road = hash(i * 5.7), X = road < .5 ? Math.round(X0 / 310) * 310 : X0, [x, y] = here(X, z); if (Math.abs(X) < 230 && z > zr - 1100 && z < zr + 3600) continue;
+        if (y < 700) L(x, y, .9 + 500 / z, hash(i * 2.9) < .76 ? WARM[Math.floor(hash(i * 4.3) * 4)] : hash(i * 4.3) < .7 ? WHITE : BLUE, (18 + 50000 / z) * open * g * (.35 + .65 * hash(i * 9.1)) * ss(by[0] + 900, by[0] * .6, z) * (.35 + .65 * ss(.35, .65, wave((X + 9000) / 1500, 4))));
+      }
+      for (let i = 0; i < 150; i++) { const z = 14000 + 40000 * hash(i * 2.3) ** 1.6, [x, y] = here((hash(i * 4.7) - .5) * z * .5, z); L(x, y, .7, hash(i * 2.9) < .8 ? WARM[Math.floor(hash(i * 4.3) * 4)] : WHITE, (7 + 9 * hash(i * 9.1)) * open * g * (.3 + .7 * ss(.35, .65, wave(x / 40 + 9, 4)))); }   // 天边那一带
+      const on = ss(.86, .92, p) * g; if (on > .01) {   // 跑道：两排白边灯，绿的是入口，进近灯一颗接一颗往前跑
+        const k = (z) => Math.min(56 * (2600 / z) ** 1.7, 70); for (let i = 0; i <= 50; i++) for (const w of [-30, 30]) { const z = zr + i * 60, [x, y] = here(w, z); L(x, y, .8, i > 40 ? [1, .62, .22] : [1, .93, .78], k(z) * on); }
+        for (let i = 0; i <= 8; i++) { const [x, y] = here(-30 + i * 7.5, zr); L(x, y, .8, GREEN, k(zr) * 1.2 * on); }
+        const run = wrap(T * 2, 1); for (let i = 1; i <= 30; i++) { const z = zr - i * 30, bar = i % 5 === 0 ? 5 : 1; if (z < 500) break; for (let j = -bar; j <= bar; j++) { const [x, y] = here(j * 3.4 * (bar > 1 ? 1.5 : 1), z); L(x, y, .8, [1, .95, .84], k(z) * .8 * on); } const q = run - (1 - i / 30); if (q > 0 && q < .12) { const [x, y] = here(0, z); L(x, y, 1.6, [.95, .97, 1], 620 * on); } }
+        for (let j = 0; j < 4; j++) { const [x, y] = here(-52 - j * 9, zr + 300); L(x, y, 1, j < 2 ? [1, .96, .90] : RED, k(zr) * 1.6 * on); }
+      }
+    }
+  }
+  /// 往下看：路上的车，几处亮的，云里的闪电
+  function drawBelow(v, dst) {
+    const { T, dist } = v, s = v.sight, p = v.sc.progress, g = v.dim, D = dist / 11.1, st = stormy(v), much = mix(.12, 1, ss(.05, .95, p)), sy = 130 + (s ? s.t * 26 : 0), sx = st.on ? -96 + 60 * hash(s.seed) : 0, thick = (x, y) => 1;
+    G.pass('bgBelow', dst, { noi, uC: v.coc, uT: T, uG: g, uD: D, uK: much, uS: v.shift, uSt: [sx, sy, st.k, st.on] }); v.pass = [0, 0, 0]; if (st.on > .3) v.at = [sx, sy, 110];
+    if (st.on && s.tap >= 0 && s.tap < 1.2) bolt(s.seed * 2.3 + 1, sx - 40, sy - 60, sx + 46, sy + 66, s.tap, g, .8, () => true);
+    for (let r = 0; r < 4; r++) {   // 四条高速，白灯过来、红灯过去
+      const cx = (y) => (r - 1.5) * 128 + 60 * Math.sin((y + r * 700) / 410) + 22 * Math.sin((y + r * 91) / 97); for (const d of [1, -1]) for (let i = 0; i < 46; i++) { const go = wrap(hash(i * 3.7 + r * 11 + d) * 960 + d * 2.6 * T + D, 960) - 58, Y = go - D, x = cx(Y) + d * 1.6, q = hash(i * 1.3 + r * 7 + d); if (q > .30 + .55 * much) continue; L(x, go, .7, d > 0 ? RED : [1, .92, .78], (d > 0 ? 9 : 17) * g); }
+    }
+    for (let i = 0; i < 90; i++) { const y = wrap(hash(i * 2.3) * 1500 + D, 1500) - 60, x = (hash(i * 4.1) - .5) * (G.W + 60), q = hash(i * 6.7); if (y > 860 || hash(i * 8.3) > .2 + .8 * much) continue; L(x, y, 1, q < .6 ? WARM[Math.floor(q * 6)] : q < .9 ? WHITE : [.35, .9, .8], (16 + 60 * hash(i * 9.9) ** 3) * g); }   // 零星几处亮的：油站、球场、工地
+    const c = [.0105, .0135, .0215], st2 = wrap(T, 1.25), blink = Math.exp(-(((st2 - .1) / .028) ** 2)) + Math.exp(-(((st2 - .26) / .028) ** 2)), W2 = G.W / 2;   // 机翼的前沿从右上角探出来
+    I(W2 + 96, -60, W2 - 92, 236, c, 1, 118, 5, .5); I(W2 - 9, -70, W2 - 97, 232, mul([.050, .062, .096], .8 + 1.1 * blink), .7, 2.6, 1.2, 1); I(W2 + 20, 20, W2 - 66, 188, [.0040, .0050, .0085], .8, .8, .5, .5); L(W2 - 94, 238, 1.3, GREEN, 70 * g); L(W2 - 91, 242, 1.8, [.92, .96, 1], 620 * blink * g); v.pass = mul([.75, .85, 1], blink * .10);
   }
   // ---------- 海边 ----------
   function drawSea(v, dst) {
@@ -113,8 +212,27 @@ window.makeScenes = (G, noi) => {
   }
   function drawDark(v, dst) { G.pass('bgDark', dst, { noi, uT: v.T, uG: 1, uFI: v.fire, uE: v.E, uFc: v.fc, uS: v.shift, uFp: v.fp }); v.pass = [0, 0, 0]; }
   // ---------- 窗外的小事 ----------
-  /// 闪电：折来折去的一道
-  function zig(x0, y0, x1, y1, n, c, r, seed) { let x = x0, y = y0; for (let i = 1; i <= n; i++) { const u = i / n, nx = mix(x0, x1, u) + (i < n ? (hash(seed + i * 3.7) - .5) * (y1 - y0) * .22 : 0), ny = mix(y0, y1, u); I(x, y, nx, ny, c, 0, r * (1.1 - .6 * u), r * (1.05 - .6 * u), .4); if (i > 2 && hash(seed + i * 9.1) < .34) I(nx, ny, nx + (hash(seed + i * 5.3) - .5) * (y1 - y0) * .34, ny + (y1 - y0) * .16, mul(c, .4), 0, r * .5, r * .15, .4); x = nx; y = ny; } }
+  // 闪电：先从云里往下探，碰着地了一下子全亮，再闪两下，慢慢暗下去。主干拐来拐去，边上岔出去几条，只有头一下看得清
+  /// 一笔折线：两头定好，中间一层一层地往边上拐
+  function crook(seed, ax, ay, bx, by, levels, rough) { let p = [[ax, ay], [bx, by]]; for (let n = 0; n < levels; n++) { const q = [p[0]]; for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], k = (hash(seed + n * 17.3 + i * 5.1) - .5) * rough; q.push([(x0 + x1) / 2 - (y1 - y0) * k, (y0 + y1) / 2 + (x1 - x0) * k * .5], p[i]); } p = q; } return p; }
+  /// 过了 t 秒：主干、岔出去的、它跟前的云各亮几成，往下探到几成
+  const strokes = (t) => { const q = (a, w) => t < a ? 0 : Math.exp(-(t - a) / w), a = q(.10, .07), b = .85 * q(.24, .05) + .6 * q(.38, .13), lead = t < .10 ? .30 : 0; return { trunk: a + b + lead, limb: a + .22 * b + lead, sky: a + b + .30 * q(.10, .42) + lead * .4, reach: ss(-.02, .10, t) }; };
+  /// 画一道：从 (x0,y0) 到 (x1,y1)，一层一层拐出来；open(x,y) 说那一处看不看得见（楼挡着的不画）
+  function bolt(seed, x0, y0, x1, y1, t, k, wide, open) {
+    const s = strokes(t); if (s.trunk < .02) return s; const all = y1 - y0, path = crook(seed, x0, y0, x1, y1, 5, .46), N = path.length - 1, c = [1.9, 2.0, 2.9];
+    const run = (p, from, w0, w1, m) => { const n = p.length - 1; for (let i = 0; i < n; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if (from + (1 - from) * i / n > s.reach || !open((ax + bx) / 2, (ay + by) / 2)) continue; I(ax, ay, bx, by, mul(c, m * k), clamp(m * k) * .8, mix(w0, w1, i / n) * wide, mix(w0, w1, (i + 1) / n) * wide); } };
+    for (let j = 0; j < 5; j++) { const d = (i) => hash(seed * 1.3 + j * 11.7 + i * 3.9), i = Math.round((.10 + .16 * j + .10 * d(1)) * N), [ax, ay] = path[i], u = i / N, side = d(2) < .5 ? -1 : 1, a = side * (.45 + .55 * d(3)), len = all * (.20 + .28 * d(4)) * (1 - .55 * u), limb = crook(seed + j * 7 + 40, ax, ay, ax + Math.sin(a) * len, ay + Math.cos(a) * len, 3, .66); run(limb, u, .52, .16, s.limb * .55);
+      if (d(5) < .7) { const h = 2 + Math.floor(d(6) * 4), [hx, hy] = limb[h], a2 = a + side * (.25 + .5 * d(7)), l2 = len * (.34 + .3 * d(8)); run(crook(seed + j * 7 + 60, hx, hy, hx + Math.sin(a2) * l2, hy + Math.cos(a2) * l2, 3, .66), Math.min(u + .1, .9), .32, .10, s.limb * .36); } }
+    run(path, 0, 1.05, .62, s.trunk); return s;
+  }
+  /// 下雨的夜里，隔一阵自己打一道：远近不一，有时候只有云里头亮一下
+  function storm(v) {
+    v.bolt = [0, 0, 0, 0]; const near = v.sight && v.sight.kind === 'lightning', wild = v.place === 'rain'; let seed, t, far;
+    if (near) { seed = v.sight.seed * 3.1 + 2; t = v.sight.t; far = 0; } else { const span = wild ? 11 : 26, n = Math.floor(v.T / span); seed = n * 2.7 + 5; t = v.T - (n + .1 + .7 * hash(seed)) * span; far = .25 + .75 * hash(seed + 9.1); if (t < 0 || t > 1.6 || hash(seed + 4.4) < .15) return; }
+    const d = (i) => hash(seed + i * 6.7), x0 = (d(1) - .5) * (G.W - 60) * (near ? .55 : 1), y0 = mix(44, 236, far), x1 = clamp(x0 + (d(2) - .5) * 190 * (1 - .6 * far), 40 - G.W / 2, G.W / 2 - 40), inside = !near && d(3) < .3, k = 1 - .45 * far;
+    const s = inside ? strokes(t) : bolt(seed, x0, y0, x1, 391, t, k * v.dim / (1 + v.coc * .10), 1.25 - .6 * far, (x, y) => town.seen(x, y, 2600));
+    v.bolt = [x0, y0, x1, s.sky * k * v.dim * (inside ? .8 : 1)]; const c = s.sky * k * (1 - .8 * far); v.gleam = c; v.pass = mul([.55, .60, .95], c * .55);
+  }
   /// 猫：从窗台上走过去的一团黑影，虚着，只有毛边上勾着一点光。眼睛映着烟头的亮
   function cat(v, s) {
     const u = s.t / s.dur, walk = u < .24 || u > .78, face = u < .78 ? 1 : -1, x = u < .24 ? mix(-300, -104, u / .24) : u > .78 ? mix(-104, -310, (u - .78) / .22) : -104, up = ss(.24, .29, u) * ss(.78, .74, u), bob = walk ? 2.2 * Math.abs(Math.sin(s.t * 5.2)) : .8 * Math.sin(s.t * 1.6), y = 812 - bob, k = [.0042, .0036, .0040], rim = [.075, .054, .045].map((q, i) => q * (.5 + .9 * v.light.rim[i] / .4)), tail = s.t * 1.3;
@@ -134,6 +252,7 @@ window.makeScenes = (G, noi) => {
       if (k > .01) { I(h[0], h[1], e[0], e[1], mul([1.5, 1.45, 1.35], k / (1 + v.coc * .16)), 0, 1.2, .25, .2); L(h[0], h[1], 1.2, [1, .97, .90], 130 * k); } const tr = ss(.5, .9, s.t) * ss(s.dur, 1.2, s.t) * .06 * g; if (tr > .002) I(x0, y0, h[0], h[1], mul([.8, .9, 1.1], tr), 0, .8, 1.0, 1.4);
       if (tap >= 0) L(h[0], h[1], 1.5, [1, .92, .74], 260 * Math.exp(-tap * 2.4) * g); v.at = [h[0], h[1], 60];
     } else if (s.kind === 'nightFlight') {
+      if (v.seat === 'below') { const x = mix(-150, 70, u) + 30 * d(2), y = mix(-30, 880, u), q = wrap(T, 1.3), b = Math.exp(-(((q - .1) / .03) ** 2)) + (tap >= 0 && tap < 1.4 ? 1.4 * Math.max(0, Math.sin(tap * 13)) : 0), c = [.0016, .0018, .0026]; I(x, y - 15, x, y + 15, c, .9, 2.0, 1.6); I(x, y + 1, x - 16, y - 7, c, .9, 1.9, .7); I(x, y + 1, x + 16, y - 7, c, .9, 1.9, .7); I(x, y - 14, x - 6, y - 17, c, .9, 1, .5); I(x, y - 14, x + 6, y - 17, c, .9, 1, .5); L(x + 16, y - 7, 1.2, RED, 80 * g); L(x - 16, y - 7, 1.2, GREEN, 60 * g); L(x, y + 2, 1.4, [1, .95, .88], (26 + 620 * b) * g); v.at = [x, y, 46]; return; }
       const x = plane ? mix(130, -140, u) : mix(W2 + 24, -W2 - 40, u), y = (plane ? 196 + 66 * d(1) : 92 + 96 * d(1)) + 14 * u, q = wrap(T, 1.3), b = Math.exp(-(((q - .1) / .03) ** 2)) + (tap >= 0 && tap < 1.4 ? 1.4 * Math.max(0, Math.sin(tap * 13)) : 0); L(x - 4, y, 1, RED, 42 * g); L(x + 4.5, y - .6, 1, GREEN, 30 * g); L(x, y - .3, 1.1, [1, .95, .88], (16 + 420 * b) * g); v.at = [x, y, 46];
     } else if (s.kind === 'lantern') {
       const x = -118 + 236 * d(1) + 15 * Math.sin(s.t * .35 + d(2) * 6), y = mix(388, 96, u), a = ss(0, 1.5, s.t) * ss(s.dur, s.dur - 3, s.t) * (.86 + .14 * Math.sin(T * 9) * Math.sin(T * 5.3)) * (tap >= 0 ? 1 + 1.6 * Math.exp(-tap * 1.6) : 1) * g; L(x, y, 3.4, [1, .46, .13], 330 * a); L(x, y + 2.6, 1.3, [1, .74, .34], 130 * a); v.at = [x, y, 46];
@@ -142,8 +261,6 @@ window.makeScenes = (G, noi) => {
       for (let i = 0; i < 3; i++) one(i, -110 + 220 * d(10 + i), 262 + 82 * d(20 + i), i * 2.1, 46 + 22 * d(40 + i)); if (tap >= 0) one(7, s.tapAt[0], s.tapAt[1], s.t - tap, 60); v.at = [0, 310, 170];
     } else if (s.kind === 'birds') {
       const x = mix(-W2 - 50, W2 + 60, u) + (tap >= 0 ? 30 * ss(0, 1, tap) : 0), y = 322 - 44 * d(1) + 8 * Math.sin(u * 4) - (tap >= 0 ? 20 * ss(0, 1.2, tap) : 0), c = [.020, .014, .016]; for (let i = 0; i < 9; i++) { const a = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2), bx = x - Math.abs(a) * 13 - 5 * d(50 + i), by = y + a * 6 + 4 * d(60 + i), f = Math.sin(T * (tap >= 0 ? 14 : 8.5) + i * 1.3) * 4.6, w = 8.6 - .4 * Math.abs(a); I(bx, by, bx - w, by - 1.5 - f, c, .95, 1.3, .5); I(bx, by, bx + w, by - 1.5 - f, c, .95, 1.3, .5); } v.at = [x - 20, y, 60];
-    } else if (s.kind === 'lightning') {
-      const q = (a, w) => Math.exp(-(((s.t - a) / w) ** 2)), k = q(.12, .035) + .8 * q(.24, .03) + .5 * q(.40, .09) + .3 * ss(1.2, .3, s.t) * ss(.1, .14, s.t); v.flash = Math.max(v.flash, k * .5); if (k > .15) zig(-90 + 180 * d(1), 30, -110 + 220 * d(3), 390, 13, mul([1.5, 1.6, 2.1], Math.min(k, 1.2) * g / (1 + v.coc * .10)), 1.5, s.seed);
     } else if (s.kind === 'cat') cat(v, s);
     else if (s.kind === 'sleigh') {
       // 四头鹿拉着一架雪橇，从月亮前面过去；身后一路碎光，没有月亮的地方也看得见
@@ -160,33 +277,32 @@ window.makeScenes = (G, noi) => {
       if (side) { const q = v.T * side * (.35 + z) + hash(i * 7.3) * 1200; x = G.W / 2 + 60 - wrap(q, G.W + 120); y = wrap(hash(i * 3.1) * span + v.T * sp * .7, span) - 40; drag = side * (.35 + z) / 70; } else { const c = Math.floor(q0); x = (hash(i * 13.1 + c * 3.7) - .5) * (G.W + 80) + 15 * Math.sin(v.T * .7 + i) + lean * wrap(q0, 1) * 160; y = wrap(q0, 1) * span - 40; }
       const r = near2 ? 2.2 + 2.2 * hash(i * 5.1) : .45 + 1.0 * z * z, k = near2 ? .50 : .55 + .75 * hash(i * 9.7); put(x, y, x + drag + .01, y, mul(lit, k), .10 * k, r, r, near2 ? 2.6 : .25); }
   }
-  // ---------- 湿玻璃：水珠自己走，雨刷、手指擦 ----------
+  // ---------- 湿玻璃：水珠自己走，手指擦得开里头的雾 ----------
   const pane = (() => {
-    const { rng } = window.K, r = rng(77), drops = [], wipes = G.batch(120), sheet = G.batch(420); let hits = 0, film = null, drp = null, made = 0;
-    const PIV = [[-196, 742], [30, 756]], R1 = 388, A0 = 1.50, A1 = -.62, STROKE = .74, wiper = { t: -1, a: A0, was: A0, load: 0, again: false };
+    const { rng } = window.K, r = rng(77), drops = [], wipes = G.batch(120), sheet = G.batch(420); let hits = 0, film = null, drp = null, made = 0, isNew = true, rubbed = 0;
     const add = (x, y, s) => { if (drops.length < 330) drops.push({ x, y, r: s, v: 0, goal: 0, wait: .2 + 2.4 * r(), trail: 0, w: r() * TAU, s: r(), long: 1 }); };
     const wipe = (x0, y0, x1, y1, w, wet, fog, a = 1) => wipes.put(x0, y0, x1, y1, w, wet, fog, a);
     return {
-      wiper, drops, size(R) { if (made === R.made) return; made = R.made; if (film) for (const t of [...film, drp]) t.free(); film = [G.target(G.W * .75, H * .75), G.target(G.W * .75, H * .75)]; drp = G.target(G.W * 1.5, H * 1.5); },
-      clear() { drops.length = 0; if (film) film.forEach(G.clear); wiper.t = -1; wiper.a = wiper.was = A0; },
-      sweep() { if (wiper.t < 0) { wiper.t = 0; wiper.load = 0; } else wiper.again = true; },
-      rub(x0, y0, x1, y1) { wipe(x0, y0, x1, y1, 17, .15, 1); for (let i = drops.length - 1; i >= 0; i--) if (drops[i].r < 2.6 && Math.hypot(drops[i].x - x1, drops[i].y - y1) < 12) drops.splice(i, 1); },
+      drops, size(R) { if (made === R.made) return; made = R.made; isNew = true; if (film) for (const t of [...film, drp]) t.free(); film = [G.target(G.W * .75, H * .75), G.target(G.W * .75, H * .75)]; drp = G.target(G.W * 1.5, H * 1.5); },
+      clear() { drops.length = 0; isNew = true; },
+      /// 手指在玻璃里头擦：雾没了，擦下来的水偶尔攒成一颗，自己往下淌出一道
+      rub(x0, y0, x1, y1) { wipe(x0, y0, x1, y1, 17, .15, 1); rubbed += Math.hypot(x1 - x0, y1 - y0); if (rubbed > 60) { rubbed = 0; if (r() < .55) { add(x1 + r() * 8 - 4, y1 + 13, 4.3 + .7 * r()); drops[drops.length - 1].inside = true; } } for (let i = drops.length - 1; i >= 0; i--) if (drops[i].r < 2.6 && Math.hypot(drops[i].x - x1, drops[i].y - y1) < 12) drops.splice(i, 1); },
       /// busy：雨多大
       step(dt, busy) {
-        const W2 = G.W / 2; hits += busy * dt; for (; hits >= 1; hits--) { const b = r(); add((r() - .5) * (G.W + 8), r() * 760, b > .955 ? 4.3 + 1.7 * r() : b > .62 ? 2.0 + 1.6 * r() : .9 + .9 * r()); }
+        if (isNew) for (let i = 0; i < 90 + busy * 5; i++) add((r() - .5) * (G.W + 8), r() * 844, r() > .8 ? 1.8 + 1.6 * r() : .8 + .9 * r());   // 刚打开：雨已经下了一阵了
+        hits += busy * dt; for (; hits >= 1; hits--) { const b = r(); add((r() - .5) * (G.W + 8), r() * 760, b > .955 ? 4.3 + 1.7 * r() : b > .62 ? 2.0 + 1.6 * r() : .9 + .9 * r()); }
         for (let i = 0; i < drops.length; i++) { const d = drops[i]; if (d.r <= 4.2) { d.long += (1.05 - d.long) * dt * 3; continue; } d.wait -= dt; if (d.wait < 0) { d.goal = r() < .3 ? 0 : (22 + 44 * r()) * (d.r - 3); d.wait = .25 + .85 * r(); } d.v += (d.goal - d.v) * (1 - Math.exp(-5 * dt)); d.long += (1 + clamp(d.v / 130, 0, .55) - d.long) * dt * 6;
-          const x0 = d.x, y0 = d.y; d.y += d.v * dt; d.x += Math.sin(d.y * .05 + d.w) * d.v * dt * .09; if (d.v > 4) { wipe(x0, y0, d.x, d.y, d.r * 1.25, .8, 0); d.trail += d.y - y0; if (d.trail > 9 + d.r * 2) { d.trail = 0; add(d.x + r() * 2 - 1, d.y - d.r * 2.2, .7 + .7 * r()); d.r -= .035; }
-            for (let j = drops.length - 1; j >= 0; j--) { const o = drops[j]; if (o !== d && o.r < d.r && Math.abs(o.x - d.x) < d.r + o.r * .6 && Math.abs(o.y - d.y - d.r * .5) < d.r + o.r * .6) { d.r = Math.min(7.8, Math.cbrt(d.r ** 3 + o.r ** 3)); drops.splice(j, 1); if (j < i) i--; } } } }
+          const x0 = d.x, y0 = d.y; d.y += d.v * dt; d.x += Math.sin(d.y * .05 + d.w) * d.v * dt * .09; if (d.v > 4) { if (d.inside) wipe(x0, y0, d.x, d.y, d.r * .85, 0, .9); else wipe(x0, y0, d.x, d.y, d.r * 1.25, .8, 0); d.trail += d.y - y0; if (d.trail > 9 + d.r * 2) { d.trail = 0; if (!d.inside) add(d.x + r() * 2 - 1, d.y - d.r * 2.2, .7 + .7 * r()); d.r -= d.inside ? .10 : .035; }
+            for (let j = drops.length - 1; j >= 0; j--) { const o = drops[j]; if (o !== d && !d.inside && o.r < d.r && Math.abs(o.x - d.x) < d.r + o.r * .6 && Math.abs(o.y - d.y - d.r * .5) < d.r + o.r * .6) { d.r = Math.min(7.8, Math.cbrt(d.r ** 3 + o.r ** 3)); drops.splice(j, 1); if (j < i) i--; } } } }
         for (let i = drops.length - 1; i >= 0; i--) if (drops[i].y > H + 12) drops.splice(i, 1); while (drops.length > 300) { const k = Math.floor(r() * drops.length); if (drops[k].r < 2) drops.splice(k, 1); else break; }
-        wiper.was = wiper.a; if (wiper.t >= 0) { wiper.t += dt; const u = Math.min(wiper.t / STROKE, 2), q = u <= 1 ? u : 2 - u; wiper.a = mix(A0, A1, q * q * (3 - 2 * q)); const lo = Math.min(wiper.was, wiper.a) - .03, hi = Math.max(wiper.was, wiper.a) + .03; for (let i = drops.length - 1; i >= 0; i--) for (const [x, y] of PIV) { const d = drops[i], dx = d.x - x, dy = y - d.y, m = Math.hypot(dx, dy), a = Math.atan2(dx, dy); if (m > 40 && m < R1 + 2 && a > lo && a < hi) { drops.splice(i, 1); wiper.load = Math.min(1, wiper.load + .02); break; } } if (r() < .5) { const [x, y] = PIV[r() < .5 ? 0 : 1], m = R1 + 3 + 5 * r(); add(x + Math.sin(wiper.a) * m, y - Math.cos(wiper.a) * m, 1 + 2 * r()); } if (u >= 2) { wiper.t = wiper.again ? 0 : -1; wiper.again = false; wiper.a = A0; } }
       },
       /// 把水膜往前推一步，水珠画一层
       soak(v, dt, busy, cap, fog) {
-        G.pass('film', film[1], { wet: film[0], noi, uDt: dt, uT: v.T, uRain: busy, uCap: cap, uFog: fog, uPuff: v.puff, uWa: [...PIV[0], wiper.was, wiper.a], uWb: [...PIV[1], wiper.was, wiper.a], uPc: [Math.sin(v.T * 1.3) * 24, 318] }); film.reverse();
+        if (isNew) { film.forEach(G.clear); isNew = false; dt = 60; }   // 刚打开：雾也已经起了
+        G.pass('film', film[1], { wet: film[0], noi, uDt: dt, uT: v.T, uRain: busy, uCap: cap, uFog: fog, uPuff: dt > 1 ? 0 : v.puff, uPc: [Math.sin(v.T * 1.3) * 24, 318] }); film.reverse();
         wipes.draw('wipe', film[0], {}, 'erase'); wipes.reset(); G.clear(drp); sheet.reset(); for (const d of drops) sheet.put(d.x, d.y, d.r, d.long, d.s); sheet.draw('drop', drp, {}, 'over');
       },
       get wet() { return film[0]; }, get drp() { return drp; },
-      arms() { const a = wiper.a, d = [Math.sin(a), -Math.cos(a)]; for (const [x, y] of PIV) { const at = (m, o = 0) => [x + d[0] * m - d[1] * o, y + d[1] * m + d[0] * o], ln = (m0, m1, o0, o1, c, k, r0, r2, s = 0) => N(...at(m0, o0), ...at(m1, o1), c, k, r0, r2, s); ln(40, R1, 0, 0, [.0028, .0026, .0030], .96, 2.6, 2.2); ln(40, R1, -2.2, -2.0, [.050, .037, .030], 0, .5, .4, .4); ln(-20, 214, 9, 1, [.0030, .0028, .0032], .97, 4.6, 3.0); ln(0, 210, 6, -1.6, [.034, .026, .022], 0, .6, .4, .4); if (wiper.t >= 0 && wiper.load > .03) ln(46, R1 - 4, 5, 5, mul([.030, .032, .040], wiper.load), 0, 2.2, 2.2, 3); } },
     };
   })();
   // ---------- 屋里的光：照在烟、打火机、烟雾上 ----------
@@ -196,32 +312,47 @@ window.makeScenes = (G, noi) => {
     return { rim, key, env, sky, ref: { rooftop: 1, rain: .8, train: 1, plane: .55, sea: 0, dark: 0 }[v.place], gl: [0, 0, 0] };
   }
   /// 近处的框：先画的都算窗外
-  const FRAME = { train: 1, plane: 2, rain: 3 };
+  const FRAME = { train: { window: 1, front: 3, back: 3 }, plane: { window: 2, front: 4, below: 5 } };
+  /// 抽完的时候，远处为这一次亮起来的那盏灯在哪：城里就是你的窗；别处在天边、云底下、对岸
+  const HOME = { train: { window: [34, 424], front: [-34, 398], back: [-96, 402] }, plane: { window: [-46, 494], front: [-42, 490], below: [-74, 318] }, sea: { window: [30, 427] }, dark: { window: [22, 372] } };
+  const home = (place, seat) => HOME[place] && (HOME[place][seat] || HOME[place].window);
+  /// k 亮起来几成。隔着云的那一盏是透上来的一团光（deep 是隔着几成），海上的那一盏拖着一道倒影
+  function kindle(v, k) {
+    const at = home(v.place, v.seat); if (!at || k < .003) return; const [x, y] = at, p = v.sc.progress, deep = v.place !== 'plane' || v.seat === 'below' ? 0 : 1 - (v.seat === 'front' ? ss(.80, .92, p) : ss(.70, .95, p));
+    const c = mul([1, .58, .23], k * (1 + .06 * Math.sin(v.T * 1.9))), glow = (a, r, soft, dx = .1, dy = 0) => { if (a > .004) I(x, y + dy, x + dx, y + dy, mul(c, a), 0, r, r, soft); };
+    glow(.20 * deep, 14, 62, 30, 6); glow(.42 * deep, 5, 24, 8, 3); glow(1.1 * deep, 1.5, 8); glow(.15 * (1 - deep), 10, 60); glow(.36 * (1 - deep), 3, 22);
+    if (v.place === 'sea') I(x, y + 4, x + 1.5 * Math.sin(v.T * 1.3), y + 58, mul(c, .16), 0, 1.6, 3.4, 2.6);
+    L(x, y, deep > .5 ? 2.0 : -2.7, [1, .62, .27], 680 * k);
+  }
+  const seatsOf = (place) => FRAME[place] ? Object.keys(FRAME[place]) : ['window'];
   function draw(v, dst, R, dt) {
-    const W2 = G.W / 2; v.sky = skyOf(v.sc, v.place); v.light = lightOf(v); v.at = null; v.pass = [0, 0, 0]; if (v.black === undefined) v.black = 0;
+    const W2 = G.W / 2; v.sky = skyOf(v.sc, v.place); v.light = lightOf(v); v.at = null; v.seat = seatsOf(v.place).includes(v.seat) ? v.seat : 'window'; v.pass = [0, 0, 0]; v.bolt = [0, 0, 0, 0]; v.gleam = 0; if (v.black === undefined) v.black = 0;
+    if (HOME[v.place]) v.dim *= 1 - .5 * (v.home || 0);   // 远处那盏灯亮起来的时候，别的都暗下去一截，好让它显出来
     const wetGlass = v.sky.wet && (v.place === 'rain' || v.place === 'rooftop'), to = wetGlass ? R.sc : dst, t = v.sight && v.sight.kind === 'tunnel' ? ss(0, .1, v.sight.t) * ss(v.sight.dur, v.sight.dur - .1, v.sight.t) : 0;
     lamps.reset(); far.reset(); near.reset(); flakes.reset();
-    sight(v);   // 先看窗外出了什么：打闪、烟花照亮天的那一下，画天的时候要用
-    if (v.place === 'rooftop' || v.place === 'rain') { bake(v.sky); drawTown(v, to); } else if (v.place === 'train') drawTrain(v, to); else if (v.place === 'plane') drawPlane(v, to); else if (v.place === 'sea') drawSea(v, to); else drawDark(v, to);
-    if (wetGlass) rain(v, 90, -.10, 1); if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(v, v.sky.snow > .7 ? 420 : 150, -.25); if (v.sc.christmas && v.place === 'train' && t < .5) snow(v, 170, 0, 620);
+    if (wetGlass) storm(v); sight(v);   // 先看窗外出了什么：打闪、烟花照亮天的那一下，画天的时候要用
+    if (v.place === 'rooftop' || v.place === 'rain') { bake(v.sky); drawTown(v, to); } else if (v.place === 'train') (v.seat === 'window' ? drawTrain : drawRails)(v, to); else if (v.place === 'plane') (v.seat === 'front' ? drawAhead : v.seat === 'below' ? drawBelow : drawPlane)(v, to); else if (v.place === 'sea') drawSea(v, to); else drawDark(v, to);
+    kindle(v, (v.home || 0) * (1 - t)); if (wetGlass) rain(v, 90, -.10, 1); if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(v, v.sky.snow > .7 ? 420 : 150, -.25); if (v.sc.christmas && v.place === 'train' && v.seat === 'window' && t < .5) snow(v, 170, 0, 620);
     lamps.draw('lamp', to, { uC: v.coc, uS: v.shift, uZ: v.zoom, uG: v.dim < 1 && (v.place === 'rooftop' || v.place === 'rain') ? v.dim : 1 }, 'add');
     far.draw('ink', to, { uS: v.shift, uZ: v.zoom, uC: v.coc * .8 }, 'over');
     flakes.draw('ink', to, { uS: v.shift, uZ: [0, 422, 1], uC: .2 + v.focus * 3.2 }, 'over');
     if (wetGlass) {
-      pane.size(R); const car = v.place === 'rain'; if (dt > 0) { pane.step(dt, car ? 34 : 15); pane.soak(v, dt, car ? 1 : .8, car ? 1 : .42, car ? 1 : .35); }
+      pane.size(R); const wild = v.place === 'rain'; if (dt > 0) { pane.step(dt, wild ? 26 : 13); pane.soak(v, dt, 1, wild ? .15 : .10, wild ? 1 : .6); }
       const [a, b, c, d, e, f] = R.g, down = (s, q) => G.pass('down', q, { src: s, uTx: [1 / s.w, 1 / s.h] }), up = (s, q) => G.pass('up', q, { src: s, uTx: [1 / s.w, 1 / s.h] }); down(to, a); down(a, b); down(b, c); down(c, d); up(d, e); up(e, f);
-      G.pass('glass', dst, { src: to, bl1: b, bl2: f, wet: pane.wet, drp: pane.drp, noi, uC: v.coc, uFlash: v.flash, uFog: v.light.sky.map((q) => q * .16) });
+      G.pass('glass', dst, { src: to, bl1: b, bl2: f, wet: pane.wet, drp: pane.drp, noi, uC: v.coc, uFlash: v.gleam, uFog: v.light.sky.map((q) => q * .16) });
     }
     if (v.sky.snow > 0 && v.place === 'rooftop') { const s2 = G.W / 9; for (let i = 0; i < 10; i++) { const x = (i - 4.5) * s2, y = 26 + 13 * Math.sin((i % 3) * 1.9 + 1), c = GIFT[i % 5]; N(x, y, x + .1, y, mul(c, .20 * (.75 + .25 * Math.sin(v.T * 1.1 + i * 2)) * (1 + .7 * v.draw)), 0, 13, 13, 4); N(x - s2 / 2, 8, x, y - 8, [.0012, .0012, .0014], .6, .8, .8, 2); } }   // 圣诞那几天窗上挂着的一串灯，虚着
-    if (FRAME[v.place]) {
+    const framed = FRAME[v.place] && FRAME[v.place][v.seat]; if (framed) {
       const k = v.place === 'train' ? v.light.gl = mul([.0105, .0100, .0092], (1 + 4.5 * t) * (1 - v.black)) : 0; void k;
-      G.pass('frame', dst, { noi, uKd: FRAME[v.place], uB: 1.6 + 6.5 * v.focus, uIn: (v.place === 'plane' ? .85 : 1) * (1 - .9 * v.black), uFI: v.fire, uShut: 30, uPass: v.pass, uFc: v.fc, uFp: v.fp, uE: v.E }, 'over');
+      G.pass('frame', dst, { noi, uKd: framed, uB: 1.6 + 6.5 * v.focus, uLean: v.lean || [0, 0], uDash: v.seat === 'front' ? (1 - .9 * v.black) * (1 - .8 * (v.home || 0)) : 0, uSp: v.place === 'train' ? v.speed / 100 : .5, uIn: (v.place === 'plane' ? .85 : 1) * (1 - .9 * v.black), uFI: v.fire, uShut: 30, uPass: v.pass, uFc: v.fc, uFp: v.fp, uE: v.E }, 'over');
     }
-    if (v.place === 'train') v.light.ref = 1 + 2.2 * t;
+    if (v.place === 'train') v.light.ref = v.seat === 'window' ? 1 + 2.2 * t : .30 + .5 * t; else if (v.place === 'plane' && v.seat !== 'window') v.light.ref = .25;   // 前面的大玻璃是斜的，映不出多少车厢里的灯
     v.light.rim = v.light.rim.map((q, i) => q + v.pass[i] * .5); v.light.env = v.light.env.map((q, i) => q + v.pass[i] * .7);
-    if (v.place === 'rain') pane.arms(); near.draw('ink', dst, { uS: mul([...v.shift, 0], 1.6).slice(0, 2), uZ: [0, 422, 1], uC: 2.4 + 5.5 * v.focus }, 'over');
+    near.draw('ink', dst, { uS: mul([...v.shift, 0], 1.6).slice(0, 2), uZ: [0, 422, 1], uC: 2.4 + 5.5 * v.focus }, 'over');
     return v;
   }
   const DUR = { shootingStar: 4.5, cat: 22, nightFlight: 16, lantern: 20, fireworks: 9, birds: 11, boat: 24, lightning: 1.6, passingTrain: 3.6, tunnel: 11, bridge: 12, storm: 15, aurora: 22, sleigh: 12 };
-  return { draw, town, pane, DUR, skyOf };
+  /// 玻璃上有没有水和雾：手指能不能擦、能不能在上头写字
+  const isWet = (place, sc) => (place === 'rain' || place === 'rooftop') && skyOf(sc, place).wet;
+  return { draw, town, pane, DUR, skyOf, isWet, seatsOf, home };
 };

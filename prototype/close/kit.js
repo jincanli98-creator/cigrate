@@ -51,11 +51,11 @@ window.KIT = (() => {
   // ---------- 烟 ----------
   // R 半径，len 从嘴到火头，filt 滤嘴多长；wisp、puff、burn、light 是细烟多粗、吐的烟多浓、烧得多快、要烤多久
   const CIGS = {
-    regular: { name: '普通', R: .40, len: 8.3, filt: 2.55, paper: '#F0EDE4', filter: 'cork', perforated: 1, mark: 1, wisp: 1, puff: 1, burn: 1, light: 1 },
-    slim: { name: '细支', R: .285, len: 9.0, filt: 2.5, paper: '#F1EEE6', filter: 'white', filterColor: '#F1EEE6', trim: '#D9B866', perforated: 1, wisp: .85, puff: .85, burn: 1.12, light: .9 },
-    superslim: { name: '极细', R: .215, len: 9.4, filt: 2.4, paper: '#F5F2EC', filter: 'white', filterColor: '#F2EBE6', trim: '#D3A28C', perforated: 1, wisp: .7, puff: .7, burn: 1.25, light: .8 },
-    wide: { name: '粗支', R: .50, len: 8.0, filt: 2.6, paper: '#F0EDE4', filter: 'cork', perforated: 1, mark: 1, wisp: 1.15, puff: 1.15, burn: .9, light: 1.1 },
-    black: { name: '黑纸', R: .40, len: 8.3, filt: 2.55, paper: '#1E1D21', filter: 'white', filterColor: '#131315', trim: '#C9A04E', wisp: 1, puff: 1, burn: 1, light: 1 },
+    regular: { name: '普通', R: .40, len: 8.3, filt: 2.55, paper: '#F0EDE4', filter: 'cork', perforated: 1, capsule: 1, mark: 1, wisp: 1, puff: 1, burn: 1, light: 1 },
+    slim: { name: '细支', R: .285, len: 9.0, filt: 2.5, paper: '#F1EEE6', filter: 'white', filterColor: '#F1EEE6', trim: '#D9B866', perforated: 1, capsule: 1, wisp: .85, puff: .85, burn: 1.12, light: .9 },
+    superslim: { name: '极细', R: .215, len: 9.4, filt: 2.4, paper: '#F5F2EC', filter: 'white', filterColor: '#F2EBE6', trim: '#D3A28C', perforated: 1, capsule: 1, wisp: .7, puff: .7, burn: 1.25, light: .8 },
+    wide: { name: '粗支', R: .50, len: 8.0, filt: 2.6, paper: '#F0EDE4', filter: 'cork', perforated: 1, capsule: 1, mark: 1, wisp: 1.15, puff: 1.15, burn: .9, light: 1.1 },
+    black: { name: '黑纸', R: .40, len: 8.3, filt: 2.55, paper: '#1E1D21', filter: 'white', filterColor: '#131315', trim: '#C9A04E', capsule: 1, wisp: 1, puff: 1, burn: 1, light: 1 },
     rolled: { name: '手卷', R: .33, len: 7.6, filt: 1.6, paper: '#EDE6D6', filter: 'white', filterColor: '#F6F3EC', rolled: 1, wisp: .95, puff: 1, burn: 1.15, light: .9 },
     cigarillo: { name: '小雪茄', R: .37, len: 8.4, filt: 2.4, paper: '#4B2F1C', leaf: 1, band: '#1F3B2E', wisp: 1.25, puff: 1.2, burn: .7, light: 1.3 },
     cigar: { name: '雪茄', R: .64, len: 8.6, filt: 2.9, paper: '#6B4426', leaf: 1, band: '#A3221E', wisp: 1.6, puff: 1.4, burn: .55, light: 1.7 },
@@ -72,7 +72,7 @@ window.KIT = (() => {
       if (cork) { A.rect(0, f - .075, round, .03, '#D8B46A', FOIL); A.rect(0, f - .16, round, .016, '#D8B46A', FOIL); }
       if (s.trim) { A.rect(0, f - .10, round, .065, s.trim, FOIL); A.rect(0, f - .20, round, .022, s.trim, FOIL); }
       if (s.perforated) for (let i = 0, n = Math.round(round / .11); i < n; i++) for (const y of [f - 1.02, f - .94]) A.dot((i + .5) / n * round, y, .012, cork ? '#5E3D1C' : '#B9B2A6', [0, 0, 1]);
-      if (s.capsule) { A.ring(mid, f - 1.55, .13, .022, cork ? '#5B3C1E' : s.trim || '#9FB7A8', [0, 0, 1]); A.dot(mid, f - 1.55, .055, '#5FBF95', [0, 0, 1]); }
+      if (s.capsule) { const oval = (r, n = 40) => Array.from({ length: n }, (_, i) => [mid + Math.cos(i / n * TAU) * r, f - 1.55 + Math.sin(i / n * TAU) * r * 2.2]), light = s.trim || (cork ? '#6B4826' : '#9FB7A8'); A.line(oval(.17), .026, light, [0, 0, 1], true); A.shape(oval(.10), '#7FDDB4', [0, 0, 1]); }   // 爆珠在哪：顺着烟看是压扁的，所以画长一点
     }
     if (s.mark && !s.text && !s.photo && !s.pattern) { A.text('NOT A CIG', mid, f + .34, .115, '#8F8670', [0, 0, 1]); A.rect(mid - .42, f + .44, .84, .010, '#B39A62', FOIL); }
     if (s.band) {

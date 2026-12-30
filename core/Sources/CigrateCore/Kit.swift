@@ -272,7 +272,8 @@ struct LighterBuild: Sendable {
     }
 }
 
-/// 每一类怎么打着：按住以后，几秒开盖、几秒搓、几秒有火。没有的那一步是 nil。
+/// 举着点给人看的时候（换一款、自己做）每一类怎么打着：几秒开盖、几秒搓、几秒有火。没有的那一步是 nil。
+/// 真的点烟是手指自己来的，在 CloseScene 的「点火」里。
 struct LighterMoves: Sendable {
     var open: Double?
     var strikes: [Double] = []
@@ -300,6 +301,17 @@ extension LighterKind {
         case .match:
             LighterBuild(root: V3(0, 0.10, 0), skin: V4(-2.55, 1.72, 5.1, 3.44), edge: V2(0.05, 0.62),
                          box: V4(0, -4.45, 0.7, 5.0), lid: 0, roll: 0.62, flame: 138, fire: .soft, gap: 0.62)
+        }
+    }
+
+    /// 没点着的时候歇在哪：火的根在画面上哪（x 从正中算）、离眼睛几厘米、歪多少。
+    var rest: V4 {
+        switch self {
+        case .flip: V4(102, 588, 25, 0.10)
+        case .plastic: V4(104, 580, 21, 0.14)
+        case .torch: V4(100, 580, 22.5, 0.10)
+        case .arc: V4(104, 588, 22, 0.10)
+        case .match: V4(108, 566, 16.4, 0.36)
         }
     }
 

@@ -24,6 +24,8 @@ extension CloseScene {
         var wick: V3
         /// 歪着多少。
         var lean: Double
+        /// 凑到烟头跟前几成（举起来看的算到了跟前）。
+        var near = 1.0
         /// 火柴盒冒上来几成；在哪、朝哪。
         var box = 0.0
         var boxOrigin = CloseScene.boxOrigin
@@ -78,6 +80,10 @@ extension CloseScene {
         var jet: V4
         /// 近处虚多少（没点着的时候眼睛看窗外）。
         var near: Double
+        /// 没点着、烟往上抬着几成：滤嘴那一段也看得清。
+        var offered: Double
+        /// 爆珠捏破以后，滤嘴上洇开几成。
+        var popped: Double
         /// 整个画面多亮；四角暗多少；灯灭了几成。
         var exposure: Double
         var vignette: Double
@@ -85,9 +91,9 @@ extension CloseScene {
     }
 
     /// 叼着的时候、拿在手里的时候，烟朝哪；嘴在哪；拿着的时候火头在哪。
-    private static let lips = K.norm(V3(0.004, -0.365, 0.931))
+    static let lips = K.norm(V3(0.004, -0.365, 0.931))
     private static let hand = K.norm(V3(-0.42, -0.62, 0.66))
-    private static let mouthPoint = V3(0.02, 3.95, 7.4)
+    static let mouthPoint = V3(0.02, 3.95, 7.4)
     private static let heldPoint = V3(1.0, 1.55, 12.5)
     /// 打火机画多大：下半截要伸到画面外面去，像拿在手里。
     static let big = 1.02
@@ -126,7 +132,7 @@ extension CloseScene {
         tip = K.add(tip, V3(sx, sy, 0), w)
         // 举着打火机看的时候，嘴上这根先收下去，不挡在它前头
         let down: Double = (1 - K.ss(0, 1, show) + K.ss(0, 1, raised.y)) * 5.5 + gone * 6 + jerk * 0.22
-        tip += V3(look.x * 0.10, down, 0)
+        tip += V3(look.x * 0.10, down - offered, 0)
         tip += tremble
         guard raised.x > 0 else {
             let u = K.norm(K.cross(axis, V3(0, -1, 0)))
@@ -181,59 +187,60 @@ extension CloseScene {
         return Grip(origin: origin, x: axes.x, y: axes.y, z: axes.z, wick: wick, lean: 0)
     }
 
-    /// 打火机这会儿在哪：凑到（没烧过的）烟头底下。火柴先在盒子边上划一下，再送过来。
+    /// 火柴盒边上那一道擦皮：u 从左到右。
+    private static func strip(_ u: Double) -> V3 {
+        var p = K.add(boxOrigin, boxAxes.x, u * big)
+        p = K.add(p, boxAxes.y, 1.86 * big)
+        return K.add(p, boxAxes.z, 0.55)
+    }
+
+    /// 打火机这会儿在哪：歇在右下角，或者跟着手指走；离烟头越近，越往前送、越歪过来。
     func grip() -> Grip {
         guard raised.y <= 0 else { return shownLighter() }
-        let kind = kit.lighter.kind, build = kind.build, k = K.ss(0, 1, lifted), big = Self.big
-        let tip = K.add(Self.mouthPoint, Self.lips, kit.cigarette.length)
+        let kind = kit.lighter.kind, build = kind.build, rest = kind.rest, big = Self.big
+        let near = nearness, low: Double = 1 - K.ss(0, 1, lifted)
         var root = build.root
         if kind == .match {
             root.y -= min(1.9, flameAge * 0.20)
         }
+        let deep: Double = K.mix(rest.z, goal().z, near)
         let sx: Double = sin(time * 1.3) * 0.03, sy: Double = sin(time * 1.7) * 0.03 + look.y * 0.05
-        var wick = V3(tip.x - 0.31 + sx, tip.y + build.gap + sy, tip.z + 0.27)
-        var roll: Double = build.roll + (1 - k) * 0.35
-        var box = 0.0
-        if kind == .match {
-            let t = reach, along: Double = -2.1 + 4.3 * K.ss(0.24, 0.50, t)
-            var from = K.add(Self.boxOrigin, Self.boxAxes.x, along * big)
-            from = K.add(from, Self.boxAxes.y, 1.86 * big)
-            from = K.add(from, Self.boxAxes.z, 0.55)
-            let g = K.ss(0.56, 1.12, t)
-            box = K.ss(0, 0.22, t) * K.ss(1.5, 0.8, t)
-            wick = K.add(K.mix(from, wick, g), V3(0, -1, 0), sin(g * .pi) * 0.5)
-            roll = K.mix(0.95, build.roll, g)
-            wick = K.add(wick, V3(2.4 + wag * 0.6, 6.5, 0), 1 - k)
-            roll += wag * 0.5
-        } else {
-            wick = K.add(wick, V3(-2.6, 7.6, 0), 1 - k)
-            if isVisiting {
-                // 自己冒上来的：让开烟，停在左边一点
-                wick += V3(-1.5, 1.3, 1.4)
-            }
+        var wick = V3(at.x / K.focal * deep + sx, (at.y - 422) / K.focal * deep + sy, deep)
+        var roll: Double = K.mix(rest.w, build.roll, near)
+        if onBox > 0 {
+            wick = K.mix(wick, Self.strip(along), onBox)
+            roll = K.mix(roll, 0.95, onBox)
         }
+        wick = K.add(wick, V3(0.9 + wag * 0.6, 8, 0), low)
+        roll += low * 0.3 + wag * 0.5
         wick += tremble
-        let (x, y, z) = Self.axes(pitch: 0.34, yaw: -0.24, roll: roll)
+        let (x, y, z) = Self.axes(pitch: K.mix(0.16, 0.34, near), yaw: K.mix(-0.46, -0.24, near), roll: roll)
         var origin = K.add(wick, x, -root.x * big)
         origin = K.add(origin, y, -root.y * big)
         origin = K.add(origin, z, -root.z * big)
-        return Grip(origin: origin, x: x, y: y, z: z, wick: wick, lean: roll, box: box)
+        return Grip(origin: origin, x: x, y: y, z: z, wick: wick, lean: roll, near: near,
+                    box: kind == .match ? boxShown * (1 - low) : 0)
     }
 
-    /// 玻璃上淌着雨：雨夜的车里，或者窗边下雨的那几天。
+    /// 玻璃上淌着雨、起了雾：雨夜，或者窗边下雨的那几天。手指擦得开，能在上面写写画画。
     var isGlassWet: Bool {
         place == .rain || (place == .rooftop && scenery.isRaining && !scenery.isChristmas)
     }
 
-    /// 眼睛对在近处的时候，窗外虚成多大的光斑。
+    /// 窗外虚着几成：刚打开的那一下、举着东西看的时候虚；点着以后虚不虚看设置（softens）。
+    var blurred: Double {
+        max(veil, softens ? focus : 0, K.ss(0, 1, max(raised.x, raised.y)))
+    }
+
+    /// 窗外虚成多大的光斑。
     private var blur: Double {
-        0.55 + 21.5 * pow(focus, 1.15)
+        0.55 + 21.5 * pow(blurred, 1.15)
     }
 
     /// 画面整个偏多少：眼睛跟着手指、自己轻轻晃、车在开。
     private var shift: V2 {
-        var x: Double = -look.x * 3 - sin(time * 0.4) * 0.8 - zoom.x * pan
-        var y: Double = -look.y * 2 + (430 - zoom.y) * pan + rise
+        var x: Double = -look.x * 3 - sin(time * 0.4) * 0.8 - zoom.x * pan + lean.x
+        var y: Double = -look.y * 2 + (430 - zoom.y) * pan + rise + lean.y
         if place == .train {
             let calm: Double = isCalm ? 0.25 : 1
             x += 1.1 * sin(time * 5.3) * sin(time * 1.9) * calm
@@ -299,7 +306,7 @@ extension CloseScene {
         let wide: Double = K.clamp(0.4 + 0.6 * plume.spread, 0.6, 1.5)
         // 吐得又宽又慢的，一处就淡一点：一口烟就那么多，摊开了自然薄
         let much: Double = puff * 13 * kit.cigarette.puff * plume.dense * min(1, plume.power / wide)
-        let exposure: Double = 1.32 * light * (1 - 0.20 * flame) * (1 - 0.06 * draw) * (1 - cut)
+        let exposure: Double = 1.32 * light * (1 - 0.20 * flame) * (1 - 0.06 * draw)
         return Frame(
             hold: q, grip: l, hasLighter: lifted > 0.001 || raised.y > 0, view: view, window: window, ember: ember,
             smokeRoot: V2(smokeRoot.x, smokeRoot.y), flame: V4(f.x, f.y, tall, lean), bend: bend, shine: shine,
@@ -314,7 +321,8 @@ extension CloseScene {
             tone: K.mix(kit.smokeTint.tone, SmokeTint.mint, mint),
             rainbow: kit.smokeTint == .rainbow ? 1 - mint : 0, haze: exp(-frameSeconds * fade),
             jet: V4(sin(time * 2.3) * 14, K.height + 6, max(78 * wide, 82 + 20 * K.ss(0.8, 4, still)), much),
-            near: 2.6 * (1 - focus),
+            near: 2.6 * (1 - focus) * (1 - 0.85 * offered / Self.offering), offered: offered / Self.offering,
+            popped: popped,
             exposure: exposure, vignette: 0.55 + 0.35 * draw, blackout: blackout)
     }
 
@@ -322,20 +330,27 @@ extension CloseScene {
     private func outside(ember: V4, fire: Double, color: V3, spot: V2, studio: Double) -> Outside.View {
         var v = Outside.View()
         v.place = place
+        v.seat = seat
         v.days = scenery.days
         v.isRaining = scenery.isRaining
         v.isChristmas = scenery.isChristmas
-        v.progress = scenery.progress
+        v.progress = journey
         v.width = width
         v.time = time
         v.distance = distance
         v.speed = speed
         v.blur = blur
-        v.focus = focus
+        v.focus = blurred
         v.shift = shift
+        v.lean = lean
         v.zoom = zoom
-        // 眼睛在火头上的时候，窗外暗一点；举着东西看的时候再暗一点
-        v.dim = (1 - 0.24 * focus) * (1 - 0.22 * draw) * (1 - 0.35 * studio)
+        // 眼睛在火头上的时候，窗外暗一点（虚着的时候多暗一点）；举着东西看的时候再暗一点
+        let shade: Double = softens ? 0.24 : 0.08, inward: Double = softens ? 0.22 : 0.12
+        v.dim = (1 - shade * focus) * (1 - inward * draw) * (1 - 0.35 * studio)
+        if Outside.home(place, seat) != nil {
+            // 远处那盏灯亮起来的时候，别的灯都暗下去一截，好让它显出来
+            v.dim *= 1 - 0.5 * fresh
+        }
         v.ember = ember
         v.fire = fire
         v.fireColor = color
@@ -346,6 +361,7 @@ extension CloseScene {
         v.festive = scenery.festive
         v.borrowed = borrowed
         v.happening = happening
+        v.strike = strike
         v.draw = draw
         v.blackout = blackout
         v.tilt = tilt

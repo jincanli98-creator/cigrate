@@ -13,7 +13,13 @@ import Metal
 /// 照剧本往前走：按住、松手、等着、点一下……到 shoot 就存一张。
 enum Move: Sendable {
     case wait(Double)
-    /// 按住，不松。
+    /// 让它自己点着（旁白的「点火」就是这么来的）：开盖、打着、凑上去，三秒多头一口吸完，再一秒多吐完。
+    case light(Double)
+    /// 点一下（捏爆珠、开盖、打火）。
+    case tap(Double, Double)
+    /// 按住打火机，把火拖到烟头上，不松手。
+    case bring(Double)
+    /// 按住（抽着的时候就是吸），不松。
     case press(Double)
     case release
     case flick
@@ -38,13 +44,21 @@ struct Shot: Sendable {
 
     /// 点着、吸第一口、吐出来、歇着。
     static let lightUp: [Move] = [
-        .wait(0.6), .shoot("a-waiting"), .press(1.7), .shoot("b-flame"), .press(2.6), .shoot("c-draw"), .release,
-        .wait(0.9), .shoot("d-exhale"), .wait(3.4), .shoot("e-idle"),
+        .wait(2), .shoot("a-waiting"), .light(1.5), .shoot("b-flame"), .wait(1), .shoot("c-draw"), .wait(1.9),
+        .shoot("d-exhale"), .wait(4.2), .shoot("e-idle"),
+    ]
+    /// 自己动手点：捏破爆珠、翻开盖子、打着、把火拖到烟头上。
+    static let byHand: [Move] = [
+        .wait(3), .tap(0, 700), .wait(0.5), .shoot("0-capsule"), .tap(110, 700), .wait(0.6), .shoot("1-lid"),
+        .tap(110, 700), .wait(0.4), .shoot("2-flame"), .bring(0.5), .shoot("3-bring"), .wait(1.2), .shoot("4-lit"),
+        .wait(0.8), .shoot("5-away"), .release, .wait(1), .shoot("6-exhale"),
     ]
     /// 只看窗外。
     static let look: [Move] = [
-        .wait(0.6), .shoot("a-waiting"), .press(4.2), .release, .wait(5), .shoot("e-idle"),
+        .wait(2), .shoot("a-waiting"), .light(4.4), .wait(5), .shoot("e-idle"),
     ]
+    /// 点着，吐完第一口。
+    static let start: [Move] = [.wait(2), .light(6)]
     /// 抽几口、掐灭，看那扇窗亮起来。
     static let finish: [Move] = [
         .press(2), .release, .wait(4), .press(2), .release, .wait(4), .stub, .wait(3), .shoot("f-end"), .wait(6),
@@ -54,25 +68,38 @@ struct Shot: Sendable {
     static var all: [Shot] {
         var all = [
             Shot(name: "town", moves: lightUp + finish),
+            Shot(name: "by-hand", moves: byHand),
             Shot(name: "town-rain", scenery: .at(.rooftop, days: 1, raining: true), moves: look),
             Shot(name: "town-snow", scenery: .at(.rooftop, christmas: true, festive: [0, 3, 5]), moves: look),
             Shot(name: "town-22", scenery: .at(.rooftop, days: 22), moves: look),
             Shot(name: "town-30", scenery: .at(.rooftop, days: 30), moves: look),
-            Shot(name: "car", scenery: .at(.rain), kit: .of(.regular, .plasticBlue), moves: lightUp),
+            Shot(name: "rain", scenery: .at(.rain), kit: .of(.regular, .plasticBlue), moves: lightUp),
             Shot(name: "train", scenery: .at(.train), kit: .of(.black, .torchBlackGold), moves: lightUp),
             Shot(name: "train-near", scenery: .at(.train, progress: 0.9), moves: look),
             Shot(name: "plane", scenery: .at(.plane), kit: .of(.slim, .arcRose), moves: lightUp),
             Shot(name: "plane-near", scenery: .at(.plane, progress: 0.95), moves: look),
-            Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .matchRed), moves: lightUp),
-            Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp),
+            Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .matchRed), moves: lightUp + finish),
+            Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp + finish),
             Shot(name: "violet", kit: .of(.superslim, .burgundy, tint: .violet, smoke: .violet), moves: lightUp),
             Shot(name: "rainbow", kit: .of(.wide, .blackDiamonds, tint: .rainbow, smoke: .rainbow), moves: lightUp),
-            Shot(name: "ring", moves: [.wait(0.4), .press(4.4), .release, .wait(4), .press(2.2), .release, .wait(0.2),
+            Shot(name: "ring", moves: [.wait(2), .light(4.6), .wait(4), .press(2.2), .release, .wait(0.2),
                                        .ring, .wait(1.4), .shoot("ring"), .flick, .wait(0.12), .shoot("flick")]),
         ]
+        // 高铁、飞机的每个位子：半路上、快到了，抽完在那儿收尾
+        for place in [Backdrop.train, .plane] {
+            for seat in place.seats {
+                let name = "\(place.rawValue)-\(seat.rawValue)"
+                all.append(Shot(name: name + "-end", scenery: .at(place, seat), moves: start + finish))
+                guard seat != .window else { continue }
+                for progress in [0.1, 0.5, 0.97] {
+                    all.append(Shot(name: name + "-\(Int(progress * 100))", scenery: .at(place, seat, progress: progress),
+                                    moves: look))
+                }
+            }
+        }
         for (name, strength) in [("blow-softest", 0.15), ("blow-soft", 0.3), ("blow-hard", 1.0)] {
             all.append(Shot(name: name, listens: true, moves: [
-                .wait(0.4), .press(4.6), .release, .wait(0.6), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
+                .wait(2), .light(4.1), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
                 .blow(strength, 0.8), .shoot("2"),
             ]))
         }
@@ -82,10 +109,15 @@ struct Shot: Sendable {
             (.sleigh, .at(.rooftop, christmas: true), 5), (.lightning, .at(.rain), 0.2), (.boat, .at(.sea), 9),
             (.passingTrain, .at(.train), 1.2), (.tunnel, .at(.train), 5), (.bridge, .at(.train), 5),
             (.storm, .at(.plane), 5), (.aurora, .at(.plane), 8),
+            (.passingTrain, .at(.train, .front), 1.7), (.tunnel, .at(.train, .front), 2.4), (.bridge, .at(.train, .front), 5),
+            (.passingTrain, .at(.train, .back), 1.2), (.tunnel, .at(.train, .back), 4), (.bridge, .at(.train, .back), 5),
+            (.storm, .at(.plane, .front), 5), (.aurora, .at(.plane, .front), 8),
+            (.storm, .at(.plane, .below), 6), (.nightFlight, .at(.plane, .below), 8),
         ]
         for (sighting, scenery, second) in sights {
-            all.append(Shot(name: "see-\(sighting.rawValue)", scenery: scenery, moves: [
-                .wait(0.3), .press(4.2), .release, .wait(3),
+            let from = scenery.seat == .window ? "" : "-\(scenery.place.rawValue)-\(scenery.seat.rawValue)"
+            all.append(Shot(name: "see-\(sighting.rawValue)\(from)", scenery: scenery, moves: [
+                .wait(2), .light(4.4), .wait(3),
                 // 先让眼睛看过去，再回到要拍的那一刻
                 .see(sighting, at: 0.4, tapped: nil), .wait(min(2.4, sighting.duration - 0.6)),
                 .see(sighting, at: second, tapped: nil), .wait(0.1), .shoot("0"),
@@ -94,7 +126,7 @@ struct Shot: Sendable {
         }
         // 举起来看：合着、转过去、打着火（冒着烟）、放下去
         func hold(_ item: CloseScene.Stand.Item) -> [Move] {
-            [.wait(0.5), .raise(.init(item: item)), .wait(0.9), .shoot("0"), .drag(150, 30), .wait(0.1), .shoot("1"),
+            [.wait(0.5), .raise(.init(item: item)), .wait(1.1), .shoot("0"), .drag(150, 30), .wait(0.1), .shoot("1"),
              .release, .raise(.init(item: item, isBurning: true)), .wait(2.4), .shoot("2"), .raise(nil), .wait(0.25),
              .shoot("3"), .wait(0.6), .shoot("4")]
         }
@@ -117,10 +149,11 @@ struct Shot: Sendable {
 }
 
 extension Scenery {
-    static func at(_ place: Backdrop, days: Double = 9, raining: Bool = false, progress: Double = 0.3,
-                   christmas: Bool = false, festive: Set<Int> = []) -> Scenery {
-        Scenery(place: place, days: days, isRaining: raining, progress: progress, resisted: 12, isChristmas: christmas,
-                festive: festive)
+    /// progress 写了，就停在那一段路上（跟真的在走一程一样）；不写，跟着烟往前走。
+    static func at(_ place: Backdrop, _ seat: Seat = .window, days: Double = 9, raining: Bool = false,
+                   progress: Double? = nil, christmas: Bool = false, festive: Set<Int> = []) -> Scenery {
+        Scenery(place: place, seat: seat, days: days, isRaining: raining, progress: progress ?? 0,
+                isOnTrip: progress != nil, resisted: 12, isChristmas: christmas, festive: festive)
     }
 }
 
@@ -164,6 +197,18 @@ struct Studio {
             scene.blow = 0
             switch move {
             case let .wait(time):
+                seconds = time
+            case let .light(time):
+                scene.act()
+                seconds = time
+            case let .tap(x, y):
+                scene.touchBegan(at: V2(x, y))
+                scene.advance(0.05)
+                scene.touchEnded()
+            case let .bring(time):
+                let from = V2(110, 700), g = K.screen(scene.goal()), by = V2(g.x - scene.at.x, g.y - scene.at.y)
+                scene.touchBegan(at: from)
+                scene.touchMoved(to: from + by)
                 seconds = time
             case let .press(time):
                 if !scene.isTouched {

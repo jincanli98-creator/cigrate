@@ -10,7 +10,7 @@ struct SoundSynthTests {
             ("stub", SoundSynth.stub()), ("ring", SoundSynth.ring()), ("capsule", SoundSynth.capsule()),
             ("inhaleLoop", SoundSynth.inhaleLoop()), ("bells", SoundSynth.bells(shakes: 6)),
             ("hiss", SoundSynth.hiss()), ("bump", SoundSynth.bump()), ("gustLoop", SoundSynth.gustLoop()),
-            ("wiper", SoundSynth.wiper()),
+            ("thunder", SoundSynth.thunder(isNear: false)), ("crack", SoundSynth.thunder(isNear: true)),
         ]
         for variant in 0..<SoundSynth.crackleVariants {
             all.append(("crackle \(variant)", SoundSynth.crackle(variant: variant)))

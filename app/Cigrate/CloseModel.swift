@@ -12,6 +12,8 @@ final class CloseModel {
     /// 画面上那一行字，这会儿说的是什么。
     enum Line: Hashable {
         case none
+        /// 刚换了个位子坐：说一声现在在哪。
+        case view(Backdrop, Seat)
         case hint(CloseScene.Hint)
         /// 头一回碰上的见闻，先说一声「新的见闻」。
         case new(Sighting)
@@ -34,8 +36,9 @@ final class CloseModel {
         var id: UUID
         /// 抽完的那一刻。
         var date: Date
-        /// 在哪抽的（之后画面会换到那座城里去）。
+        /// 在哪抽的、坐在哪个位子。
         var place: Backdrop
+        var seat: Seat
         var note: SmokeNote
         var oddity: Oddity?
         /// 点亮的是第几扇你的窗。
@@ -93,10 +96,12 @@ final class CloseModel {
     @ObservationIgnored private var wanted: Kit?
     @ObservationIgnored private var worn: Kit?
     @ObservationIgnored private var dressing: Task<Void, Never>?
-    /// 窗外正碰上的那一件；这一根里碰上过的几件。
+    /// 窗外正碰上的那一件；它到跟前了没有（坐在最前头的，先远远看见）；这一根里碰上过的几件。
     @ObservationIgnored private var current: Sighting?
+    @ObservationIgnored private var hasArrived = false
     @ObservationIgnored private var seen: [Sighting] = []
     /// 那一行字说到什么时候（CloseScene.time）。
+    @ObservationIgnored private var viewUntil = 0.0
     @ObservationIgnored private var newUntil = 0.0
     @ObservationIgnored private var sightingUntil = 0.0
     @ObservationIgnored private var reactionUntil = 0.0
@@ -142,6 +147,7 @@ extension CloseModel {
         self.store = store
         isShowing = true
         scene.learned = Guide.learned()
+        scene.softens = UserDefaults.standard.bool(forKey: AppSettings.soften)
         hushForTravel()
         if starting == nil {
             if PreviewScreen.requested == nil {
@@ -192,6 +198,13 @@ extension CloseModel {
         if isShowing, isActive {
             wake()
         }
+    }
+
+    /// 换了个位子坐：窗外换过去，说一声现在坐在哪。挑着款式的时候不说，面板上写着呢。
+    func sat() {
+        refresh()
+        viewUntil = isPicking ? 0 : scene.time + 2.6
+        show()
     }
 
     private func start() async {
@@ -404,6 +417,7 @@ extension CloseModel {
     }
 
     /// 手指按下去、还没点着：这一根有没有出在打火机上的「不对劲」，这会儿排好（点着了再看一次别的）。
+    /// 点火要按好几下，每一下都排一遍也没关系：算出来是一样的。
     private func prepareToLight() {
         guard scene.phase == .waiting, scene.stand == nil else { return }
         scene.lightsCanFail = odditiesAreOn || OddityPick.current == .darkTunnel
@@ -501,6 +515,8 @@ extension CloseModel {
         }
         let spec = scene.kit.lighter.kind.spec
         for event in events {
+            // 含着一口、在听吹气的时候不打雷：麦克风会把喇叭里的雷当成人在吹
+            if scene.isHolding, event == .thunder || event == .crack { continue }
             Haptics.play(event, force: scene.exhaleForce, lighter: spec.body)
             Sounds.play(event, exhale: scene.exhaleDuration, force: scene.exhaleForce, lighter: spec.body)
             Flashlight.play(event, lighter: spec.body)
@@ -532,17 +548,18 @@ extension CloseModel {
         watchOutside()
     }
 
-    /// 抽完了：这一根是什么时候、在哪、留下了什么，趁画面还没换到城里先记住，也马上记进记录里。
+    /// 抽完了：这一根是什么时候、在哪、留下了什么，先记住，也马上记进记录里。
     private func finish() {
         guard let store else { return }
         let stats = scene.endStats ?? CloseScene.Stats(puffs: scene.puffs, seconds: scene.smokingSeconds,
                                                        blown: scene.blown)
-        let note = SmokeNote(place: store.place, windFromLeft: scene.breeze.isFromLeft, stats: stats, seen: seen,
+        let place = scene.place, seat = scene.seat
+        let note = SmokeNote(place: place, seat: seat, windFromLeft: scene.breeze.isFromLeft, stats: stats, seen: seen,
                              oddPuff: scene.oddity == nil ? nil : scene.oddityPuff)
         // 点亮的是第几扇，要在记进去以前数
         let date = Date.now, window = store.journal.resistedCount
         let id = store.addVirtualSmoke(oddity: scene.oddity, note: note, date: date)
-        ending = Ending(id: id, date: date, place: store.place, note: note, oddity: scene.oddity, window: window)
+        ending = Ending(id: id, date: date, place: place, seat: seat, note: note, oddity: scene.oddity, window: window)
         // 圣诞那几天忍住的，新亮的那扇窗马上就是彩色的
         refresh()
         Motion.watchLips(false)
@@ -554,7 +571,7 @@ extension CloseModel {
         var done = scene.learned
         for event in events {
             switch event {
-            case .cigLit: done.insert(.light)
+            case .cigLit: done.insert(scene.kit.lighter.kind.lesson)
             case .ash: done.insert(.ash)
             case .blow: done.insert(.blow)
             case .capsule: done.insert(.capsule)
@@ -576,24 +593,18 @@ extension CloseModel {
 extension CloseModel {
     /// 窗外碰上了一件小事，或者点中了它。
     private func watchOutside() {
-        guard let store, let kind = scene.happening?.kind else {
+        guard let store, let now = scene.happening else {
             current = nil
             wasReacting = false
             return
         }
+        let kind = now.kind
         if current != kind {
             current = kind
+            hasArrived = false
             seen.append(kind)
             sightingUntil = scene.time + 4.5
             reactionUntil = 0
-            // 路上的那几样来的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当），雪橇是远远的一串铃铛。
-            // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
-            if kind.isFelt, !scene.isHolding {
-                Haptics.arrival(kind)
-                Sounds.sighting(kind, isTapped: false)
-            }
-            // 车厢里的空气也被推了一把：手上的烟晃两下
-            scene.nudge(kind.shove)
             if store.journal.timesSeen(kind) == 0 {
                 newUntil = scene.time + 3
             }
@@ -601,6 +612,17 @@ extension CloseModel {
             if kind == .tunnel, OddityPick.current == .darkTunnel {
                 OddityPick.happened(.darkTunnel)
             }
+        }
+        if !hasArrived, now.time >= kind.delay(from: scene.seat) {
+            hasArrived = true
+            // 路上的那几样到跟前的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当），雪橇是远远的一串铃铛。
+            // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
+            if kind.isFelt, !scene.isHolding {
+                Haptics.arrival(kind)
+                Sounds.sighting(kind, isTapped: false)
+            }
+            // 车厢里的空气也被推了一把：手上的烟晃两下
+            scene.nudge(kind.shove)
         }
         if scene.isReacting, !wasReacting {
             reactionUntil = scene.time + kind.reactionSeconds + 1.2
@@ -680,6 +702,9 @@ extension CloseModel {
         if scene.phase == .ending {
             return scene.isLastLineDue ? .over : .none
         }
+        if scene.phase == .waiting, scene.time < viewUntil, scene.place.seats.count > 1 {
+            return .view(scene.place, scene.seat)
+        }
         let hint = scene.hint
         if hint == .blow || hint == .tap {
             return .hint(hint)
@@ -736,7 +761,7 @@ extension CloseModel {
         guard let store else { return }
         let time = CACurrentMediaTime(), seconds: Double = min(max(time - lastBeat, 0), 0.2)
         lastBeat = time
-        // 抽完以后画面会从别处换到那座城：环境声跟着画面走
+        // 环境声跟着画面走：抽着的时候到站了、换了地方，画面等这一根抽完才换
         let place = scene.phase == .closed ? store.place : scene.place
         Sounds.ambience(isShowing && isActive && !isCovered ? place : nil, seconds: seconds)
         guard isShowing, isActive else { return }
@@ -804,7 +829,12 @@ extension CloseModel {
         switch act {
         case .press:
             prepareToLight()
-            scene.touchBegan(at: V2(0, 520))
+            if scene.phase == .waiting {
+                // 没点着的那一下：自己开盖、打火、送到烟头上
+                scene.act()
+            } else {
+                scene.touchBegan(at: V2(0, 520))
+            }
         case .release: scene.touchEnded()
         case .flick: scene.flick()
         case .ring: scene.ring()
@@ -847,6 +877,7 @@ extension CloseModel {
             scene.preview(kind, at: kind.duration * 0.45, seed: seed > 0 ? seed : 3, tapped: isTapped ? 0.1 : nil)
             skip(0.3)
             current = kind
+            hasArrived = true
             if isTapped {
                 reactionUntil = scene.time + 9
             } else {
@@ -874,12 +905,10 @@ extension CloseModel {
         }
     }
 
-    /// 点着、吸了一口、吐完了。
+    /// 自己点着，吐完了头一口。
     private func light() {
         skip(1)
-        scene.touchBegan(at: V2(0, 520))
-        skip(4.2)
-        scene.touchEnded()
-        skip(4)
+        scene.act()
+        skip(8.6)
     }
 }

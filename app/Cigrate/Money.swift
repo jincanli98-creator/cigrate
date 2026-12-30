@@ -1,33 +1,63 @@
 import Foundation
 
-/// 钱照手机所在地区的货币算，不照界面语言：在美国用中文界面的人，烟也是拿美元买的。
-/// 「一包多少钱」旁边把货币符号写出来，免得填的是一种钱、算出来显示的是另一种
-/// （早先输入框旁边什么都没有：地区是美国的手机上填了 25，记录页里就成了省下几百美元）。
+/// 钱算哪一种、怎么写。choice 是设置里选的（AppSettings.currency）：空的是没选过，跟着手机所在的地区
+/// （不跟界面语言：在美国用中文界面的人，烟也是拿美元买的）；三个字母的是货币代码；等号开头的是自己写的（「元」「块」……）。
+/// 2026-12-29 以前只跟着手机，手机地区是瑞士的就只能写 CHF，用户要能自己定。
+///
+/// App 和小组件都编这个文件（gen_project.py 的 SHARED_FILES）：这里不碰 UserDefaults，选的是哪种由外面传进来
+/// （App 读设置，小组件读 WidgetShare.currency）。
 enum Money {
-    /// 货币代码；查不到按人民币。
-    static var code: String {
-        Locale.current.currency?.identifier ?? "CNY"
+    /// 能选的几种。手机本来那一种不在里头也不要紧：「跟着手机」就是它。
+    static let listed = ["CNY", "HKD", "TWD", "USD", "EUR", "GBP", "JPY", "KRW", "SGD", "MYR", "THB", "CAD", "AUD",
+                         "NZD", "CHF"]
+    /// 自己写的那一种，存的时候前头加这个，跟货币代码分得开。
+    static let own = "="
+
+    /// 是哪种货币；自己写的没有代码。
+    static func code(_ choice: String) -> String? {
+        if choice.hasPrefix(own) { return nil }
+        return choice.isEmpty ? Locale.current.currency?.identifier ?? "CNY" : choice
     }
 
-    /// 货币符号（¥、$、€……）。
-    static var symbol: String {
-        Locale.current.currencySymbol ?? "¥"
+    /// 写在「一包多少钱」旁边的那个符号（¥、$、€……）。旁边写着，免得填的是一种钱、算出来显示的是另一种。
+    static func symbol(_ choice: String) -> String {
+        guard let format = style(choice) else { return String(choice.dropFirst(own.count)) }
+        let nothing = 0.0
+        return nothing.formatted(format.precision(.fractionLength(0)))
+            .trimmingCharacters(in: CharacterSet.decimalDigits.union(.whitespaces))
     }
 
-    /// 一笔钱写出来的样子。
-    static func text(_ amount: Double) -> String {
-        amount.formatted(.currency(code: code))
+    /// 一笔钱写出来的样子。isWhole 是不带小数（小组件上地方小）。
+    static func text(_ amount: Double, _ choice: String, isWhole: Bool = false) -> String {
+        if let format = style(choice) {
+            return amount.formatted(isWhole ? format.precision(.fractionLength(0)) : format)
+        }
+        let number = amount.formatted(.number.precision(.fractionLength(0...(isWhole ? 0 : 2)))), mark = symbol(choice)
+        if mark.isEmpty { return number }
+        // 「€」「₿」这样的符号写在前头，「元」「块」写在后头
+        let isSign = mark.unicodeScalars.allSatisfy { $0.properties.generalCategory == .currencySymbol }
+        return isSign ? mark + number : number + " " + mark
     }
 
-    /// 第一次打开时先填上的一包的价钱：各地差得多，按货币给一个大致的数，用户自己再改。没列出来的按 25。
-    static var usualPackPrice: Double {
-        switch code {
-        case "USD": 9
-        case "EUR": 9
-        case "GBP": 15
+    private static func style(_ choice: String) -> FloatingPointFormatStyle<Double>.Currency? {
+        guard let name = code(choice) else { return nil }
+        let usual = FloatingPointFormatStyle<Double>.Currency(code: name)
+        // 自己选的那一种写短的（人民币就写「¥」，不写「CN¥」）
+        return choice.isEmpty ? usual : usual.presentation(.narrow)
+    }
+
+    /// 一包大致的价钱：各地差得多，按货币先填一个数，用户自己再改。没列出来的、自己写的按 25。
+    static func usualPackPrice(_ choice: String) -> Double {
+        switch code(choice) {
+        case "USD", "EUR", "CHF": 9
+        case "GBP", "SGD": 15
         case "JPY": 580
         case "HKD": 90
         case "TWD": 125
+        case "KRW": 4500
+        case "MYR", "CAD": 18
+        case "THB": 100
+        case "AUD", "NZD": 40
         default: Profile().packPrice
         }
     }

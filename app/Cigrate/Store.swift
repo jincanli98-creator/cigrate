@@ -26,7 +26,8 @@ final class Store {
         if fileURL != nil {
             // 桌面上的小组件看的是交过去的那份摘要：启动的时候先交一次
             // （装了新版、换了语言以后对得上；重装以后把钥匙串里留下的旧摘要盖掉）
-            WidgetShare.publish(journal: loaded, language: AppLanguage.chosen?.rawValue)
+            WidgetShare.publish(journal: loaded, language: AppLanguage.chosen?.rawValue,
+                                currency: AppSettings.chosenCurrency)
             if let trip = loaded.activeTrip, trip.isStale(at: .now) {
                 // 上次那一程到站好几个小时了才又打开：悄悄记完，不再摆着车窗、弹「到站了」
                 endTrip()
@@ -114,9 +115,23 @@ final class Store {
         journal.activeTrip != nil
     }
 
-    /// 窗外现在是什么样：天亮到哪了、城里的窗亮了几成、这一程走了多远。
+    /// 高铁、飞机上坐在哪个位子看出去；别处只有窗边这一个。
+    var seat: Seat {
+        loadout.seat(at: place)
+    }
+
+    /// 换个视角：这个地方的几个位子轮着来。
+    func moveOver() {
+        var next = loadout
+        next.moveOver(at: place)
+        setLoadout(next)
+    }
+
+    /// 窗外现在是什么样：天亮到哪了、城里的窗亮了几成、这一程走了多远、坐在哪个位子看出去。
     func scenery(now: Date = .now) -> Scenery {
-        journal.scenery(place: loadout.backdrop, now: now)
+        var scenery = journal.scenery(place: loadout.backdrop, now: now)
+        scenery.seat = loadout.seat(at: scenery.place)
+        return scenery
     }
 
     /// 出发：走一程高铁或者飞机，minutes 分钟以后到。
@@ -141,6 +156,19 @@ final class Store {
         guard profile != journal.profile else { return }
         journal.profile = profile
         save()
+    }
+
+    /// 换一种钱：一包的价钱还是先填上的那个数的话，跟着换成那边大致的价钱；自己填过的不动。
+    func setCurrency(_ choice: String) {
+        let before = AppSettings.chosenCurrency
+        guard choice != before else { return }
+        UserDefaults.standard.set(choice, forKey: AppSettings.currency)
+        WidgetShare.publish(currency: choice)
+        var profile = journal.profile
+        if profile.packPrice == Money.usualPackPrice(before), Money.code(choice) != nil {
+            profile.packPrice = Money.usualPackPrice(choice)
+            updateProfile(profile)
+        }
     }
 
     // MARK: - 备份
@@ -186,7 +214,8 @@ final class Store {
             try Store.encoder().encode(journal).write(to: fileURL, options: .atomic)
             saveError = nil
             // 摘要交给小组件，让它重画
-            WidgetShare.publish(journal: journal, language: AppLanguage.chosen?.rawValue)
+            WidgetShare.publish(journal: journal, language: AppLanguage.chosen?.rawValue,
+                                currency: AppSettings.chosenCurrency)
         } catch {
             saveError = error.localizedDescription
         }
@@ -271,6 +300,8 @@ final class Store {
         defaults.set(loadout.flameSize, forKey: AppSettings.flameSize)
         defaults.set(loadout.smokeTint.rawValue, forKey: AppSettings.smokeTint)
         defaults.set(loadout.backdrop.rawValue, forKey: AppSettings.backdrop)
+        defaults.set(loadout.trainSeat.rawValue, forKey: AppSettings.trainSeat)
+        defaults.set(loadout.planeSeat.rawValue, forKey: AppSettings.planeSeat)
         // 没有自己做的就是 nil：键也跟着没有
         defaults.set(loadout.ownCigarette?.uuidString, forKey: AppSettings.ownCigarette)
         defaults.set(loadout.ownLighter?.uuidString, forKey: AppSettings.ownLighter)
@@ -305,6 +336,12 @@ final class Store {
         } else {
             // 没选过：在窗边，那是这一个月的主场（天色跟着日子走）
             loadout.backdrop = .rooftop
+        }
+        if let seat = Seat(rawValue: defaults.string(forKey: AppSettings.trainSeat) ?? "") {
+            loadout.sit(seat, at: .train)
+        }
+        if let seat = Seat(rawValue: defaults.string(forKey: AppSettings.planeSeat) ?? "") {
+            loadout.sit(seat, at: .plane)
         }
         loadout.ownCigarette = UUID(uuidString: defaults.string(forKey: AppSettings.ownCigarette) ?? "")
         loadout.ownLighter = UUID(uuidString: defaults.string(forKey: AppSettings.ownLighter) ?? "")

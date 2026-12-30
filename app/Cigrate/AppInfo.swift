@@ -5,6 +5,9 @@ import StoreKit
 enum AppSettings {
     /// 界面语言（AppLanguage 的 rawValue），空的是还没选过、跟着手机。
     static let language = "appLanguage"
+    /// 钱算哪一种（见 Money）：没有这个键就是没选过，跟着手机。
+    /// 云端截图时也可以当启动参数传，比如「-currency CNY」「-currency =元」。
+    static let currency = "currency"
     /// 选的是自己做的哪一根烟、哪一个打火机（OwnCigarette、OwnLighter 的 id）。选的是现成的，就没有这两个键。
     static let ownCigarette = "ownCigarette"
     static let ownLighter = "ownLighter"
@@ -21,6 +24,10 @@ enum AppSettings {
     static let smokeTint = "smokeTint"
     /// 在哪抽（Backdrop 的 rawValue）。云端截图时也可以当启动参数传，比如「-backdrop rain」。
     static let backdrop = "backdrop"
+    /// 高铁、飞机上坐在哪个位子看出去（Seat 的 rawValue）。没选过是靠窗。
+    /// 云端截图时也可以当启动参数传，比如「-trainSeat front」「-planeSeat below」。
+    static let trainSeat = "trainSeat"
+    static let planeSeat = "planeSeat"
     /// 用身体来抽的三样开没开（Bool）：对着手机吹气把烟吐出来（要麦克风）、手机贴近嘴边就吸、甩一下弹烟灰。
     /// 没设过算开着。
     static let blow = "blow"
@@ -40,17 +47,26 @@ enum AppSettings {
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再说。
-    /// 云端截图时也可以当启动参数传，比如「-learned light,draw,ash,blow,capsule」是一步都不说。
+    /// 云端截图时也可以当启动参数传，比如「-learned flip,hold,scrape,draw,ash,blow,capsule」是一步都不说。
     static let learned = "learned"
     /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
     static let tips = "tips"
     /// 「窗边」画多少个点这台手机跟得上（Double）。一直跟得上的就没有这个键（见 CloseCanvas）。
     static let dots = "dots"
+    /// 点着以后窗外虚不虚（Bool）。没设过算不虚：窗外一直看得清。云端截图时也可以当启动参数传（「-soften YES」）。
+    static let soften = "soften"
     /// 声音、震动开没开（Bool）。没设过算开着。
     static let sound = "sound"
     static let haptics = "haptics"
     /// 点着火的那一下闪不闪背面的闪光灯（Bool）。没设过算开着。
     static let flashlight = "flashlight"
+}
+
+extension AppSettings {
+    /// 钱算哪一种：没选过是空的。
+    static var chosenCurrency: String {
+        UserDefaults.standard.string(forKey: currency) ?? ""
+    }
 }
 
 /// 比如「0.1 (12)」。

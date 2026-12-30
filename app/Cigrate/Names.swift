@@ -83,13 +83,25 @@ extension Sighting {
         case .fireworks: tr("远处在放烟花")
         case .birds: tr("一群鸟飞过去")
         case .boat: tr("海上有一条船")
-        case .lightning: tr("打闪了")
+        case .lightning: tr("打下来一道闪电")
         case .passingTrain: tr("对面来车了")
         case .tunnel: tr("进隧道了，玻璃上映着你的火星")
         case .bridge: tr("过江了")
         case .storm: tr("远处的云里在打闪")
         case .aurora: tr("窗外有极光")
         case .sleigh: tr("天上飞过一架雪橇——点一下")
+        }
+    }
+
+    /// 坐在别的位子上看出去，有几样要换个说法：坐在最前头的是先远远看见，往下看的都在脚底下。
+    func line(from seat: Seat) -> String {
+        switch (self, seat) {
+        case (.tunnel, .front): tr("前面是一条隧道")
+        case (.tunnel, .back): tr("进隧道了，洞口越来越小")
+        case (.bridge, .front): tr("前面是一座桥")
+        case (.storm, .below): tr("底下的云里在打闪")
+        case (.nightFlight, .below): tr("底下有一架夜航的飞机")
+        default: line
         }
     }
 
@@ -103,7 +115,7 @@ extension Sighting {
         case .fireworks: tr("又放了一朵")
         case .birds: tr("鸟群散开了")
         case .boat: tr("船上的灯回了你一下")
-        case .lightning: tr("打闪了")
+        case .lightning: line
         case .passingTrain, .tunnel, .bridge: line
         case .storm: tr("它又亮了一下")
         case .aurora: tr("极光亮了起来")
@@ -132,6 +144,22 @@ extension Backdrop {
         case .sea: tr("海边")
         case .train: tr("高铁上")
         case .plane: tr("飞机上")
+        }
+    }
+
+    /// 在哪、坐在哪个位子，比如「飞机上 · 驾驶舱」；靠窗的不用说。
+    func title(from seat: Seat) -> String {
+        seat == .window ? title : title + " · " + seat.title(in: self)
+    }
+}
+
+extension Seat {
+    func title(in place: Backdrop) -> String {
+        switch self {
+        case .window: tr("靠窗")
+        case .front: place == .plane ? tr("驾驶舱") : tr("司机位")
+        case .back: tr("车尾")
+        case .below: tr("往下看")
         }
     }
 }
@@ -230,5 +258,13 @@ extension Motif {
         case .marble: tr("大理石")
         case .titanium, .pins, .flame: ""
         }
+    }
+}
+
+extension Money {
+    /// 选货币的时候那一行，比如「人民币 ¥」。
+    static func title(_ code: String) -> String {
+        let name = AppLanguage.locale.localizedString(forCurrencyCode: code) ?? code
+        return name + " " + symbol(code)
     }
 }

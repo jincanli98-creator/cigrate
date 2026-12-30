@@ -864,23 +864,6 @@
         }
       }
     },
-    "停在江边的车里，雨落在玻璃上。点一下，雨刷刮一趟；起了雾，手指能在上面画。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parked by the river, rain on the glass. Tap to sweep the wipers; when it fogs up, draw on it with a finger."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停在江边的车里，雨落在玻璃上。点一下，雨刷刮一趟；起了雾，手指能在上面画。"
-          }
-        }
-      }
-    },
     "偶尔有一根不对劲" : {
       "localizations" : {
         "en" : {
@@ -893,6 +876,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "偶尔有一根不对劲"
+          }
+        }
+      }
+    },
+    "像眼睛看着火头那样，窗外的灯化成一片光斑。关着的时候，窗外一直看得清。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As if your eyes were on the ember, the lights outside melt into soft circles. When this is off, the view stays sharp."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像眼睛看着火头那样，窗外的灯化成一片光斑。关着的时候，窗外一直看得清。"
           }
         }
       }
@@ -995,6 +995,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再多记几次，就能看出什么时候最容易想抽"
+          }
+        }
+      }
+    },
+    "再点一下，打着火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap again to strike it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再点一下，打着火"
           }
         }
       }
@@ -1220,6 +1237,57 @@
         }
       }
     },
+    "前面是一座桥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bridge up ahead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前面是一座桥"
+          }
+        }
+      }
+    },
+    "前面是一条隧道" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tunnel up ahead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前面是一条隧道"
+          }
+        }
+      }
+    },
+    "前面那座城里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up in the city ahead, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前面那座城里，亮了一扇你的窗"
+          }
+        }
+      }
+    },
     "午夜蓝" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1335,6 +1403,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "口"
+          }
+        }
+      }
+    },
+    "司机位" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up front"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "司机位"
+          }
+        }
+      }
+    },
+    "同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same window in heavy rain. The glass fogs up: swipe to clear it, or draw on it. Now and then, lightning far off."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。"
           }
         }
       }
@@ -1492,6 +1594,23 @@
         }
       }
     },
+    "圣诞节，%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christmas Day. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圣诞节，%@"
+          }
+        }
+      }
+    },
     "圣诞节，城里亮了一扇窗，是你的" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1589,6 +1708,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在窗边的时候，窗外碰上的事。有的要多来几次才碰得上，有的只在高铁、飞机的窗外才有。"
+          }
+        }
+      }
+    },
+    "坐在司机后头那张座位上，铁轨迎面过来，那座城越来越近。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the seat behind the driver: the rails come at you, and the city gets closer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐在司机后头那张座位上，铁轨迎面过来，那座城越来越近。"
+          }
+        }
+      }
+    },
+    "坐在最后头往回看，铁轨和灯都越走越远。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the very back, looking behind: the rails and the lights slip away."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐在最后头往回看，铁轨和灯都越走越远。"
+          }
+        }
+      }
+    },
+    "坐在驾驶舱后头那张座位上，云迎面过来；快到的时候，前面亮起一条跑道。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the seat behind the pilots: clouds come at you, and near the end a runway lights up."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坐在驾驶舱后头那张座位上，云迎面过来；快到的时候，前面亮起一条跑道。"
           }
         }
       }
@@ -2250,6 +2420,23 @@
         }
       }
     },
+    "平安夜，%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christmas Eve. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平安夜，%@"
+          }
+        }
+      }
+    },
     "平安夜，城里亮了一扇窗，是你的" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2297,6 +2484,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平时就是这样，大约五根里出一根"
+          }
+        }
+      }
+    },
+    "底下有一架夜航的飞机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A plane flying below you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底下有一架夜航的飞机"
+          }
+        }
+      }
+    },
+    "底下的云里在打闪" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightning in the clouds below"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底下的云里在打闪"
+          }
+        }
+      }
+    },
+    "底下那座城里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up in the city below, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底下那座城里，亮了一扇你的窗"
           }
         }
       }
@@ -2365,6 +2603,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "彩虹的火变不出来，先换个颜色"
+          }
+        }
+      }
+    },
+    "往下看" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straight down"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往下看"
           }
         }
       }
@@ -2641,6 +2896,23 @@
         }
       }
     },
+    "打下来一道闪电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bolt of lightning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打下来一道闪电"
+          }
+        }
+      }
+    },
     "打开「用嘴吹」以后，只有这一页露在外面的时候才用麦克风，量的是气流声有多大，当场用掉：不录音，不保存，不上传。不给这个权限也能用。" : {
       "localizations" : {
         "en" : {
@@ -2674,19 +2946,36 @@
         }
       }
     },
-    "打闪了" : {
+    "打火的时候只蹦火星，别管它，等它自己着" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lightning"
+            "value" : "When only sparks fly, leave it alone and wait for the flame"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打闪了"
+            "value" : "打火的时候只蹦火星，别管它，等它自己着"
+          }
+        }
+      }
+    },
+    "打着火，看火苗的颜色" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strike the lighter and watch the color of the flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打着火，看火苗的颜色"
           }
         }
       }
@@ -2793,53 +3082,36 @@
         }
       }
     },
-    "按住点烟，只蹦火星就松手，等它自己着" : {
+    "按住打火机，把火移到烟头上" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold to light. If it only sparks, let go and wait for it to catch by itself"
+            "value" : "Hold the lighter, bring the flame to the tip"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住点烟，只蹦火星就松手，等它自己着"
+            "value" : "按住打火机，把火移到烟头上"
           }
         }
       }
     },
-    "按住点烟，看火苗的颜色" : {
+    "按住，把火移到烟头上" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold to light and watch the color of the flame"
+            "value" : "Hold, and bring the flame to the tip"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住点烟，看火苗的颜色"
-          }
-        }
-      }
-    },
-    "按住，点上" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold to light"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住，点上"
+            "value" : "按住，把火移到烟头上"
           }
         }
       }
@@ -2895,6 +3167,23 @@
         }
       }
     },
+    "捏住火柴，顺着盒边一划" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the match along the side of the box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捏住火柴，顺着盒边一划"
+          }
+        }
+      }
+    },
     "换一张" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2942,6 +3231,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "换上"
+          }
+        }
+      }
+    },
+    "换视角" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换视角"
           }
         }
       }
@@ -3484,6 +3790,23 @@
         }
       }
     },
+    "比如：元" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: bucks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比如：元"
+          }
+        }
+      }
+    },
     "气流声（分贝）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3756,6 +4079,23 @@
         }
       }
     },
+    "海对面那座城里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up across the sea, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海对面那座城里，亮了一扇你的窗"
+          }
+        }
+      }
+    },
     "海边" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3960,6 +4300,23 @@
         }
       }
     },
+    "点一下打火机，翻开盖子" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the lighter to flip it open"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下打火机，翻开盖子"
+          }
+        }
+      }
+    },
     "点一下滤嘴，捏破爆珠" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4057,6 +4414,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点火"
+          }
+        }
+      }
+    },
+    "点着以后，窗外虚掉" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blur the window once it’s lit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点着以后，窗外虚掉"
           }
         }
       }
@@ -4448,6 +4822,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "甩一下手机，弹掉烟灰"
+          }
+        }
+      }
+    },
+    "甩一下手机，翻开盖子；点一下也行" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick your phone to open the lid, or just tap it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "甩一下手机，翻开盖子；点一下也行"
           }
         }
       }
@@ -5127,6 +5518,23 @@
         }
       }
     },
+    "自己写" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write your own"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己写"
+          }
+        }
+      }
+    },
     "自己动的打火机" : {
       "localizations" : {
         "en" : {
@@ -5346,6 +5754,23 @@
         }
       }
     },
+    "视角" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视角"
+          }
+        }
+      }
+    },
     "记一根真烟？" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5515,6 +5940,40 @@
         }
       }
     },
+    "货币" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "货币"
+          }
+        }
+      }
+    },
+    "贴着舷窗往下看，一座一座的城从脚底下过去。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaning on the window, looking straight down: town after town slides by."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴着舷窗往下看，一座一座的城从脚底下过去。"
+          }
+        }
+      }
+    },
     "起个名字" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5544,6 +6003,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟着你亮的窗"
+          }
+        }
+      }
+    },
+    "跟着手机（%@）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as phone (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟着手机（%@）"
           }
         }
       }
@@ -5599,6 +6075,23 @@
         }
       }
     },
+    "身后那座城里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up in the city behind you, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身后那座城里，亮了一扇你的窗"
+          }
+        }
+      }
+    },
     "车厢的灯灭了，只剩你手里这一点光" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5612,6 +6105,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "车厢的灯灭了，只剩你手里这一点光"
+          }
+        }
+      }
+    },
+    "车尾" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "车尾"
           }
         }
       }
@@ -5902,6 +6412,23 @@
         }
       }
     },
+    "进隧道了，洞口越来越小" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Into a tunnel — the way out keeps shrinking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进隧道了，洞口越来越小"
+          }
+        }
+      }
+    },
     "进隧道了，玻璃上映着你的火星" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5983,6 +6510,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远处的雷暴"
+          }
+        }
+      }
+    },
+    "远处那座城里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up in the far-off city, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远处那座城里，亮了一扇你的窗"
           }
         }
       }
@@ -6360,6 +6904,23 @@
         }
       }
     },
+    "靠窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靠窗"
+          }
+        }
+      }
+    },
     "顶罩" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6441,6 +7002,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "飞机闪了闪灯"
+          }
+        }
+      }
+    },
+    "驾驶舱" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cockpit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "驾驶舱"
           }
         }
       }
@@ -6559,6 +7137,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黄铜条纹"
+          }
+        }
+      }
+    },
+    "黑暗里，亮了一扇你的窗" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window lit up in the dark, and it’s yours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑暗里，亮了一扇你的窗"
           }
         }
       }

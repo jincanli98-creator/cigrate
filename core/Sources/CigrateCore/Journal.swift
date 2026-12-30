@@ -28,6 +28,8 @@ struct VirtualSmoke: Codable, Equatable, Sendable, Identifiable {
 struct SmokeNote: Codable, Equatable, Sendable {
     /// 在哪抽的（Backdrop 的 rawValue）。
     var place: String
+    /// 坐在哪个位子（Seat 的 rawValue）。靠窗的、只有一个角度的地方都是 nil；2026-12-30 以前的也没有这一项。
+    var seat: String?
     /// 风从左边来（true）还是右边来（false）；那儿没有一直往一边吹的风是 nil（Breeze.isFromLeft）。
     var windFromLeft: Bool?
     /// 吸了几口、用了多久（秒）、其中几口是自己使劲吹出去的。
@@ -39,9 +41,10 @@ struct SmokeNote: Codable, Equatable, Sendable {
     /// 那一样「不对劲」是第几口出来的（0 是还没吸第一口）；没出过是 nil。
     var oddPuff: Int?
 
-    init(place: Backdrop, windFromLeft: Bool? = nil, stats: CloseScene.Stats, seen: [Sighting] = [],
-         oddPuff: Int? = nil) {
+    init(place: Backdrop, seat: Seat = .window, windFromLeft: Bool? = nil, stats: CloseScene.Stats,
+         seen: [Sighting] = [], oddPuff: Int? = nil) {
         self.place = place.rawValue
+        self.seat = seat == .window ? nil : seat.rawValue
         self.windFromLeft = windFromLeft
         puffs = stats.puffs
         seconds = stats.seconds
@@ -53,6 +56,11 @@ struct SmokeNote: Codable, Equatable, Sendable {
     /// 在哪；这个版本不认识的是 nil。
     var backdrop: Backdrop? {
         Backdrop(rawValue: place)
+    }
+
+    /// 坐在哪个位子看出去的；这个版本不认识的算靠窗。
+    var viewpoint: Seat {
+        seat.flatMap(Seat.init(rawValue:)) ?? .window
     }
 
     /// 窗外碰上的几样，这个版本不认识的跳过。
@@ -254,8 +262,8 @@ extension Journal {
         let days = cleanDays(now: now, calendar: calendar)
         return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days),
                        isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
-                       progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, resisted: resistedCount,
-                       isChristmas: Christmas.isOn(now, calendar: calendar),
+                       progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, isOnTrip: activeTrip != nil,
+                       resisted: resistedCount, isChristmas: Christmas.isOn(now, calendar: calendar),
                        festive: christmasWindows(calendar: calendar))
     }
 

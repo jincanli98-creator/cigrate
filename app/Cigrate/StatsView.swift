@@ -8,6 +8,7 @@ import SwiftUI
 /// 钱是照「以前一天几根」估出来的，放在四个数的最后，不当头一样。
 struct StatsView: View {
     @Environment(Store.self) private var store
+    @AppStorage(AppSettings.currency) private var currency = ""
     @State private var confirmingRealSmoke = false
 
     var body: some View {
@@ -23,7 +24,7 @@ struct StatsView: View {
                         (tr("今天忍住的次数"), String(journal.resistedCount(on: now))),
                         (tr("一共忍住的次数"), String(journal.resistedCount)),
                         (tr("比以前少抽的烟"), String(Int(journal.cigarettesAvoided(now: now)))),
-                        (tr("省下的钱"), Money.text(journal.moneySaved(now: now))),
+                        (tr("省下的钱"), Money.text(journal.moneySaved(now: now), currency)),
                     ])
                     // 天色、身体恢复、省的钱都靠这一笔：放在数字底下，不用往下翻
                     Button(tr("我抽了一根真烟")) {

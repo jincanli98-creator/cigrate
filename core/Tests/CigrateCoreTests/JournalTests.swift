@@ -72,6 +72,18 @@ struct JournalTests {
         #expect(strange.sightings == [.cat])
     }
 
+    @Test func theSeatIsKeptOnlyWhenItSaysSomething() throws {
+        let stats = CloseScene.Stats(puffs: 7, seconds: 272)
+        let cockpit = SmokeNote(place: .plane, seat: .front, stats: stats)
+        let loaded = try JSONDecoder().decode(SmokeNote.self, from: JSONEncoder().encode(cockpit))
+        #expect(loaded == cockpit && loaded.viewpoint == .front)
+        // 靠窗的不写；不认识的位子（以后的版本存的）算靠窗
+        var note = SmokeNote(place: .train, stats: stats)
+        #expect(note.seat == nil && note.viewpoint == .window)
+        note.seat = "roof"
+        #expect(note.viewpoint == .window)
+    }
+
     @Test func aSaveWithoutTheNotesStillLoads() throws {
         // 早先的存档：忍住的那几次没有留下几行
         let json = #"""

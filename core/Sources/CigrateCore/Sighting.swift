@@ -83,6 +83,20 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// 从出现到真的碰上要几秒。坐在最前头，看得见它远远地过来（对面来车的灯、洞口、桥），到了跟前才有那一阵震动；
+    /// 坐在车尾只差一点点，靠窗的一出来就到了。画面（Outside）和震动（App 的 CloseModel）照的是同一个数。
+    func delay(from seat: Seat) -> Double {
+        switch (self, seat) {
+        case (.passingTrain, .front): 1.9
+        case (.tunnel, .front): 3.2
+        case (.bridge, .front): 2.6
+        case (.passingTrain, .back): 0.12
+        case (.tunnel, .back): 0.1
+        case (.bridge, .back): 0.3
+        default: 0
+        }
+    }
+
     /// 点中了以后那点反应有几秒。
     var reactionSeconds: Double {
         switch self {
@@ -101,7 +115,7 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
     func canHappen(in scenery: Scenery) -> Bool {
         if self == .sleigh {
             // 看得见天的地方都有，下着大雪也飞
-            return scenery.isChristmas && scenery.place != .dark && scenery.place != .rain
+            return scenery.isChristmas && scenery.place != .dark && scenery.place != .rain && scenery.seat != .below
         }
         let grey = scenery.isRaining
         let wet = grey && !scenery.isChristmas
@@ -124,6 +138,10 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         case .train:
             return self == .passingTrain || self == .tunnel || self == .bridge || self == .shootingStar
         case .plane:
+            if scenery.seat == .below {
+                // 往下看的时候没有天：只有脚底下的雷雨云、低一层飞过去的飞机
+                return self == .storm || self == .nightFlight
+            }
             return self == .storm || self == .aurora || self == .nightFlight || self == .shootingStar
         case .dark:
             return false

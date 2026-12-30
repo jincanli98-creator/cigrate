@@ -229,24 +229,37 @@ enum SoundSynth {
         return track.samples
     }
 
-    /// 雨刷刮一趟：胶条蹭着湿玻璃过去，到头轻轻一磕，再回来（原型里没有）。跟画面上一样长，中间快、两头慢。
-    /// 低的那一截不留：麦克风听吹气听的就是低频。
-    static func wiper() -> [Float] {
-        let stroke = WetGlass.stroke
-        /// 第 t 秒雨刷走得多快，0...1。
-        func pace(_ t: Double) -> Double {
-            let u: Double = t / stroke
-            let q: Double = u <= 1 ? u : 2 - u
-            return max(0, 4 * q * (1 - q))
+    /// 打雷：近的先「咔」地裂开，再滚过去；远的只有闷闷的一阵，慢慢来、慢慢走（原型里没有）。
+    /// 低的那一截留得少：手机的小喇叭放不出来，麦克风听吹气听的又正是低频。
+    static func thunder(isNear: Bool) -> [Float] {
+        let seconds: Double = isNear ? 4.4 : 4
+        var dice = SeededRandom(seed: isNear ? 640 : 650)
+        /// 一下一下滚过去：什么时候、多宽、多响。越往后越轻。
+        var rolls: [V3] = []
+        for index in 0..<8 {
+            let u: Double = Double(index) / 8, from: Double = isNear ? 0.05 : 0.7
+            let at: Double = from + u * 2.6 + dice.range(0, 0.25), wide: Double = dice.range(0.10, 0.34)
+            rolls.append(V3(at, wide, (1 - 0.75 * u) * dice.range(0.5, 1)))
         }
-        var track = Track(seconds: stroke * 2 + 0.12, seed: 64)
-        track.wash(q: 1.3, pitch: { 1000 + 800 * pace($0) }, level: { 0.34 * pace($0) })
-        track.wash(q: 9, pitch: { 1500 + 420 * pace($0) }, level: { 0.2 * pace($0) * pace($0) })
-        for end in [stroke, stroke * 2] {
-            track.tone(310, 0.07, 0.07, wave: .triangle, at: end - 0.02)
-            track.noise(0.03, from: 1100, q: 0.9, gain: 0.1, at: end - 0.02)
+        func swell(_ t: Double) -> Double {
+            var sum = 0.22
+            for roll in rolls {
+                let u: Double = (t - roll.x) / roll.y
+                sum += roll.z * exp(-u * u)
+            }
+            let attack: Double = min(1, t / (isNear ? 0.02 : 0.5)), tail: Double = min(1, max(0, (seconds - t) / 1.2))
+            return sum * attack * tail
         }
-        return track.samples
+        let high: Double = isNear ? 1500 : 480, middle: Double = isNear ? 520 : 300
+        var track = Track(seconds: seconds, seed: isNear ? 65 : 66)
+        track.wash(filter: .lowpass, q: 0, pitch: { 210 + high * exp(-$0 / 1.3) }, level: { 0.9 * swell($0) })
+        track.wash(q: 0.8, pitch: { middle + 120 * sin($0 * 3.1) }, level: { 0.5 * swell($0) })
+        if isNear {
+            track.noise(0.09, filter: .highpass, from: 1800, gain: 0.5)
+            track.noise(0.16, from: 900, q: 0.7, gain: 0.6, at: 0.03)
+        }
+        let peak = track.samples.reduce(Float(0.001)) { max($0, abs($1)) }
+        return track.samples.map { $0 * 0.8 / peak }
     }
 
     /// 天台上来的那一阵大风：四秒，首尾接得上，放多响跟着风走（Sounds.gust）。从楼缝里钻过去，带一点哨音。

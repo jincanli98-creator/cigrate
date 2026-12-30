@@ -54,8 +54,16 @@ enum CloseArt {
                 }
             }
             if s.hasCapsule {
-                board.ring(mid, f - 1.55, 0.13, 0.022, isCork ? 0x5B3C1E : s.trim ?? 0x9FB7A8, printed)
-                board.dot(mid, f - 1.55, 0.055, 0x5FBF95, printed)
+                // 爆珠在哪：顺着烟看过去是压扁的，所以画长一点
+                let edge: UInt32 = s.trim ?? (isCork ? 0x6B4826 : 0x9FB7A8), middle: Double = f - 1.55
+                func oval(_ r: Double) -> [V2] {
+                    (0..<40).map { i -> V2 in
+                        let a: Double = Double(i) / 40 * 2 * .pi
+                        return V2(mid + cos(a) * r, middle + sin(a) * r * 2.2)
+                    }
+                }
+                board.line(oval(0.17), 0.026, edge, printed, isClosed: true)
+                board.shape(oval(0.10), 0x7FDDB4, printed)
             }
         }
         if s.hasMark, print.isBlank {

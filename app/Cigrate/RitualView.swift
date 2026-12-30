@@ -1,8 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// 「窗边」：屏幕底边就是嘴，手里一根烟，眼前一扇窗。按住点上、按住吸，松手吐，点一下弹灰，划过去搅烟，越抽越短；
-/// 抽完烟收下去，镜头推到城里，一扇窗为这一次亮起来，再轻轻问一句「现在还想抽吗」，记一次忍住了。
+/// 「窗边」：屏幕底边就是嘴，手里一根烟，眼前一扇窗。打火机歇在右下角：翻开盖子、打着、把火移到烟头上，自己点；
+/// 点着以后它收走。按住吸，松手吐，点一下弹灰，划过去搅烟，越抽越短；
+/// 抽完烟收下去，在哪抽的就在哪收尾：镜头推到城里（在别处是看向远处），一扇窗为这一次亮起来，
+/// 再轻轻问一句「现在还想抽吗」，记一次忍住了。
 /// 也可以用身体来抽：吸完对着手机吹气把烟吐出来（Breath，要麦克风），手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
 ///
 /// 画面在 CloseRenderer（Metal），一根烟的状态在 core 的 CloseScene，接到一起在 CloseModel；
@@ -16,8 +18,6 @@ struct RitualView: View {
     @State private var model = CloseModel()
     /// 开头那一页还盖在上面（第一次打开）。
     var isCovered = false
-    /// 去「记录」、去「设置」：这一页上没有标签栏，靠角上的小字过去。
-    let go: (RootTab) -> Void
 
     var body: some View {
         @Bindable var model = model
@@ -58,7 +58,8 @@ struct RitualView: View {
             .animation(.easeOut(duration: 0.35), value: model.isPicking)
         }
         .ignoresSafeArea(.keyboard)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(showsTabs ? .visible : .hidden, for: .tabBar)
+        .animation(.easeInOut(duration: 0.4), value: showsTabs)
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $model.showsTrip) {
             TripSheet {
@@ -73,6 +74,7 @@ struct RitualView: View {
         .onChange(of: scenePhase) { _, phase in model.turn(active: phase == .active) }
         // 选着高铁的窗又真的上了高铁：窗外没换，安静的玩法要跟着开
         .onChange(of: [store.place.rawValue, store.isOnTrip ? "trip" : ""]) { _, _ in model.moved() }
+        .onChange(of: store.seat) { _, _ in model.sat() }
         .onChange(of: store.kit) { _, kit in model.wear(kit) }
         .onChange(of: model.line) { _, line in
             // 开着旁白的，那一行字念出来
@@ -83,6 +85,11 @@ struct RitualView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
             model.lipsChanged()
         }
+    }
+
+    /// 底下的标签栏：没点着的时候一直在，火着了就收起来，抽完再回来（2026-12-29 用户要的，早先这一页一直没有）。
+    private var showsTabs: Bool {
+        (model.phase == .waiting || model.phase == .closed) && !model.isPicking && !model.showsArrival
     }
 
     // MARK: - 画面上的字
@@ -100,7 +107,7 @@ struct RitualView: View {
         }
     }
 
-    /// 收尾的时候画面是城，那两行字常常压在亮着窗的楼上：顶上先压暗一截，新亮的那扇窗在它底下。
+    /// 收尾的时候那两行字常常压在亮着窗的楼上：顶上先压暗一截，新亮的那扇窗在它底下。
     private func overShade(_ screen: Screen) -> some View {
         LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .black.opacity(0.52), location: 0.5),
                                .init(color: .black.opacity(0.2), location: 0.78), .init(color: .clear, location: 1)],
@@ -153,9 +160,10 @@ struct RitualView: View {
     private func words(_ line: CloseModel.Line) -> Words? {
         switch line {
         case .none: nil
+        case let .view(place, seat): Words(title: seat.title(in: place))
         case .hint(let hint): words(hint).map { Words(title: $0) }
         case .new(let kind): Words(title: tr("新的见闻 · %@", kind.title))
-        case .sighting(let kind): Words(title: kind.line)
+        case .sighting(let kind): Words(title: kind.line(from: model.scene.seat))
         case .reaction(let kind): Words(title: kind.reactionLine)
         case .dark: Words(title: tr("车厢的灯灭了，只剩你手里这一点光"))
         case .tip(let tip): Words(title: tip.title)
@@ -168,22 +176,51 @@ struct RitualView: View {
     private func words(_ hint: CloseScene.Hint) -> String? {
         switch hint {
         case .none: nil
-        case .light: tr("按住，点上")
+        case .capsule: tr("点一下滤嘴，捏破爆珠")
+        case .lid: Motion.wantsFlick ? tr("甩一下手机，翻开盖子；点一下也行") : tr("点一下打火机，翻开盖子")
+        case .strike: tr("再点一下，打着火")
+        case .hold: tr("按住打火机，把火移到烟头上")
+        case .scrape: tr("捏住火柴，顺着盒边一划")
+        case .bring: tr("按住，把火移到烟头上")
         case .draw: Breath.isListening ? tr("按住吸，松手，再吹出来") : tr("按住吸，松手吐")
         case .ash: tr("点一下，弹灰")
         case .blow: tr("对着手机吹，把烟吐出来")
         case .tap: tr("没听到。再吹一口，或者点一下")
-        case .capsule: tr("点一下滤嘴，捏破爆珠")
         }
     }
 
-    /// 城里亮了一扇窗的那句话。圣诞那几天亮的是彩色的，平安夜、圣诞节当天单说一声。
+    /// 为这一次亮起来的那扇窗，说一句。在那座城里抽的就在眼前，圣诞那几天亮的是彩色的；在别处抽的它在远处，
+    /// 照看出去的方向说。平安夜、圣诞节当天单说一声（三百多扇都亮完了的，不说颜色）。
     private func windowLine(_ ending: CloseModel.Ending) -> String {
-        guard Christmas.isOn(ending.date), ending.window < MyWindows.count else { return tr("城里亮了一扇窗，是你的") }
-        switch Christmas.feast(on: ending.date) {
+        let isFestive = Christmas.isOn(ending.date) && ending.window < MyWindows.count
+        let feast = isFestive ? Christmas.feast(on: ending.date) : nil
+        if let words = afar(ending.place, ending.seat) {
+            switch feast {
+            case .eve: return tr("平安夜，%@", words)
+            case .day: return tr("圣诞节，%@", words)
+            case nil: return words
+            }
+        }
+        switch feast {
         case .eve: return tr("平安夜，城里亮了一扇窗，是你的")
         case .day: return tr("圣诞节，城里亮了一扇窗，是你的")
-        case nil: return tr("城里亮了一扇彩色的窗，是你的")
+        case nil: return isFestive ? tr("城里亮了一扇彩色的窗，是你的") : tr("城里亮了一扇窗，是你的")
+        }
+    }
+
+    /// 那座城在看出去的哪一边；就在那座城里的是 nil。
+    private func afar(_ place: Backdrop, _ seat: Seat) -> String? {
+        switch place {
+        case .rooftop, .rain: nil
+        case .train:
+            switch seat {
+            case .front: tr("前面那座城里，亮了一扇你的窗")
+            case .back: tr("身后那座城里，亮了一扇你的窗")
+            case .window, .below: tr("远处那座城里，亮了一扇你的窗")
+            }
+        case .plane: tr("底下那座城里，亮了一扇你的窗")
+        case .sea: tr("海对面那座城里，亮了一扇你的窗")
+        case .dark: tr("黑暗里，亮了一扇你的窗")
         }
     }
 
@@ -193,17 +230,23 @@ struct RitualView: View {
 
     // MARK: - 角上的小字
 
-    /// 没点着的时候，顶上四个小字：记录、设置，出发、换一款。点着就淡掉。在路上的，底下一行离到站还有多久。
+    /// 没点着的时候，顶上几个小字：左边「出发」，右边「换一款」，高铁、飞机上当中多一个「换视角」。点着就淡掉。
+    /// 在路上的没有「出发」，底下一行离到站还有多久。
     private func top(_ screen: Screen) -> some View {
         let isQuiet = model.phase == .waiting && !model.isTouched && !model.isPicking && !model.showsArrival
         let isOut = isQuiet || model.isBroken
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Button(tr("记录")) { go(.stats) }
-                Button(tr("设置")) { go(.settings) }
-                Spacer(minLength: 0)
                 if store.journal.activeTrip == nil {
                     Button(tr("出发")) { model.showsTrip = true }
+                    Spacer(minLength: 0)
+                }
+                if store.place.seats.count > 1 {
+                    Button(tr("换视角")) {
+                        store.moveOver()
+                        Haptics.select()
+                    }
+                    Spacer(minLength: 0)
                 }
                 Button(tr("换一款")) { model.isPicking = true }
             }
@@ -273,7 +316,7 @@ struct RitualView: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.bottom, max(screen.bottom - 12, 12))
+        .padding(.bottom, showsTabs ? screen.tabs + 8 : max(screen.bottom - 12, 12))
         .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
@@ -291,19 +334,25 @@ struct RitualView: View {
 struct Screen {
     let size: CGSize
     let top: CGFloat
+    /// 那条横杠占多高。标签栏不算在里头：它收起、露出来的时候，底下的字不跟着跳。
     let bottom: CGFloat
+    /// 标签栏露着的时候，连它一共占多高。
+    let tabs: CGFloat
 
+    @MainActor
     init(_ proxy: GeometryProxy) {
         let insets = proxy.safeAreaInsets
         size = CGSize(width: proxy.size.width + insets.leading + insets.trailing,
                       height: proxy.size.height + insets.top + insets.bottom)
         top = insets.top
-        bottom = insets.bottom
+        tabs = insets.bottom
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        bottom = min(insets.bottom, scene?.keyWindow?.safeAreaInsets.bottom ?? insets.bottom)
     }
 }
 
 /// 抽完以后，从底下淡出来的那几行：几点抽完的、在哪，几口、多久、什么风、窗外碰上了什么、哪里不对劲（SmokeNoteRows），
-/// 开头写的那句为什么想少抽，问一句还想不想抽。上面就是真的那座城，新亮的那扇窗停在字的上头（CloseScene.windowAt）。
+/// 开头写的那句为什么想少抽，问一句还想不想抽。上面就是真的画面，新亮的那扇窗停在字的上头（CloseScene.windowAt）。
 /// 不说「你没有真的抽」、不写「+1」：是把这一根记下来，不是给人打分。
 private struct EndCard: View {
     let ending: CloseModel.Ending
@@ -338,7 +387,7 @@ private struct EndCard: View {
                     .monospacedDigit()
                     .foregroundStyle(Ink.plain)
                 Text(ending.date.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
-                    .locale(AppLanguage.locale)) + " · " + ending.place.title)
+                    .locale(AppLanguage.locale)) + " · " + ending.place.title(from: ending.seat))
                     .font(.footnote)
                     .foregroundStyle(Ink.amber)
             }

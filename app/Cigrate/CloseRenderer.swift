@@ -60,6 +60,8 @@ final class CloseRenderer {
     private var sheets: Sheets?
     private var haze: Haze?
     private var pane: Pane?
+    /// 玻璃上那张图是新的：头一步先走一分钟，水和雾已经在那儿了。
+    private var isPaneNew = true
     /// 那座城照现在的天色画好的一幅，和虚三档的。
     private var city: [CloseGPU.Canvas] = []
     private var baked: Outside.Sky?
@@ -185,6 +187,7 @@ final class CloseRenderer {
         for canvas in (haze?.steps ?? []) + (pane?.film ?? []) {
             gpu.clear(canvas)
         }
+        isPaneNew = true
     }
 
     /// 屏幕大小变了：重新开画布。
@@ -220,7 +223,7 @@ final class CloseRenderer {
         guard let sheets, let cigarette, let lighter else { return }
         gpu.width = scene.width
         let frame = scene.frame()
-        outside.look(frame.view, glass: scene.glass)
+        outside.look(frame.view)
         paintOutside(scene, frame, seconds, sheets)
 
         let blurs = sheets.blurs
@@ -323,7 +326,7 @@ final class CloseRenderer {
             bake(outside.sky)
             guard city.count == 4 else { return }
             gpu.screen(BgTownShader(uC: blur, uT: t, uG: v.dim.f, uFlash: outside.flash.f, uS: shift, uZ: v.zoom.f,
-                                    uMine: window.f, b0: city[0].texture, b1: city[1].texture, b2: city[2].texture,
+                                    uMine: window.f, uBolt: outside.bolt.f, b0: city[0].texture, b1: city[1].texture, b2: city[2].texture,
                                     b3: city[3].texture, noi: noise), to: canvas)
         case let .train(dim, glow, snow, water):
             gpu.screen(BgTrainShader(uC: blur, uT: t, uG: dim.f, uD: v.distance.f, uGlow: glow.f, uSnow: snow.f,
@@ -331,6 +334,18 @@ final class CloseRenderer {
         case let .plane(open, aurora, moon, storm):
             gpu.screen(BgPlaneShader(uC: blur, uT: t, uG: v.dim.f, uD: v.distance.f, uK: open.f, uAu: aurora.f,
                                      uS: shift, uMo: moon.f, uSt: storm.f, noi: noise), to: canvas)
+        case let .rails(glow, snow, water, isLead, hill, tunnel, lines):
+            // 坐在车尾往回看，地面是往远处走的
+            let way: Double = isLead ? v.distance : -v.distance, lead: Float = isLead ? 1 : 0
+            gpu.screen(BgRailsShader(uC: blur, uT: t, uG: v.dim.f, uD: way.f, uGlow: glow.f, uSnow: snow.f,
+                                     uWater: water.f, uLead: lead, uHill: hill.f, uS: shift, uTu: tunnel.f,
+                                     uTr: lines.f, noi: noise), to: canvas)
+        case let .ahead(open, aurora, moon, storm):
+            gpu.screen(BgAheadShader(uC: blur, uT: t, uG: v.dim.f, uD: v.distance.f, uK: open.f, uAu: aurora.f,
+                                     uS: shift, uMo: moon.f, uSt: storm.f, noi: noise), to: canvas)
+        case let .below(distance, much, storm):
+            gpu.screen(BgBelowShader(uC: blur, uT: t, uG: v.dim.f, uD: distance.f, uK: much.f, uS: shift,
+                                     uSt: storm.f, noi: noise), to: canvas)
         case let .sea(wash, cloud, moon):
             gpu.screen(BgSeaShader(uC: blur, uT: t, uG: v.dim.f, uWash: wash.f, uCloud: cloud.f, uS: shift,
                                    uMo: moon.f, noi: noise), to: canvas)
@@ -354,11 +369,21 @@ final class CloseRenderer {
                     to: canvas, .over)
     }
 
+    /// 近处的框是哪一种：车窗、舷窗的边，司机位和车尾的大玻璃，驾驶舱，贴着往下看的舷窗。别处没有框。
+    private static func frame(_ place: Backdrop, _ seat: Seat) -> Float? {
+        switch place {
+        case .train: seat == .window ? 1 : 3
+        case .plane: seat == .front ? 4 : seat == .below ? 5 : 2
+        case .rooftop, .rain, .sea, .dark: nil
+        }
+    }
+
     private func paintOutside(_ scene: CloseScene, _ frame: CloseScene.Frame, _ dt: Double, _ sheets: Sheets) {
         let v = frame.view
         if outside.isWetGlass {
             if pane == nil {
                 pane = openPane(sheets, v.width)
+                isPaneNew = true
             }
         }
         let isWet = outside.isWetGlass, canvas = isWet ? pane?.source ?? sheets.back : sheets.back
@@ -370,18 +395,15 @@ final class CloseRenderer {
             }
             throughGlass(v, sheets.back)
         }
-        // 近处的框：车窗、舷窗、挡风玻璃的边
-        let kind: Float? = switch v.place {
-        case .train: 1
-        case .plane: 2
-        case .rain: 3
-        case .rooftop, .sea, .dark: nil
-        }
-        if let kind {
+        if let kind = Self.frame(v.place, v.seat) {
             let inside: Double = (v.place == .plane ? 0.85 : 1) * (1 - 0.9 * v.blackout)
+            // 坐在最前头的，底下一排仪表的光：灯灭了、抽完了都暗下去；高铁的速度表照真的速度转
+            let dash: Double = v.seat == .front ? (1 - 0.9 * v.blackout) * (1 - 0.8 * v.fresh) : 0
+            let speed: Double = v.place == .train ? v.speed / 100 : 0.5
             gpu.screen(FrameShader(uKd: kind, uB: (1.6 + 6.5 * v.focus).f, uIn: inside.f, uFI: v.fire.f, uShut: 30,
-                                   uPass: outside.pass.f, uFc: v.fireColor.f, uFp: v.firePoint.f, uE: v.ember.f,
-                                   noi: noise), to: sheets.back, .over)
+                                   uDash: dash.f, uSp: speed.f, uPass: outside.pass.f, uFc: v.fireColor.f,
+                                   uFp: v.firePoint.f, uLean: v.lean.f, uE: v.ember.f, noi: noise),
+                       to: sheets.back, .over)
         }
         gpu.sprites(InkShader(uS: v.shift.f * 1.6, uZ: SIMD3(0, 422, 1), uC: (2.4 + 5.5 * v.focus).f),
                     outside.near.sprites.data, to: sheets.back, .over)
@@ -398,17 +420,18 @@ final class CloseRenderer {
                     drops: gpu.canvas(width * 1.5, K.height * 1.5))
     }
 
-    /// 把水膜往前推一步：雨打上来、雨刷刮掉、手指擦掉；水珠画一层。
+    /// 把水膜往前推一步：雨打上来，雾起来，手指擦掉；水珠画一层。
     private func soak(_ scene: CloseScene, _ v: Outside.View, _ dt: Double) {
         guard var pane else { return }
-        let isCar = v.place == .rain, glass = scene.glass
-        func arm(_ p: V2) -> SIMD4<Float> {
-            SIMD4(p.x.f, p.y.f, glass.before.f, glass.angle.f)
+        let isWild = v.place == .rain, glass = scene.glass, seconds: Double = isPaneNew ? 60 : dt
+        if isPaneNew {
+            gpu.clear(pane.film[0])
         }
-        gpu.screen(FilmShader(uDt: dt.f, uT: v.time.f, uRain: isCar ? 1 : 0.8, uCap: isCar ? 1 : 0.42,
-                              uFog: isCar ? 1 : 0.35, uPuff: scene.puff.f, uWa: arm(WetGlass.pivots[0]),
-                              uWb: arm(WetGlass.pivots[1]), uPc: SIMD2((sin(v.time * 1.3) * 24).f, 318),
-                              wet: pane.film[0].texture, noi: noise), to: pane.film[1])
+        gpu.screen(FilmShader(uDt: seconds.f, uT: v.time.f, uRain: 1, uCap: isWild ? 0.15 : 0.10,
+                              uFog: isWild ? 1 : 0.6, uPuff: isPaneNew ? 0 : scene.puff.f,
+                              uPc: SIMD2((sin(v.time * 1.3) * 24).f, 318), wet: pane.film[0].texture, noi: noise),
+                   to: pane.film[1])
+        isPaneNew = false
         pane.film.swapAt(0, 1)
         gpu.sprites(WipeShader(), glass.wipes.data, to: pane.film[0], .wipe)
         drops.reset()
@@ -428,7 +451,7 @@ final class CloseRenderer {
         halve(b[2], b[3])
         spread(b[3], b[4])
         spread(b[4], b[5])
-        gpu.screen(GlassShader(uC: v.blur.f, uFlash: outside.flash.f, uFog: outside.light.sky.f * 0.16,
+        gpu.screen(GlassShader(uC: v.blur.f, uFlash: outside.gleam.f, uFog: outside.light.sky.f * 0.16,
                                src: pane.source.texture, bl1: b[1].texture, bl2: b[5].texture,
                                wet: pane.film[0].texture, drp: pane.drops.texture, noi: noise), to: to)
     }
@@ -488,13 +511,14 @@ final class CloseRenderer {
         gpu.screen(CigShader(
             uTip: q.tip.f, uAx: q.axis.f, uU: q.u.f, uV: q.v.f, uFl: frame.lamp.f, uFc: frame.lampColor.f,
             uRim: rim.f, uKey: key.f, uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0),
-            uR: shape.radius.f, uLen: shape.length.f, uAsh: frame.ash.f, uDraw: frame.draw.f, uHeat: frame.heat.f,
+            uCap: SIMD2((shape.filterLength - 1.55).f, frame.popped.f), uR: shape.radius.f, uLen: shape.length.f, uAsh: frame.ash.f, uDraw: frame.draw.f, uHeat: frame.heat.f,
             uLit: frame.isLit.f, uBase: q.left.f, uFI: frame.lampPower.f, uT: frame.view.time.f,
             uPx: (K.height / Double(sheets.height)).f, uWm: 1, uCut: (2.2 * max(0, 1 - studio * 16)).f, noi: noise, skin: skins.skin,
             mat: skins.stuff), to: sheets.object)
-        // 离嘴近的那一截虚着
+        // 离嘴近的那一截虚着；没点着的时候滤嘴也要看得清（爆珠在那儿）
         let tip = K.screen(q.tip), low = K.screen(K.add(q.tip, q.axis, -4))
-        gpu.screen(SoftShader(uA: tip.f, uB: low.f, uFz: (tip.z * 0.985).f, uK: (190 * (1 - studio)).f, uNear: frame.near.f,
+        let depth: Double = 190 * (1 - studio) * (1 - 0.88 * frame.offered)
+        gpu.screen(SoftShader(uA: tip.f, uB: low.f, uFz: (tip.z * 0.985).f, uK: depth.f, uNear: frame.near.f,
                               uR: shape.radius.f, src: sheets.object.texture), to: sheets.soft)
     }
 
@@ -552,7 +576,9 @@ final class CloseRenderer {
     private func paintLighter(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ back: CloseGPU.Canvas,
                               _ canvas: CloseGPU.Canvas) {
         let shape = scene.kit.lighter, build = shape.kind.build, grip = frame.grip
-        let env = K.mix(outside.light.env, V3(3.0, 2.8, 2.75), frame.studio)
+        // 歇在边上的时候，照着它的光亮一点，不然只剩一个黑影
+        let around = K.mul(outside.light.env, 1 + 0.7 * (1 - grip.near))
+        let env = K.mix(around, V3(3.0, 2.8, 2.75), frame.studio)
         var p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.lamp,
                      lampColor: frame.lampColor, lampPower: frame.lampPower, env: env, skin: build.skin,
                      box: build.box, lid: frame.lid, wheel: frame.wheel, burnt: frame.burnt, time: frame.view.time,
@@ -611,7 +637,7 @@ extension CloseRenderer {
         v.blur = 22
         v.focus = 1
         v.dim = 0.9
-        outside.look(v, glass: WetGlass())
+        outside.look(v)
         paintCloth(v, window: .zero, to: canvas)
         paintLamps(v, to: canvas)
     }
@@ -640,7 +666,8 @@ extension CloseRenderer {
         gpu.screen(CigShader(
             uTip: tip.f, uAx: axis.f, uU: u.f, uV: v.f, uFl: Self.lamp.f, uFc: Self.lampColor.f,
             uRim: SIMD3(0.62, 0.50, 0.42), uKey: SIMD3(0.30, 0.31, 0.35),
-            uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0), uR: shape.radius.f, uLen: shape.length.f,
+            uKi: SIMD3(shape.isLeaf ? 1 : 0, shape.isRolled ? 1 : 0, 0), uCap: SIMD2(0, 0), uR: shape.radius.f,
+            uLen: shape.length.f,
             uAsh: 0, uDraw: 0, uHeat: 0, uLit: 0, uBase: shape.length.f, uFI: 1, uT: 0,
             uPx: (K.height / Double(canvas.height)).f, uWm: 1, uCut: 0, noi: noise, skin: skins.skin,
             mat: skins.stuff), to: canvas)

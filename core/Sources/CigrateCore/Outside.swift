@@ -2,7 +2,7 @@ import Foundation
 
 /// 窗外这一刻画什么。灯一盏一盏放进 lamps，黑影和光线一笔一笔放进 far、near，雪片放进 flakes；
 /// 天、地、水、云在着色器里，要的几个数在 cloth 里。哪一盏在哪只看现在几点、走了多远，自己不存东西
-/// （雨珠和雨刷在 WetGlass 里）。照小样写（prototype/close/scenes.js）。
+/// （玻璃上的水和雾在 WetGlass 里，闪电什么时候打在 Storm 里）。照小样写（prototype/close/scenes.js）。
 struct Outside: Sendable {
     /// 一批黑影和光线：一头粗一头细的一笔（着色器 ink）。
     struct Ink: Sendable {
@@ -55,6 +55,12 @@ struct Outside: Sendable {
         case town
         case train(dim: Double, glow: Double, snow: Double, water: Double)
         case plane(open: Double, aurora: Double, moon: V3, storm: V4)
+        /// 司机位、车尾：glow 天边多亮，tunnel 是洞从多远到多远，lines 是两条线路和两边的矮墙离眼睛多远。
+        case rails(glow: Double, snow: Double, water: Double, isLead: Bool, hill: Double, tunnel: V2, lines: V4)
+        /// 驾驶舱：一排一排的云头迎面过来。
+        case ahead(open: Double, aurora: Double, moon: V3, storm: V4)
+        /// 贴着舷窗往下看。
+        case below(distance: Double, much: Double, storm: V4)
         case sea(wash: Double, cloud: Double, moon: V3)
         case dark
     }
@@ -82,6 +88,8 @@ struct Outside: Sendable {
     /// 要画的这一刻：小样里叫 v。
     struct View: Sendable {
         var place = Backdrop.rooftop
+        /// 高铁、飞机上坐在哪个位子。
+        var seat = Seat.window
         var days = 0.0
         var isRaining = false
         var isChristmas = false
@@ -96,6 +104,8 @@ struct Outside: Sendable {
         var blur = 0.55
         var focus = 0.0
         var shift = V2.zero
+        /// 其中有多少是抽完以后眼睛自己移过去的：窗框、台子跟着走。
+        var lean = V2.zero
         /// 推近：绕着哪一点、几倍。
         var zoom = V3(0, 430, 1)
         /// 窗外有多亮。
@@ -105,7 +115,7 @@ struct Outside: Sendable {
         var fire = 0.0
         var fireColor = V3(1, 1, 1)
         var firePoint = V2.zero
-        /// 亮了几扇你的窗；新亮的那扇亮起来几成；别的时候它是不是已经亮着。
+        /// 亮了几扇你的窗；新亮的那扇（不在那座城里的时候，是远处那盏灯）亮起来几成；别的时候它是不是已经亮着。
         var lit = 0
         var fresh = 0.0
         var shown = 1.0
@@ -113,6 +123,8 @@ struct Outside: Sendable {
         /// 跟着你吸气亮的那扇窗（「不对劲」）：第几扇、多亮。
         var borrowed: (index: Int, glow: Double)?
         var happening: Happening?
+        /// 正打着的那一道闪电。
+        var strike: Storm.Strike?
         /// 正吸着几成。
         var draw = 0.0
         /// 隧道里的灯灭了几成。
@@ -128,8 +140,11 @@ struct Outside: Sendable {
     private(set) var sky = Sky()
     private(set) var light = Light()
     private(set) var cloth = Cloth.town
-    /// 闪了一下（闪电、烟花）。
+    /// 烟花照亮了天。
     private(set) var flash = 0.0
+    /// 闪电：上头在哪、下头的 x、跟前的云这一刻多亮；玻璃上的雾跟着亮几成。
+    private(set) var bolt = V4.zero
+    private(set) var gleam = 0.0
     /// 外头掠过去的灯照进来的光。
     private(set) var pass = V3.zero
     /// 窗外那件小事在哪、多大一块点得中；没有是 nil。
@@ -229,37 +244,52 @@ struct Outside: Sendable {
 
     // MARK: - 一帧
 
-    /// 把这一刻窗外的东西都摆好。glass 是湿玻璃（雨刷画在近处那一批里）。
-    mutating func look(_ v: View, glass: WetGlass) {
+    /// 把这一刻窗外的东西都摆好。
+    mutating func look(_ v: View) {
         half = v.width / 2
         lamps.reset()
         far.reset()
         near.reset()
         flakes.reset()
         flash = 0
+        bolt = .zero
+        gleam = 0
         pass = .zero
         spot = nil
         tunnel = 0
         sky = Self.sky(v)
         light = Self.light(v.place, dawn: sky.dawn)
         isWetGlass = sky.isWet && (v.place == .rain || v.place == .rooftop)
+        if isWetGlass, let strike = v.strike {
+            storm(strike, v)
+        }
         if let s = v.happening {
             happen(s, v)
         }
         switch v.place {
         case .rooftop, .rain: lookAtTown(v)
-        case .train: lookFromTrain(v)
-        case .plane: lookFromPlane(v)
+        case .train:
+            switch v.seat {
+            case .front, .back: lookAlongRails(v)
+            case .window, .below: lookFromTrain(v)
+            }
+        case .plane:
+            switch v.seat {
+            case .front: lookAhead(v)
+            case .below: lookBelow(v)
+            case .window, .back: lookFromPlane(v)
+            }
         case .sea: lookAtSea(v)
         case .dark: cloth = .dark
         }
+        lightAfar(v)
         if isWetGlass {
             rain(v, count: 90, slant: -0.10)
         }
         if sky.snow > 0, v.place == .rooftop || v.place == .sea {
             snow(v, count: sky.snow > 0.7 ? 420 : 150, slant: -0.25)
         }
-        if v.isChristmas, v.place == .train, tunnel < 0.5 {
+        if v.isChristmas, v.place == .train, v.seat == .window, tunnel < 0.5 {
             snow(v, count: 170, slant: 0, side: 620)
         }
         if sky.snow > 0, v.place == .rooftop {
@@ -267,13 +297,13 @@ struct Outside: Sendable {
         }
         if v.place == .train {
             light.ceiling = K.mul(V3(0.0105, 0.0100, 0.0092), (1 + 4.5 * tunnel) * (1 - v.blackout))
-            light.reflection = 1 + 2.2 * tunnel
+            // 最前头、最后头的大玻璃是斜的，映不出多少车厢里的灯
+            light.reflection = v.seat == .window ? 1 + 2.2 * tunnel : 0.30 + 0.5 * tunnel
+        } else if v.place == .plane, v.seat != .window {
+            light.reflection = 0.25
         }
         light.rim += K.mul(pass, 0.5)
         light.env += K.mul(pass, 0.7)
-        if v.place == .rain {
-            glass.arms(&near)
-        }
     }
 
     // MARK: - 城
@@ -561,48 +591,407 @@ struct Outside: Sendable {
         pass += K.mul(V3(1, 0.86, 0.64), 0.95 * k)
     }
 
+    // MARK: - 高铁的司机位、车尾
+
+    /// 线路正对着眼睛，汇到画面上的这一点；眼睛离钢轨三米高。
+    private static let railsEnd = V2(-66, 436)
+    private static let railsEye = 3.1
+
+    /// 离眼睛左右 x 米、离钢轨 h 米高、z 米远的东西落在画面哪。
+    private static func onRails(_ x: Double, _ h: Double, _ z: Double) -> V2 {
+        V2(railsEnd.x + x * K.focal / z, railsEnd.y + (railsEye - h) * K.focal / z)
+    }
+
+    /// 车头、车尾看出去的这一刻：两条线路摆在哪，隧道和桥现在从多远到多远。
+    private struct Rails {
+        let isLead: Bool
+        /// 1 是往前开，-1 是坐在车尾往回看（左右也跟着反过来）。
+        let way: Double
+        /// 自己这条、旁边那条线路，左边、右边的矮墙，离眼睛左右多少米。
+        let own: Double
+        let other: Double
+        let left: Double
+        let right: Double
+        /// 隧道、桥从多远到多远；没有的时候是两个 0。
+        var tunnel = V2.zero
+        var bridge = V2.zero
+        /// 在洞里几成；前头那座山、底下的水出来几成。
+        var inside = 0.0
+        var hill = 0.0
+        var water = 0.0
+
+        init(_ v: View) {
+            isLead = v.seat == .front
+            way = isLead ? 1 : -1
+            own = isLead ? -0.9 : 0.35
+            other = own + 5 * way
+            left = isLead ? own - 3.8 : other - 3.7
+            right = isLead ? other + 3.7 : own + 3.8
+            guard let s = v.happening else { return }
+            let t = s.time, long = s.duration, first = s.kind.delay(from: v.seat)
+            if s.kind == .tunnel {
+                let last: Double = isLead ? long - 0.5 : long - 2.8
+                tunnel = span(first, last, at: t, v.speed)
+                inside = K.ss(first - 0.05, first + 0.10, t) * K.ss(last + 0.05, last - 0.10, t)
+                hill = K.ss(0, 1.2, t) * K.ss(long, long - 0.8, t)
+            } else if s.kind == .bridge {
+                let last: Double = isLead ? long - 0.4 : long - 2.6
+                bridge = span(first, last, at: t, v.speed)
+                water = K.ss(0, 1.6, t) * K.ss(long, long - 1.6, t)
+            }
+        }
+
+        /// 从第 a 秒到第 b 秒经过的那一段，这会儿在多远。
+        private func span(_ a: Double, _ b: Double, at t: Double, _ speed: Double) -> V2 {
+            isLead ? V2(speed * (a - t), speed * (b - t)) : V2(speed * (t - b), speed * (t - a))
+        }
+
+        /// 两条线路的正中。
+        var middle: Double {
+            (own + other) / 2
+        }
+
+        var isInside: Bool {
+            tunnel.x < 0 && tunnel.y > 0
+        }
+
+        func isInTunnel(_ z: Double) -> Bool {
+            z > tunnel.x && z < tunnel.y
+        }
+
+        func isOnBridge(_ z: Double) -> Bool {
+            z > bridge.x && z < bridge.y
+        }
+
+        /// 外头那一处看不看得见：在洞里只看得见洞口那一圈，前面的山挡着后面的。
+        func sees(_ p: V2, _ z: Double) -> Bool {
+            guard tunnel.y > 0, z >= tunnel.x else { return true }
+            let mouth: Double = isInside ? tunnel.y : tunnel.x
+            let c = Outside.onRails(middle, 2.1, mouth), hole: Double = 6.9 * K.focal / tunnel.y
+            let isThrough = z > tunnel.y && K.hypot(p.x - c.x, p.y - c.y) < hole
+            if isInside || isThrough {
+                return isThrough
+            }
+            let above: Double = (Outside.railsEnd.y - p.y) * mouth / K.focal + Outside.railsEye
+            return above > 34 * hill
+        }
+    }
+
+    /// 线路边上按里程摆的东西，从远到近：每一样收到编号的骰子、多远、里程、第几个。
+    /// jitter 是在自己那一格里挪开多少（0 是一格一个，摆得整整齐齐）。
+    private static func beside(_ distance: Double, _ way: Double, _ id: Double, step: Double, _ z0: Double, _ z1: Double,
+                               jitter: Double = 0,
+                               _ each: (_ n: Double, _ z: Double, _ mile: Double, _ k: Int) -> Void) {
+        let near: Double = way > 0 ? distance + z0 : distance - z1, far: Double = way > 0 ? distance + z1 : distance - z0
+        let first = Int((near / step).rounded(.down)) - 1, last = Int((far / step).rounded(.up))
+        guard last >= first else { return }
+        for i in 0...(last - first) {
+            let k = way > 0 ? last - i : first + i
+            let n: Double = Double(k) * 1.37 + id * 91.7
+            let mile: Double = (Double(k) + jitter * K.hash(n + 5.1)) * step
+            let z: Double = way * (mile - distance)
+            if z >= z0, z <= z1 {
+                each(n, z, mile, k)
+            }
+        }
+    }
+
+    /// 线路边上的一盏灯：山和洞壁挡着的不画。
+    private mutating func railLamp(_ r: Rails, _ x: Double, _ h: Double, _ z: Double, _ size: Double, _ c: V3,
+                                   _ f: Double, drag: Double = 0) {
+        let p = Self.onRails(x, h, z)
+        if r.sees(p, z) {
+            lamp(p.x, p.y, size, c, f, drag: drag)
+        }
+    }
+
+    /// 线路边上的一根钢（立柱、横梁、门架）：两头各在左右多少米、多高。近处让车灯照亮一点。
+    private mutating func beam(_ r: Rails, _ a: V2, _ b: V2, _ z0: Double, _ z1: Double, _ thick: Double,
+                               _ soft: Double = 0) {
+        let p = Self.onRails(a.x, a.y, z0), q = Self.onRails(b.x, b.y, z1)
+        guard r.sees(p, z0), r.sees(q, z1) else { return }
+        let z: Double = (z0 + z1) / 2
+        let lit: Double = r.isLead ? 0.060 * exp(-z / 62) * K.ss(8, 26, z) : 0
+        let steel = V3(0.0018 + lit, 0.0020 + lit * 0.94, 0.0027 + lit * 0.80)
+        far.line(p, q, steel, 0.97, max(0.3, thick * K.focal / z0), max(0.3, thick * K.focal / z1), soft)
+    }
+
+    /// 头顶上的一段电线。
+    private mutating func wire(_ x: Double, _ h0: Double, _ z0: Double, _ h1: Double, _ z1: Double, _ thick: Double) {
+        far.line(Self.onRails(x, h0, z0), Self.onRails(x, h1, z1), V3(0.0022, 0.0024, 0.0032), 0.75,
+                 max(0.32, thick * K.focal / z0), 0.28)
+    }
+
+    /// 坐在最前头（或者最后头）：铁轨、矮墙、立柱迎面过来，桥底下的村子，前面（或者背后）那座城。
+    private mutating func lookAlongRails(_ v: View) {
+        let r = Rails(v), p = v.progress
+        tunnel = r.inside
+        let city: Double = r.isLead ? K.ss(0.72, 0.99, p) : 1 - K.ss(0.02, 0.34, p)
+        let much: Double = 0.45 + 0.55 * K.ss(0, 0.8, p), glow: Double = max(0.12 + 0.5 * K.ss(0.15, 1, p), city)
+        cloth = .rails(glow: glow, snow: v.isChristmas ? 1 : 0, water: r.water, isLead: r.isLead, hill: r.hill,
+                       tunnel: r.tunnel, lines: V4(r.own, r.other, r.left, r.right))
+        passVillages(r, v, much: much)
+        if r.water < 0.5 {
+            passRoad(r, v, much: much)
+        }
+        if city > 0.01 {
+            raiseCity(r, v, city)
+        }
+        passSignals(r, v)
+        passMasts(r, v)
+        if let s = v.happening, s.kind == .passingTrain {
+            meetTrain(r, s, v)
+        }
+        if v.isChristmas, !r.isInside {
+            // 雪迎着车灯扑过来
+            let d = v.distance, long: Double = v.speed / 45
+            for i in 0..<240 {
+                let j = Double(i)
+                let z: Double = K.wrap(K.hash(j * 1.7) * 60 - d * r.way, 60) + 3
+                let x: Double = (K.hash(j * 3.1) - 0.5) * 26, h: Double = -1 + 12 * K.hash(j * 5.3)
+                let k: Double = r.isLead ? 2 * exp(-z / 26) + 0.2 : 0.22
+                far.line(Self.onRails(x, h, z), Self.onRails(x, h, z + long), K.mul(V3(0.075, 0.078, 0.088), k), 0.1,
+                         0.5 + 9 / z, 0.4 + 4 / z, 0.4)
+            }
+        }
+    }
+
+    /// 桥底下的村子。
+    private mutating func passVillages(_ r: Rails, _ v: View, much: Double) {
+        let sp = v.speed, g = v.dim, f = K.focal
+        Self.beside(v.distance, r.way, 11, step: 8, 70, 2900, jitter: 1) { n, z, mile, _ in
+            let side: Double = K.hash(n + 2.2) < 0.5 ? -1 : 1, q = K.hash(n + 3.3), e = K.hash(n + 4.4)
+            let c: Double = K.ss(0.40, 0.78, Self.wave(mile / 420 + side * 9, 3)) * much + 0.12 * much
+            if K.hash(n + 2.3) > c * (1 - 0.8 * r.water) {
+                return
+            }
+            let x: Double = side * (18 + 980 * q * q), a = K.hash(n + 3.7)
+            let color = a < 0.80 ? Self.warm[min(3, Int(a * 4.9))] : a < 0.95 ? Self.white : Self.red
+            let bright: Double = (24 + 40 * e * e + 5200 / z) * g
+            let drag: Double = sp * abs(x) * f / (z * z) / 90
+            railLamp(r, x, -8 + 5 * K.hash(n + 8.1), z, 1 + 50 / z, color, bright, drag: drag)
+        }
+    }
+
+    /// 一条顺着铁路的公路：路灯一盏一盏排到天边，车一红一白。
+    private mutating func passRoad(_ r: Rails, _ v: View, much: Double) {
+        let sp = v.speed, g = v.dim, f = K.focal, road: Double = r.way * -34
+        Self.beside(v.distance, r.way, 12, step: 40, 60, 1700) { _, z, mile, _ in
+            let u = Self.wave(mile / 900, 7), from: Double = 0.52 - 0.18 * much
+            if u < from {
+                return
+            }
+            let color = Self.wave(mile / 2600, 2) < 0.5 ? V3(1, 0.46, 0.12) : V3(0.98, 0.88, 0.70)
+            let bright: Double = (40 + 7000 / z) * K.ss(from, 0.66, u) * g
+            railLamp(r, road, -4, z, 1.1 + 40 / z, color, bright, drag: sp * 34 * f / (z * z) / 90)
+        }
+        for to in [1.0, -1.0] {
+            let moved: Double = r.way * to * 27 * v.time, isRed = (to > 0) == r.isLead
+            let color = isRed ? Self.red : V3(1, 0.90, 0.74), lane: Double = road + to * 3 * r.way
+            Self.beside(v.distance - moved, r.way, 13 + to, step: 70, 60, 1500, jitter: 0.8) { n, z, mile, _ in
+                if Self.wave((mile + moved) / 900, 7) < 0.56 - 0.18 * much || K.hash(n + 2.3) > 0.6 {
+                    return
+                }
+                let bright: Double = ((isRed ? 22 : 44) + 3000 / z) * g
+                railLamp(r, lane - 0.8, -11, z, 1 + 20 / z, color, bright, drag: 0.8)
+                railLamp(r, lane + 0.8, -11, z, 1 + 20 / z, color, bright, drag: 0.8)
+            }
+        }
+    }
+
+    /// 前面（或者背后）那座城，一栋一栋。
+    private mutating func raiseCity(_ r: Rails, _ v: View, _ city: Double) {
+        let g: Double = v.dim * K.ss(0, 0.35, city), away: Double = K.mix(5600, 1500, city)
+        for i in 0..<380 {
+            let j = Double(i), q = Double(i / 7)
+            let z: Double = away * (0.75 + 0.6 * K.hash(q * 1.7)), x: Double = (K.hash(q * 3.3 + 1) - 0.5) * 2300
+            let near = Self.bump(x, 0, 520), top: Double = 14 + (40 + 190 * near) * pow(K.hash(q * 3.1 + 4), 1.6)
+            let a = K.hash(j * 3.7), b = K.hash(j * 4.9), e = K.hash(j * 6.1)
+            let color = a < 0.7 ? Self.warm[min(3, Int(b * 4))] : b < 0.8 ? Self.white : Self.blue
+            railLamp(r, x + (K.hash(j * 7.7) - 0.5) * 46, -8 + top * K.hash(j * 2.9), z, 1.05, color,
+                     (24 + 46 * e * e) * g)
+        }
+    }
+
+    /// 信号灯；隧道里洞壁上的灯。
+    private mutating func passSignals(_ r: Rails, _ v: View) {
+        let sp = v.speed, f = K.focal, g = v.dim, on: Double = v.dim * (1 - v.blackout)
+        let post: Double = r.isLead ? r.left + 1 : r.right - 1, light = r.isLead ? Self.green : Self.red
+        Self.beside(v.distance, r.way, 15, step: 900, 40, 1500) { _, z, _, _ in
+            railLamp(r, post, 3.4, z, 1.3 + 20 / z, light, (90 + 9000 / z) * g)
+        }
+        let warm = V3(1, 0.80, 0.52)
+        Self.beside(v.distance, r.way, 16, step: 25, 7, 520) { _, z, _, _ in
+            guard r.isInTunnel(z) else { return }
+            let bright: Double = min(60 + 5200 / z, 900) * on, drag: Double = sp * 6.3 * f / (z * z) / 110
+            for side in [-6.3, 6.3] {
+                let p = Self.onRails(r.middle + side, 3.5, z)
+                lamp(p.x, p.y, 1 + 30 / z, warm, bright, drag: drag)
+            }
+            pass += K.mul(warm, 0.20 * Self.bump(z, 9, 8) * (1 - v.blackout))
+        }
+    }
+
+    /// 立柱和电线，一根一根过去；钢桥的门架。
+    private mutating func passMasts(_ r: Rails, _ v: View) {
+        let sp = v.speed, f = K.focal, high = 9.2, a: Double = r.left - 0.7, b: Double = r.right + 0.7
+        let mine: Double = r.isLead ? r.left + 0.5 : r.right - 0.5, theirs: Double = r.isLead ? r.right - 0.5 : r.left + 0.5
+        Self.beside(v.distance, r.way, 17, step: 25, 11, 560) { _, z, _, k in
+            let soft: Double = sp * 5 * f / (z * z) / 130
+            if r.isOnBridge(z) {
+                beam(r, V2(a, -2), V2(a, high), z, z, 0.26, soft)
+                beam(r, V2(b, -2), V2(b, high), z, z, 0.26, soft)
+                beam(r, V2(a, high), V2(b, high), z, z, 0.24, soft * 0.4)
+                beam(r, V2(a, high - 2.4), V2(r.middle, high), z, z, 0.12, soft * 0.4)
+                beam(r, V2(b, high - 2.4), V2(r.middle, high), z, z, 0.12, soft * 0.4)
+                return
+            }
+            // 五十米一根；洞里没有
+            guard k % 2 == 0, !r.isInTunnel(z) else { return }
+            for (x, to) in [(mine, r.own), (theirs, r.other)] {
+                beam(r, V2(x, -0.4), V2(x, 7.7), z, z, 0.13, soft)
+                beam(r, V2(x, 7.3), V2(to, 6.75), z, z, 0.045, soft * 0.5)
+                beam(r, V2(x, 5.6), V2(to, 6.5), z, z, 0.045, soft * 0.5)
+                beam(r, V2(to - 0.3, 5.6), V2(to + 0.3, 5.6), z, z, 0.035, soft * 0.5)
+            }
+        }
+        if r.bridge.y > 9 {
+            // 门架上下两道长梁
+            let z0 = max(6, r.bridge.x)
+            for at in [V2(a, -1), V2(b, -1), V2(a, high), V2(b, high)] {
+                beam(r, at, at, z0, r.bridge.y, 0.24, 1.5)
+            }
+        }
+        for x in [r.own, r.other] {
+            let end: Double = r.isInside ? r.tunnel.y : 700
+            if end > 5 {
+                wire(x, 5.35, 4, 5.35, end, 0.006)
+            }
+            // 上头那一根一跨一跨垂下来
+            Self.beside(v.distance, r.way, 18, step: 50, -50, 260) { _, z, _, _ in
+                for j in 0..<6 {
+                    let u0: Double = Double(j) / 6, u1: Double = Double(j + 1) / 6, z0: Double = z + 50 * u0
+                    let h0: Double = 6.75 - 1.76 * u0 * (1 - u0), h1: Double = 6.75 - 1.76 * u1 * (1 - u1)
+                    if z0 > 4 {
+                        wire(x, h0, z0, h1, z + 50 * u1, 0.005)
+                    }
+                }
+            }
+        }
+    }
+
+    /// 对面来车：车头先是远远几盏灯，到跟前一整排窗贴着过去；坐在车尾的，看着它的尾灯越来越远。
+    private mutating func meetTrain(_ r: Rails, _ s: Happening, _ v: View) {
+        let g = v.dim, f = K.focal, long = 200.0, first = s.kind.delay(from: v.seat)
+        // 快到站的时候自己开得慢，它不慢：不然这几秒里过不完
+        let pace: Double = 2 * max(v.speed, 70)
+        let nose: Double = r.isLead ? pace * (first - s.time) : pace * (s.time - first)
+        let z0: Double = r.isLead ? nose : nose - long, z1: Double = r.isLead ? nose + long : nose
+        guard z1 > 5 else { return }
+        let x: Double = r.other - r.way * 1.7, a = max(z0, 5), dark = V3(0.0050, 0.0051, 0.0060)
+        /// 车身上的一条：离钢轨多高、多宽，从多远到多远。
+        func stripe(_ h: Double, _ wide: Double, _ c: V3, _ cover: Double, _ from: Double, _ to: Double, soft: Double = 0) {
+            guard to > from else { return }
+            far.line(Self.onRails(x, h, from), Self.onRails(x, h, to), c, cover, wide * f / from, wide * f / to, soft)
+        }
+        if a < 400 {
+            stripe(1.9, 2.0, dark, 0.97 * K.ss(420, 300, a), a, z1)
+            stripe(1.0, 0.10, V3(0.05, 0.012, 0.010), 0.5, a, z1)
+        }
+        // 一整排亮着的窗，两节车之间隔一道
+        stripe(2.25, 0.40, K.mul(V3(1.05, 0.88, 0.62), 0.55 * g), 0.6, max(z0 + 5, a), z1 - 5, soft: 1.2)
+        for j in 1..<8 {
+            let z: Double = z0 + Double(j) * 25
+            if z > a, z < 260 {
+                far.line(Self.onRails(x, 1.6, z), Self.onRails(x, 2.9, z), dark, 0.97, 0.16 * f / z, 0.16 * f / z,
+                         1 + 260 / z)
+            }
+        }
+        if z0 > 5 {
+            faceOfTrain(r, z0, g)
+        }
+        if z0 < 9, z1 > 9 {
+            pass += K.mul(V3(1, 0.86, 0.64), 0.55 * (0.72 + 0.28 * sin(s.time * 41)))
+        } else if r.isLead, z0 > 9 {
+            pass += K.mul(V3(1, 0.95, 0.84), 0.5 * exp(-z0 / 60))
+        }
+    }
+
+    /// 那趟车冲着这边的那一头和上面的灯：迎面来的是车头（白的），背后走远的是车尾（红的）。
+    private mutating func faceOfTrain(_ r: Rails, _ z: Double, _ g: Double) {
+        let f = K.focal, wide: Double = 1.45 * f / z, white = V3(1, 0.95, 0.84)
+        if z < 400 {
+            let paint = r.isLead ? V3(0.0105, 0.0108, 0.0122) : V3(0.0046, 0.0047, 0.0056)
+            far.line(Self.onRails(r.other, 1.3, z), Self.onRails(r.other, 2.5, z), paint, 0.97, wide, wide * 0.9, 0.5)
+        }
+        func eye(_ across: Double, _ h: Double, _ c: V3, _ k: Double, _ size: Double) {
+            let p = Self.onRails(r.other + across, h, z), q = V2(p.x + 0.1, p.y)
+            let core: Double = size * f / z + 0.9, halo: Double = 7 + size * 4.5 * f / z
+            far.line(p, q, K.mul(c, k * g), 0, core, core, 0.5)
+            far.line(p, q, K.mul(c, 0.22 * k * g), 0, halo * 0.3, halo * 0.3, halo)
+        }
+        eye(-0.95, 1.05, r.isLead ? white : Self.red, r.isLead ? 3.4 : 1.5, 0.11)
+        eye(0.95, 1.05, r.isLead ? white : Self.red, r.isLead ? 3.4 : 1.5, 0.11)
+        if r.isLead {
+            eye(0, 3.05, white, 2.4, 0.09)
+        }
+    }
+
     // MARK: - 飞机
 
-    private mutating func lookFromPlane(_ v: View) {
-        let t = v.time, g = v.dim, half = self.half
-        let open: Double = K.ss(0.70, 0.95, v.progress)
-        var storm = 0.0, aurora = 0.0, bolt = 0.0, sx = 0.0
-        if let s = v.happening, s.kind == .storm {
-            storm = Self.inAndOut(s, 2.5)
-            sx = -58 + 44 * K.hash(s.seed) - 24 * s.time / s.duration
+    /// 天上的雷暴云和极光这一刻：云在哪、出来几成、里头闪得多亮；极光几成。三个位子都用得上。
+    private struct Weather {
+        var x = 0.0
+        var on = 0.0
+        var spark = 0.0
+        var aurora = 0.0
+    }
+
+    private static func weather(_ v: View) -> Weather {
+        var w = Weather()
+        guard let s = v.happening else { return w }
+        if s.kind == .storm {
+            w.on = inAndOut(s, 2.5)
+            w.x = -58 + 44 * K.hash(s.seed) - 24 * s.time / s.duration
             let beat: Double = s.time * 1.15 + s.seed
             let q = beat.rounded(.down), u = K.wrap(beat, 1)
             if K.hash(q * 3.3) < 0.75 {
-                let three: Double = Self.bump(u, 0.2, 0.035) + 0.7 * Self.bump(u, 0.31, 0.035)
-                    + 0.5 * Self.bump(u, 0.38, 0.035)
-                bolt = three * (0.4 + 0.6 * K.hash(q * 1.7))
+                let three: Double = bump(u, 0.2, 0.035) + 0.7 * bump(u, 0.31, 0.035) + 0.5 * bump(u, 0.38, 0.035)
+                w.spark = three * (0.4 + 0.6 * K.hash(q * 1.7))
             }
             if let tap = s.tapped {
-                bolt = max(bolt, 1.5 * exp(-tap * 5) * (0.6 + 0.4 * sin(tap * 60)))
-                if tap < 0.5 {
-                    zigzag(V2(sx + 4, 416), V2(sx - 14 + 20 * K.hash(s.seed + 4), 470), 7,
-                           K.mul(V3(1.5, 1.4, 2.0), exp(-tap * 7) * g), 1.0, s.seed)
-                }
+                w.spark = max(w.spark, 1.5 * exp(-tap * 5) * (0.6 + 0.4 * sin(tap * 60)))
             }
-        } else if let s = v.happening, s.kind == .aurora {
-            aurora = Self.inAndOut(s, 5)
-            if let tap = s.tapped {
-                aurora *= 1 + 1.3 * exp(-tap * 1.5)
-            }
+        } else if s.kind == .aurora {
+            let more: Double = s.tapped.map { 1 + 1.3 * exp(-$0 * 1.5) } ?? 1
+            w.aurora = inAndOut(s, 5) * more
         }
-        // 雷暴云、极光是着色器里画的，点得中的地方在这儿记
-        if storm > 0.3 {
-            spot = V3(sx, 445, 70)
-        } else if aurora > 0.3 {
+        return w
+    }
+
+    /// 雷暴云、极光是着色器里画的：点得中的地方在这儿记；点中了雷暴云，劈一道闪电下来。
+    private mutating func watch(_ w: Weather, _ v: View) {
+        if w.on > 0.3 {
+            spot = V3(w.x, 445, 70)
+        } else if w.aurora > 0.3 {
             spot = V3(0, 300, 150)
         }
-        cloth = .plane(open: open, aurora: aurora, moon: V3(62, 215, 9), storm: V4(sx, 452, bolt, storm))
+        if w.on > 0, let s = v.happening, let tap = s.tapped, tap < 1.2 {
+            let foot = V2(w.x - 14 + 20 * K.hash(s.seed + 4), 474)
+            strike(s.seed * 2.3 + 1, V2(w.x + 4, 414), foot, Storm.glow(tap), v.dim, wide: 0.62) { _ in true }
+        }
+    }
+
+    private mutating func lookFromPlane(_ v: View) {
+        let t = v.time, g = v.dim, half = self.half
+        let open: Double = K.ss(0.70, 0.95, v.progress), w = Self.weather(v)
+        watch(w, v)
+        cloth = .plane(open: open, aurora: w.aurora, moon: V3(62, 215, 9), storm: V4(w.x, 452, w.spark, w.on))
         if open > 0.02 {
             lookDown(v, open: open)
         }
         // 机翼：贴着右下角伸出去的一片，翼尖翘着；红灯一直亮，白灯一下一下双闪
-        let st = K.wrap(t, 1.25)
-        let blink: Double = Self.bump(st, 0.1, 0.028) + Self.bump(st, 0.26, 0.028)
+        let blink = Self.wingLight(t)
         let wing = V3(0.0105, 0.0135, 0.0215), seam = V3(0.0040, 0.0050, 0.0085)
         let up = K.mul(V3(0.040, 0.050, 0.078), 0.9 + 0.96 * blink)
         ink(28, 482, half + 60, 640, wing, 1, 5, 96, 0.4)
@@ -631,6 +1020,180 @@ struct Outside: Sendable {
             let e: Double = 15 * open * v.dim * thick * (0.7 + 0.5 * K.hash(i * 9.1)) * K.ss(0, 14, y - 456)
             lamp(road, y, 0.8, color, e)
         }
+    }
+
+    /// 驾驶舱：云头一排一排迎面过来；快到的时候云散了，底下是城，前面是跑道。
+    private mutating func lookAhead(_ v: View) {
+        let g = v.dim, p = v.progress, f = K.focal, w = Self.weather(v), open: Double = K.ss(0.80, 0.92, p)
+        watch(w, v)
+        cloth = .ahead(open: open, aurora: w.aurora, moon: V3(-126, 190, 9), storm: V4(w.x, 452, w.spark, w.on))
+        guard open > 0.01 else { return }
+        let near: Double = K.ss(0.86, 1, p)
+        /// 离地多高；跑道的头在多远。
+        let high: Double = K.mix(1900, 430, near), runway: Double = K.mix(16000, 2300, pow(near, 0.7))
+        func here(_ x: Double, _ z: Double) -> V2 {
+            V2(-66 + x * f / z, 452 + high * f / z)
+        }
+        // 底下的城：一条街一条街迎面过来
+        for i in 0..<760 {
+            let j = Double(i), isFar = i % 2 == 0, deep: Double = isFar ? 15000 : 4200, wide: Double = isFar ? 9000 : 1900
+            let z: Double = K.wrap(K.hash(j * 1.7 + 0.3) * deep - v.distance * 0.45, deep) + 900
+            let x0: Double = (K.hash(j * 3.1) - 0.5) * wide
+            let x: Double = K.hash(j * 5.7) < 0.5 ? (x0 / 310).rounded() * 310 : x0
+            // 跑道那一带空着
+            if abs(x) < 230, z > runway - 1100, z < runway + 3600 { continue }
+            let at = here(x, z)
+            guard at.y < 700 else { continue }
+            let a = K.hash(j * 2.9), b = K.hash(j * 4.3)
+            let color = a < 0.76 ? Self.warm[min(3, Int(b * 4))] : b < 0.7 ? Self.white : Self.blue
+            let thick: Double = 0.35 + 0.65 * K.ss(0.35, 0.65, Self.wave((x + 9000) / 1500, 4))
+            let bright: Double = (18 + 50000 / z) * open * g * (0.35 + 0.65 * K.hash(j * 9.1))
+            lamp(at.x, at.y, 0.9 + 500 / z, color, bright * thick * K.ss(deep + 900, deep * 0.6, z))
+        }
+        // 天边那一带
+        for i in 0..<150 {
+            let j = Double(i), z: Double = 14000 + 40000 * pow(K.hash(j * 2.3), 1.6)
+            let at = here((K.hash(j * 4.7) - 0.5) * z * 0.5, z)
+            let color = K.hash(j * 2.9) < 0.8 ? Self.warm[min(3, Int(K.hash(j * 4.3) * 4))] : Self.white
+            let thick: Double = 0.3 + 0.7 * K.ss(0.35, 0.65, Self.wave(at.x / 40 + 9, 4))
+            lamp(at.x, at.y, 0.7, color, (7 + 9 * K.hash(j * 9.1)) * open * g * thick)
+        }
+        lightRunway(K.ss(0.86, 0.92, p) * g, from: runway, time: v.time, here)
+    }
+
+    /// 跑道：两排白边灯（最后一截是黄的），绿的是入口，进近灯一颗接一颗往前跑，左边四盏看高低的灯两白两红。
+    private mutating func lightRunway(_ on: Double, from z0: Double, time: Double, _ here: (Double, Double) -> V2) {
+        guard on > 0.01 else { return }
+        func bright(_ z: Double) -> Double {
+            min(56 * pow(2600 / z, 1.7), 70) * on
+        }
+        for i in 0...50 {
+            let z: Double = z0 + Double(i) * 60, color = i > 40 ? V3(1, 0.62, 0.22) : V3(1, 0.93, 0.78)
+            for side in [-30.0, 30.0] {
+                let at = here(side, z)
+                lamp(at.x, at.y, 0.8, color, bright(z))
+            }
+        }
+        for i in 0...8 {
+            let at = here(-30 + Double(i) * 7.5, z0)
+            lamp(at.x, at.y, 0.8, Self.green, bright(z0) * 1.2)
+        }
+        let run = K.wrap(time * 2, 1)
+        for i in 1...30 {
+            let z: Double = z0 - Double(i) * 30
+            if z < 500 { break }
+            // 五排里有一排宽的
+            let half = i % 5 == 0 ? 5 : 1, gap: Double = i % 5 == 0 ? 5.1 : 3.4
+            for j in -half...half {
+                let at = here(Double(j) * gap, z)
+                lamp(at.x, at.y, 0.8, V3(1, 0.95, 0.84), bright(z) * 0.8)
+            }
+            let past: Double = run - (1 - Double(i) / 30)
+            if past > 0, past < 0.12 {
+                let at = here(0, z)
+                lamp(at.x, at.y, 1.6, V3(0.95, 0.97, 1), 620 * on)
+            }
+        }
+        for j in 0..<4 {
+            let at = here(-52 - Double(j) * 9, z0 + 300)
+            lamp(at.x, at.y, 1, j < 2 ? V3(1, 0.96, 0.90) : Self.red, bright(z0) * 1.6)
+        }
+    }
+
+    /// 贴着舷窗往下看：一座一座的城从脚底下过去，路上的车，云里的闪电。地面（街、河、云）是着色器里画的。
+    private mutating func lookBelow(_ v: View) {
+        let t = v.time, g = v.dim, w = Self.weather(v), d: Double = v.distance / 11.1
+        let much: Double = K.mix(0.12, 1, K.ss(0.05, 0.95, v.progress))
+        var cloud = V2(0, 130)
+        if let s = v.happening, s.kind == .storm {
+            cloud = V2(-96 + 60 * K.hash(s.seed), 130 + s.time * 26)
+            if w.on > 0.3 {
+                spot = V3(cloud.x, cloud.y, 110)
+            }
+            if let tap = s.tapped, tap < 1.2 {
+                let from = V2(cloud.x - 40, cloud.y - 60), to = V2(cloud.x + 46, cloud.y + 66)
+                strike(s.seed * 2.3 + 1, from, to, Storm.glow(tap), g, wide: 0.8) { _ in true }
+            }
+        }
+        cloth = .below(distance: d, much: much, storm: V4(cloud.x, cloud.y, w.spark, w.on))
+        // 四条高速，白灯过来、红灯过去
+        for i in 0..<4 {
+            let r = Double(i)
+            func road(_ y: Double) -> Double {
+                let wide: Double = 60 * sin((y + r * 700) / 410), fine: Double = 22 * sin((y + r * 91) / 97)
+                return (r - 1.5) * 128 + wide + fine
+            }
+            for to in [1.0, -1.0] {
+                for k in 0..<46 {
+                    let j = Double(k)
+                    if K.hash(j * 1.3 + r * 7 + to) > 0.30 + 0.55 * much { continue }
+                    let start: Double = K.hash(j * 3.7 + r * 11 + to) * 960
+                    let y: Double = K.wrap(start + to * 2.6 * t + d, 960) - 58
+                    lamp(road(y - d) + to * 1.6, y, 0.7, to > 0 ? Self.red : V3(1, 0.92, 0.78), (to > 0 ? 9 : 17) * g)
+                }
+            }
+        }
+        // 零星几处亮的：油站、球场、工地
+        for i in 0..<90 {
+            let j = Double(i), y: Double = K.wrap(K.hash(j * 2.3) * 1500 + d, 1500) - 60
+            if y > 860 || K.hash(j * 8.3) > 0.2 + 0.8 * much { continue }
+            let q = K.hash(j * 6.7), e = K.hash(j * 9.9), x: Double = (K.hash(j * 4.1) - 0.5) * (v.width + 60)
+            let color = q < 0.6 ? Self.warm[min(3, Int(q * 6))] : q < 0.9 ? Self.white : V3(0.35, 0.9, 0.8)
+            lamp(x, y, 1, color, (16 + 60 * e * e * e) * g)
+        }
+        // 机翼的前沿从右上角探出来
+        let blink = Self.wingLight(t), wing = V3(0.0105, 0.0135, 0.0215), edge = K.mul(V3(0.050, 0.062, 0.096), 0.8 + 1.1 * blink)
+        ink(half + 96, -60, half - 92, 236, wing, 1, 118, 5, 0.5)
+        ink(half - 9, -70, half - 97, 232, edge, 0.7, 2.6, 1.2, 1)
+        ink(half + 20, 20, half - 66, 188, V3(0.0040, 0.0050, 0.0085), 0.8, 0.8, 0.5, 0.5)
+        lamp(half - 94, 238, 1.3, Self.green, 70 * g)
+        lamp(half - 91, 242, 1.8, V3(0.92, 0.96, 1), 620 * blink * g)
+        pass = K.mul(V3(0.75, 0.85, 1), blink * 0.10)
+    }
+
+    /// 翼尖的白灯这一刻多亮：一下一下双闪。
+    private static func wingLight(_ t: Double) -> Double {
+        let q = K.wrap(t, 1.25)
+        return bump(q, 0.1, 0.028) + bump(q, 0.26, 0.028)
+    }
+
+    // MARK: - 抽完的时候，远处亮起来的那盏灯
+
+    /// 它在哪：天边、云底下、对岸。那座城里不用它，亮的是你的窗（MyWindows）。
+    static func home(_ place: Backdrop, _ seat: Seat) -> V2? {
+        switch place {
+        case .rooftop, .rain: nil
+        case .train: seat == .front ? V2(-34, 398) : seat == .back ? V2(-96, 402) : V2(34, 424)
+        case .plane: seat == .front ? V2(-42, 490) : seat == .below ? V2(-74, 318) : V2(-46, 494)
+        case .sea: V2(30, 427)
+        case .dark: V2(22, 372)
+        }
+    }
+
+    private mutating func lightAfar(_ v: View) {
+        // 还在隧道里的看不见它
+        let lit: Double = v.fresh * (1 - tunnel)
+        guard lit > 0.003, let at = Self.home(v.place, v.seat) else { return }
+        // 隔着云的是透上来的一团光；云散开了，就是一扇窗
+        var deep = 0.0
+        if v.place == .plane, v.seat != .below {
+            deep = 1 - (v.seat == .front ? K.ss(0.80, 0.92, v.progress) : K.ss(0.70, 0.95, v.progress))
+        }
+        let clear: Double = 1 - deep, c = K.mul(V3(1, 0.58, 0.23), lit * (1 + 0.06 * sin(v.time * 1.9)))
+        func glow(_ k: Double, _ r: Double, _ soft: Double, _ dx: Double = 0.1, _ dy: Double = 0) {
+            guard k > 0.004 else { return }
+            far.line(V2(at.x, at.y + dy), V2(at.x + dx, at.y + dy), K.mul(c, k), 0, r, r, soft)
+        }
+        glow(0.20 * deep, 14, 62, 30, 6)
+        glow(0.42 * deep, 5, 24, 8, 3)
+        glow(1.1 * deep, 1.5, 8)
+        glow(0.15 * clear, 10, 60)
+        glow(0.36 * clear, 3, 22)
+        if v.place == .sea {
+            // 水里拖着一道倒影
+            far.line(V2(at.x, at.y + 4), V2(at.x + 1.5 * sin(v.time * 1.3), at.y + 58), K.mul(c, 0.16), 0, 1.6, 3.4, 2.6)
+        }
+        lamp(at.x, at.y, deep > 0.5 ? 2.0 : -2.7, V3(1, 0.62, 0.27), 680 * lit)
     }
 
     // MARK: - 海边
@@ -703,7 +1266,7 @@ struct Outside: Sendable {
         }
     }
 
-    /// 雪。side 不是 0 的时候是坐在车里：雪横着往后掠。
+    /// 雪。side 不是 0 的时候是坐在高铁上：雪横着往后掠。
     private mutating func snow(_ v: View, count: Int, slant: Double, side: Double = 0) {
         let lit = K.mul(K.mul(light.rim, 0.42) + K.mul(light.sky, 0.55), v.dim)
         let span: Double = K.height + 80, w = v.width, extra: Double = 700 * abs(sin(v.tilt))
@@ -745,21 +1308,61 @@ struct Outside: Sendable {
 
     // MARK: - 窗外的小事
 
-    /// 闪电：折来折去的一道。
-    private mutating func zigzag(_ a: V2, _ b: V2, _ n: Int, _ c: V3, _ r: Double, _ seed: Double) {
-        var p = a
-        let tall: Double = b.y - a.y
-        for j in 1...n {
-            let i = Double(j), u: Double = i / Double(n)
-            let off: Double = j < n ? (K.hash(seed + i * 3.7) - 0.5) * tall * 0.22 : 0
-            let q = V2(K.mix(a.x, b.x, u) + off, K.mix(a.y, b.y, u))
-            far.line(p, q, c, 0, r * (1.1 - 0.6 * u), r * (1.05 - 0.6 * u), 0.4)
-            if j > 2, K.hash(seed + i * 9.1) < 0.34 {
-                let side: Double = (K.hash(seed + i * 5.3) - 0.5) * tall * 0.34
-                far.line(q, V2(q.x + side, q.y + tall * 0.16), K.mul(c, 0.4), 0, r * 0.5, r * 0.15, 0.4)
+    /// 画一道闪电：从 a 到 b，主干、五条岔、岔上再分一点。isOpen 说那一处看不看得见（楼挡着的不画）。
+    private mutating func strike(_ seed: Double, _ a: V2, _ b: V2, _ glow: Storm.Glow, _ k: Double, wide: Double,
+                                 isOpen: (V2) -> Bool) {
+        guard glow.trunk >= 0.02 else { return }
+        let color = V3(1.9, 2.0, 2.9), tall: Double = b.y - a.y
+        /// 从主干的第几成开始长出来，两头多粗，亮几成。
+        func run(_ path: [V2], from: Double, _ w0: Double, _ w1: Double, _ m: Double) {
+            let count = Double(path.count - 1), cover: Double = K.clamp(m * k) * 0.8
+            for i in 0..<(path.count - 1) {
+                let u: Double = Double(i) / count, p = path[i], q = path[i + 1]
+                guard from + (1 - from) * u <= glow.reach, isOpen(V2((p.x + q.x) / 2, (p.y + q.y) / 2)) else { continue }
+                far.line(p, q, K.mul(color, m * k), cover, K.mix(w0, w1, u) * wide, K.mix(w0, w1, u + 1 / count) * wide)
             }
-            p = q
         }
+        let trunk = Storm.crook(seed, a, b, levels: 5, rough: 0.46), last = Double(trunk.count - 1)
+        for n in 0..<5 {
+            let j = Double(n)
+            func dice(_ i: Double) -> Double {
+                K.hash(seed * 1.3 + j * 11.7 + i * 3.9)
+            }
+            let at: Double = ((0.10 + 0.16 * j + 0.10 * dice(1)) * last + 0.5).rounded(.down), u: Double = at / last
+            let root = trunk[min(trunk.count - 1, Int(at))], side: Double = dice(2) < 0.5 ? -1 : 1
+            let lean: Double = side * (0.45 + 0.55 * dice(3))
+            let long: Double = tall * (0.20 + 0.28 * dice(4)) * (1 - 0.55 * u)
+            let tip = V2(root.x + sin(lean) * long, root.y + cos(lean) * long)
+            let limb = Storm.crook(seed + j * 7 + 40, root, tip, levels: 3, rough: 0.66)
+            run(limb, from: u, 0.52, 0.16, glow.limb * 0.55)
+            if dice(5) < 0.7 {
+                let knee = limb[2 + min(3, Int(dice(6) * 4))], bent: Double = lean + side * (0.25 + 0.5 * dice(7))
+                let short: Double = long * (0.34 + 0.3 * dice(8))
+                let end = V2(knee.x + sin(bent) * short, knee.y + cos(bent) * short)
+                run(Storm.crook(seed + j * 7 + 60, knee, end, levels: 3, rough: 0.66), from: min(u + 0.1, 0.9), 0.32,
+                    0.10, glow.limb * 0.36)
+            }
+        }
+        run(trunk, from: 0, 1.05, 0.62, glow.trunk)
+    }
+
+    /// 城那边打下来的一道：照亮跟前的云，楼是一片剪影，玻璃上的雾、手里的烟也跟着亮一下。
+    private mutating func storm(_ s: Storm.Strike, _ v: View) {
+        func dice(_ i: Double) -> Double {
+            K.hash(s.seed + i * 6.7)
+        }
+        let x0: Double = (dice(1) - 0.5) * (v.width - 60) * (s.far == 0 ? 0.55 : 1), y0: Double = K.mix(44, 236, s.far)
+        let slide: Double = (dice(2) - 0.5) * 190 * (1 - 0.6 * s.far)
+        let x1: Double = K.clamp(x0 + slide, 40 - v.width / 2, v.width / 2 - 40)
+        let k: Double = 1 - 0.45 * s.far, glow = Storm.glow(s.age, isOnce: s.isOnce), town = self.town
+        if !s.isInside {
+            strike(s.seed, V2(x0, y0), V2(x1, 391), glow, k * v.dim / (1 + v.blur * 0.10), wide: 1.25 - 0.6 * s.far) {
+                town.seen($0.x, $0.y, 2600)
+            }
+        }
+        bolt = V4(x0, y0, x1, glow.sky * k * v.dim * (s.isInside ? 0.8 : 1))
+        gleam = glow.sky * k * (1 - 0.8 * s.far)
+        pass = K.mul(V3(0.55, 0.60, 0.95), gleam * 0.55)
     }
 
     private mutating func happen(_ s: Happening, _ v: View) {
@@ -769,10 +1372,10 @@ struct Outside: Sendable {
         case .lantern: lantern(s, v)
         case .fireworks: fireworks(s, v)
         case .birds: birds(s, v)
-        case .lightning: lightning(s, v)
         case .cat: cat(s, v)
         case .sleigh: sleigh(s, v)
-        case .boat, .passingTrain, .tunnel, .bridge, .storm, .aurora: break
+        // 闪电照 View.strike 画；别的在各自那一处里画
+        case .lightning, .boat, .passingTrain, .tunnel, .bridge, .storm, .aurora: break
         }
     }
 
@@ -804,6 +1407,10 @@ struct Outside: Sendable {
     }
 
     private mutating func nightFlight(_ s: Happening, _ v: View) {
+        if v.seat == .below {
+            flightBelow(s, v)
+            return
+        }
         let isPlane = v.place == .plane, g = v.dim, u: Double = s.time / s.duration
         let x: Double = isPlane ? K.mix(130, -140, u) : K.mix(half + 24, -half - 40, u)
         let high: Double = isPlane ? 196 + 66 * s.dice(1) : 92 + 96 * s.dice(1)
@@ -815,6 +1422,25 @@ struct Outside: Sendable {
         lamp(x - 4, y, 1, Self.red, 42 * g)
         lamp(x + 4.5, y - 0.6, 1, Self.green, 30 * g)
         lamp(x, y - 0.3, 1.1, V3(1, 0.95, 0.88), (16 + 420 * b) * g)
+        spot = V3(x, y, 46)
+    }
+
+    /// 往下看的时候：低一层有一架飞机从脚底下过去，看得见它的翅膀。
+    private mutating func flightBelow(_ s: Happening, _ v: View) {
+        let g = v.dim, u: Double = s.time / s.duration, dark = V3(0.0016, 0.0018, 0.0026)
+        let x: Double = K.mix(-150, 70, u) + 30 * s.dice(2), y: Double = K.mix(-30, 880, u)
+        var b = Self.bump(K.wrap(v.time, 1.3), 0.1, 0.03)
+        if let tap = s.tapped, tap < 1.4 {
+            b += 1.4 * max(0, sin(tap * 13))
+        }
+        ink(x, y - 15, x, y + 15, dark, 0.9, 2.0, 1.6)
+        for side in [-1.0, 1.0] {
+            ink(x, y + 1, x + side * 16, y - 7, dark, 0.9, 1.9, 0.7)
+            ink(x, y - 14, x + side * 6, y - 17, dark, 0.9, 1, 0.5)
+        }
+        lamp(x + 16, y - 7, 1.2, Self.red, 80 * g)
+        lamp(x - 16, y - 7, 1.2, Self.green, 60 * g)
+        lamp(x, y + 2, 1.4, V3(1, 0.95, 0.88), (26 + 620 * b) * g)
         spot = V3(x, y, 46)
     }
 
@@ -878,18 +1504,6 @@ struct Outside: Sendable {
             ink(bx, by, bx + w, by - 1.5 - f, c, 0.95, 1.3, 0.5)
         }
         spot = V3(x - 20, y, 60)
-    }
-
-    private mutating func lightning(_ s: Happening, _ v: View) {
-        let t = s.time
-        var k: Double = Self.bump(t, 0.12, 0.035) + 0.8 * Self.bump(t, 0.24, 0.03) + 0.5 * Self.bump(t, 0.40, 0.09)
-        k += 0.3 * K.ss(1.2, 0.3, t) * K.ss(0.1, 0.14, t)
-        // 只照到一半亮：整块天一下全白的话晃眼
-        flash = max(flash, k * 0.5)
-        if k > 0.15 {
-            zigzag(V2(-90 + 180 * s.dice(1), 30), V2(-110 + 220 * s.dice(3), 390), 13,
-                   K.mul(V3(1.5, 1.6, 2.1), min(k, 1.2) * v.dim / (1 + v.blur * 0.10)), 1.5, s.seed)
-        }
     }
 
     /// 猫：从窗台上走过去的一团黑影，虚着，只有毛边上勾着一点光。眼睛映着烟头的亮。

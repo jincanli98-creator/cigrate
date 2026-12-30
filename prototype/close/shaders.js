@@ -38,8 +38,8 @@ vec4 shade(vec2 p){ float h=max(392.-p.y,0.), side=.5+.9*exp(-sq((p.x+34.)/175.)
   float mare=.80+.3*texture(noi,m*.012+.2).r-.2*texture(noi,m*.03+.6).r;
   c+=uMoon*(vec3(1.,.93,.80)*2.3*mare*lit+vec3(.010,.012,.018)*all+vec3(.030,.030,.032)*exp(-r/15.)+vec3(.007,.008,.011)*exp(-r/70.))*(1.-.7*cl);
   if(uSun>.01){ vec2 s=p-vec2(-34.,398.-15.*uSun); r=length(s); c+=vec3(11.,4.6,1.5)*smoothstep(12.5,11.3,r)+uSun*(vec3(1.5,.52,.16)*exp(-r/20.)+vec3(.42,.16,.07)*exp(-r/80.)); }
-  vec4 t=texture(pic,UC(p)); float wet=0.;
-  if(p.y>392.){ wet=1.-t.a; float z=132.*900./(p.y-392.); vec2 g=vec2(p.x*z/900.,z);
+  vec4 t=texture(pic,UC(p)); float wet=1.-t.a;   // 透明那一路：没有楼挡着的地方，天上是天，底下是水
+  if(p.y>392.){ float z=132.*900./(p.y-392.); vec2 g=vec2(p.x*z/900.,z);
     float k=texture(noi,g*vec2(.0055,.0095)).g*.6+texture(noi,g*vec2(.0050,.0110)+.3).b*.4;
     c=mix(vec3(.0026,.0040,.0072),vec3(.030,.021,.022),smoothstep(260.,2600.,z))*(.35+1.3*smoothstep(.34,.70,k));
     c+=uDawn*mix(vec3(.030,.026,.038),vec3(.36,.150,.085)*uDawn,smoothstep(200.,2600.,z))*(.45+1.1*smoothstep(.34,.70,k));
@@ -71,9 +71,10 @@ vec4 shade(vec2 p){ vec3 s=vec3(0.); float a0=hash(FC)*TAU*.12;
   for(float i=0.;i<uN;i++){ float a=i*2.399963+a0,r=sqrt((i+.5)/uN)*uR; s+=texture(src,U(p+r*vec2(cos(a),sin(a)))).rgb; } return vec4(s/uN,1.); }
 
 @frag bgTown b0 b1 b2 b3 noi
-uniform float uC,uT,uG,uFlash; uniform vec2 uS; uniform vec3 uZ,uMine;
-vec4 shade(vec2 p){ p=(p-uS-uZ.xy)/uZ.z+uZ.xy; vec2 q=UC(p); vec3 c;
-  if(uC<9.&&p.y>394.){ float m=texture(b0,q).a; if(m>.02){ float z=132.*900./(p.y-392.); vec2 g=vec2(p.x*z/900.,z);
+// 那座城。uFlash：烟花照亮天的那一下；uBolt：一道闪电（上头在哪、下头的 x、这一刻多亮）
+uniform float uC,uT,uG,uFlash; uniform vec2 uS; uniform vec3 uZ,uMine; uniform vec4 uBolt;
+vec4 shade(vec2 p){ p=(p-uS-uZ.xy)/uZ.z+uZ.xy; vec2 q=UC(p); vec3 c; float m=texture(b0,q).a;
+  if(uC<9.&&p.y>394.){ if(m>.02){ float z=132.*900./(p.y-392.); vec2 g=vec2(p.x*z/900.,z);
     vec2 d=vec2(texture(noi,g*vec2(.0060,.0090)+vec2(uT*.006,uT*.021)).g,texture(noi,g*vec2(.0052,.0110)-vec2(uT*.005,-uT*.017)).b)-.5;
     q+=d*m*(1.-uC/9.)*vec2(15.,8.)*clamp(700./z,.35,1.8)/vec2(620.,H); } }
   if(uC<4.5) c=mix(texture(b0,q).rgb,texture(b1,q).rgb,smoothstep(0.,4.5,uC));
@@ -81,6 +82,11 @@ vec4 shade(vec2 p){ p=(p-uS-uZ.xy)/uZ.z+uZ.xy; vec2 q=UC(p); vec3 c;
   else c=mix(texture(b2,q).rgb,texture(b3,q).rgb,min((uC-11.)/11.,1.));
   float wr=length(p-uMine.xy); c=c*uG*(1.-.30*uMine.z*smoothstep(20.,150.,wr))+vec3(1.,.50,.16)*uMine.z*(.55*exp(-wr*wr/26.)+.16*exp(-wr/9.)+.035*exp(-wr/38.));
   c+=uFlash*(vec3(.13,.15,.22)*smoothstep(560.,60.,p.y)*(.4+texture(noi,p*vec2(.0009,.0021)).r)+c*.6);
+  if(uBolt.w>.002){   // 只有它跟前的云亮，楼是一片剪影
+    float far=clamp((392.-uBolt.y)/350.,.34,1.),n=texture(noi,p*vec2(.0011,.0021)+.13).r*.64+texture(noi,p*vec2(.0027,.0046)+.3).r*.28+texture(noi,p*vec2(.0070,.0110)).g*.08,X=mix(uBolt.x,uBolt.z,clamp((p.y-uBolt.y)/(392.-uBolt.y),0.,1.));
+    vec2 o=(p-vec2(uBolt.x,uBolt.y+8.))/(vec2(150.,74.)*far); float sky=p.y<393.?m:0.,wide=exp(-length(o)*.62);
+    c+=uBolt.w*sky*(vec3(.20,.21,.36)*exp(-dot(o,o))*(.22+1.6*smoothstep(.36,.68,n))+vec3(.055,.060,.112)*wide*(.35+1.3*smoothstep(.38,.66,n))+vec3(.030,.032,.058)*exp(-abs(p.x-X)/(74.*far))*smoothstep(uBolt.y-20.,uBolt.y+90.,p.y));
+    c+=uBolt.w*(c*.55*wide+(p.y>394.?m*vec3(.060,.064,.105)*exp(-abs(p.x-uBolt.z)/(26.+.20*(p.y-392.)))*exp(-(p.y-392.)/170.)*(.4+1.2*smoothstep(.40,.66,texture(noi,vec2(p.x*.004,p.y*.021-uT*.05)).g)):vec3(0.))); }
   return vec4(c,1.); }
 
 @sprite lamp
@@ -124,10 +130,8 @@ vec4 shade(vec2 p){ p-=uS; float s=1.+uC*.9,h=446.-p.y,up=max(h,0.);
     c=mix(c,k,smoothstep(0.,-3.-s,h)); }
   return vec4(c*uG,1.); }
 
-@frag bgPlane noi
-// 舷窗外：云海、月亮、云底下透上来的城。uD 飞了多少米；uSt 雷暴云（在哪、这一刻多亮、有没有）；uAu 极光
-uniform float uC,uT,uG,uD,uK,uAu; uniform vec2 uS; uniform vec3 uMo; uniform vec4 uSt;
-vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*.35),0.);
+@part heaven
+// 万米高空的天：星星、极光、月亮、远处的雷暴云。靠窗和驾驶舱共用
   vec3 sky=vec3(.0026,.0050,.0140)+vec3(.0085,.0150,.0350)*exp(-up/190.),low=vec3(.030,.040,.068); vec3 c=sky+low*exp(-up/36.);
   c+=smoothstep(.9988,1.,hash(floor(p*2.)))*vec3(.42,.46,.55)*smoothstep(30.,170.,up)*smoothstep(4.,.4,uC);
   if(uAu>.003){ float x=p.x+20.*sin(p.y*.012+uT*.17),f=34.*sin(x*.017+uT*.21)+12.*sin(x*.041-uT*.33),y=(p.y-(286.+f))/(88.+34.*sin(x*.023+uT*.4));
@@ -138,6 +142,12 @@ vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*
     float w=60.+40.*smoothstep(40.,72.,hh)+34.*smoothstep(18.,-4.,hh)+34.*m1,tp=76.+22.*m1,k=smoothstep(w+9.+uC,w-15.-uC,abs(q.x))*smoothstep(tp+4.+uC,tp-10.-uC,hh)*uSt.w;
     vec3 cb=mix(vec3(.0125,.0175,.0330),vec3(.0070,.0100,.0200),smoothstep(70.,0.,hh))+vec3(.050,.060,.088)*smoothstep(.44,.72,n+.14*q.x/w)*(.35+.65*smoothstep(10.,70.,hh));
     vec2 o=(q-vec2(14.*sin(uSt.x*3.1+floor(uT*2.)),-34.))/vec2(44.,30.); cb+=uSt.z*(vec3(.62,.58,.98)*exp(-dot(o,o))*(.34+.95*smoothstep(.26,.80,n))+vec3(.045,.045,.085)); c=mix(c,cb,k); c+=uSt.z*uSt.w*vec3(.040,.044,.085)*exp(-length(q)/90.); }
+
+@frag bgPlane noi
+// 舷窗外：云海、月亮、云底下透上来的城。uD 飞了多少米；uSt 雷暴云（在哪、这一刻多亮、有没有）；uAu 极光
+uniform float uC,uT,uG,uD,uK,uAu; uniform vec2 uS; uniform vec3 uMo; uniform vec4 uSt;
+vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*.35),0.);
+%heaven%
   float gl=.45+1.15*exp(-sq((p.x-uMo.x)/92.)),town=0.;
   for(float i=0.;i<7.;i++){   // 一层一层的云头：近的大、远的小，月光照着顶上，底下是暗的
     float k=i/6.,y0=hz+1.+118.*k*k*k+26.*k*k+7.*k,amp=2.2+30.*k*k+8.*k,sc=.0150-.0112*sqrt(k),z=2100.*900./(y0-hz+7.),x=p.x+uD*900./z+i*317.;
@@ -149,6 +159,84 @@ vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*
     float gap=uK*smoothstep(.54,.40,puff)*smoothstep(4.,14.,d); cl=mix(cl,vec3(.0040,.0048,.0085)+vec3(.050,.026,.012)*uK,gap*.9);
     if(uSt.w>.003) cl+=uSt.z*uSt.w*vec3(.10,.11,.20)*exp(-sq((p.x-uSt.x)/110.))*(1.-k); if(uAu>.003) cl+=uAu*vec3(.006,.045,.022)*lit;
     cl=mix(cl,sky+low*.95,(1.-k)*(1.-k)*.62); c=mix(c,cl,smoothstep(-soft,soft,d)); }
+  return vec4(c*uG,1.); }
+
+@frag bgAhead noi
+// 驾驶舱：贴着云顶往前飞，云头一排一排迎面过来。uD 飞了多少米；uK 云散开了几成（快到的时候，底下是一片灯）
+uniform float uC,uT,uG,uD,uK,uAu; uniform vec2 uS; uniform vec3 uMo; uniform vec4 uSt;
+vec4 shade(vec2 p){ p-=uS; float hz=452.,h=hz-p.y,up=max(h,0.),b=max(log2(1.+uC*.35),0.),vx=p.x+66.;
+%heaven%
+  if(h<1.){ float y=1.-h,z=900.*900./y; vec2 g=vec2(vx*z/900.,z+uD*.5); float f=textureB(noi,g*vec2(.00021,.00012),b).r*.6+textureB(noi,g*vec2(.0009,.0005),b).g*.4;   // 云底下的地
+    c=mix(c,vec3(.0024,.0030,.0052)+vec3(.0050,.0060,.0090)*smoothstep(.45,.70,f)+vec3(.026,.0125,.0052)*smoothstep(.40,.74,f)*uK+(sky+low*.95)*exp(-y/mix(60.,20.,uK))+vec3(.030,.016,.010)*uK*exp(-y/26.),smoothstep(0.,2.5,y)); }
+  float gl=.45+1.1*exp(-sq((p.x-uMo.x)/110.)),row=floor(uD/520.);
+  vec3 all=vec3(0.); float left=1.;
+  for(float i=0.;i<15.;i++){   // 从近往远，挡严了就不用再往后算；近的一排一排过来，最远的四排不动
+    float n0=i<11.?row+2.+i:(14.-i)*7.+.5,z=i<11.?n0*520.-uD+420.:60000./(1.+(14.-i)*1.9),q=900./z,y0=hz+430.*q,x=vx/q+n0*1731.; if(z<900.||p.y<y0-190.*q-3.) continue;
+    float n=textureB(noi,vec2(x*.00023,n0*.137+.05),b*.6).r*.70+.46*abs(textureB(noi,vec2(x*.00014+.3,n0*.171+.4),b).g-.5)+.20*abs(textureB(noi,vec2(x*.00036+.1,n0*.191+.7),b).g-.5)+.09,top=y0-205.*q*2.1*(n-.36),d=(p.y-top)/q,soft=(.8+uC*.55)/q+9.; if(d<-soft*2.) continue;
+    float hh=(p.y-y0)/q,puff=textureB(noi,vec2(x*.00062,hh*.00125+n0*.23),b).g*.6+textureB(noi,vec2(x*.00088+.2,hh*.0017+n0*.31),b).b*.4,m=max(d,0.);
+    float lit=exp(-m/42.)*(.45+1.1*puff)+.40*smoothstep(.50,.72,puff)*exp(-m/190.);
+    vec3 cl=mix(vec3(.0050,.0076,.0165),vec3(.0072,.0110,.0245),exp(-m/160.))+vec3(.118,.140,.190)*gl*lit;
+    if(uSt.w>.003) cl+=uSt.z*uSt.w*vec3(.10,.11,.20)*exp(-sq((p.x-uSt.x)/110.))*smoothstep(3000.,9000.,z); if(uAu>.003) cl+=uAu*vec3(.006,.045,.022)*lit;
+    cl=mix(cl,sky+low*.95,1.-exp(-z/11000.)); float a=smoothstep(-soft,soft,d)*(i<11.?smoothstep(6900.,6000.,z):1.)*(1.-smoothstep(.34,.66,uK+.55*(puff-.5))); all+=cl*a*left; left*=1.-a; if(left<.01) break; }
+  c=all+c*left;
+  return vec4(c*uG,1.); }
+
+@frag bgBelow noi
+// 往下看：万米底下的田、河、路和一片一片的灯火往后退，薄云从中间飘过去。uD 退了多少点（一点十一米）；uK 底下有多热闹；uSt 云里打闪（在哪、多亮、有没有）
+uniform float uC,uT,uG,uD,uK; uniform vec2 uS; uniform vec4 uSt;
+vec4 shade(vec2 p){ p-=uS; vec2 g=vec2(p.x,p.y-uD); float b=max(log2(1.+uC*.5),0.),sharp=1./(1.+uC*.55);
+  float t0=textureB(noi,g*.00046,b*.4).r*.64+textureB(noi,g*.0013+.31,b).r*.36,t=smoothstep(.62-.24*uK,.80-.20*uK,t0),core=smoothstep(.74-.22*uK,.90-.20*uK,t0);
+  vec2 f=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),fc=floor(f/vec2(31.,47.)); float plot=hash(fc),far=textureB(noi,g*.0021+.7,b).g;   // 一块一块的田
+  vec3 c=vec3(.0026,.0031,.0046)*(.62+.55*far)+vec3(.0016,.0018,.0022)*(plot-.4)*(1.-.8*t)*sharp;
+  float rv=170.*sin(g.y*.0031+.6)+58.*sin(g.y*.0083+2.1)+15.*sin(g.y*.0231)-30.,rw=6.+4.*sin(g.y*.0057+1.)+5.*texture(noi,vec2(.31,g.y*.0011)).g,rd=abs(g.x-rv)*.80-rw,wet=smoothstep(1.4+uC,-1.4-uC,rd);   // 一条河，月光在水面上晃过去
+  c=mix(c,vec3(.0032,.0046,.0082)+vec3(.115,.120,.130)*exp(-dot(p-vec2(-80.,270.),(p-vec2(-80.,270.))/vec2(5200.,17000.)))*(.62+.6*texture(noi,g*vec2(.021,.013)+uT*.008).g),wet); t*=1.-wet; core*=1.-wet;
+  vec2 cell=floor(g/290.+.5*texture(noi,g*.0009).rg); float a=hash(cell+7.3)*1.57,ca=cos(a),sa=sin(a); vec2 q=vec2(g.x*ca+g.y*sa,g.y*ca-g.x*sa);   // 街：每一片朝向不一样，灯一盏一盏排在路上
+  vec2 st=vec2(13.,8.5),l1=vec2(floor(q.y/st.x),floor(q.x/st.y)); float e1=abs(fract(q.y/st.x)-.5)*st.x,e2=abs(fract(q.x/st.y)-.5)*st.y,u1=q.x/3.2+hash(vec2(l1.x,1.7)),u2=q.y/3.2+hash(vec2(l1.y,5.1));
+  float k1=hash(vec2(floor(u1),l1.x)),k2=hash(vec2(l1.y,floor(u2)+91.)),on1=step(.30,hash(vec2(l1.x,3.3))),on2=step(.42,hash(vec2(l1.y,8.8)));
+  float w1=smoothstep(1.35,.25,length(vec2((fract(u1)-.5)*3.2,e1)))*on1*k1*k1,w2=smoothstep(1.35,.25,length(vec2((fract(u2)-.5)*3.2,e2)))*on2*k2*k2;
+  vec2 av=vec2(abs(fract(q.y/78.)-.5)*78.,abs(fract(q.x/104.)-.5)*104.); float main1=smoothstep(1.7,.5,av.x)+smoothstep(1.7,.5,av.y);   // 大路
+  vec2 h1=floor(g/2.6); float room=step(.90,hash(h1))*smoothstep(1.2,.3,length(fract(g/2.6)*2.6-1.3))*hash(h1+3.1);   // 一户一户的窗
+  vec3 amber=vec3(1.,.50,.15),pale=vec3(.92,.90,.80); float warm=step(.26,hash(cell+2.2));
+  c+=mix(pale,amber,warm)*(w1+w2)*(.85*t+1.1*core)*sharp+amber*main1*(.10+.55*texture(noi,q*.09).b)*t*sharp+mix(amber,pale,hash(h1+9.7))*room*(.05*far+.55*t+.5*core)*sharp;
+  c+=vec3(.030,.0135,.0046)*t*(.45+far)+vec3(.052,.027,.012)*core*(.5+far)+(vec3(.10,.050,.018)*t+vec3(.12,.07,.03)*core)*(1.-sharp);
+  vec2 y=vec2(p.x,p.y-uD*2.1); float n=textureB(noi,y*vec2(.00072,.00088)+.2,b*.4).r*.70+textureB(noi,y*vec2(.0011,.0013)+.5,b).g*.22+textureB(noi,y*.0024,b).b*.08,cl=smoothstep(.50,.72,n)*.78;   // 薄云
+  c=c*(1.-cl)+cl*(vec3(.034,.041,.060)*smoothstep(.36,.78,n)+vec3(.0050,.0060,.0090)+vec3(.034,.016,.007)*t);
+  if(uSt.w>.003){ vec2 o=(p-uSt.xy)/vec2(128.,150.); float m=textureB(noi,(p-uSt.xy)*.0021+uSt.x*.01,b).r*.60+textureB(noi,(p-uSt.xy)*.0024,b).g*.32+textureB(noi,(p-uSt.xy)*.0036,b).b*.08,body=smoothstep(1.12,.50,length(o)+1.5*(.5-m))*uSt.w;   // 底下一团雷雨云，从里头亮起来
+    vec2 o2=o*1.5-vec2(.3*sin(uSt.x+floor(uT*2.)),.2); c=mix(c,vec3(.018,.023,.036)*(.4+1.5*smoothstep(.38,.68,m)),body*.97)+body*uSt.z*(vec3(.46,.44,.80)*exp(-dot(o2,o2)*1.9)*(.18+1.25*smoothstep(.34,.70,m))+vec3(.04,.04,.075)); }
+  return vec4(c*uG,1.); }
+
+@frag bgRails noi
+// 高铁的司机位和车尾：高架桥上的两条线路，正对着眼睛。uD 走了多少米（车尾往回看，是负的）；uLead 1 是车头，自己的大灯照着路，0 是车尾，两盏红灯照着；
+// uTr 自己这条、旁边那条、左右两道矮墙各在哪（米）；uTu 隧道从多远到多远；uHill 洞口的山露出来几成
+uniform float uC,uT,uG,uD,uGlow,uSnow,uWater,uLead,uHill; uniform vec2 uS,uTu; uniform vec4 uTr;
+vec4 shade(vec2 p){ p-=uS; vec2 v=p-vec2(-66.,436.); float s=1.+uC*.9,h=-v.y,up=max(h,0.),near=1e9,cx=(uTr.x+uTr.y)*.5;
+  vec3 c=vec3(.0024,.0040,.0100)+vec3(.0090,.0125,.0250)*exp(-up/180.)+vec3(.060,.036,.027)*exp(-up/44.)*(.26+1.5*uGlow*exp(-sq(v.x/170.)));
+  vec2 q=vec2(v.x*.0011+uT*.00006,p.y*.0034); float n=texture(noi,q).r*.65+texture(noi,q*2.4+.3).r*.35,cl=smoothstep(.46,.72,n)*smoothstep(4.,80.,up);
+  c+=cl*(vec3(.016,.012,.013)*exp(-up/130.)+vec3(.0022,.0028,.0046)); c+=smoothstep(.9994,1.,hash(floor(p*2.)))*vec3(.34,.37,.44)*(1.-cl)*smoothstep(60.,240.,up)*smoothstep(5.,.5,uC);
+  float a=5.+24.*smoothstep(.36,.70,texture(noi,vec2(v.x*.00105+.21+uD*2e-6,.13)).r)+5.*texture(noi,vec2(v.x*.0034,.52)).r; c=mix(c,vec3(.0074,.0088,.0145)+vec3(.012,.008,.007)*uGlow*exp(-max(a-up,0.)/16.),smoothstep(-s,s,a-h));
+  a=1.+11.*smoothstep(.36,.70,texture(noi,vec2(v.x*.0024+.6+uD*6e-6,.44)).r)+4.*texture(noi,vec2(v.x*.0120,.31)).g; c=mix(c,vec3(.0032,.0040,.0066),smoothstep(-s,s,a-h));
+  if(h<0.){ float z=15.*900./(1.-h); vec2 g=vec2(v.x*z/900.,z+uD); float f=texture(noi,g*vec2(.0036,.0011)).r*.6+texture(noi,g*vec2(.0130,.0034)).g*.4;   // 桥底下的地，或者江面
+    vec3 k=vec3(.0020,.0024,.0032)+vec3(.0070,.0082,.0128)*smoothstep(.54,.70,f)*smoothstep(0.,-26.,h)+uSnow*vec3(.018,.021,.030)*(.5+f);
+    if(uWater>.003){ float r=texture(noi,g*vec2(.0095,.0060)+vec2(uT*.02,0.)).g*.55+texture(noi,g*vec2(.034,.018)-vec2(uT*.03,0.)).b*.45; k=mix(k,vec3(.0030,.0044,.0085)+vec3(.030,.026,.030)*exp(h/46.)*(.4+uGlow)+vec3(.016,.020,.030)*smoothstep(.44,.66,r),uWater); }
+    c=mix(c,k,smoothstep(0.,-3.-s,h));
+    float zd=3.5*900./max(v.y,.5),X=v.x*zd/900.,m=zd+uD,wl=v.x<0.?-uTr.z:uTr.w,zw=wl*900./max(abs(v.x),.02),hw=3.1-v.y*zw/900.,px=zd/900.*(.6+uC*.8),dark=step(uTu.x,zd)*step(zd,uTu.y),in2=step(uTu.x,zw)*step(zw,uTu.y);
+    float beam=uLead*smoothstep(3.,20.,zd)*exp(-zd/72.)*exp(-sq((X-uTr.x)/(1.9+zd*.060))),red=(1.-uLead)*.30*exp(-zd/19.)*exp(-sq((X-uTr.x)/2.4));
+    if(hw<-.4||dark*in2>.5){   // 桥面：两条水泥的道床，上面的钢轨
+      float bed=smoothstep(1.34+px,1.24-px,min(abs(X-uTr.x),abs(X-uTr.y))),r1=abs(abs(X-uTr.x)-.72),r2=abs(abs(X-uTr.y)-.72),w=.036,rail=min(1.,w/px)*smoothstep(w+px,max(w-px,0.),min(r1,r2)),own=step(r1,r2);
+      float st=texture(noi,vec2(X*.13+.2,m*.0019)).r*.55+texture(noi,vec2(X*.55,m*.0052)).g*.45,jn=1.-.45*smoothstep(1.7+px,.15,abs(fract(m/32.)-.5)*32.);   // 糊成一道道往后拉的纹路，三十多米一道接缝
+      vec3 al=vec3(.0105,.0110,.0128)*(.45+.75*bed)*(.62+.8*st)*jn,k2=al*(.24+.10*uSnow)+al*vec3(1.,.93,.78)*8.5*beam+al*vec3(9.,.7,.4)*red;
+      if(dark>.5){ float lp=abs(fract(m/25.)-.5)*25.; k2=al*vec3(1.,.80,.52)*(.42+1.25*exp(-lp/5.))*(.55+.45*exp(-zd/160.))+al*vec3(1.,.93,.78)*7.*beam+al*vec3(6.,.5,.3)*red; }
+      k2=mix(k2,vec3(.0120,.0135,.0185)+vec3(.95,.90,.78)*.26*uLead*own*smoothstep(4.,26.,zd)*exp(-zd/130.)+vec3(.060,.040,.028)*uGlow*exp(-zd/900.)*smoothstep(60.,400.,zd)+vec3(.55,.05,.03)*red*own+vec3(.05,.040,.026)*dark,rail); c=k2; near=zd; }
+    else if(hw<1.05&&zw>0.&&in2<.5){   // 两边的矮墙，顶上一道亮边
+      float st=texture(noi,vec2((zw+uD)*.0026,hw*.21+.3)).g,cap2=smoothstep(.90,.98,hw),jn=1.-.4*smoothstep(1.8,.2,abs(fract((zw+uD)/32.)-.5)*32.); vec3 al=vec3(.0100,.0104,.0120)*(.6+.7*st)*jn;
+      c=al*(.20+.55*cap2)+al*vec3(1.,.93,.78)*uLead*(3.2+3.*cap2)*smoothstep(6.,30.,zw)*exp(-zw/78.)+al*vec3(1.7,.14,.08)*(1.-uLead)*exp(-zw/15.); near=zw; } }
+  if(uTu.y>0.){ vec2 d=vec2(v.x,-v.y)/900.,o=vec2(-cx,1.0); float R=6.9,A=dot(d,d)+1e-7,B=dot(o,d),C=dot(o,o)-R*R,zc=(-B+sqrt(max(B*B-A*C,0.)))/A;
+    if(uTu.x>0.&&near>uTu.x&&zc<uTu.x&&uHill>.003){   // 洞口：一圈水泥，外头是山
+      vec2 w=o+d*uTu.x; float r=length(w),lamp=uLead*exp(-uTu.x/70.)*exp(-dot(w,w)/190.)+(1.-uLead)*.10*exp(-uTu.x/40.),tp=(27.+12.*texture(noi,vec2(w.x*.0036+.2,.4)).r+3.*texture(noi,vec2(w.x*.021,.7)).g)*uHill,pz=uTu.x/900.*(1.+uC);
+      float hill=smoothstep(pz,-pz,w.y-tp),ring=smoothstep(R+1.5+pz,R+1.5-pz,r); vec3 k=mix(vec3(.0013,.0016,.0022)+vec3(.030,.034,.026)*lamp*(.4+texture(noi,w*.03).g),vec3(.0052,.0054,.0062)+vec3(.115,.105,.085)*lamp,ring); c=mix(c,k,max(hill,ring)*smoothstep(0.,.15,uHill)); }
+    else if(near>zc&&zc>uTu.x&&zc<uTu.y){   // 洞壁：两边一盏一盏的灯照出一圈一圈
+      vec2 w=o+d*zc; float an=atan2(w.y-1.2,abs(w.x)),lp=abs(fract((zc+uD)/25.)-.5)*25.,st=texture(noi,vec2(an*.35,(zc+uD)*.0021)).g,rib=1.-.35*smoothstep(1.6,.2,abs(fract((zc+uD)/25.+.5)-.5)*25.);
+      c=vec3(.0105,.0102,.0100)*(.55+.8*st)*rib*(vec3(1.,.80,.52)*(.40+2.3*exp(-lp/3.4)*exp(-sq(an/.55))+.8*exp(-lp/7.))*(.45+.55*exp(-zc/170.))+vec3(1.,.93,.78)*2.6*uLead*exp(-zc/46.)*smoothstep(3.,18.,zc)+vec3(1.1,.10,.06)*(1.-uLead)*exp(-zc/9.)); } }
   return vec4(c*uG,1.); }
 
 @frag bgSea noi
@@ -181,27 +269,44 @@ vec4 shade(vec2 p){ p-=uS; vec3 c=vec3(.0021,.0019,.0022)*(.55+.9*texture(noi,p*
   float w=.75+.5*texture(noi,p*vec2(.0024,.0019)+.3).g; c+=uFc*uFI*.050*exp(-length(p-uFp)/170.)*w+vec3(1.,.30,.07)*uE.z*.020*exp(-length(p-uE.xy)/120.)*w; return vec4(c*uG,1.); }
 
 @frag frame noi
-// 近处的窗框：1 高铁，2 飞机，3 停着的车。uB 虚多少，uIn 里头多亮，uPass 外头掠过去的灯照进来的光
-uniform float uKd,uB,uIn,uFI,uShut; uniform vec3 uPass,uFc; uniform vec2 uFp; uniform vec4 uE;
-vec4 shade(vec2 p){ vec3 fire=uFc*uFI*.060*exp(-length(p-uFp)/190.)+vec3(1.,.30,.07)*uE.z*.030*exp(-length(p-uE.xy)/130.),c; float a,g=.85+.3*texture(noi,p*.004).r;
+// 近处的窗框：1 高铁靠窗，2 飞机靠窗，3 车头车尾的大玻璃，4 驾驶舱，5 贴着舷窗往下看。uB 虚多少，uIn 里头多亮，uPass 外头掠过去的灯照进来的光；
+// uDash 台子上的仪表多亮，uSp 速度表的针指到几成；uLean 眼睛往下看了多少（抽完找远处那盏灯的时候）
+uniform float uKd,uB,uIn,uFI,uShut,uDash,uSp; uniform vec3 uPass,uFc; uniform vec2 uFp,uLean; uniform vec4 uE;
+vec4 shade(vec2 p){ vec3 fire=uFc*uFI*.060*exp(-length(p-uFp)/190.)+vec3(1.,.30,.07)*uE.z*.030*exp(-length(p-uE.xy)/130.),c; p-=uLean; float a,g=.85+.3*texture(noi,p*.004).r;
   if(uKd<1.5){ vec2 b=vec2(uW*.5-20.,330.); float d=rbox(p-vec2(0.,384.),b,62.); a=smoothstep(-uB,uB,d);
     float gas=smoothstep(12.+uB*.7,6.-uB*.7,d),bev=smoothstep(6.,16.+uB,d)*smoothstep(46.+uB,26.,d),low=smoothstep(690.,740.,p.y),side=smoothstep(uW*.5-60.,uW*.5,abs(p.x));
     c=vec3(.0118,.0110,.0112)*uIn*(1.+.6*smoothstep(60.,-10.,p.y)); c+=bev*(vec3(.0125,.0120,.0125)*uIn+uPass*(.055+.10*low+.035*side))+low*vec3(.0035,.0030,.0030); c=mix(c,vec3(.0022),gas*.92); c+=uPass*.012*low*exp(-max(p.y-740.,0.)/60.); }
-  else if(uKd<2.5){ vec2 k=p-vec2(0.,356.),b=vec2(min(140.,uW*.5-50.),206.); float d=rbox(k,b,min(126.,b.x)); a=smoothstep(-uB,uB,d);
+  else if(uKd>2.5&&uKd<3.5){   // 两边的柱子往里斜，底下一溜台子，两块屏：速度表、线路图
+    vec2 k=vec2(p.x/(1.+.050*(p.y-370.)/320.),p.y-368.); float d=rbox(k,vec2(uW*.5-13.,316.),74.),low=smoothstep(682.,692.,p.y),e=.8+uB*.6; a=smoothstep(-uB,uB,d);
+    float gas=smoothstep(15.+uB*.7,8.-uB*.7,d); c=vec3(.0088,.0088,.0102)*uIn*g*(1.-.5*smoothstep(60.,0.,p.y)); c+=smoothstep(10.,24.,d)*smoothstep(60.,30.,d)*(vec3(.0060,.0060,.0068)*uIn+uPass*.05); c=mix(c,vec3(.0018,.0018,.0022),gas*.92);
+    c=mix(c,(vec3(.0046,.0047,.0056)+vec3(.0085,.0088,.0105)*exp(-max(p.y-688.,0.)/9.))*uIn*g+uPass*.07*exp(-max(p.y-688.,0.)/26.),low*smoothstep(4.,12.,d));
+    vec2 m=p-vec2(-124.,733.); float on=smoothstep(e,-e,rbox(m,vec2(55.,27.),5.))*uDash; m.y-=16.; float r=length(m),an=atan2(-m.y,m.x),nd=mix(2.75,.40,uSp),ring=exp(-sq((r-30.)/(1.0+uB*.42)))*smoothstep(-.12,.05,-m.y/30.),tick=.35+.65*smoothstep(.36,.12,abs(fract(an*3.6)-.5));
+    c+=on*(vec3(.0026,.0054,.0072)+vec3(.060,.180,.205)*ring*tick*(an>nd?1.35:.35)+vec3(.36,.35,.30)*exp(-sq(r*sin(an-nd)/(1.0+uB*.42)))*smoothstep(4.,9.,r)*smoothstep(29.,24.,r)*step(0.,cos(an-nd)));
+    m=p-vec2(120.,733.); on=smoothstep(e,-e,rbox(m,vec2(55.,27.),5.))*uDash; float ln=exp(-sq((m.y-2.)/(.9+uB*.4)))*smoothstep(48.,44.,abs(m.x)); c+=on*(vec3(.0034,.0070,.0062)+vec3(.06,.26,.13)*ln+vec3(.70,.55,.22)*exp(-dot(m-vec2(-44.+80.*uSp,2.),m-vec2(-44.+80.*uSp,2.))/(7.+uB*uB*.5))+vec3(.05,.10,.11)*exp(-sq((abs(m.y-2.)-12.)/(1.+uB*.4)))*step(.4,fract(m.x*.11))*smoothstep(46.,42.,abs(m.x)));
+    c+=uDash*vec3(.36,.15,.03)*exp(-dot(p-vec2(-52.,722.),p-vec2(-52.,722.))/(5.+uB*uB*.7)); }
+  else if(uKd>3.5&&uKd<4.5){   // 两块风挡，中间一根柱子；底下是遮光板，仪表在它下面
+    float sl=(p.y-352.)*.045; vec2 l1=vec2(p.x+sl+(uW*.5-27.)*.5+15.,p.y-352.),l2=vec2(p.x+sl-(uW*.5+100.)*.5-22.,p.y-352.); float d=min(rbox(l1,vec2((uW*.5+87.)*.5,298.),44.),rbox(l2,vec2((uW*.5-56.)*.5+30.,298.),44.)),bow=652.+p.x*p.x*.00026,e=.8+uB*.6; d=max(d,p.y-bow+6.); a=smoothstep(-uB,uB,d);
+    float gas=smoothstep(9.+uB*.7,4.-uB*.7,d); c=vec3(.0078,.0080,.0094)*uIn*g*(1.-.55*smoothstep(80.,0.,p.y)); c+=smoothstep(3.,9.,d)*vec3(.0040,.0044,.0058)*uIn; c=mix(c,vec3(.0016,.0017,.0022),gas*.9);
+    float y=p.y-bow; c=mix(c,vec3(.0030,.0032,.0040)*uIn+vec3(.0150,.0170,.0230)*uIn*exp(-max(y,0.)/5.)+uPass*.05*exp(-max(y,0.)/16.),smoothstep(-2.,4.,y));
+    float pan=smoothstep(30.,33.,y); vec2 w=vec2(fract((p.x+6.)/33.)*33.-16.5,y-18.); float strip=smoothstep(e,-e,rbox(w,vec2(10.,4.2),1.5)); c+=uDash*strip*vec3(.20,.100,.027)*(.18+.5*step(.35,fract(w.x*.21))*smoothstep(3.2,1.8,abs(w.y)));   // 遮光板上那一排小数字
+    c=mix(c,vec3(.0052,.0054,.0064)*uIn,pan);
+    vec2 m=vec2(p.x+129.,y-73.); float on=smoothstep(e,-e,rbox(m,vec2(48.,38.),4.))*uDash,sg=m.y-.06*m.x-2.; vec3 k=mix(vec3(.0075,.030,.062),vec3(.026,.0145,.0055),smoothstep(-e,e,sg))+vec3(.13,.13,.12)*(exp(-sq(sg/(.7+uB*.35)))+.6*exp(-sq((abs(fract(sg/9.)-.5)*9.-4.5)/(.7+uB*.3)))*smoothstep(13.,10.,abs(m.x))*smoothstep(24.,20.,abs(sg))); k=mix(k,vec3(.0050,.0060,.0070)+vec3(.055,.060,.060)*step(.5,fract(m.y*.16+uSp*3.))*smoothstep(44.,42.,abs(m.x)),smoothstep(32.,34.,abs(m.x))); c=mix(c,k*uDash,on);   // 地平仪：天蓝地褐，两边的刻度
+    m=vec2(p.x+24.,y-73.); on=smoothstep(e,-e,rbox(m,vec2(48.,38.),4.))*uDash; vec2 u=m-vec2(0.,30.); float r=length(u),arc=exp(-sq((r-52.)/(.8+uB*.35)))+.5*exp(-sq((r-27.)/(.8+uB*.35))); k=vec3(.0026,.0040,.0050)+vec3(.11,.13,.125)*arc*step(.35,fract(atan2(u.y,u.x)*5.5))+vec3(.20,.035,.18)*exp(-sq((u.x+.16*u.y)/(.8+uB*.35)))*step(u.y,0.); c=mix(c,k,on);   // 航线图
+    m=vec2(p.x-104.,y-73.); on=smoothstep(e,-e,rbox(m,vec2(58.,38.),4.))*uDash; u=vec2(abs(m.x)-27.,m.y+12.); r=length(u); k=vec3(.0026,.0044,.0042)+vec3(.045,.19,.085)*exp(-sq((r-15.)/(.9+uB*.35)))*step(-.4,-u.y/15.)+vec3(.12,.135,.125)*exp(-sq((abs(m.y-18.)-5.)/(.8+uB*.3)))*step(.45,fract(m.x*.09)); c=mix(c,k,on);   // 发动机
+    vec2 ov=vec2(fract(p.x/19.)-.5,fract(p.y/17.)-.5),oc=vec2(floor(p.x/19.),floor(p.y/17.)); float hv=hash(oc+4.); c+=uDash*smoothstep(56.,44.,p.y)*step(.52,hv)*(hv>.86?vec3(.10,.34,.16):hv>.72?vec3(.42,.20,.04):vec3(.22,.23,.21))*exp(-dot(ov,ov)*(60./(1.+uB*.25)))*.6; }
+  else { float dn=step(4.5,uKd); vec2 k=p-vec2(0.,mix(356.,404.,dn)),b=mix(vec2(min(140.,uW*.5-50.),206.),vec2(uW*.5-13.,366.),dn); float d=rbox(k,b,min(mix(126.,150.,dn),b.x)); a=smoothstep(-uB,uB,d);
     vec2 n=normalize(k/b); float l=dot(n,vec2(-.45,-.62)); float well=smoothstep(3.,14.,d)*smoothstep(54.+uB,38.,d),lip=exp(-sq((d-54.)/(5.+uB*.6)));
     c=vec3(.0122,.0122,.0138)*uIn*g*(1.-.40*smoothstep(300.,844.,p.y)); c=mix(c,vec3(.0100,.0105,.0130)*uIn*(1.+.9*max(-l,0.)*1.4)+uPass*max(-l+.35,0.)*.12,well); c+=lip*vec3(.0120,.0118,.0130)*uIn*(.45+max(l,0.)); c=mix(c,vec3(.0018,.0019,.0024),smoothstep(8.+uB*.4,2.,d));
-    float y=356.-b.y+uShut,cut=smoothstep(uB*.7,-uB*.7,p.y-y),rim=exp(-sq((p.y-y+5.)/(4.+uB*.5))); vec3 sh=vec3(.0150,.0148,.0165)*uIn*g+rim*vec3(.012,.0125,.0150)*uIn; float in1=1.-a; c=c*a+sh*in1*cut; a=a+in1*cut; return vec4(c+fire*a,a); }
-  else { float y=p.y-(752.+.00042*p.x*p.x-7.*exp(-sq((p.x+120.)/70.))); a=smoothstep(-uB,uB,y); c=vec3(.0030,.0028,.0032)+vec3(.022,.016,.014)*exp(-max(y,0.)/7.)+vec3(.0040,.0052,.0048)*exp(-sq((p.x+128.)/64.))*exp(-sq((p.y-836.)/36.));
-    float k=smoothstep(-uB,uB,-(p.y-20.-.0009*p.x*p.x)); c=c*a+vec3(.0024,.0023,.0027)*k*(1.-a); a=max(a,k); }
+    float y=356.-b.y+uShut,cut=smoothstep(uB*.7,-uB*.7,p.y-y),rim=exp(-sq((p.y-y+5.)/(4.+uB*.5))); vec3 sh=vec3(.0150,.0148,.0165)*uIn*g+rim*vec3(.012,.0125,.0150)*uIn; float in1=(1.-a)*(1.-dn); c=c*a+sh*in1*cut; a=a+in1*cut; return vec4(c+fire*a,a); }
   return vec4((c+fire)*a,a); }
 
 @frag film wet noi
-// 挡风玻璃上那层水和雾（一直留着的一张图）：红的是外面有多少水，绿的是里面起了多少雾。uWp：雨刷这一下从哪扫到哪
-uniform float uDt,uT,uRain,uCap,uFog,uPuff; uniform vec4 uWa,uWb; uniform vec2 uPc;
-float swept(vec2 p,vec4 w){ vec2 d=p-w.xy; float a=atan2(d.x,-d.y),r=length(d),lo=min(w.z,w.w),hi=max(w.z,w.w); return smoothstep(-.012,.012,a-lo)*smoothstep(-.012,.012,hi-a)*smoothstep(392.,386.,r)*smoothstep(40.,52.,r)*step(1e-4,hi-lo); }
+// 窗玻璃上那层水和雾（一直留着的一张图）：红的是外面有多少水，绿的是里面起了多少雾。雾从窗底下和两边起，中间是清楚的；对着玻璃吐一口，那儿就蒙一片
+uniform float uDt,uT,uRain,uCap,uFog,uPuff; uniform vec2 uPc;
 vec4 shade(vec2 p){ vec4 w=texture(wet,uv); float n=texture(noi,p*vec2(.0070,.0052)).g*.6+texture(noi,p*.021).b*.4;
-  w.r+=uDt*uRain*(.055+.10*n)*(uCap*(.35+1.3*n)-w.r); float s=max(swept(p,uWa),swept(p,uWb)); w.r*=1.-.965*s; w.r=max(w.r,.10*s*smoothstep(.62,.70,texture(noi,vec2(length(p-uWa.xy)*.020,.4)).b));
-  float room=(.30+.22*n)*uFog*smoothstep(80.,520.,p.y); w.g+=(room-w.g)*uDt*(w.g<room?.045:.070); vec2 d=(p-uPc)/vec2(150.,170.); w.g=min(w.g+uPuff*uDt*1.5*exp(-dot(d,d))*(.6+.8*n),1.); return w; }
+  w.r+=min(uDt*uRain*(.055+.10*n),1.)*(uCap*(.35+1.3*n)-w.r);
+  float low=smoothstep(570.,836.,p.y+90.*(n-.5)),side=smoothstep(uW*.5-86.,uW*.5+20.,abs(p.x)+50.*(n-.5))*smoothstep(60.,460.,p.y),room=uFog*min((.42+.34*n)*low+(.20+.26*n)*side,.72);
+  w.g+=(room-w.g)*min(uDt*(w.g<room?.045:.11),1.); vec2 d=(p-uPc)/vec2(140.,150.); w.g=min(w.g+uPuff*uDt*.55*exp(-dot(d,d))*(.6+.8*n),1.); return w; }
 
 @sprite wipe
 // 在那张图上擦一下：l：从哪到哪；e：多粗、擦哪一层（x 水，y 雾）
@@ -226,7 +331,7 @@ uniform float uC,uFlash; uniform vec3 uFog;
 vec4 shade(vec2 p){ vec4 w=texture(wet,uv),d=texture(drp,uv); float r=clamp(w.r,0.,1.),f=clamp(w.g,0.,1.);
   vec2 run=(vec2(texture(noi,p*vec2(.0060,.0026)).g,texture(noi,p*vec2(.0052,.0030)+.4).g)-.5)*r*26.; vec2 q=U(p+run);
   vec3 a=texture(src,q).rgb,b=texture(bl1,q).rgb,c=texture(bl2,q).rgb; vec3 o=mix(a,b,smoothstep(.02,.45,r)); o=mix(o,c,smoothstep(.30,1.,r)*.65);
-  o=mix(o,c*.92+b*.10,smoothstep(.05,.55,f)); o+=(uFog+c*.35)*f*(.75+.4*texture(noi,p*.0090).r);
+  o=mix(o,c*.92+b*.10,smoothstep(.05,.55,f)); o+=(uFog*(1.+5.*uFlash)+c*.35)*f*(.75+.4*texture(noi,p*.0090).r);
   if(d.a>.02){ vec2 n=d.rg/max(d.a,.05); vec3 t=texture(bl1,U(clamp(p-n*vec2(118.,150.)-vec2(0.,26.),vec2(-uW*.5,20.),vec2(uW*.5,824.)))).rgb*1.25; float e=d.b/max(d.a,.05); t*=1.-.72*smoothstep(.45,1.,e); t+=vec3(.60,.55,.52)*smoothstep(.34,.10,length(n-vec2(-.34,-.40)))*.10+c*.9*smoothstep(.55,.92,e)*smoothstep(.2,.9,n.y); o=mix(o,t,d.a); }
   return vec4(o,1.); }
 
@@ -295,8 +400,8 @@ uniform float uK;
 vec4 shade(vec2 p){ return vec4(texture(src,uv).r*uK,0.,0.,0.); }
 
 @frag cig noi skin mat
-// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去），uPx 画面上一个点多大（打火机那边正好反过来：一个单位多少个点）；uKi：x 茄衣，y 手卷，z 爆珠捏破了几成
-uniform vec3 uTip,uAx,uU,uV,uFl,uFc,uRim,uKey,uKi; uniform float uR,uLen,uAsh,uDraw,uHeat,uLit,uBase,uFI,uT,uPx,uWm,uCut;
+// 烟：光线一步一步走到纸面上，看碰上的是纸、焦边、火还是灰。uR 多粗，uLen 整根多长，uCut 嘴那头再往外画多长（平常伸到画面外头去），uPx 画面上一个点多大（打火机那边正好反过来：一个单位多少个点）；uKi：x 茄衣，y 手卷；uCap：爆珠离嘴多远，捏破了几成
+uniform vec3 uTip,uAx,uU,uV,uFl,uFc,uRim,uKey,uKi; uniform vec2 uCap; uniform float uR,uLen,uAsh,uDraw,uHeat,uLit,uBase,uFI,uT,uPx,uWm,uCut;
 float LD;
 vec4 nz(vec2 c,float k){ return textureLod(noi,c,max(LD+log2(k),0.)); }
 float ashR(float u,float s){ float g=uR/.40; vec4 a=textureLod(noi,vec2(u,s*.42),0.),b=textureLod(noi,vec2(u*2.,s*.8+.3),0.);
@@ -319,12 +424,13 @@ vec4 shade(vec2 p){ vec3 d=normalize(vec3(p.x,p.y-422.,F)); LD=0.;
   if(s>0.||uKi.x+uKi.y>.5){ float a,b,k=.012,m0=map(x,a,b); n=normalize(vec3(map(x+vec3(k,0.,0.),a,b),map(x+vec3(0.,k,0.),a,b),map(x+vec3(0.,0.,k),a,b))-m0+1e-6); if(dot(n,d)>0.) n=normalize(n-d*dot(n,d)*1.02); if(s>0.){ float nv=max(-dot(n,d),0.); fr=1.3*(1.-nv)*smoothstep(0.,.42,nv); } }   // 灰的褶子快要背过去的那一线不勾边：不到一个点宽，看着像刻出来的白线
   LD=log2(max(256.*t/F*uPx/max(sqrt(1.-dv*dv),.25),1e-3)); fr=fr*fr*fr;
   float lap=s0+uBase; // 从嘴那头量过来
-  vec2 sk=vec2(.75-u,lap/uLen); vec4 mt=textureLod(mat,sk,LD); vec3 ink=lin(textureLod(skin,sk,LD).rgb);
+  vec2 sk=vec2(.75-u,clamp(lap/uLen,.003,.997)); vec4 mt=textureLod(mat,sk,LD); vec3 ink=lin(textureLod(skin,sk,LD).rgb);
   vec4 k=nz(vec2(u*2.,s0*.55),.55); float line=.5+.5*cos(s0*TAU/.088)*smoothstep(1.5,.2,LD-3.);
   vec3 alb=ink*(.90+.10*k.b+.05*k.g)*mix(1.,.972+.028*line,1.-uKi.x);
   if(uKi.x>.5){ vec4 f=nz(vec2(u*1.5+s0*.16,s0*.24-u*.5),.24),g=nz(vec2(u*4.+s0*.4,s0*.10),.4); float v=1.-abs(2.*f.g-1.); alb=mix(alb,ink,mt.b)*mix(.62+.62*f.r+.25*(g.b-.5)+.20*smoothstep(.90,1.,v),1.,mt.b); }   // 茄衣：一根根的叶脉
   if(uKi.y>.5){ vec4 f=nz(vec2(u*5.,s0*.8),1.2); alb=mix(alb,alb*vec3(.72,.58,.40),smoothstep(.48,.68,f.g)*.42*(1.-mt.b)*step(-uBase+2.0,s0)); }   // 手卷的薄纸透出烟丝
   if(mt.g>.01){ vec4 f=nz(vec2(u*3.,s0*.9),.9); vec3 ck=ink*mix(.80,1.30,smoothstep(.52,.66,f.b)); ck*=.9+.2*f.g; alb=mix(alb,ck,mt.g); }   // 水松纸的斑
+  if(uCap.y>.001){ vec2 w=vec2((u-.25)*TAU*uR,lap-uCap.x); float q=length(w*vec2(1.,.45))+(k.g-.5)*.20+(k.r-.5)*.14; vec3 wt=vec3(.055,.21,.135)+alb*vec3(.10,.34,.24); alb=mix(alb,wt,smoothstep(.10+.30*uCap.y,.04,q)*.92*uCap.y); }   // 爆珠破了：洇开一小片
   vec3 em=vec3(0.); float glow=uHeat;
   if(s<0.){ float c1=smoothstep(-.42,-.08,s+(k.r-.5)*.16)*uLit,c2=smoothstep(-.13,-.015,s+(k.g-.5)*.08)*uLit;
     alb*=mix(vec3(1.),vec3(.40,.21,.095),c1*c1); alb*=1.-.94*c2;

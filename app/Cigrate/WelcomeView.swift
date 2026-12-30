@@ -4,8 +4,9 @@ import SwiftUI
 /// 以前一天抽几根、一包多少钱（算省了多少钱用）、为什么想戒（熬过一阵烟瘾以后给自己看）。都可以不改、不写。
 struct WelcomeView: View {
     @Environment(Store.self) private var store
+    @AppStorage(AppSettings.currency) private var currency = ""
     @State private var perDay = Profile.usualPerDay
-    @State private var packPrice = Money.usualPackPrice
+    @State private var packPrice = Money.usualPackPrice(AppSettings.chosenCurrency)
     @State private var reason = ""
     /// 点了「开始」。
     var onDone: () -> Void
@@ -38,10 +39,25 @@ struct WelcomeView: View {
                     HStack {
                         Text(tr("一包多少钱"))
                             .foregroundStyle(Theme.secondary)
-                        // 是哪种钱写在旁边：记录页里省下的钱就是照这种钱算的
-                        Text(Money.symbol)
-                            .foregroundStyle(Theme.secondary)
-                            .accessibilityHidden(true)
+                        // 是哪种钱写在旁边，点一下能换：记录页里省下的钱就是照这种钱算的（自己写一个在设置里）
+                        Menu {
+                            Picker(tr("货币"), selection: chosenCurrency) {
+                                Text(tr("跟着手机（%@）", Money.symbol(""))).tag("")
+                                ForEach(Money.listed, id: \.self) { code in
+                                    Text(Money.title(code)).tag(code)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(Money.symbol(currency))
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.caption2)
+                            }
+                            .foregroundStyle(Theme.amber)
+                            .frame(minWidth: 44, minHeight: 32, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(tr("货币"))
                         Spacer(minLength: 8)
                         TextField("", value: $packPrice, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.decimalPad)
@@ -93,9 +109,20 @@ struct WelcomeView: View {
             let profile = store.journal.profile
             perDay = max(1, profile.perDay)
             // 还没填过的（价钱还是出厂的那个数）：先填上这个地区大致的价钱
-            packPrice = profile == Profile() ? Money.usualPackPrice : profile.packPrice
+            packPrice = profile == Profile() ? Money.usualPackPrice(currency) : profile.packPrice
             reason = store.journal.reason ?? ""
         }
+    }
+
+    /// 换一种钱：价钱还没动过的话，换成那边大致的价钱。
+    private var chosenCurrency: Binding<String> {
+        Binding(get: { currency },
+                set: { newValue in
+                    if packPrice == Money.usualPackPrice(currency) {
+                        packPrice = Money.usualPackPrice(newValue)
+                    }
+                    store.setCurrency(newValue)
+                })
     }
 
     private func point(_ icon: String, _ text: String) -> some View {

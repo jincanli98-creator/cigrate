@@ -335,8 +335,8 @@ struct LoadoutPanel: View {
     // MARK: - 在哪抽
 
     private var placePage: some View {
-        let place = store.loadout.backdrop
-        return VStack(alignment: .leading, spacing: 14) {
+        let place = store.loadout.backdrop, seat = store.loadout.seat(at: place)
+        return VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
                 ForEach(Backdrop.places, id: \.self) { one in
                     ChoiceChip(title: one.title, isOn: one == place) {
@@ -344,10 +344,21 @@ struct LoadoutPanel: View {
                     }
                 }
             }
-            Text(place.about)
-                .font(Theme.serif(16, .regular))
+            if place.seats.count > 1 {
+                HStack(spacing: 6) {
+                    RowTitle(tr("视角"))
+                        .padding(.trailing, 4)
+                    ForEach(place.seats, id: \.self) { one in
+                        ChoiceChip(title: one.title(in: place), isOn: one == seat) {
+                            pick { $0.sit(one, at: place) }
+                        }
+                    }
+                }
+            }
+            Text(place.about(from: seat))
+                .font(Theme.serif(15, .regular))
                 .foregroundStyle(Ink.plain.opacity(0.85))
-                .lineSpacing(6)
+                .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
             if place == .train || place == .plane {
                 note(tr("真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。"))
@@ -481,15 +492,25 @@ struct LoadoutPanel: View {
 }
 
 private extension Backdrop {
-    /// 选的时候说一句这儿是什么样。
-    var about: String {
+    /// 选的时候说一句这儿是什么样；高铁、飞机照坐在哪个位子说。
+    func about(from seat: Seat) -> String {
         switch self {
         case .rooftop: tr("江对岸就是那座城。没抽真烟的日子一天天过去，天会亮；你的那些窗都在里面。")
-        case .rain: tr("停在江边的车里，雨落在玻璃上。点一下，雨刷刮一趟；起了雾，手指能在上面画。")
+        case .rain: tr("同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。")
         case .sea: tr("夜里的海边，风一直往一边吹，浪一阵一阵地来。")
         case .dark: tr("什么都没有，只剩手里这一点光。")
-        case .train: tr("夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。")
-        case .plane: tr("舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。")
+        case .train:
+            switch seat {
+            case .front: tr("坐在司机后头那张座位上，铁轨迎面过来，那座城越来越近。")
+            case .back: tr("坐在最后头往回看，铁轨和灯都越走越远。")
+            case .window, .below: tr("夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。")
+            }
+        case .plane:
+            switch seat {
+            case .front: tr("坐在驾驶舱后头那张座位上，云迎面过来；快到的时候，前面亮起一条跑道。")
+            case .below: tr("贴着舷窗往下看，一座一座的城从脚底下过去。")
+            case .window, .back: tr("舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。")
+            }
         }
     }
 }

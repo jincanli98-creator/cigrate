@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯（用来算省了多少钱）、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
+/// 「设置」：抽烟习惯和货币（用来算省了多少钱）、窗外虚不虚、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
 /// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
 struct SettingsView: View {
     /// 最底下那一行的标记：云端截下半截的时候滚到它。
@@ -10,6 +10,8 @@ struct SettingsView: View {
 
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.language) private var language = ""
+    @AppStorage(AppSettings.currency) private var currency = ""
+    @AppStorage(AppSettings.soften) private var softensWindow = false
     @AppStorage(AppSettings.sound) private var soundOn = true
     @AppStorage(AppSettings.haptics) private var hapticsOn = true
     @AppStorage(AppSettings.flashlight) private var flashlightOn = true
@@ -43,7 +45,7 @@ struct SettingsView: View {
                         Stepper(tr("一包 %@ 根", String(store.journal.profile.packSize)), value: packSize, in: 1...40)
                         HStack {
                             Text(tr("一包多少钱"))
-                            Text(Money.symbol)
+                            Text(Money.symbol(currency))
                                 .foregroundStyle(Theme.secondary)
                                 .accessibilityHidden(true)
                             Spacer()
@@ -52,6 +54,16 @@ struct SettingsView: View {
                                 .multilineTextAlignment(.trailing)
                                 .frame(width: 100)
                         }
+                        Picker(tr("货币"), selection: chosenCurrency) {
+                            Text(tr("跟着手机（%@）", Money.symbol(""))).tag("")
+                            ForEach(Money.listed, id: \.self) { code in
+                                Text(Money.title(code)).tag(code)
+                            }
+                            Text(tr("自己写")).tag(Money.own)
+                        }
+                        if currency.hasPrefix(Money.own) {
+                            TextField(tr("比如：元"), text: ownCurrency)
+                        }
                         TextField(tr("为什么想少抽"), text: reason, axis: .vertical)
                             .lineLimit(1...3)
                     } header: {
@@ -59,6 +71,13 @@ struct SettingsView: View {
                     } footer: {
                         Text(tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"))
                     }
+
+                    Section {
+                        Toggle(tr("点着以后，窗外虚掉"), isOn: $softensWindow)
+                    } footer: {
+                        Text(tr("像眼睛看着火头那样，窗外的灯化成一片光斑。关着的时候，窗外一直看得清。"))
+                    }
+                    .tint(Theme.ember)
 
                     Section {
                         Toggle(tr("声音"), isOn: $soundOn)
@@ -238,6 +257,20 @@ struct SettingsView: View {
                     profile.packPrice = max(0, newValue)
                     store.updateProfile(profile)
                 })
+    }
+
+    /// 货币选的是哪一项：自己写的那种不管写了什么都算「自己写」。刚换成自己写的，先把原来的符号带过来。
+    private var chosenCurrency: Binding<String> {
+        Binding(get: { currency.hasPrefix(Money.own) ? Money.own : currency },
+                set: { newValue in
+                    store.setCurrency(newValue == Money.own ? Money.own + Money.symbol(currency) : newValue)
+                })
+    }
+
+    /// 自己写的那个单位，最多十二个字母（中文是先打拼音的，留少了打不完）。
+    private var ownCurrency: Binding<String> {
+        Binding(get: { Money.symbol(currency) },
+                set: { store.setCurrency(Money.own + String($0.prefix(12))) })
     }
 
     /// 「对着手机吹气」的开关：打开的时候没问过麦克风权限就问一下；关掉的时候把麦克风和声音会话都还原。

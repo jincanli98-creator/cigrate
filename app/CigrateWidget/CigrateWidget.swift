@@ -75,7 +75,7 @@ struct NightWidgetView: View {
     let entry: NightEntry
 
     var body: some View {
-        let face = WidgetFace(journal: entry.journal, shape: shape, now: entry.date)
+        let face = WidgetFace(journal: entry.journal, shape: shape, now: entry.date, currency: WidgetShare.currency)
         face.content
             .containerBackground(for: .widget) {
                 face.backdrop

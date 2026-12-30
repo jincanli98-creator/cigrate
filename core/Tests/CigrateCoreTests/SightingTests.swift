@@ -15,6 +15,15 @@ struct SightingTests {
             == [.shootingStar, .passingTrain, .tunnel, .bridge])
         #expect(Sighting.allCases.filter { $0.canHappen(in: Scenery(place: .plane)) }
             == [.shootingStar, .nightFlight, .storm, .aurora])
+        // 换个位子坐，碰上的还是那几样；只有往下看的看不见天
+        for seat in Backdrop.train.seats {
+            #expect(Sighting.allCases.filter { $0.canHappen(in: Scenery(place: .train, seat: seat)) }
+                == [.shootingStar, .passingTrain, .tunnel, .bridge])
+        }
+        #expect(Sighting.allCases.filter { $0.canHappen(in: Scenery(place: .plane, seat: .front)) }
+            == [.shootingStar, .nightFlight, .storm, .aurora])
+        #expect(Sighting.allCases.filter { $0.canHappen(in: Scenery(place: .plane, seat: .below, isChristmas: true)) }
+            == [.nightFlight, .storm])
         // 路上的那几样别处碰不上
         for sighting in [Sighting.passingTrain, .tunnel, .bridge, .storm, .aurora] {
             for place in [Backdrop.rooftop, .sea, .rain, .dark] {
@@ -34,6 +43,19 @@ struct SightingTests {
         #expect(!Sighting.shootingStar.canHappen(in: rooftop(days: 29)))
     }
 
+    /// 坐在最前头的先远远看见，过一会儿才到跟前；再久也在这一件走完以前。
+    @Test func thingsAheadTakeAWhileToArrive() {
+        for sighting in Sighting.allCases {
+            #expect(sighting.delay(from: .window) == 0)
+            for seat in Seat.allCases {
+                #expect(sighting.delay(from: seat) < sighting.duration * 0.6)
+            }
+        }
+        for sighting in [Sighting.passingTrain, .tunnel, .bridge] {
+            #expect(sighting.delay(from: .front) > 1 && sighting.delay(from: .back) < 0.5)
+        }
+    }
+
     @Test func aPlanIsTheSameEveryTime() {
         let scenery = rooftop(days: 10)
         for seed in 0..<50 {
@@ -47,7 +69,7 @@ struct SightingTests {
         for seed in 0..<400 {
             for scenery in [rooftop(days: 10), rooftop(days: 20), rooftop(days: 2, raining: true),
                             Scenery(place: .sea), Scenery(place: .rain), Scenery(place: .train),
-                            Scenery(place: .plane), Scenery(place: .rooftop, days: 10, isChristmas: true)] {
+                            Scenery(place: .plane), Scenery(place: .plane, seat: .below), Scenery(place: .rooftop, days: 10, isChristmas: true)] {
                 let plan = SightingPlan(seed: seed, scenery: scenery)
                 #expect(!plan.slots.isEmpty)
                 #expect(plan.slots.count <= 2)

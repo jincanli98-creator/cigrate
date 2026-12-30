@@ -44,6 +44,27 @@ struct LoadoutTests {
         }
     }
 
+    /// 高铁、飞机各记着自己坐在哪；那儿没有的位子坐不上，别处只有一个角度。
+    @Test func eachRideRemembersItsSeat() {
+        var loadout = Loadout()
+        #expect(loadout.seat(at: .train) == .window && loadout.seat(at: .plane) == .window)
+        loadout.sit(.back, at: .train)
+        loadout.sit(.below, at: .plane)
+        #expect(loadout.seat(at: .train) == .back && loadout.seat(at: .plane) == .below)
+        loadout.sit(.below, at: .train)
+        loadout.sit(.front, at: .rooftop)
+        #expect(loadout.seat(at: .train) == .back && loadout.seat(at: .rooftop) == .window)
+        // 一个一个挪过去，转一圈回到原来那个
+        for place in Backdrop.allCases {
+            var one = Loadout(), seen: [Seat] = []
+            for _ in place.seats {
+                seen.append(one.seat(at: place))
+                one.moveOver(at: place)
+            }
+            #expect(seen == place.seats && one.seat(at: place) == .window)
+        }
+    }
+
     @Test func theFlameStaysInItsRange() {
         var loadout = Loadout()
         loadout.flameSize = 9

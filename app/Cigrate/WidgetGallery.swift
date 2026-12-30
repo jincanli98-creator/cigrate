@@ -26,7 +26,7 @@ struct WidgetGallery: View {
                 WidgetFace(journal: journal, shape: .small, now: now)
                     .frame(width: 158, height: 158)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                WidgetFace(journal: journal, shape: .medium, now: now)
+                WidgetFace(journal: journal, shape: .medium, now: now, currency: AppSettings.chosenCurrency)
                     .frame(width: 338, height: 158)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }

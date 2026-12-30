@@ -148,11 +148,11 @@ struct WindowNote: View {
         smoke.oddity.flatMap(Oddity.init(rawValue:))
     }
 
-    /// 「熬过了一阵 · 天台」。
+    /// 「熬过了一阵 · 飞机上 · 驾驶舱」。
     private var headline: String {
         let occasion = WindowNote.occasion(smoke.date)
-        guard let place = smoke.note?.backdrop else { return occasion }
-        return occasion + " · " + place.title
+        guard let note = smoke.note, let place = note.backdrop else { return occasion }
+        return occasion + " · " + place.title(from: note.viewpoint)
     }
 
     /// 那一次叫什么：平时是「熬过了一阵」，平安夜、圣诞节那两天写明是哪天。

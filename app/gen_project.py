@@ -28,11 +28,11 @@ APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
 WIDGET_FILES = ["CigrateWidget.swift"]
 # 同时编进 App 和小组件的文件：小组件长什么样、那片城市怎么画、颜色
-SHARED_FILES = ["WidgetFace.swift", "CityPicture.swift", "Theme.swift"]
+SHARED_FILES = ["WidgetFace.swift", "CityPicture.swift", "Theme.swift", "Money.swift"]
 assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift", "Noise.swift", "AirGrid.swift", "WispSheet.swift",
-              "MouthSmoke.swift", "WetGlass.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
+              "MouthSmoke.swift", "WetGlass.swift", "Storm.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
               "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "BlowGauge.swift", "SoundSynth.swift",
               "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
               "Backup.swift", "WidgetDigest.swift"]

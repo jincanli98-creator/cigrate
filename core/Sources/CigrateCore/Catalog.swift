@@ -97,7 +97,7 @@ enum Backdrop: String, CaseIterable, Codable, Sendable {
     case dark
     /// 窗边：底下是一条江，对岸是那座城，天色跟着日子走。界面上叫「窗边」，早先是天台，代码里还叫这个。
     case rooftop
-    /// 下雨的夜里，停在江边的车里：玻璃上的雨和雾、窗外化开的灯。
+    /// 下雨的夜里，同一扇窗：城看得清清楚楚，玻璃上淌着雨、起了雾（手指擦得开），隔一阵打一道闪电。
     case rain
     /// 夜里的海边：月亮和一道月光，浪一阵一阵地来。
     case sea
@@ -108,6 +108,27 @@ enum Backdrop: String, CaseIterable, Codable, Sendable {
 
     /// 「在哪抽」里排的先后。
     static let places: [Backdrop] = [.rooftop, .train, .plane, .rain, .sea, .dark]
+
+    /// 这儿能坐哪几个位子；只有一个的不用选。
+    var seats: [Seat] {
+        switch self {
+        case .train: [.window, .front, .back]
+        case .plane: [.window, .front, .below]
+        case .dark, .rooftop, .rain, .sea: [.window]
+        }
+    }
+}
+
+/// 在高铁、飞机上坐在哪儿看出去（2026-12-30 用户要的），别处只有一个角度。名字存在设置和记录里，别改。
+enum Seat: String, CaseIterable, Codable, Sendable {
+    /// 靠窗。没选过就是它。
+    case window
+    /// 最前头：高铁的司机位、飞机的驾驶舱。跟着坐在后头那张椅子上看，不是自己在开。
+    case front
+    /// 高铁的车尾：铁轨往后退，城越来越远。
+    case back
+    /// 飞机上贴着舷窗往下看：脚底下是一座一座的城。
+    case below
 }
 
 /// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳（也就定了是哪一类打火机）、火的颜色和大小、在哪抽。
@@ -120,6 +141,9 @@ struct Loadout: Equatable, Sendable {
     var capsule = true
     var skin = LighterSkin.chrome
     var backdrop = Backdrop.dark
+    /// 高铁、飞机上各坐哪个位子。
+    var trainSeat = Seat.window
+    var planeSeat = Seat.window
     /// 火的颜色。
     var flameTint = FlameTint.natural
     /// 火的大小：1 是本来的大小。
@@ -129,4 +153,27 @@ struct Loadout: Equatable, Sendable {
     /// 用的是自己做的哪一根、哪一个（OwnThings）；nil 是用上面选的现成的。
     var ownCigarette: UUID?
     var ownLighter: UUID?
+
+    /// 在那儿坐哪个位子。只有一个角度的地方都算靠窗。
+    func seat(at place: Backdrop) -> Seat {
+        let seat: Seat = place == .train ? trainSeat : place == .plane ? planeSeat : .window
+        return place.seats.contains(seat) ? seat : .window
+    }
+
+    /// 在那儿换个位子坐；那儿没有的不算。
+    mutating func sit(_ seat: Seat, at place: Backdrop) {
+        guard place.seats.contains(seat) else { return }
+        switch place {
+        case .train: trainSeat = seat
+        case .plane: planeSeat = seat
+        case .dark, .rooftop, .rain, .sea: break
+        }
+    }
+
+    /// 挪到下一个位子，转一圈回到靠窗。
+    mutating func moveOver(at place: Backdrop) {
+        let seats = place.seats
+        guard let now = seats.firstIndex(of: seat(at: place)) else { return }
+        sit(seats[(now + 1) % seats.count], at: place)
+    }
 }

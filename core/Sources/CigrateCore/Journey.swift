@@ -58,6 +58,8 @@ struct Scenery: Equatable, Sendable {
     static let dawnDays = 30.0
 
     var place = Backdrop.dark
+    /// 坐在哪个位子（高铁、飞机）。
+    var seat = Seat.window
     /// 没抽真烟的日子一共多少天。天台的天色跟着它走：头三天下雨，第 7 天月亮出来，
     /// 第 14 天起天边一点点变白，第 30 天日出。
     var days = 0.0
@@ -65,8 +67,15 @@ struct Scenery: Equatable, Sendable {
     var isRaining = false
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
-    /// 没在走一程、只是选了高铁或者飞机的窗：算走到一小半，窗外有灯，城市还远。
+    /// 真的在走一程（Trip）：走了多远照钟点算。
+    var isOnTrip = false
+    /// 没在走一程、只是选了高铁或者飞机的窗：从走到一小半算起，窗外有灯，城市还远。
     static let onTheWay = 0.4
+    /// 这时候一根烟就是一程，从哪走到哪：烟往下烧，前面那座城就近了，抽完正好快到。
+    /// 坐在车尾的反过来：刚从城里出来，看着它越来越远。
+    static func stretch(_ seat: Seat) -> ClosedRange<Double> {
+        seat == .back ? 0.04...0.24 : onTheWay...0.92
+    }
     /// 一共忍住了几次：城里亮着几扇「你的窗」（MyWindows 排在前这么多扇的）。
     var resisted = 0
     /// 正赶上圣诞那几天（Christmas）：天台下雪、挂彩灯、城里立着一棵树，窗外会飞过一架雪橇。

@@ -14,12 +14,20 @@ import WidgetKit
 enum WidgetShare {
     private static let digestKey = "digest"
     private static let languageKey = "language"
+    private static let currencyKey = "currency"
 
-    /// App 这边：记录存盘的时候把摘要交过去，界面语言也带上，再让小组件重画。
-    /// language 是 AppLanguage 的 rawValue，没选过是 nil（小组件跟着手机）。
-    static func publish(journal: Journal, language: String?) {
+    /// App 这边：记录存盘的时候把摘要交过去，界面语言、钱算哪一种也带上，再让小组件重画。
+    /// language 是 AppLanguage 的 rawValue，没选过是 nil（小组件跟着手机）；currency 见 Money。
+    static func publish(journal: Journal, language: String?, currency: String) {
         write(try? JSONEncoder().encode(WidgetDigest(journal)), to: digestKey)
         write(language.map { Data($0.utf8) }, to: languageKey)
+        write(Data(currency.utf8), to: currencyKey)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// App 这边：只换了钱算哪一种。
+    static func publish(currency: String) {
+        write(Data(currency.utf8), to: currencyKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -39,6 +47,11 @@ enum WidgetShare {
     /// 小组件这边：App 设置里选的界面语言；没选过是 nil。
     static var language: String? {
         read(languageKey).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    /// 小组件这边：App 里选的钱是哪一种；没选过是空的，跟着手机。
+    static var currency: String {
+        read(currencyKey).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 
     /// 添加小组件时的预览里用的示例：戒了 12 天，忍住了三十几次。
@@ -105,6 +118,8 @@ struct WidgetFace: View {
     let shape: WidgetShape
     /// 这一格是哪一刻的（小组件会提前把后面几天零点的样子排好）。
     let now: Date
+    /// 钱算哪一种（见 Money）。
+    var currency = ""
 
     private var days: Int {
         journal.cleanDays(now: now)
@@ -248,9 +263,8 @@ struct WidgetFace: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 省下的钱：按手机所在地区的货币，不带小数（地方小）。
+    /// 省下的钱：不带小数（地方小）。
     private var money: String {
-        let code = Locale.current.currency?.identifier ?? "CNY"
-        return journal.moneySaved(now: now).formatted(.currency(code: code).precision(.fractionLength(0)))
+        Money.text(journal.moneySaved(now: now), currency, isWhole: true)
     }
 }
