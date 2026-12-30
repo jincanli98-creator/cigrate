@@ -28,6 +28,8 @@ enum Move: Sendable {
     case press(Double)
     case release
     case flick
+    /// 手指从一处划到另一处，抬起来。
+    case sweep(V2, V2)
     /// 松手的时候往上一划：使劲吐出去。
     case fling
     case ring
@@ -87,6 +89,10 @@ struct Shot: Sendable {
             Shot(name: "plane", scenery: .at(.plane), kit: .of(.slim, .spectrum), moves: lightUp),
             Shot(name: "plane-near", scenery: .at(.plane, progress: 0.95), moves: look),
             Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .waves), moves: lightUp + finish),
+            // 荧光海：浪从远到近的几个时刻（十一秒一排），手指在水上划一道
+            Shot(name: "sea-wave", scenery: .at(.sea), moves: start + (0..<5).flatMap { [.wait(2.2), .shoot("\($0)")] }),
+            Shot(name: "sea-stir", scenery: .at(.sea),
+                 moves: start + [.wait(2), .sweep(V2(-150, 720), V2(20, 640)), .wait(0.1), .shoot("0"), .wait(1), .shoot("1")]),
             Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp + finish),
             Shot(name: "violet", kit: .of(.superslim, .resin, tint: .violet, smoke: .violet), moves: lightUp),
             Shot(name: "rainbow", kit: .of(.wide, .mended, tint: .rainbow, smoke: .rainbow), moves: lightUp),
@@ -255,6 +261,14 @@ struct Studio {
                 seconds = time
             case .release: scene.touchEnded()
             case .flick: scene.flick()
+            case let .sweep(from, to):
+                scene.touchBegan(at: from)
+                for i in 1...16 {
+                    let k = Double(i) / 16
+                    scene.touchMoved(to: V2(K.mix(from.x, to.x, k), K.mix(from.y, to.y, k)))
+                    run(1.0 / 30)
+                }
+                scene.touchEnded()
             case .fling:
                 for i in 1...6 {
                     scene.touchMoved(to: V2(0, 500 - Double(i) * 32))
@@ -282,12 +296,16 @@ struct Studio {
     /// 只拿来几样之间比、改之前跟改之后比。
     func pace() {
         let phone = Studio(gpu: gpu, renderer: renderer, folder: folder, size: (832, 1802))
-        func time(_ what: String, _ kit: Kit, _ moves: [Move]) {
+        func time(_ what: String, _ kit: Kit, _ moves: [Move], at scenery: Scenery = .at(.rooftop)) {
             gpu.forgetCost()
-            phone.take(Shot(name: "pace", kit: kit, moves: moves))
+            phone.take(Shot(name: "pace", scenery: scenery, kit: kit, moves: moves))
             print("一帧 \((gpu.cost * 10000).rounded() / 10) 毫秒：\(what)")
         }
         time("抽着，手上没有打火机", Kit(), [.wait(1), .light(6), .wait(2)])
+        for (place, seat) in [(Backdrop.sea, Seat.window), (.rain, .window), (.train, .window), (.plane, .window),
+                              (.plane, .front)] {
+            time("\(place.rawValue) \(seat.rawValue) 抽着", Kit(), [.wait(1), .light(6), .wait(4)], at: .at(place, seat))
+        }
         for skin in [LighterSkin.chrome, .dragon, .moss, .ice] {
             let kit = Kit.of(.regular, skin)
             time("\(skin.rawValue) 摆着", kit, [.wait(2.5)])

@@ -332,6 +332,7 @@ extension CloseScene {
         v.borrowed = borrowed
         v.happening = happening
         v.strike = strike
+        v.glimmers = glimmers
         v.draw = draw
         v.blackout = blackout
         v.tilt = tilt

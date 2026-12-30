@@ -195,10 +195,11 @@
   function down(x = 0, y = 300, auto = false) {
     snd.wake(); if (S.mode === 'door') return;
     if (S.mode === 'end' && S.t > 5) { fresh(false); return; }
-    if (S.mode === 'wait') { if (auto) { if (!S.auto) S.auto = 1e-3; } else { const on = what(x, y); if (on) grab(on, x, y); else S.on = 'glass'; } return; }
-    S.down = true; if (S.near < .93) return;   // 烟还没拿到跟前：先记着，到了就吸
+    if (S.mode === 'wait') { if (auto) { if (!S.auto) S.auto = 1e-3; } else { const on = what(x, y); if (on) grab(on, x, y); else { S.on = 'glass'; dab(x, y); } } return; }
+    S.down = true; dab(x, y); if (S.near < .93) return;   // 烟还没拿到跟前：先记着，到了就吸
     draw1();
   }
+  const dab = (x, y) => { if (S.where === 'sea') SC.stirSea(x, y, 0, 8); };   // 海水一碰就亮
   function draw1() { if (S.burn > kit.c.len * .5 && S.exh > 0) return; S.press = true; S.held = 0; S.stir = false; if (pd) { pd.x0 = pd.x; pd.y0 = pd.y; } if (S.exh > 0) S.exh = Math.min(S.exh, Math.max(S.exhT, 0) + .12); }
   function up() {
     snd.wake(); S.down = false; if (S.mode === 'door') { S.mode = 'wait'; S.t = 0; return; }
@@ -301,7 +302,7 @@
     if (S.lit && S.mode !== 'end') air.push(e[0], e[1] - 14, 20, 0, -34 * dt * 10, 0);
     if (S.flame > .1) { const l = scr(lighterPose().wick); air.push(l[0], l[1] - 52, 32, 0, -300 * dt * S.flame, 0); }
     if (S.draw > .2) air.push(e[0], e[1] - 20, 46, 0, 240 * dt * S.draw, 0);
-    for (const [x, y, dx, dy] of stirs) { if (S.draw < .1) air.push(x, y, 34, dx * 9, dy * 9, 0); if (SC.isWet(S.where, pick.sc)) SC.pane.rub(x - dx, y - dy, x, y); } stirs.length = 0;
+    for (const [x, y, dx, dy] of stirs) { if (S.draw < .1) air.push(x, y, 34, dx * 9, dy * 9, 0); if (SC.isWet(S.where, pick.sc)) SC.pane.rub(x - dx, y - dy, x, y); if (S.where === 'sea') SC.stirSea(x, y, dx, dy); } stirs.length = 0;
     air.push(Math.sin(T * .21) * 120, 260 + Math.sin(T * .17) * 180, 190, Math.sin(T * .29 + 1) * 13 * dt, 0, 0);
     air.step(dt); mouth.step(dt, S.puff * kit.c.puff * P.dense, ((330 + 520 * S.exhS) * P.power - 330) / 520, P.spread, 1, 0, P.life);
     const cold = S.lit ? clamp(S.heat / .4) : 0;

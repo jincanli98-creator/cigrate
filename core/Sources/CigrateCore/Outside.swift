@@ -61,7 +61,8 @@ struct Outside: Sendable {
         case ahead(open: Double, aurora: Double, moon: V3, storm: V4)
         /// 贴着舷窗往下看。
         case below(distance: Double, much: Double, storm: V4)
-        case sea(wash: Double, cloud: Double, moon: V3)
+        /// 荧光海。lighthouse：灯塔的灯在哪、转到哪了（弧度，0 是正对着这边）。
+        case sea(wash: Double, cloud: Double, moon: V3, lighthouse: V3)
         case dark
     }
 
@@ -82,6 +83,31 @@ struct Outside: Sendable {
 
         fileprivate func dice(_ k: Double) -> Double {
             K.hash(seed * 1.7 + k * 13.3)
+        }
+    }
+
+    /// 荧光海：手指碰过、划过的一小片水，亮一下，慢慢散开、灭掉。
+    struct Glimmer: Equatable, Sendable {
+        /// 多少秒以后看不见了；一次最多留几片。
+        static let life = 3.2
+        static let limit = 48
+
+        var at: V2
+        /// 划过去多宽，搅得多厉害。
+        var wide: Double
+        var force: Double
+        /// 旁边溅起来的几粒亮点怎么摆。
+        var seed: Double
+        /// 亮了几秒了。
+        var time = 0.0
+
+        /// by 是手指挪了多少。碰在天上、对岸的不算。
+        init?(at p: V2, by: V2) {
+            guard p.y >= 444 else { return nil }
+            at = p
+            wide = abs(by.x) * 0.6
+            force = 0.55 + 0.45 * K.clamp(K.hypot(by.x, by.y) / 16)
+            seed = K.hash(p.x * 0.37 + p.y * 0.11)
         }
     }
 
@@ -125,6 +151,8 @@ struct Outside: Sendable {
         var happening: Happening?
         /// 正打着的那一道闪电。
         var strike: Storm.Strike?
+        /// 手指搅亮的海水。
+        var glimmers: [Glimmer] = []
         /// 正吸着几成。
         var draw = 0.0
         /// 隧道里的灯灭了几成。
@@ -1213,14 +1241,15 @@ struct Outside: Sendable {
     // MARK: - 海边
 
     private mutating func lookAtSea(_ v: View) {
-        let t = v.time, g = v.dim, moon = V3(-78, 196, 13), grey: Double = sky.cloud * 0.6
+        let t = v.time, g = v.dim, moon = V3(-112, 268, 11), tower = V2(-124, 379), grey: Double = sky.cloud * 0.6
         let w: Double = K.wrap(t, 11) / 11
-        // 月光、浪、冲上沙滩的水都在着色器里算（bgSea）
-        cloth = .sea(wash: w < 0.42 ? K.ss(0, 0.42, w) : 1 - K.ss(0.42, 1, w), cloud: grey, moon: moon)
+        // 银河、浪、冲上沙滩的水都在着色器里算（bgSea）；灯塔六秒半转一圈
+        cloth = .sea(wash: w < 0.42 ? K.ss(0, 0.42, w) : 1 - K.ss(0.42, 1, w), cloud: grey, moon: moon,
+                     lighthouse: V3(tower.x, tower.y, 2 * .pi * (t - 2) / 6.5))
         // 灯塔，远处的几点灯
         let lh: Double = K.wrap(t, 6.5) - 2
         let beam: Double = Self.bump(lh, 0, 0.11) + 0.5 * Self.bump(lh, 0.55, 0.10)
-        lamp(-152, 425.5, 1.2, V3(1, 0.96, 0.84), (26 + 640 * beam) * g)
+        lamp(tower.x, tower.y, 1.2, V3(1, 0.92, 0.74), (30 + 520 * beam) * g)
         let drift: Double = 6 * sin(t * 0.02)
         lamp(46 + drift, 428.5, 1, V3(1, 0.86, 0.60), 44 * g)
         lamp(52 + drift, 427.6, 0.9, Self.red, 20 * g)
@@ -1244,6 +1273,40 @@ struct Outside: Sendable {
             ink(x + 1, y + 6, x + 4 * sin(t * 1.4), y + 48, K.mul(V3(0.11, 0.080, 0.045), a * g * hi), 0,
                 1.6 + v.blur * 0.4, 4 + v.blur * 0.5, 3)
             spot = V3(x, y - 10, 40)
+        }
+        for q in v.glimmers {
+            glimmer(q, g)
+        }
+        // 浪碎开的时候，那片蓝光也照在烟、打火机和烟雾上
+        var glow = 0.0
+        for j in [1.0, 2.0] {
+            let on: Double = w + j - 1.62
+            guard on > 0 else { continue }
+            glow += K.ss(0, 0.30, on) * exp(-on * 0.9) * K.ss(3.05, 2.75, w + j)
+        }
+        light.rim += K.mul(V3(0.01, 0.15, 0.24), glow * g)
+        light.sky += K.mul(V3(0, 0.024, 0.040), glow * g)
+    }
+
+    /// 荧光有多亮：搅得越厉害越亮，弱的是深蓝，强的发青（跟着色器 bgSea 里的 lume 一样）。
+    private static func lume(_ e: Double) -> V3 {
+        let two: Double = e * e, four: Double = two * two
+        return V3(0.012 * two + 0.13 * four, 0.028 * e + 0.215 * two + 0.40 * four,
+                  0.100 * e + 0.430 * two + 0.36 * four)
+    }
+
+    /// 手指搅过的那一片：顺着水面散开，旁边溅起来几粒，一闪一闪地灭掉。
+    private mutating func glimmer(_ q: Glimmer, _ g: Double) {
+        // 离得近的一米有多大
+        let k: Double = (q.at.y - 430) / 2.8, e: Double = q.force * K.ss(0, 0.06, q.time) * exp(-q.time * 1.7)
+        let wide: Double = q.wide + k * (0.07 + 0.12 * q.time), r: Double = k * (0.030 + 0.026 * q.time)
+        ink(q.at.x - wide, q.at.y, q.at.x + wide, q.at.y, K.mul(Self.lume(e), g), 0, r, r, r)
+        for i in 0..<3 {
+            let n = Double(i), blink: Double = sin(q.time * (5 + 4 * n) + n * 2)
+            let bright: Double = K.hash(q.seed * 33 + n), away: Double = (K.hash(q.seed * 91 + n) - 0.5) * k
+            let down: Double = (K.hash(q.seed * 57 + n) - 0.5) * k * 0.24
+            lamp(q.at.x + away * (0.7 + 0.3 * q.time), q.at.y + down, 0.6, V3(0.30, 0.86, 1),
+                 9 * bright * bright * e.squareRoot() * g * (0.3 + 0.7 * blink * blink))
         }
     }
 
@@ -1574,7 +1637,7 @@ struct Outside: Sendable {
         let moon: V2
         switch v.place {
         case .plane: moon = V2(62, 215)
-        case .sea: moon = V2(-78, 196)
+        case .sea: moon = V2(-112, 268)
         case .train: moon = V2(40, 150)
         default: moon = V2(112, 96)
         }

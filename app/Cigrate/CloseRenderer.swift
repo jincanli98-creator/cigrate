@@ -380,9 +380,9 @@ final class CloseRenderer {
         case let .below(distance, much, storm):
             gpu.screen(BgBelowShader(uC: blur, uT: t, uG: v.dim.f, uD: distance.f, uK: much.f, uS: shift,
                                      uSt: storm.f, noi: noise), to: canvas)
-        case let .sea(wash, cloud, moon):
+        case let .sea(wash, cloud, moon, lighthouse):
             gpu.screen(BgSeaShader(uC: blur, uT: t, uG: v.dim.f, uWash: wash.f, uCloud: cloud.f, uS: shift,
-                                   uMo: moon.f, noi: noise), to: canvas)
+                                   uMo: moon.f, uLh: lighthouse.f, noi: noise), to: canvas)
         case .dark:
             gpu.screen(BgDarkShader(uT: t, uG: 1, uFI: v.fire.f, uE: v.ember.f, uFc: v.fireColor.f, uS: shift,
                                     uFp: v.firePoint.f, noi: noise), to: canvas)

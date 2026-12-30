@@ -195,16 +195,29 @@ window.makeScenes = (G, noi) => {
     I(W2 + 96, -60, W2 - 92, 236, c, 1, 118, 5, .5); I(W2 - 9, -70, W2 - 97, 232, mul([.050, .062, .096], .8 + 1.1 * blink), .7, 2.6, 1.2, 1); I(W2 + 20, 20, W2 - 66, 188, [.0040, .0050, .0085], .8, .8, .5, .5); L(W2 - 94, 238, 1.3, GREEN, 70 * g); L(W2 - 91, 242, 1.8, [.92, .96, 1], 620 * blink * g); v.pass = mul([.75, .85, 1], blink * .10);
   }
   // ---------- 海边 ----------
-  function drawSea(v, dst) {
-    const { T } = v, g = v.dim, s = v.sight, mo = [-78, 196, 13], grey = v.sky.cloud * .6, w = wrap(T, 11) / 11, wash = w < .42 ? ss(0, .42, w) : 1 - ss(.42, 1, w);
-    G.pass('bgSea', dst, { noi, uC: v.coc, uT: T, uG: g, uWash: wash, uCloud: grey, uS: v.shift, uMo: mo }); v.pass = [0, 0, 0];
-    const lh = wrap(T, 6.5) - 2, beam = Math.exp(-((lh / .11) ** 2)) + .5 * Math.exp(-(((lh - .55) / .10) ** 2)); L(-152, 425.5, 1.2, [1, .96, .84], (26 + 640 * beam) * g);   // 灯塔
+  // 荧光海：水一搅就亮，手指划过水面、湿沙也一样，留下一道蓝光，一会儿就灭了。颜色跟着色器里的 lume 一样
+  const glows = [], lume = (e) => [.012 * e * e + .13 * e ** 4, .028 * e + .215 * e * e + .40 * e ** 4, .100 * e + .430 * e * e + .36 * e ** 4];
+  const stirSea = (x, y, dx, dy) => { if (y < 444) return; glows.push({ x, y, t: 0, w: Math.abs(dx) * .6, e: .55 + .45 * clamp(Math.hypot(dx, dy) / 16), s: hash(x * .37 + y * .11) }); if (glows.length > 48) glows.shift(); };
+  function stirred(g, dt) {
+    for (const q of glows) {
+      q.t += dt; const k = (q.y - 430) / 2.8, e = q.e * ss(0, .06, q.t) * Math.exp(-q.t * 1.7), wide = q.w + k * (.07 + .12 * q.t), r = k * (.030 + .026 * q.t); I(q.x - wide, q.y, q.x + wide, q.y, mul(lume(e), g), 0, r, r, r);
+      for (let i = 0; i < 3; i++) L(q.x + (hash(q.s * 91 + i) - .5) * k * (.7 + .3 * q.t), q.y + (hash(q.s * 57 + i) - .5) * k * .24, .6, [.30, .86, 1], 9 * hash(q.s * 33 + i) ** 2 * Math.sqrt(e) * g * (.3 + .7 * Math.sin(q.t * (5 + 4 * i) + i * 2) ** 2));
+    }
+    while (glows.length && glows[0].t > 3.2) glows.shift();
+  }
+  function drawSea(v, dst, dt) {
+    const { T } = v, g = v.dim, s = v.sight, mo = [-112, 268, 11], grey = v.sky.cloud * .6, w = wrap(T, 11) / 11, wash = w < .42 ? ss(0, .42, w) : 1 - ss(.42, 1, w);
+    G.pass('bgSea', dst, { noi, uC: v.coc, uT: T, uG: g, uWash: wash, uCloud: grey, uS: v.shift, uMo: mo, uLh: [-124, 379, TAU * (T - 2) / 6.5] }); v.pass = [0, 0, 0];
+    const lh = wrap(T, 6.5) - 2, beam = Math.exp(-((lh / .11) ** 2)) + .5 * Math.exp(-(((lh - .55) / .10) ** 2)); L(-124, 379, 1.2, [1, .92, .74], (30 + 520 * beam) * g);   // 灯塔
     L(46 + 6 * Math.sin(T * .02), 428.5, 1, [1, .86, .60], 44 * g); L(52 + 6 * Math.sin(T * .02), 427.6, .9, RED, 20 * g); L(128, 428.8, 1, WARM[2], 26 * g); L(136, 429, .9, [.5, 1, .7], 14 * g);
     if (s && s.kind === 'boat') {   // 一条小渔船，挂着灯，慢慢开过去
       const x = -110 + 150 * hash(s.seed) + 60 * s.t / s.dur, y = 447 + 1.2 * Math.sin(T * 1.1), a = ss(0, 3, s.t) * ss(s.dur, s.dur - 3, s.t), hi = s.tap >= 0 && s.tap < 1.8 ? (Math.sin(s.tap * 12) > 0 ? 2.2 : .3) : 1, d = [.0030, .0036, .0055];
       I(x - 15, y, x + 14, y - .5, d, .96 * a, 2.6, 3.4); I(x + 12, y - 1, x + 21, y - 5, d, .96 * a, 3, 1); I(x - 7, y - 6, x - 1, y - 6, d, .96 * a, 3.4); I(x + 2, y, x + 2, y - 23, d, .9 * a, .6);
       L(x + 2, y - 23, 1.5, [1, .80, .50], 170 * a * g * hi); L(x - 4, y - 7, 1, WARM[2], 40 * a * g); I(x + 1, y + 6, x + 4 * Math.sin(T * 1.4), y + 48, mul([.11, .080, .045], a * g * hi), 0, 1.6 + v.coc * .4, 4 + v.coc * .5, 3); v.at = [x, y - 10, 40];
     }
+    stirred(g, dt);
+    // 浪碎开的时候，那片蓝光也照在烟、打火机和烟雾上
+    const glow = [1, 2].reduce((a, j) => { const on = w + j - 1.62; return on > 0 ? a + ss(0, .30, on) * Math.exp(-on * .9) * ss(3.05, 2.75, w + j) : a; }, 0) * g; v.light.rim = v.light.rim.map((q, i) => q + [.01, .15, .24][i] * glow); v.light.sky = v.light.sky.map((q, i) => q + [0, .024, .040][i] * glow);
   }
   function drawDark(v, dst) { G.pass('bgDark', dst, { noi, uT: v.T, uG: 1, uFI: v.fire, uE: v.E, uFc: v.fc, uS: v.shift, uFp: v.fp }); v.pass = [0, 0, 0]; }
   // ---------- 窗外的小事 ----------
@@ -260,7 +273,7 @@ window.makeScenes = (G, noi) => {
     } else if (s.kind === 'cat') cat(v, s);
     else if (s.kind === 'sleigh') {
       // 四头鹿拉着一架雪橇，从月亮前面过去；身后一路碎光，没有月亮的地方也看得见
-      const m = plane ? [62, 215] : v.place === 'sea' ? [-78, 196] : v.place === 'train' ? [40, 150] : [112, 96], span = plane ? 170 : W2 + 90, x = mix(-span, span + 40, u), at = (q) => m[1] - (plane ? 52 : 26) * (q - m[0]) / 195 + 3 * Math.sin((q - m[0]) * .034), c = [.0042, .0042, .0056], z = plane ? .72 : 1, ink = (ax, ay, bx, by, r0, r1 = r0, a = .97) => I(ax, ay, bx, by, c, a, r0 * z, r1 * z);
+      const m = plane ? [62, 215] : v.place === 'sea' ? [-112, 268] : v.place === 'train' ? [40, 150] : [112, 96], span = plane ? 170 : W2 + 90, x = mix(-span, span + 40, u), at = (q) => m[1] - (plane ? 52 : 26) * (q - m[0]) / 195 + 3 * Math.sin((q - m[0]) * .034), c = [.0042, .0042, .0056], z = plane ? .72 : 1, ink = (ax, ay, bx, by, r0, r1 = r0, a = .97) => I(ax, ay, bx, by, c, a, r0 * z, r1 * z);
       for (let i = 0; i < 4; i++) { const dx = x - i * 14 * z, y = at(dx), f = Math.sin(T * 9 + i * 1.7) * 2.6 * z; ink(dx - 4 * z, y, dx + 3 * z, y - .6 * z, 1.9, 1.6); ink(dx + 3 * z, y - 1 * z, dx + 6 * z, y - 4.6 * z, 1.1, .9); ink(dx + 6 * z, y - 5 * z, dx + 8.2 * z, y - 4.4 * z, 1.1, .7); ink(dx + 5.6 * z, y - 5.6 * z, dx + 4 * z, y - 10 * z, .5, .3); ink(dx + 5 * z, y - 7.6 * z, dx + 7 * z, y - 10 * z, .4, .25); ink(dx + 3 * z, y + 1 * z, dx + 5 * z + f, y + 6 * z, .7, .4); ink(dx - 3.6 * z, y + 1 * z, dx - 5 * z - f, y + 6 * z, .7, .4); }
       const bx = x - 66 * z, by = at(bx) + 1; ink(x - 46 * z, at(x - 46 * z) - 1, bx + 8 * z, by - 1, .35, .35, .8); ink(bx - 7 * z, by + 1, bx + 6 * z, by + 1, 3.0, 2.4); ink(bx - 8 * z, by - 1, bx - 9 * z, by - 8 * z, 1.6, 1.0); ink(bx - 8 * z, by + 6 * z, bx + 10 * z, by + 6 * z, .55, .5); ink(bx - 1 * z, by - 3 * z, bx - .5 * z, by - 7 * z, 2.6, 1.8); ink(bx - .5 * z, by - 9.5 * z, bx - 2 * z, by - 12.5 * z, 1.5, .6); ink(bx - 5 * z, by - 4 * z, bx - 5 * z, by - 6 * z, 3.2, 2.6);
       const burst = tap >= 0 ? Math.exp(-tap * 1.4) : 0; for (let i = 0; i < 40; i++) { const q = wrap(hash(i * 1.9) + T * .42, 1), sx = bx - 10 * z - q * 92 * z, k = (1 - q) ** 1.6 * (.4 + .6 * Math.abs(Math.sin(T * 7 + i * 4.1))); L(sx, at(sx) + (hash(i * 3.3) - .5) * 14 * q + 9 * q * q, .8, i % 3 ? [1, .78, .40] : [.9, .95, 1], (24 + 90 * burst) * k * g); } v.at = [x - 34 * z, at(x - 34 * z), 62];
@@ -327,7 +340,7 @@ window.makeScenes = (G, noi) => {
     const wetGlass = v.sky.wet && (v.place === 'rain' || v.place === 'rooftop'), to = wetGlass ? R.sc : dst, t = v.sight && v.sight.kind === 'tunnel' ? ss(0, .1, v.sight.t) * ss(v.sight.dur, v.sight.dur - .1, v.sight.t) : 0;
     lamps.reset(); far.reset(); near.reset(); flakes.reset();
     if (wetGlass) storm(v); sight(v);   // 先看窗外出了什么：打闪、烟花照亮天的那一下，画天的时候要用
-    if (v.place === 'rooftop' || v.place === 'rain') { bake(v.sky); drawTown(v, to); } else if (v.place === 'train') (v.seat === 'window' ? drawTrain : drawRails)(v, to); else if (v.place === 'plane') (v.seat === 'front' ? drawAhead : v.seat === 'below' ? drawBelow : drawPlane)(v, to); else if (v.place === 'sea') drawSea(v, to); else drawDark(v, to);
+    if (v.place === 'rooftop' || v.place === 'rain') { bake(v.sky); drawTown(v, to); } else if (v.place === 'train') (v.seat === 'window' ? drawTrain : drawRails)(v, to); else if (v.place === 'plane') (v.seat === 'front' ? drawAhead : v.seat === 'below' ? drawBelow : drawPlane)(v, to); else if (v.place === 'sea') drawSea(v, to, dt); else drawDark(v, to);
     kindle(v, (v.home || 0) * (1 - t)); if (wetGlass) rain(v, 90, -.10, 1); if (v.sky.snow > 0 && (v.place === 'rooftop' || v.place === 'sea')) snow(v, v.sky.snow > .7 ? 420 : 150, -.25); if (v.sc.christmas && v.place === 'train' && v.seat === 'window' && t < .5) snow(v, 170, 0, 620);
     lamps.draw('lamp', to, { uC: v.coc, uS: v.shift, uZ: v.zoom, uG: v.dim < 1 && (v.place === 'rooftop' || v.place === 'rain') ? v.dim : 1 }, 'add');
     far.draw('ink', to, { uS: v.shift, uZ: v.zoom, uC: v.coc * .8 }, 'over');
@@ -350,5 +363,5 @@ window.makeScenes = (G, noi) => {
   const DUR = { shootingStar: 4.5, cat: 22, nightFlight: 16, lantern: 20, fireworks: 9, birds: 11, boat: 24, lightning: 1.6, passingTrain: 3.6, tunnel: 11, bridge: 12, storm: 15, aurora: 22, sleigh: 12 };
   /// 玻璃上有没有水和雾：手指能不能擦、能不能在上头写字
   const isWet = (place, sc) => (place === 'rain' || place === 'rooftop') && skyOf(sc, place).wet;
-  return { draw, town, pane, DUR, skyOf, isWet, seatsOf, home };
+  return { draw, town, pane, DUR, skyOf, isWet, seatsOf, home, stirSea };
 };

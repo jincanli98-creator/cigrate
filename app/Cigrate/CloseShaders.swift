@@ -345,6 +345,7 @@ struct BgSeaShader: CloseScreen {
         var uCloud: Float
         var uS: SIMD2<Float>
         var uMo: SIMD3<Float>
+        var uLh: SIMD3<Float>
         var uW: Float = 390
     }
 
@@ -355,8 +356,8 @@ struct BgSeaShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uC: Float, uT: Float, uG: Float, uWash: Float, uCloud: Float, uS: SIMD2<Float>, uMo: SIMD3<Float>, noi: any MTLTexture) {
-        uniforms = Uniforms(uC: uC, uT: uT, uG: uG, uWash: uWash, uCloud: uCloud, uS: uS, uMo: uMo)
+    init(uC: Float, uT: Float, uG: Float, uWash: Float, uCloud: Float, uS: SIMD2<Float>, uMo: SIMD3<Float>, uLh: SIMD3<Float>, noi: any MTLTexture) {
+        uniforms = Uniforms(uC: uC, uT: uT, uG: uG, uWash: uWash, uCloud: uCloud, uS: uS, uMo: uMo, uLh: uLh)
         textures = [noi]
     }
 }

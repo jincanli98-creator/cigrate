@@ -501,6 +501,34 @@ struct CloseSceneTests {
         #expect(scene.place == place && K.hypot(scene.lean.x, scene.lean.y) < 1 && scene.fresh < 0.05)
     }
 
+    /// 荧光海：海水一碰就亮，一会儿就灭；碰在天上不算，别的地方没有。
+    @Test func theSeaLightsUpWhereItIsTouched() {
+        var scene = lit(at: scenery(.sea))
+        #expect(scene.glimmers.isEmpty)
+        scene.touchBegan(at: V2(-150, 720))
+        #expect(scene.glimmers.count == 1)
+        for i in 1...20 {
+            scene.touchMoved(to: V2(-150 + Double(i) * 8, 720 - Double(i) * 4))
+            run(&scene, 1.0 / 60)
+        }
+        scene.touchEnded()
+        #expect(scene.glimmers.count > 10 && scene.frame().view.glimmers.count == scene.glimmers.count)
+        run(&scene, Outside.Glimmer.life + 0.1)
+        #expect(scene.glimmers.isEmpty)
+        hold(&scene, 0.1, at: V2(0, 200))
+        #expect(scene.glimmers.isEmpty)
+        // 划个不停，也只留这么几片
+        scene.touchBegan(at: V2(0, 700))
+        for i in 0..<200 {
+            scene.touchMoved(to: V2(i % 2 == 0 ? 40 : 0, 700))
+            run(&scene, 1.0 / 60)
+        }
+        #expect(scene.glimmers.count <= Outside.Glimmer.limit)
+        var town = lit()
+        hold(&town, 0.1, at: V2(0, 700))
+        #expect(town.glimmers.isEmpty)
+    }
+
     /// 没真的在路上：一根烟就是一程，烟往下烧，那座城就近了；换一根，又从远处走起。
     @Test func oneCigaretteIsOneTrip() {
         let way = Scenery.stretch(.window)

@@ -271,6 +271,8 @@ struct CloseScene: Sendable {
     private(set) var bits: [Bit] = []
     private var kicks: [Kick] = []
     private var strokes: [(at: V2, by: V2)] = []
+    /// 荧光海：手指搅亮的海水。
+    private(set) var glimmers: [Outside.Glimmer] = []
     private(set) var breeze = Breeze()
     private(set) var draft = Draft()
     private var settled = Draft()
@@ -669,6 +671,7 @@ struct CloseScene: Sendable {
         guard phase != .closed, phase != .ending else { return }
         if let press, press.isFinger { return }
         guard isOffering else {
+            stirSea(at: p, by: V2(0, 8))
             begin(Press(source: .finger, start: p, point: p))
             return
         }
@@ -683,7 +686,9 @@ struct CloseScene: Sendable {
         case .capsule, .cigarette: new.from = moved
         case .glass, .mouth: break
         }
-        if new.aim != .glass {
+        if new.aim == .glass {
+            stirSea(at: p, by: V2(0, 8))
+        } else {
             byItself = nil
         }
         press = new
@@ -1869,8 +1874,21 @@ struct CloseScene: Sendable {
 
     // MARK: 气流
 
+    /// 荧光海：海水一碰就亮。
+    private mutating func stirSea(at p: V2, by: V2) {
+        guard place == .sea, let new = Outside.Glimmer(at: p, by: by) else { return }
+        glimmers.append(new)
+        if glimmers.count > Outside.Glimmer.limit {
+            glimmers.removeFirst()
+        }
+    }
+
     /// 气流：嘴里吹出来的、烟头烤热的、手指搅的、窗缝里进来的，都加进去，烟跟着走一步。
     private mutating func stirAir(_ dt: Double) {
+        for i in glimmers.indices {
+            glimmers[i].time += dt
+        }
+        glimmers.removeAll { $0.time > Outside.Glimmer.life }
         let q = hold(), e = K.screen(K.add(q.tip, q.axis, min(ash, 0.3) * 0.5)), t = time
         for i in kicks.indices {
             kicks[i].t += dt
@@ -1897,6 +1915,7 @@ struct CloseScene: Sendable {
             if isGlassWet {
                 glass.rub(from: stroke.at - stroke.by, to: stroke.at)
             }
+            stirSea(at: stroke.at, by: stroke.by)
         }
         strokes.removeAll()
         if var now = press, now.isFinger {
