@@ -195,38 +195,29 @@ extension SmokeTint {
 extension LighterSkin {
     var title: String {
         switch self {
-        case .chrome: tr("拉丝银")
-        case .brass: tr("黄铜")
-        case .black: tr("哑光黑")
-        case .burgundy: tr("酒红")
-        case .midnight: tr("午夜蓝")
-        case .chromeFlame: tr("银色火焰")
-        case .blackDiamonds: tr("黑色菱格")
-        case .brassStripes: tr("黄铜条纹")
-        case .plasticRed: tr("透红")
-        case .plasticBlue: tr("透蓝")
-        case .plasticSmoke: tr("烟灰")
-        case .torchGunmetal: tr("枪灰")
-        case .torchBlackGold: tr("黑金")
-        case .torchTitanium: tr("钛色")
-        case .arcBlack: tr("曜黑")
-        case .arcWhite: tr("瓷白")
-        case .arcRose: tr("玫瑰金")
-        case .matchRed: tr("红盒")
-        case .matchBlack: tr("黑盒")
-        case .matchKraft: tr("牛皮纸")
+        case .brass: tr("锤纹金")
+        default: shape.stuff.title
         }
     }
 }
 
-extension LighterKind {
+extension LighterStuff {
+    /// 自己做打火机的时候，料子叫什么。
     var title: String {
         switch self {
-        case .flip: tr("翻盖")
-        case .plastic: tr("塑料")
-        case .torch: tr("防风")
-        case .arc: tr("电弧")
-        case .match: tr("火柴")
+        case .plain: tr("光面")
+        case .steel: tr("雾面钢")
+        case .spectrum: tr("幻彩")
+        case .dragon: tr("龙鳞")
+        case .moss: tr("苔藓")
+        case .resin: tr("流彩")
+        case .lava: tr("熔岩")
+        case .hammered: tr("锤纹")
+        case .folded: tr("花纹钢")
+        case .ice: tr("冰裂")
+        case .mended: tr("金缮")
+        case .dew: tr("雨滴")
+        case .waves: tr("海浪纹")
         }
     }
 }
@@ -256,7 +247,6 @@ extension Motif {
         case .waves: tr("水波")
         case .stars: tr("星星")
         case .marble: tr("大理石")
-        case .titanium, .pins, .flame: ""
         }
     }
 }

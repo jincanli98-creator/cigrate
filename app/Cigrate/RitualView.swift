@@ -207,37 +207,14 @@ struct RitualView: View {
         case .none: nil
         case .capsule: tr("点一下滤嘴，捏破爆珠")
         case .lid: Motion.wantsFlick ? tr("甩一下手机，翻开盖子；点一下也行") : tr("点一下打火机，翻开盖子")
-        case .strike: strikeWords
-        case .again:
-            switch store.kit.lighter.kind {
-            case .flip, .plastic: tr("没打着，再搓一下")
-            case .torch, .arc: tr("没打着，再点一下")
-            case .match: tr("没划着，再划一下")
-            }
-        case .spent: tr("这根烧完了，换一根")
-        case .bring:
-            switch store.kit.lighter.kind {
-            case .flip, .torch: tr("把火苗拖到烟头下面")
-            case .plastic: tr("按住别松，把火苗拖到烟头下面")
-            case .arc: tr("把电弧凑到烟头上")
-            case .match: tr("趁着火柴没烧完，凑到烟头下面")
-            }
+        case .strike: tr("在火轮上往下搓")
+        case .again: tr("没打着，再搓一下")
+        case .bring: tr("把火苗拖到烟头下面")
         case .toast: tr("再烤一会儿")
         case .draw: Breath.isListening ? tr("按住吸，松手，再吹出来") : tr("按住吸，松手吐")
         case .ash: tr("点一下，弹灰")
         case .blow: tr("对着手机吹，把烟吐出来")
         case .tap: tr("没听到。再吹一口，或者点一下")
-        }
-    }
-
-    /// 手上这一类打火机怎么打着。
-    private var strikeWords: String {
-        switch store.kit.lighter.kind {
-        case .flip: tr("在火轮上往下搓")
-        case .plastic: tr("在火轮上往下搓，搓着了按住别松")
-        case .torch: tr("点一下打火机，打着火")
-        case .arc: tr("按一下正面的按钮")
-        case .match: tr("捏住火柴，在火柴盒边上划一下")
         }
     }
 

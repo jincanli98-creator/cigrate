@@ -48,8 +48,7 @@ struct OddityTests {
     @Test func theFirstOneKeepsComingUntilItIsMet() {
         // 安排了不一定出得来（比如一直没弹灰）：一样都没碰上过的时候，后面每一根都安排
         for count in 2..<60 {
-            #expect(OddityPlan.cue(count: count, day: 20_160, place: .sea, lighter: LighterKind.torch.spec,
-                                    seen: []) != nil)
+            #expect(OddityPlan.cue(count: count, day: 20_160, place: .sea, seen: []) != nil)
         }
     }
 
@@ -66,18 +65,10 @@ struct OddityTests {
 
     @Test func onlyWhatCanHappenHere() {
         for count in 2..<200 {
-            // 不搓火轮的没有「迟到的火」；不在窗边没有那片城的窗；
-            // 彩虹的火本来就一直在变颜色，变不出来
-            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, lighter: LighterKind.torch.spec,
-                                        tint: .rainbow, seen: []) {
+            // 不在窗边没有那片城的窗；彩虹的火本来就一直在变颜色，变不出来
+            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, tint: .rainbow, seen: []) {
                 #expect(cue.kind != .borrowedWindow)
-                #expect(cue.kind != .lateFlame)
                 #expect(cue.kind != .strangeFlame)
-            }
-            // 电弧的有盖子，可是按按钮的
-            if let cue = OddityPlan.cue(count: count, day: 20_300, place: .train, lighter: LighterKind.arc.spec,
-                                        seen: []) {
-                #expect(cue.kind != .lateFlame)
             }
             // 你的窗都亮完了：没有窗可借
             let late = MyWindows.count + count
@@ -115,14 +106,12 @@ struct OddityTests {
     }
 
     @Test func aRequestedOneStillNeedsTheRightThings() {
-        // 手上的打火机、火的颜色、站的地方不对：这一根什么都不出
-        #expect(OddityPlan.requested(.lateFlame, count: 3, place: .rooftop, lighter: LighterKind.plastic.spec) == nil)
+        // 火的颜色、站的地方不对：这一根什么都不出
         #expect(OddityPlan.requested(.strangeFlame, count: 3, place: .rooftop, tint: .rainbow) == nil)
         #expect(OddityPlan.requested(.borrowedWindow, count: 3, place: .sea) == nil)
         #expect(OddityPlan.requested(.borrowedWindow, count: MyWindows.count, place: .rooftop) == nil)
         // 别的不挑
-        #expect(OddityPlan.requested(.phantomPuff, count: 3, place: .train, lighter: LighterKind.match.spec,
-                                     tint: .rainbow) != nil)
+        #expect(OddityPlan.requested(.phantomPuff, count: 3, place: .train, tint: .rainbow) != nil)
     }
 
     @Test func theStrangeColourIsFarFromTheUsualOne() {
@@ -131,13 +120,11 @@ struct OddityTests {
                 #expect(tint == .rainbow)
                 continue
             }
-            for fire in [Fire.soft, .jet, .arc] {
-                let usual = tint.fire(fire, time: 0), odd = stranger.fire(fire, time: 0)
-                #expect(K.length(usual.light - odd.light) > 0.35, "\(tint)")
-                // 还没换是原来的，换到头就是那一种
-                #expect(usual.mixed(with: odd, share: 0) == usual)
-                #expect(K.length(usual.mixed(with: odd, share: 1).outer - odd.outer) < 1e-9)
-            }
+            let usual = tint.fire(at: 0), odd = stranger.fire(at: 0)
+            #expect(K.length(usual.light - odd.light) > 0.35, "\(tint)")
+            // 还没换是原来的，换到头就是那一种
+            #expect(usual.mixed(with: odd, share: 0) == usual)
+            #expect(K.length(usual.mixed(with: odd, share: 1).outer - odd.outer) < 1e-9)
         }
     }
 

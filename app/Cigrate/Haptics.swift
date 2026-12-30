@@ -27,12 +27,11 @@ enum Haptics {
         UserDefaults.standard.object(forKey: AppSettings.haptics) as? Bool ?? true
     }
 
-    /// lighter 是哪一类打火机：打火、点着的手感跟着它（搓火轮、按按钮、划火柴不一样）。
     /// force 是这一口吐得多使劲（0...1，只有吐气用得上）。
-    static func play(_ event: CloseScene.Event, force: Double = 0, lighter: LighterSpec.Body = .flip) {
+    static func play(_ event: CloseScene.Event, force: Double = 0) {
         // 远处的雷只有声音
         guard isOn, event != .thunder else { return }
-        let wanted = event == .exhale && force > 0 ? puff(force: Float(min(1, force))) : beats(for: event, lighter: lighter)
+        let wanted = event == .exhale && force > 0 ? puff(force: Float(min(1, force))) : beats(for: event)
         if !run(wanted) {
             fallback(event)
         }
@@ -163,39 +162,6 @@ enum Haptics {
     }
 
     // MARK: - 每一种怎么震
-
-    private static func beats(for event: CloseScene.Event, lighter: LighterSpec.Body) -> [Beat] {
-        switch (event, lighter) {
-        case (.wheel, .torch), (.wheel, .arc):
-            // 按电子打火的按钮：一下很硬很脆的「咔」
-            return [Beat(at: 0, intensity: 1, sharpness: 1), Beat(at: 0.025, intensity: 0.3, sharpness: 0.8)]
-        case (.wheel, .matchbox):
-            // 划火柴：一阵粗糙的刮擦，中间夹几下顿挫
-            return [
-                Beat(at: 0, intensity: 0.5, sharpness: 0.8, duration: 0.12),
-                Beat(at: 0.02, intensity: 0.6, sharpness: 1), Beat(at: 0.06, intensity: 0.5, sharpness: 1),
-                Beat(at: 0.1, intensity: 0.4, sharpness: 1),
-            ]
-        case (.ignite, .torch):
-            // 喷火：「轰」的一下冲出去，后面一阵细细的抖
-            return [
-                Beat(at: 0, intensity: 0.9, sharpness: 0.5),
-                Beat(at: 0, intensity: 0.7, sharpness: 0.6, duration: 0.25),
-            ]
-        case (.ignite, .arc):
-            // 电弧：一串很密很脆的「滋滋」
-            return (0..<8).map { Beat(at: Double($0) * 0.028, intensity: 0.75, sharpness: 1) }
-        case (.ignite, .matchbox):
-            // 火柴着了：「嘭」的一下，比打火机重
-            return [
-                Beat(at: 0, intensity: 1, sharpness: 0.35),
-                Beat(at: 0.01, intensity: 0.7, sharpness: 0.15, duration: 0.16),
-                Beat(at: 0.17, intensity: 0.3, sharpness: 0.1, duration: 0.15),
-            ]
-        default:
-            return beats(for: event)
-        }
-    }
 
     private static func beats(for event: CloseScene.Event) -> [Beat] {
         switch event {

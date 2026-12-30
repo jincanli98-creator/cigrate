@@ -44,51 +44,33 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 能选的几种打火机外壳，每一种长什么样在 Kit.swift（shape）。每一种属于一类打火机（kind）：选了哪个外壳，就是用哪一类打火机。
+/// 能选的几种打火机，都是翻盖的，一种一样料子；长什么样在 Kit.swift（shape）。排的先后就是选款面板上的先后。
+/// 名字存在设置里：chrome、brass 是早先就有的，照着换了新样子；别的旧名字读不出来，落回头一种。
 enum LighterSkin: String, CaseIterable, Codable, Sendable {
-    /// 拉丝银。
+    /// 雾面钢。
     case chrome
-    /// 黄铜。
+    /// 幻彩。
+    case spectrum
+    /// 龙鳞。
+    case dragon
+    /// 熔岩。
+    case lava
+    /// 锤纹金。
     case brass
-    /// 哑光黑。
-    case black
-    /// 酒红。
-    case burgundy
-    /// 午夜蓝。
-    case midnight
-    /// 银色，刻一朵火焰。
-    case chromeFlame
-    /// 黑色，金线菱形格。
-    case blackDiamonds
-    /// 黄铜，竖条纹。
-    case brassStripes
-    /// 塑料打火机：透红、透蓝、烟灰。
-    case plasticRed
-    case plasticBlue
-    case plasticSmoke
-    /// 防风打火机：枪灰、黑金、钛色（阳极氧化的那种，蓝紫泛金）。
-    case torchGunmetal
-    case torchBlackGold
-    case torchTitanium
-    /// 电弧打火机：黑、白、玫瑰金。
-    case arcBlack
-    case arcWhite
-    case arcRose
-    /// 火柴：红盒、黑盒、牛皮纸盒。
-    case matchRed
-    case matchBlack
-    case matchKraft
-
-    /// 属于哪一类打火机。
-    var kind: LighterKind {
-        switch self {
-        case .chrome, .brass, .black, .burgundy, .midnight, .chromeFlame, .blackDiamonds, .brassStripes: .flip
-        case .plasticRed, .plasticBlue, .plasticSmoke: .plastic
-        case .torchGunmetal, .torchBlackGold, .torchTitanium: .torch
-        case .arcBlack, .arcWhite, .arcRose: .arc
-        case .matchRed, .matchBlack, .matchKraft: .match
-        }
-    }
+    /// 雨滴。
+    case dew
+    /// 金缮。
+    case mended
+    /// 苔藓。
+    case moss
+    /// 流彩。
+    case resin
+    /// 海浪纹。
+    case waves
+    /// 花纹钢。
+    case folded
+    /// 冰裂。
+    case ice
 }
 
 /// 在哪抽：窗外是什么、什么风（Breeze）、什么声音（SoundSynth.ambience）。画法在 Outside 和 App 的 CloseRenderer。
@@ -131,7 +113,7 @@ enum Seat: String, CaseIterable, Codable, Sendable {
     case below
 }
 
-/// 用户选的这一套：哪种烟、要不要爆珠、打火机用哪个外壳（也就定了是哪一类打火机）、火的颜色和大小、在哪抽。
+/// 用户选的这一套：哪种烟、要不要爆珠、用哪个打火机、火的颜色和大小、在哪抽。
 struct Loadout: Equatable, Sendable {
     /// 火能调多小、多大（1 是本来的大小）。
     static let flameSizes: ClosedRange<Double> = 0.6...1.6

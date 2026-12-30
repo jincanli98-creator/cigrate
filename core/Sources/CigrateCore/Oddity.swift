@@ -22,7 +22,7 @@ enum Oddity: String, CaseIterable, Sendable {
     // 2026-12-26 加的三样
     /// 没人在吸，烟头自己亮起来、烧下去一小截，像有人替你吸了一口。
     case phantomPuff
-    /// 搓了一下只蹦火星，手拿开了，火自己着了（开盖搓火轮的那种才有）。
+    /// 搓了一下只蹦火星，手拿开了，火自己着了。
     case lateFlame
     /// 打着的火苗变成另一种颜色，一动不动地停两秒，又变回来。
     case strangeFlame
@@ -30,14 +30,13 @@ enum Oddity: String, CaseIterable, Sendable {
     /// 现在还会出的那几样。
     static let current: [Oddity] = Oddity.allCases.filter { $0 != .restlessLighter }
 
-    /// 在这个地方、手上是这种打火机、火是这种颜色的时候，这一样出不出得来。
+    /// 在这个地方、火是这种颜色的时候，这一样出不出得来。
     /// windowIsFree 是「你的窗」还有没亮的（borrowedWindow 借的是下一扇）。
-    func canHappen(place: Backdrop, lighter: LighterSpec, tint: FlameTint, windowIsFree: Bool) -> Bool {
+    func canHappen(place: Backdrop, tint: FlameTint, windowIsFree: Bool) -> Bool {
         switch self {
-        case .hangingAsh, .returningSmoke, .otherBreath, .phantomPuff: true
+        case .hangingAsh, .returningSmoke, .otherBreath, .phantomPuff, .lateFlame: true
         case .restlessLighter: false
         case .borrowedWindow: place == .rooftop && windowIsFree
-        case .lateFlame: lighter.ignition == .wheel
         case .strangeFlame: tint.stranger != nil
         }
     }
@@ -68,10 +67,10 @@ enum OddityPlan {
     static let chance = 0.28
 
     /// 这一根有没有「不对劲」、是哪一样。count 是以前一共忍住过几次（这是第 count + 1 根），
-    /// day 是从 1970 年数的第几天，lighter、tint 是手上的打火机和火的颜色，
+    /// day 是从 1970 年数的第几天，tint 是火的颜色，
     /// seen 是碰上过哪几样（还没碰上过的先来），justHad 是上一根出过没有。
-    static func cue(count: Int, day: Int, place: Backdrop, lighter: LighterSpec = LighterSpec(),
-                    tint: FlameTint = .natural, seen: Set<Oddity>, justHad: Bool = false) -> OddityCue? {
+    static func cue(count: Int, day: Int, place: Backdrop, tint: FlameTint = .natural, seen: Set<Oddity>,
+                    justHad: Bool = false) -> OddityCue? {
         guard count >= firstAt, !justHad else { return nil }
         // 天数和根数各乘一个大数再合起来当种子：直接拿小数字相加的话，挨着的几根掷出来的数会扎堆
         // （试过：会连着十根都有）
@@ -82,7 +81,7 @@ enum OddityPlan {
         guard count == firstAt || seen.isEmpty || roll < chance else { return nil }
         let windowIsFree = count < MyWindows.count
         let possible = Oddity.allCases.filter {
-            $0.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree)
+            $0.canHappen(place: place, tint: tint, windowIsFree: windowIsFree)
         }
         let fresh = possible.filter { !seen.contains($0) }
         let pool = fresh.isEmpty ? possible : fresh
@@ -95,11 +94,10 @@ enum OddityPlan {
     static let requestedAfter = 4.0
 
     /// 测试版里点名要看的那一样（设置 → 测试版 →「下一根出哪样」）：不碰运气，也不看是第几根、上一根出过没有。
-    /// 在这个地方、手上是这种打火机出不来的话是 nil：这一根什么都不出，等换好了再来。
-    static func requested(_ kind: Oddity, count: Int, place: Backdrop, lighter: LighterSpec = LighterSpec(),
-                          tint: FlameTint = .natural) -> OddityCue? {
+    /// 在这个地方、火是这种颜色出不来的话是 nil：这一根什么都不出，等换好了再来。
+    static func requested(_ kind: Oddity, count: Int, place: Backdrop, tint: FlameTint = .natural) -> OddityCue? {
         let windowIsFree = count < MyWindows.count
-        guard kind.canHappen(place: place, lighter: lighter, tint: tint, windowIsFree: windowIsFree) else { return nil }
+        guard kind.canHappen(place: place, tint: tint, windowIsFree: windowIsFree) else { return nil }
         return OddityCue(kind: kind, after: requestedAfter, window: count)
     }
 }

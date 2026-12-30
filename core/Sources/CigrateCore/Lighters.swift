@@ -1,83 +1,128 @@
 import Foundation
 
-/// 一类打火机怎么打着、出什么样的火：声音、震动、闪光灯看它挑，「不对劲」看它挑得出哪一样。
-/// 长什么样在 LighterShape，拿在手里怎么动在 LighterKind.moves（都在 Kit.swift）。
-struct LighterSpec: Equatable, Sendable {
-    enum Body: Sendable {
-        /// 翻盖的金属打火机。
-        case flip
-        /// 塑料的一次性打火机：半透明的壳，看得见里面的液体，顶上一个金属罩。
-        case plastic
-        /// 防风打火机：方头方脑的金属机身，侧面一个大按钮，顶上是喷嘴。
-        case torch
-        /// 电弧打火机：细长的机身，翻开顶盖是四根电极。
-        case arc
-        /// 火柴：手上一盒，捏着一根。
-        case matchbox
-    }
-
-    /// 怎么打着。
-    enum Ignition: Sendable {
-        /// 开盖，搓火轮，打着了火一直着，合上盖子才灭（翻盖）。
-        case wheel
-        /// 搓着了要一直按着，一松手就灭（塑料的）。
-        case wheelHold
-        /// 按一下就着（防风）。
-        case button
-        /// 开盖，按一下按钮，电弧着几秒自己灭（电弧）。
-        case arc
-        /// 在盒子侧面划着，烧一会儿就完了（火柴）。
-        case strike
-    }
-
-    /// 火是什么样的。
-    enum Flame: Sendable {
-        /// 软软的一团，会晃、会被吹歪、吹灭。
-        case soft
-        /// 喷出来的一道直火，细、硬、几乎不晃，吹不灭。
-        case jet
-        /// 没有火苗，两根电极之间交叉的两道电弧，也吹不灭。
-        case arc
-    }
-
-    var body = Body.flip
-    var ignition = Ignition.wheel
-    var flame = Flame.soft
-    /// 有没有盖子。
-    var hasLid = true
+/// 打火机。2026-12-30 起只有翻盖的：用户说塑料的、防风的那些都不要（电弧的、火柴一起拿掉了），全部做成翻盖的，
+/// 靠料子分（LighterStuff）：龙鳞、苔藓、熔岩……高低是真的，光走上去有凹凸。
+/// 尺寸都是厘米，从机身上沿的正中量起：x 往右、y 往上、z 朝着眼睛的反面。数字照小样（prototype/close/kit.js 的 LIGHTER）：
+/// 改一边要改另一边。
+enum Lighter {
+    /// 火从哪冒；火轮在哪。
+    static let root = V3(-0.12, 1.22, 0)
+    static let wheel = V3(1.24, 0.92, 0)
+    /// 外皮对着机身哪一块：左上角、宽、高；绕机身一圈多长（多出来的那一条是侧面）。
+    static let skin = V4(-1.9, 2.2, 3.8, 6)
+    static let round = 4.914
+    /// 开着盖子整个装得下的盒子：正中、半宽、半高；合着的。
+    static let openBox = V4(-1.98, 0.28, 4.13, 4.23)
+    static let shutBox = V4(0, -0.8, 2.14, 3.16)
+    /// 盖子翻开多少（弧度）。
+    static let lid = 1.9
+    /// 火多高（画面的单位，离眼睛十五厘米那么近的时候）。
+    static let flame = 168.0
+    /// 没点着的时候站在哪：火的根在画面上哪（x 从正中算）、画成真的几成大、歪多少。整个都在画面里，站在烟的左下边。
+    static let rest = V4(-26, 556, 0.82, 0.02)
+    /// 手指离火轮多近算按着。
+    static let reach = 32.0
+    /// 打一下有几成着（连着两下没着，第三下一定着）；打了以后隔多久火才起来。
+    static let luck = 0.72
+    static let fuse = 0.11
+    /// 没有手指、自己来的时候：第几秒开盖、第几秒打。
+    static let opens = 0.30
+    static let strikes = 0.85
+    /// 举着点给人看的时候（换一款、自己做）：几秒开盖、几秒搓、几秒有火。
+    static let showOpens = 0.34
+    static let showStrikes = [0.80, 1.12]
+    static let showLights = 1.12
 }
 
-/// 能选的几类打火机。
-enum LighterKind: String, CaseIterable, Codable, Sendable {
-    /// 翻盖的金属打火机。
-    case flip
-    /// 塑料的一次性打火机：搓着了要按住，一松手就灭。
-    case plastic
-    /// 防风打火机：按一下就是一道蓝色的直火，吹不灭。
-    case torch
-    /// 电弧打火机：没有火，两道紫色的电弧，着几秒自己停。
-    case arc
-    /// 火柴：在盒子侧面划着，一根烧十几秒。
-    case match
+/// 打火机的料子。画法在着色器的 stuff（颜色、高低）、relief（凹凸）、flip（打光）里，换款的时候算一遍存着。
+/// 名字存在自己做的打火机里（LighterShape.stuff），别改；新的只往后加。
+enum LighterStuff: String, Codable, CaseIterable, Sendable {
+    /// 光面的：整张外皮都是画上去的（颜色、花纹、字、照片），金属几成、糙几成自己定。
+    case plain
+    /// 雾面钢：刷出来的细纹，几块磨花了的地方。
+    case steel
+    /// 幻彩：转一下颜色就变。
+    case spectrum
+    /// 龙鳞：一片压一片，正中一道脊。
+    case dragon
+    /// 苔藓。
+    case moss
+    /// 流彩：几种颜色搅在一起，上面一层厚厚的树脂。
+    case resin
+    /// 熔岩：黑石头，缝里透着火光。
+    case lava
+    /// 锤纹：一锤一个坑。
+    case hammered
+    /// 花纹钢：一层一层叠着锻出来的。
+    case folded
+    /// 冰裂。
+    case ice
+    /// 金缮：漆面裂了，用金补上。
+    case mended
+    /// 雨滴。
+    case dew
+    /// 海浪纹：一层压一层，金线鼓起来。
+    case waves
 
-    /// 这一类怎么打着、出什么火。
-    var spec: LighterSpec {
+    /// 着色器里是第几种。
+    var code: Double {
         switch self {
-        case .flip: LighterSpec()
-        case .plastic: LighterSpec(body: .plastic, ignition: .wheelHold, hasLid: false)
-        case .torch: LighterSpec(body: .torch, ignition: .button, flame: .jet, hasLid: false)
-        case .arc: LighterSpec(body: .arc, ignition: .arc, flame: .arc)
-        case .match: LighterSpec(body: .matchbox, ignition: .strike, hasLid: false)
+        case .plain: 0
+        case .steel: 1
+        case .spectrum: 2
+        case .dragon: 3
+        case .moss: 4
+        case .resin: 5
+        case .lava: 6
+        case .hammered: 7
+        case .folded: 8
+        case .ice: 9
+        case .mended: 10
+        case .dew: 11
+        case .waves: 12
         }
     }
 
-    /// 这一类能选的外壳（第一个是默认的）。
-    var skins: [LighterSkin] {
-        LighterSkin.allCases.filter { $0.kind == self }
+    /// 有几样颜色能换（LighterShape 的 base、second、third）。
+    var colors: Int {
+        switch self {
+        case .plain: 1
+        case .steel, .spectrum, .dragon, .lava, .hammered, .folded, .mended, .waves: 2
+        case .moss, .resin, .ice, .dew: 3
+        }
+    }
+
+    /// 最高的地方鼓出来多少厘米；0 是平的，光不用一步一步走上去。
+    var rise: Double {
+        switch self {
+        case .plain, .steel, .spectrum, .folded: 0
+        case .dragon, .ice: 0.22
+        case .moss: 0.26
+        case .resin: 0.19
+        case .lava: 0.15
+        case .hammered: 0.08
+        case .mended: 0.06
+        case .dew: 0.10
+        case .waves: 0.09
+        }
+    }
+
+    /// 几样光：幻彩几成、上面罩的一层清漆多亮、缝里透着火光、毛茸茸的。
+    var finish: V4 {
+        switch self {
+        case .plain, .steel, .dragon, .hammered, .folded: V4(0, 0, 0, 0)
+        case .spectrum: V4(1, 0.25, 0, 0)
+        case .moss: V4(0, 0, 0, 1)
+        case .resin: V4(0, 2.2, 0, 0)
+        case .lava: V4(0, 0, 1, 0)
+        case .ice: V4(0, 0.55, 0, 0)
+        case .mended, .waves: V4(0, 0.8, 0, 0)
+        case .dew: V4(0, 0.6, 0, 0)
+        }
     }
 }
 
-/// 火的颜色：在选款的面板里能换，颜色到底是多少在 Kit.swift（fire）。自然是每一类打火机本来的颜色（火苗是橙黄的，防风的是蓝的，电弧是紫的）。
+/// 火的颜色：在选款的面板里能换，颜色到底是多少在 Kit.swift（fire）。本色是橙黄的火苗。
 enum FlameTint: String, CaseIterable, Codable, Sendable {
     case natural
     /// 冰蓝。

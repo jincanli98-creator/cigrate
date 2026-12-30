@@ -4,32 +4,14 @@ import Testing
 
 /// 选的这一套（Loadout）：哪种烟、哪个打火机、火和烟雾的颜色、在哪抽。每一款长什么样在 KitTests。
 struct LoadoutTests {
-    @Test func everyKindOfLighterHasSkins() {
-        var seen: [LighterSkin] = []
-        for kind in LighterKind.allCases {
-            #expect(kind.skins.count >= 3)
-            for skin in kind.skins {
-                #expect(skin.kind == kind)
-                #expect(skin.shape.kind == kind)
-            }
-            seen += kind.skins
-            // 有没有盖子，两处说的一样
-            #expect(kind.spec.hasLid == kind.hasLid)
+    /// 打火机都是翻盖的，十二种。早先选了塑料的、防风的，名字读不出来：换成头一种，不会空着。
+    @Test func everyLighterIsAFlipOne() {
+        #expect(LighterSkin.allCases.count == 12 && LighterSkin.allCases.first == Loadout().skin)
+        for old in ["plasticRed", "torchGunmetal", "arcBlack", "matchRed", "midnight"] {
+            #expect(LighterSkin(rawValue: old) == nil)
         }
-        // 二十种外壳，一种都没漏
-        #expect(seen.count == LighterSkin.allCases.count && seen.count == 20)
-        #expect(Set(seen) == Set(LighterSkin.allCases))
-    }
-
-    @Test func eachKindOfLighterBurnsItsOwnWay() {
-        // 防风的是一道直火、电弧没有火苗，别的都是软的一团
-        #expect(LighterKind.torch.spec.flame == .jet)
-        #expect(LighterKind.arc.spec.flame == .arc)
-        for kind in [LighterKind.flip, .plastic, .match] {
-            #expect(kind.spec.flame == .soft)
-        }
-        // 搓火轮、开盖的只有翻盖的那种：「迟到的火」只出在它上面
-        #expect(LighterKind.allCases.filter { $0.spec.ignition == .wheel } == [.flip])
+        // 早先就有、现在还在的：选过的人不用重选
+        #expect(LighterSkin(rawValue: "chrome") == .chrome && LighterSkin(rawValue: "brass") == .brass)
     }
 
     @Test func onlyPaperCigarettesTakeACapsule() {

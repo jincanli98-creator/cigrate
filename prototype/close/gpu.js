@@ -80,6 +80,9 @@ vec2 UC(vec2 p){ return vec2(p.x/620.+.5,1.-p.y/H); }
     }
     return t;
   };
+  /// 算出来当贴图用的一张：平铺，画完再补上多级
+  G.sheet = (w, h) => { const t = G.target(w, h); gl.bindTexture(gl.TEXTURE_2D, t.tex); edge(gl.LINEAR, gl.REPEAT); return t; };
+  G.mips = (t) => { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D); edge(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT); };
   G.clear = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
   G.image = (src, w, h) => {   // 平铺、带多级的贴图：噪声、外壳上的花
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

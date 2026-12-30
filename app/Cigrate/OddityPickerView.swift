@@ -122,18 +122,16 @@ struct OddityPickerView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// 照现在这一套（在哪、什么打火机、什么颜色的火）出不来的话，要先换什么；出得来是 nil。
+    /// 照现在这一套（在哪、什么颜色的火）出不来的话，要先换什么；出得来是 nil。
     private func blocker(_ pick: OddityPick) -> String? {
         guard let oddity = pick.oddity else {
             return store.place == .train ? nil : tr("先坐上高铁：「换一款」里的「在哪抽」")
         }
         let windowIsFree = store.journal.resistedCount < MyWindows.count
-        if oddity.canHappen(place: store.place, lighter: store.kit.lighter.kind.spec, tint: store.kit.flameTint,
-                            windowIsFree: windowIsFree) {
+        if oddity.canHappen(place: store.place, tint: store.kit.flameTint, windowIsFree: windowIsFree) {
             return nil
         }
         switch oddity {
-        case .lateFlame: return tr("先换成翻盖的打火机")
         case .strangeFlame: return tr("彩虹的火变不出来，先换个颜色")
         case .borrowedWindow where store.place != .rooftop: return tr("先换到窗边那一处")
         default: return tr("现在出不来")

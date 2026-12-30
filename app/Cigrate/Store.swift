@@ -141,6 +141,13 @@ final class Store {
         save()
     }
 
+    /// 在路上改了还有多久到（填错了、晚点了）。
+    func moveArrival(minutes: Int) {
+        guard journal.activeTrip != nil else { return }
+        journal.activeTrip?.arrival = Date.now.addingTimeInterval(Double(minutes) * 60)
+        save()
+    }
+
     /// 这一程结束了：到站了，或者提前说到了。到站以后过了很久才回来看的，算到站的时候结束。
     func endTrip() {
         guard var trip = journal.activeTrip else { return }
@@ -453,10 +460,14 @@ extension Store {
         night.shape.feelLikeItsSize()
         mint.shape.feelLikeItsSize()
         var marble = OwnLighter(name: tr("大理石"), date: now)
-        marble.shape = LighterShape(kind: .flip, base: 0xE7E3DC, metal: 0,
+        marble.shape = LighterShape(base: 0xE7E3DC, metal: 0,
                                     print: Print(motif: .marble, color: 0x8D8A86, text: "SEE YOU", ink: 0x3A3A3E))
-        var jelly = OwnLighter(name: "", date: now)
-        jelly.shape = LighterShape(kind: .plastic, base: 0x3EBF8E, metal: 0, print: Print(motif: .dots, color: 0xF4F1E6))
-        return OwnThings(cigarettes: [night, mint], lighters: [marble, jelly])
+        // 换了颜色的龙鳞，烫一行金字
+        var jade = OwnLighter(name: "", date: now)
+        jade.shape = LighterSkin.dragon.shape
+        jade.shape.base = 0x1F4D3A
+        jade.shape.second = 0xE8C46A
+        jade.shape.print = Print(isFoil: true, text: tr("不抽了"), ink: 0xD9B45F)
+        return OwnThings(cigarettes: [night, mint], lighters: [marble, jade])
     }
 }

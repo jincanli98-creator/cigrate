@@ -1,8 +1,7 @@
 import AVFoundation
 
 /// 背面的闪光灯：火打着的那一下闪一下。画面上那一下亮光是屏幕里的；黑着灯的时候，这一下是手边真的亮了。
-/// 什么时候闪由 CloseScene 定（只看它的 `.ignite`），这里只管每一类打火机怎么闪：
-/// 火柴是「呼」地一亮、晃两下再慢慢收；防风、电弧是「啪」的一下，又短又白；翻盖、塑料是暖暖的一下，在中间。
+/// 什么时候闪由 CloseScene 定（只看它的 `.ignite`），这里只管怎么闪：暖暖的一下，晃一晃就收。
 /// 开关闪光灯不用相机权限（不开相机）。系统不让开（手机太热、相机正被别的占着、没有闪光灯）就不闪，也不说。
 /// 在路上（高铁、飞机，旁边坐着人）不闪；设置里可以关，没设过算开着。
 @MainActor
@@ -14,9 +13,9 @@ enum Flashlight {
         UserDefaults.standard.object(forKey: AppSettings.flashlight) as? Bool ?? true
     }
 
-    static func play(_ event: CloseScene.Event, lighter: LighterSpec.Body) {
+    static func play(_ event: CloseScene.Event) {
         guard event == .ignite, isOn, !isQuiet, PreviewScreen.requested == nil else { return }
-        Torch.shared.run(steps(for: lighter))
+        Torch.shared.run(steps)
     }
 
     /// 马上灭（切到别的页、退到后台）。
@@ -25,17 +24,9 @@ enum Flashlight {
     }
 
     /// 一串「到第几秒，亮到几成」。最后一步是 0，灭。
-    private static func steps(for lighter: LighterSpec.Body) -> [Torch.Step] {
-        switch lighter {
-        case .matchbox:
-            [.init(at: 0, level: 1), .init(at: 0.1, level: 0.5), .init(at: 0.18, level: 0.75),
-             .init(at: 0.34, level: 0.35), .init(at: 0.55, level: 0.15), .init(at: 0.8, level: 0)]
-        case .torch, .arc:
-            [.init(at: 0, level: 1), .init(at: 0.05, level: 0.3), .init(at: 0.12, level: 0)]
-        case .flip, .plastic:
-            [.init(at: 0, level: 0.65), .init(at: 0.07, level: 0.3), .init(at: 0.16, level: 0.12), .init(at: 0.26, level: 0)]
-        }
-    }
+    private static let steps: [Torch.Step] = [
+        .init(at: 0, level: 0.65), .init(at: 0.07, level: 0.3), .init(at: 0.16, level: 0.12), .init(at: 0.26, level: 0),
+    ]
 }
 
 /// 真正去开关闪光灯的那一个。都在自己的一条队列上做（锁住相机改设置要等一会儿，不能卡住画面）；

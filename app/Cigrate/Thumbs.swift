@@ -17,7 +17,7 @@ final class Thumbs {
         var size: CGSize {
             switch self {
             case .cigarette: CGSize(width: 40, height: 112)
-            case .lighter: CGSize(width: 60, height: 100)
+            case .lighter: CGSize(width: 84, height: 140)
             }
         }
     }
@@ -60,15 +60,16 @@ final class Thumbs {
             case .lighter(let shape): CloseArt.lighter(shape, photo: Photos.load(shape.print.photo))
             }
         }.value
-        let skins = renderer.skins(pair)
         let width = Int(item.size.width * scale), height = Int(item.size.height * scale)
         switch item {
         case .cigarette(let shape):
             // 最长的那种正好占满格子的高
             let look = CloseRenderer.Look(z: 10.9, yaw: 0.5)
-            return await renderer.picture(cigarette: shape, skins, look, width: width, height: height)
+            return await renderer.picture(cigarette: shape, renderer.skins(pair), look, width: width, height: height)
         case .lighter(let shape):
-            return await renderer.picture(lighter: shape, skins, CloseRenderer.Look(z: 10.8), width: width, height: height)
+            // 机身差不多占满格子
+            return await renderer.picture(lighter: renderer.shell(shape, pair, wide: 640), CloseRenderer.Look(zoom: 1.7),
+                                          width: width, height: height)
         }
     }
 }

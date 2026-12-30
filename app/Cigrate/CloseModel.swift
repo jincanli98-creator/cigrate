@@ -325,7 +325,8 @@ extension CloseModel {
                  newLighter ? CloseArt.lighter(kit.lighter, photo: Photos.load(kit.lighter.print.photo)) : nil)
             }.value
             guard scene.phase == .waiting || scene.phase == .closed else { return false }
-            renderer.wear(cigarette: paper.map { renderer.skins($0) }, lighter: shell.map { renderer.skins($0) })
+            renderer.wear(cigarette: paper.map { renderer.skins($0) },
+                          lighter: shell.map { renderer.shell(kit.lighter, $0) })
         }
         worn = kit
         scene.change(kit: kit, scenery: store?.scenery() ?? scene.scenery)
@@ -513,13 +514,12 @@ extension CloseModel {
                 scene.oddityCue = plannedOddity()
             }
         }
-        let spec = scene.kit.lighter.kind.spec
         for event in events {
             // 含着一口、在听吹气的时候不打雷：麦克风会把喇叭里的雷当成人在吹
             if scene.isHolding, event == .thunder || event == .crack { continue }
-            Haptics.play(event, force: scene.exhaleForce, lighter: spec.body)
-            Sounds.play(event, exhale: scene.exhaleDuration, force: scene.exhaleForce, lighter: spec.body)
-            Flashlight.play(event, lighter: spec.body)
+            Haptics.play(event, force: scene.exhaleForce)
+            Sounds.play(event, exhale: scene.exhaleDuration, force: scene.exhaleForce)
+            Flashlight.play(event)
             switch event {
             case .stub: finish()
             case .oddity:
@@ -531,8 +531,6 @@ extension CloseModel {
             default: break
             }
         }
-        // 防风打火机喷着火、电弧开着：一直嘶嘶、嗡嗡地响
-        Sounds.hum(spec.flame, level: scene.flame)
         // 天台上来了一阵大风。含着那一口、在听吹气的时候不出声：麦克风会把喇叭里的风当成人在吹
         Sounds.gust(level: scene.isHolding ? 0 : scene.draft.gust)
         // 烟丝烧着的噼啪声：火苗烤着烟头、快着的时候，吸的时候零星地响；没人吸、烟头自己亮起来的那一口也有
@@ -571,7 +569,7 @@ extension CloseModel {
         var done = scene.learned
         for event in events {
             switch event {
-            case .cigLit: done.insert(scene.kit.lighter.kind.lesson)
+            case .cigLit: done.insert(.wheel)
             case .ash: done.insert(.ash)
             case .blow: done.insert(.blow)
             case .capsule: done.insert(.capsule)
@@ -663,15 +661,15 @@ extension CloseModel {
     /// 测试版里点名要了哪一样（OddityPick）：不碰运气，这一根就出它，别的都不出。
     private func plannedOddity() -> OddityCue? {
         guard !voiceOver, let store else { return nil }
-        let count = store.journal.resistedCount, spec = scene.kit.lighter.kind.spec, tint = scene.kit.flameTint
+        let count = store.journal.resistedCount, tint = scene.kit.flameTint
         if let pick = OddityPick.current {
             guard let kind = pick.oddity else { return nil }
-            return OddityPlan.requested(kind, count: count, place: store.place, lighter: spec, tint: tint)
+            return OddityPlan.requested(kind, count: count, place: store.place, tint: tint)
         }
         guard PreviewScreen.requested == nil, odditiesAreOn else { return nil }
         // 上一根出过的话，这一根不安排
-        return OddityPlan.cue(count: count, day: today, place: store.place, lighter: spec, tint: tint,
-                              seen: store.journal.oddKinds, justHad: store.journal.virtualSmokes.last?.oddity != nil)
+        return OddityPlan.cue(count: count, day: today, place: store.place, tint: tint, seen: store.journal.oddKinds,
+                              justHad: store.journal.virtualSmokes.last?.oddity != nil)
     }
 }
 

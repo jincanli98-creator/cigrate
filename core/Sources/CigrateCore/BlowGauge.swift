@@ -23,8 +23,8 @@ struct BlowGauge: Equatable, Sendable {
 
     /// 听一帧，回这一帧吹得有多使劲。low、all 是低频那一段、全部各有多响（分贝），fresh 是这个读数是不是新的
     /// （麦克风卡住了就不是），seconds 是这一帧有多长。
-    /// deaf 是这会儿读数不能信（CloseScene.isDeafToBlow：正吸着，手机在震；防风、电弧的火开着，喇叭在响；
-    /// 刚松口，震动的余音还没过）：不听，也不算进「周围有多响」，过了以后从零听起。
+    /// deaf 是这会儿读数不能信（CloseScene.isDeafToBlow：正吸着，手机在震；刚松口，震动的余音还没过）：
+    /// 不听，也不算进「周围有多响」，过了以后从零听起。
     mutating func hear(low: Double, all: Double, fresh: Bool, deaf: Bool, floor: Double, ceiling: Double,
                        seconds dt: Double) -> Double {
         guard !deaf else {

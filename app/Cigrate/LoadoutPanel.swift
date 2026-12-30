@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 「换一款」：从底下升上来半截面板，上半截就是真的画面。挑烟的时候烟举到眼前，挑打火机的时候打火机举到眼前，
 /// 手指拨着转、点一下打着；挑火的颜色就一直着着，挑在哪抽就把手放下，看得见整个窗外。
-/// 分四页：烟（哪一种、烟雾什么颜色、要不要爆珠）、打火机（哪一类、哪个外壳）、火苗（颜色、大小）、在哪抽。
+/// 分四页：烟（哪一种、烟雾什么颜色、要不要爆珠）、打火机（都是翻盖的，一种一样料子）、火苗（颜色、大小）、在哪抽。
 /// 烟和打火机都能自己做（OwnEditor），排在现成的前面。选了马上换，下次打开还是这一套。
 struct LoadoutPanel: View {
     @Environment(Store.self) private var store
@@ -236,33 +236,21 @@ struct LoadoutPanel: View {
     // MARK: - 打火机
 
     private var lighterPage: some View {
-        let loadout = store.loadout, made = store.own.lighters, kind = store.kit.lighter.kind
+        let loadout = store.loadout, made = store.own.lighters
         let mine = made.first { $0.id == loadout.ownLighter }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(LighterKind.allCases, id: \.self) { shown in
-                    ChoiceChip(title: shown.title, isOn: shown == kind) {
-                        // 换一类：用这一类的第一种外壳（本来就是这一类的话不动）
-                        guard shown != kind else { return }
-                        pick {
-                            $0.ownLighter = nil
-                            $0.skin = shown.skins[0]
-                        }
-                    }
-                }
-            }
             strip(selected: mine?.id.uuidString ?? loadout.skin.rawValue) {
                 if made.count < OwnThings.limit {
-                    maker(CGSize(width: 60, height: 100)) {
+                    maker(CGSize(width: 84, height: 140)) {
                         start(.lighter(OwnLighter(shape: store.kit.lighter, date: .now)))
                     }
                 }
-                ForEach(made.filter { $0.shape.kind == kind }) { one in
+                ForEach(made) { one in
                     cell(one.id.uuidString, name(one.name), .lighter(one.shape), isOn: one.id == mine?.id) {
                         pick { $0.ownLighter = one.id }
                     }
                 }
-                ForEach(kind.skins, id: \.rawValue) { skin in
+                ForEach(LighterSkin.allCases, id: \.rawValue) { skin in
                     cell(skin.rawValue, skin.title, .lighter(skin.shape), isOn: mine == nil && loadout.skin == skin) {
                         pick {
                             $0.ownLighter = nil
@@ -271,7 +259,6 @@ struct LoadoutPanel: View {
                     }
                 }
             }
-            .id(kind)
             if let mine {
                 ownRow(.lighter(mine))
             } else {
@@ -283,7 +270,7 @@ struct LoadoutPanel: View {
     // MARK: - 火苗
 
     private var flamePage: some View {
-        let loadout = store.loadout, fire = store.kit.lighter.kind.build.fire
+        let loadout = store.loadout
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
                 ForEach(FlameTint.allCases, id: \.self) { tint in
@@ -293,10 +280,9 @@ struct LoadoutPanel: View {
                         Haptics.select()
                     } label: {
                         VStack(spacing: 6) {
-                            Image(systemName: fire == .arc ? "bolt.fill" : "flame.fill")
+                            Image(systemName: "flame.fill")
                                 .font(.system(size: 28))
-                                .foregroundStyle(LinearGradient(colors: Self.layers(tint, fire), startPoint: .bottom,
-                                                                endPoint: .top))
+                                .foregroundStyle(LinearGradient(colors: Self.layers(tint), startPoint: .bottom, endPoint: .top))
                                 .frame(height: 38)
                             Text(tint.title)
                                 .font(.system(size: 11, weight: isOn ? .semibold : .regular))
@@ -321,14 +307,14 @@ struct LoadoutPanel: View {
     }
 
     /// 火的几层颜色，从根上到尖上。彩虹的把它转过的几种颜色都摆出来。
-    private static func layers(_ tint: FlameTint, _ fire: Fire) -> [Color] {
+    private static func layers(_ tint: FlameTint) -> [Color] {
         func shown(_ c: V3) -> Color {
             Color(red: pow(K.clamp(c.x), 1 / 2.2), green: pow(K.clamp(c.y), 1 / 2.2), blue: pow(K.clamp(c.z), 1 / 2.2))
         }
         if tint == .rainbow {
-            return [0.0, 1.6, 3.2, 4.8, 6.4].map { shown(tint.fire(fire, time: $0).outer) }
+            return [0.0, 1.6, 3.2, 4.8, 6.4].map { shown(tint.fire(at: $0).outer) }
         }
-        let c = tint.fire(fire, time: 0)
+        let c = tint.fire(at: 0)
         return [shown(c.root), shown(c.inner), shown(c.outer)]
     }
 

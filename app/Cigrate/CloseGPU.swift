@@ -64,7 +64,7 @@ final class CloseGPU {
                 Recipe(name: $0, format: dull)
             }
             all += ["go", "fix", "copy"].map { Recipe(name: $0, format: one) }
-            all += ["flip", "plastic", "torch", "arc", "match", "matchbox"].map { Recipe(name: $0, blend: .over) }
+            all += [Recipe(name: "stuff"), Recipe(name: "relief"), Recipe(name: "flip", blend: .over)]
             return all
         }()
     }
@@ -154,7 +154,26 @@ final class CloseGPU {
         return canvas
     }
 
-    /// 平铺、带多级的贴图：噪声、外壳上的花。bytes 一个点四个字节，头一行在上。
+    /// 平铺、带多级的画布：打火机的料子算一遍存在这上头。画完要叫一声 shrink，远了斜了看的那几级才有。
+    func sheet(_ width: Int, _ height: Int) -> Canvas {
+        let one = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: width, height: height,
+                                                           mipmapped: true)
+        one.usage = [.renderTarget, .shaderRead]
+        one.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: one) else { fatalError("开不出画布") }  // 原样显示
+        return Canvas(texture: texture)
+    }
+
+    /// 把画好的这一张（sheet）一级一级缩小，存在它自己里头。
+    func shrink(_ canvas: Canvas) {
+        rest()
+        if let blit = running().makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: canvas.texture)
+            blit.endEncoding()
+        }
+    }
+
+    /// 平铺、带多级的贴图：噪声、外皮上画的那一层。bytes 一个点四个字节，头一行在上。
     func image(_ bytes: UnsafeRawPointer, width: Int, height: Int) -> any MTLTexture {
         let one = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height,
                                                            mipmapped: true)

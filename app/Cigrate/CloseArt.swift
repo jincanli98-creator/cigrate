@@ -70,33 +70,51 @@ enum CloseArt {
             board.text("NOT A CIG", mid, f + 0.34, 0.115, 0x8F8670, printed)
             board.rect(mid - 0.42, f + 0.44, 0.84, 0.010, 0xB39A62, foil)
         }
+        // 印的字在滤嘴和烟草相接的那一圈，横着排，像真的烟上印牌子的地方；雪茄的印在套着的那圈纸上
+        let (words, wide) = rows(print.text), tall: Double = s.radius > 0.5 ? 1.25 : 0.8, most: Double = s.radius * 1.92
+        let room: Double = s.band == nil ? 9 : (tall - 0.36) / (Double(max(words.count, 1)) * 1.16)
+        let q = min(s.radius * 0.85, most / max(wide, 1), room), block: Double = Double(words.count) * q * 1.16
+        let stuff = print.isFoil ? foil : printed
+        var foot: Double = s.filterLength + 0.15
         if let band = s.band {
-            sleeve(board, band, at: s.filterLength - 0.1, tall: s.radius > 0.5 ? 1.25 : 0.8, round: round)
+            sleeve(board, band, at: s.filterLength - 0.1, tall: tall, round: round, isPlain: !words.isEmpty)
+            foot = s.filterLength - 0.1 + (tall - block) / 2
+        } else if !words.isEmpty, photo != nil || print.motif != .plain {
+            // 底下有花、有照片的，垫一圈素纸，字才看得清
+            board.rect(0, s.filterLength, round, block + 0.30, s.paper)
+            board.rect(0, s.filterLength + block + 0.27, round, 0.03, print.ink, stuff)
         }
-        if !print.text.isEmpty {
-            // 印的字：中日韩的字一个个竖着往下排，别的转过来顺着烟写
-            let y0: Double = f + (s.band != nil ? 1.5 : 0.45), y1: Double = s.length - 0.5
-            let z = min(s.radius * 0.95, 0.46), stuff = print.isFoil ? foil : printed
-            if standsUpright(print.text) {
-                let letters = Array(print.text), count = Double(letters.count)
-                let q = min(z, (y1 - y0) / count), top: Double = (y0 + y1 + count * q) / 2
-                for (i, letter) in letters.enumerated() {
-                    board.text(String(letter), mid, top - (Double(i) + 0.5) * q, q * 0.92, print.ink, stuff)
-                }
-            } else {
-                board.text(print.text, mid, (y0 + y1) / 2, z, print.ink, stuff, turn: -.pi / 2, most: y1 - y0)
-            }
+        for (i, row) in words.enumerated() {
+            board.text(row, mid - s.radius * 0.13, foot + block - (Double(i) + 0.5) * q * 1.16, q, print.ink, stuff, most: most)
         }
         return board.pair
     }
 
-    /// 雪茄上套的那一圈纸。
-    private static func sleeve(_ board: Board, _ color: UInt32, at y: Double, tall h: Double, round: Double) {
+    /// 印在烟上的字怎么分行：中日韩的字四个以内一行、八个以内两行、再多三行；别的长了就在最靠中间的空格那里断开。
+    /// wide 是最宽的一行有几个字高那么宽。
+    static func rows(_ text: String) -> (rows: [String], wide: Double) {
+        let letters = Array(text.trimmingCharacters(in: .whitespaces)), n = letters.count
+        guard n > 0 else { return ([], 1) }
+        if isEastern(text) {
+            let lines: Double = n <= 4 ? 1 : n <= 8 ? 2 : 3, each = Int((Double(n) / lines).rounded(.up))
+            return (stride(from: 0, to: n, by: each).map { String(letters[$0..<min($0 + each, n)]) }, Double(each))
+        }
+        let middle: Double = Double(n - 1) / 2, gaps = letters.indices.filter { letters[$0] == " " }
+        guard n > 6, let cut = gaps.min(by: { abs(Double($0) - middle) < abs(Double($1) - middle) }) else {
+            return ([String(letters)], Double(n) * 0.66)
+        }
+        let long = max(cut, n - cut - 1)
+        return ([String(letters[..<cut]), String(letters[(cut + 1)...])], Double(long) * 0.66)
+    }
+
+    /// 雪茄上套的那一圈纸。isPlain：当中要印字，花就不画了。
+    private static func sleeve(_ board: Board, _ color: UInt32, at y: Double, tall h: Double, round: Double, isPlain: Bool) {
         let gold: UInt32 = 0xD9B45F, mid = round / 2, center: Double = y + h / 2
         board.rect(0, y, round, h, color, printed)
         for (off, wide) in [(0.03, 0.05), (0.12, 0.018), (h - 0.08, 0.05), (h - 0.14, 0.018)] {
             board.rect(0, y + off, round, wide, gold, foil)
         }
+        guard !isPlain else { return }
         board.ring(mid, center, h * 0.27, 0.03, gold, foil)
         board.dot(mid, center, h * 0.13, gold, foil)
         for i in 0..<12 {
@@ -112,142 +130,30 @@ enum CloseArt {
 
     // MARK: - 打火机
 
-    /// 一个打火机的外壳（火柴是盒面）。左边 w 宽的是正面（背面也是它），右边多出来的一条是侧面，绕一圈都接得上。
+    /// 打火机外皮上画的那一层。左边 w 宽的是正面（背面也是它），右边多出来的一条是侧面，绕一圈都接得上。
+    /// 料子自己的纹理不在这儿（着色器的 stuff 现算）：光面的整张都是画的，别的只在印了东西的地方才盖上去（料的第三样）。
     static func lighter(_ s: LighterShape, photo: CGImage? = nil) -> Pair {
-        let build = s.kind.build, w = build.skin.z, all = w + build.side
-        let board = Board(Int((512 * all / w).rounded()), 1024, all, build.skin.w, isUpward: false)
-        if s.kind == .match {
-            matchbox(board, s, photo, w)
-        } else {
-            shell(board, s, photo, w)
-        }
-        return board.pair
-    }
-
-    /// 花纹绕机身一圈。w 是正面多宽：错开一点，让正面的正中落在一格的正中或者边上，左右才对称。
-    private static func around(_ board: Board, _ s: LighterShape, _ w: Double, _ ground: Stuff, _ stuff: Stuff,
-                               _ size: Double) {
-        let all = board.w, cell: Double = all / max(2, (all / size).rounded())
-        let off: Double = w / 2 - (w / cell).rounded() / 2 * cell
-        for x in [off, off > 0 ? off - all : off + all] {
-            pattern(board, s.print.motif, x, 0, all, board.h, s.base, s.print.color, ground, stuff, size)
-        }
-    }
-
-    /// 盒面：两道框、一个圆、一朵火。
-    private static func matchbox(_ board: Board, _ s: LighterShape, _ photo: CGImage?, _ w: Double) {
-        let h = board.h, mid = w / 2, print = s.print, paper = Stuff(0, 0.7, 1)
-        let stuff = print.isFoil ? Stuff(1, 0.2, 1) : paper
-        board.rect(0, 0, board.w, h, s.base, paper)
+        let w = Lighter.skin.z, h = Lighter.skin.w, all = Lighter.round, mid = w / 2, print = s.print
+        let board = Board(Int((768 * all / w).rounded()), Int((768 * h / w).rounded()), all, h, isUpward: false)
+        let metal: Double = s.stuff == .plain ? s.metal : 0, ground = Stuff(metal, s.stuff == .plain ? s.matte : 0, 0)
+        let stuff = print.isFoil ? foil : Stuff(metal, 0.6, 1)
+        board.rect(0, 0, all, h, s.base, ground)
         if print.motif != .plain {
-            around(board, s, w, paper, stuff, 0.62)
+            // 花纹绕机身一圈；错开一点，让正面的正中落在一格的正中或者边上，左右才对称
+            let size: Double = w / (print.motif == .marble ? 2.2 : 5), cell: Double = all / max(2, (all / size).rounded())
+            let off: Double = mid - (w / cell).rounded() / 2 * cell
+            for x in [off, off > 0 ? off - all : off + all] {
+                pattern(board, print.motif, x, 0, all, h, s.base, print.color, ground, stuff, size)
+            }
         }
         if let photo {
-            board.photo(photo, 0.2, 0.2, w - 0.4, h - 0.4, print)
-        } else if print.motif == .plain {
-            func box(_ inset: Double, _ wide: Double) {
-                board.line([V2(inset, inset), V2(w - inset, inset), V2(w - inset, h - inset), V2(inset, h - inset)], wide,
-                           print.color, stuff, isClosed: true)
-            }
-            box(0.24, 0.06)
-            box(0.38, 0.025)
-            if print.text.isEmpty {
-                board.ring(mid, h / 2, 0.72, 0.06, print.color, stuff)
-                let (outer, inner) = emblem(mid, h / 2 - 0.52, 1.02)
-                board.shape(outer, print.color, stuff)
-                board.shape(inner, s.base, paper)
-                for side in [-1.0, 1] {
-                    board.rect(mid + side * 1.45 - 0.42, h / 2 - 0.03, 0.84, 0.06, print.color, stuff)
-                }
-            }
+            board.photo(photo, 0, 0, w, h, print)
         }
         if !print.text.isEmpty {
-            board.text(print.text, mid, h / 2, 1.05, print.ink, stuff, most: w * 0.74)
+            let top = Lighter.skin.y
+            board.text(print.text, mid, top + (h - top) * 0.46, min(w * 0.34, 1.2), print.ink, stuff, most: w * 0.8)
         }
-    }
-
-    private static func shell(_ board: Board, _ s: LighterShape, _ photo: CGImage?, _ w: Double) {
-        let all = board.w, h = board.h, mid = w / 2, print = s.print, isPlastic = s.kind == .plastic
-        // 漆面的比金属糙一点
-        let stuff = Stuff(s.metal, s.metal > 0 ? s.matte : max(s.matte, 0.2), 0)
-        let engraved = print.isFoil ? foil : Stuff(s.metal, 0.9, 1)
-        // 盖子那一截多高
-        let top: Double = s.kind == .flip ? 1.93 : s.kind == .arc ? 1.43 : 0
-        switch print.motif {
-        case .titanium:
-            board.fade(0, 0, all, h, [0x3A5FE0, 0x6FA8F2, 0x8A5BD8, 0xC9793A, 0xD9A548, 0x5A3FA8, 0x2F56C8],
-                       Stuff(1, 0.1, 0))
-        case .pins:
-            board.rect(0, 0, all, h, s.base, stuff)
-            var x = 0.28
-            while x < w - 0.2 {
-                board.rect(x, 0.35, 0.045, h - 0.7, print.color, engraved)
-                x += 0.20
-            }
-        case .plain, .flame:
-            board.rect(0, 0, all, h, s.base, stuff)
-        case .fade, .stripes, .diamonds, .dots, .waves, .stars, .marble:
-            around(board, s, w, isPlastic ? Stuff(0, 0.2, 0) : stuff, engraved, w / (print.motif == .marble ? 2.2 : 5))
-        }
-        if let photo {
-            board.photo(photo, 0, isPlastic ? 0.3 : 0, w, h, print)
-        }
-        if print.motif == .flame {
-            let (outer, inner) = emblem(mid, top + 0.5, 4.2)
-            board.shape(outer, print.color, Stuff(1, 0.8, 1))
-            board.shape(inner, s.base, Stuff(1, 0, 0))
-        }
-        if let trim = s.trim {
-            for (y, wide) in [(0.55, 0.07), (0.70, 0.03), (h - 0.75, 0.03), (h - 0.60, 0.07)] {
-                board.rect(0, y, all, wide, trim, foil)
-            }
-        }
-        if s.kind == .flip {
-            board.rect(0, h - 0.42, all, 0.03, 0x000000, Stuff(s.metal, 0.9, 1))
-        }
-        guard !print.text.isEmpty else { return }
-        let letters = Array(print.text), count = Double(letters.count)
-        if standsUpright(print.text), letters.count > 2, w < 3 {
-            // 窄的外壳：中日韩的字竖着排
-            let y0: Double = top + (s.kind == .arc ? 2.3 : 0.7), q = min(w * 0.46, (h - y0 - 0.8) / count)
-            let y1: Double = y0 + max(0, h - 0.8 - y0 - q * count) * 0.4
-            for (i, letter) in letters.enumerated() {
-                board.text(String(letter), mid, y1 + (Double(i) + 0.5) * q, q * 0.9, print.ink, engraved)
-            }
-        } else {
-            board.text(print.text, mid, top + (h - top) * 0.46, min(w * 0.34, 1.2), print.ink, engraved, most: w * 0.8)
-        }
-    }
-
-    /// 一朵火焰的花样：外圈一瓣，里头掏空一瓣。size 是多大，(x, y) 是上尖。
-    private static func emblem(_ x: Double, _ y: Double, _ size: Double) -> ([V2], [V2]) {
-        let outer: [V2] = [
-            V2(0, 0), V2(0.066, 0.25), V2(0.283, 0.35), V2(0.25, 0.65), V2(0.233, 0.87), V2(0.133, 1), V2(0, 1),
-            V2(-0.133, 1), V2(-0.233, 0.87), V2(-0.25, 0.65), V2(-0.283, 0.38), V2(-0.033, 0.32), V2(0, 0),
-        ]
-        let inner: [V2] = [
-            V2(0.016, 0.416), V2(0.05, 0.55), V2(0.133, 0.6), V2(0.116, 0.733), V2(0.1, 0.83), V2(0.05, 0.9), V2(0, 0.9),
-            V2(-0.05, 0.9), V2(-0.1, 0.83), V2(-0.1, 0.733), V2(-0.116, 0.616), V2(0, 0.566), V2(0.016, 0.416),
-        ]
-        func round(_ points: [V2]) -> [V2] {
-            curve(points.map { V2(x + $0.x * size, y + $0.y * size) })
-        }
-        return (round(outer), round(inner))
-    }
-
-    /// 一段一段接起来的曲线（每段四个点，头尾共用），拆成一串短线。
-    private static func curve(_ p: [V2]) -> [V2] {
-        var out: [V2] = []
-        for i in stride(from: 0, to: p.count - 3, by: 3) {
-            for j in 0..<14 {
-                let t: Double = Double(j) / 14, u: Double = 1 - t
-                let a: Double = u * u * u, b: Double = 3 * u * u * t, c: Double = 3 * u * t * t, d: Double = t * t * t
-                let x: Double = a * p[i].x + b * p[i + 1].x + c * p[i + 2].x + d * p[i + 3].x
-                let y: Double = a * p[i].y + b * p[i + 1].y + c * p[i + 2].y + d * p[i + 3].y
-                out.append(V2(x, y))
-            }
-        }
-        return out
+        return board.pair
     }
 
     // MARK: - 花纹
@@ -315,7 +221,7 @@ enum CloseArt {
                         }
                     }
                 }
-            case .plain, .fade, .titanium, .pins, .flame:
+            case .plain, .fade:
                 break
             }
         }
@@ -390,8 +296,8 @@ enum CloseArt {
         }
     }
 
-    /// 有中日韩的字：竖着排。
-    private static func standsUpright(_ text: String) -> Bool {
+    /// 有中日韩的字。
+    private static func isEastern(_ text: String) -> Bool {
         text.unicodeScalars.contains {
             (0x3040...0x30FF).contains($0.value) || (0x3400...0x9FFF).contains($0.value) || (0xAC00...0xD7AF).contains($0.value)
         }

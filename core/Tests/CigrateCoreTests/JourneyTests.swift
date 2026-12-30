@@ -37,6 +37,39 @@ struct JourneyTests {
         #expect(trip.duration(until: date(12, 1, 20)) == 3 * 3600)
     }
 
+    /// 自己填多久到：数字从右边推进来，按 2、3、5 是 2:35。
+    @Test func typedTimesReadLikeAClock() {
+        func typed(_ digits: Int...) -> TimeEntry {
+            var entry = TimeEntry(minutes: 120)
+            for digit in digits { entry.press(digit) }
+            return entry
+        }
+        // 没按以前摆着原来的时间；一按就从头填
+        #expect(TimeEntry(minutes: 125).hours == 2 && TimeEntry(minutes: 125).minutes == 5)
+        #expect(TimeEntry(minutes: 125).total == 125 && TimeEntry(minutes: 0).total == 0)
+        #expect(typed(2, 3, 5).total == 155 && typed(2, 3, 5).hours == 2 && typed(2, 3, 5).minutes == 35)
+        #expect(typed(4, 5).total == 45)
+        #expect(typed(9, 0).total == 90)
+        #expect(typed(1, 2, 3, 0).total == 750)
+        // 前头的 0 不占地方，满四个就按不进去了
+        #expect(typed(0, 0, 2, 0, 5).total == 125)
+        #expect(typed(1, 2, 3, 0, 7).total == 750)
+        // 0 和比一整天还长的不行
+        #expect(!typed(0).isValid && !typed(9, 9, 0, 0).isValid)
+        #expect(typed(1).isValid && typed(2, 4, 0, 0).isValid && !typed(2, 4, 0, 1).isValid)
+        // 退格：一个一个退，退光了是 0；还没按过的整个清掉
+        var entry = typed(2, 3, 5)
+        entry.erase()
+        #expect(entry.total == 23)
+        entry.erase()
+        entry.erase()
+        entry.erase()
+        #expect(entry.total == 0 && !entry.isValid)
+        var untouched = TimeEntry(minutes: 125)
+        untouched.erase()
+        #expect(untouched.total == 0)
+    }
+
     @Test func resistedDuringATripOnlyCountsThatTrip() {
         var journal = Journal(startDate: date(12, 1, 8))
         journal.virtualSmokes = [

@@ -82,15 +82,15 @@ struct Shot: Sendable {
             Shot(name: "town", moves: lightUp + finish),
             Shot(name: "by-hand", kit: .withCapsule, moves: byHand),
             Shot(name: "town-snow", scenery: .at(.rooftop, christmas: true, festive: [0, 3, 5]), moves: look),
-            Shot(name: "rain", scenery: .at(.rain), kit: .of(.regular, .plasticBlue), moves: lightUp),
-            Shot(name: "train", scenery: .at(.train), kit: .of(.black, .torchBlackGold), moves: lightUp),
+            Shot(name: "rain", scenery: .at(.rain), kit: .of(.regular, .dew), moves: lightUp),
+            Shot(name: "train", scenery: .at(.train), kit: .of(.black, .dragon), moves: lightUp),
             Shot(name: "train-near", scenery: .at(.train, progress: 0.9), moves: look),
-            Shot(name: "plane", scenery: .at(.plane), kit: .of(.slim, .arcRose), moves: lightUp),
+            Shot(name: "plane", scenery: .at(.plane), kit: .of(.slim, .spectrum), moves: lightUp),
             Shot(name: "plane-near", scenery: .at(.plane, progress: 0.95), moves: look),
-            Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .matchRed), moves: lightUp + finish),
+            Shot(name: "sea", scenery: .at(.sea), kit: .of(.rolled, .waves), moves: lightUp + finish),
             Shot(name: "dark", scenery: .at(.dark), kit: .of(.cigar, .brass), moves: lightUp + finish),
-            Shot(name: "violet", kit: .of(.superslim, .burgundy, tint: .violet, smoke: .violet), moves: lightUp),
-            Shot(name: "rainbow", kit: .of(.wide, .blackDiamonds, tint: .rainbow, smoke: .rainbow), moves: lightUp),
+            Shot(name: "violet", kit: .of(.superslim, .resin, tint: .violet, smoke: .violet), moves: lightUp),
+            Shot(name: "rainbow", kit: .of(.wide, .mended, tint: .rainbow, smoke: .rainbow), moves: lightUp),
             Shot(name: "ring", moves: start + rings),
         ]
         // 高铁、飞机的每个位子：半路上、快到了，抽完在那儿收尾
@@ -140,14 +140,14 @@ struct Shot: Sendable {
              .release, .raise(.init(item: item, isBurning: true)), .wait(2.4), .shoot("2"), .raise(nil), .wait(0.25),
              .shoot("3"), .wait(0.6), .shoot("4")]
         }
-        for skin in [LighterSkin.chromeFlame, .plasticBlue, .torchTitanium, .arcRose, .matchRed] {
+        for skin in [LighterSkin.chrome, .dragon, .moss, .lava, .ice] {
             all.append(Shot(name: "hold-\(skin.rawValue)", kit: .of(.regular, skin), moves: hold(.lighter)))
         }
         for kind in [CigaretteKind.regular, .superslim, .cigar] {
             all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
                             moves: hold(.cigarette)))
         }
-        // 自己做的：大理石上印字的打火机、烫金菱格的长烟
+        // 自己做的：大理石上印字的打火机、烫金菱格的长烟（字印在滤嘴和烟草相接的那一圈）
         let own = Kit(cigarette: CigaretteShape(length: 9.6, paper: 0x1E2A44,
                                                 print: Print(motif: .diamonds, color: 0xD9B866, isFoil: true, text: "NOT TODAY")),
                       lighter: LighterShape(base: 0xE9E6E0, metal: 0, matte: 0.3,
@@ -206,7 +206,7 @@ struct Studio {
         scene.scenery = shot.scenery
         scene.listensForBlow = shot.listens
         renderer.wear(cigarette: renderer.skins(CloseArt.cigarette(shot.kit.cigarette)),
-                      lighter: renderer.skins(CloseArt.lighter(shot.kit.lighter)))
+                      lighter: renderer.shell(shot.kit.lighter, CloseArt.lighter(shot.kit.lighter)))
         renderer.air()
         scene.open()
         let target = gpu.canvas(Double(size.width), Double(size.height), .rgba8Unorm)
@@ -240,7 +240,7 @@ struct Studio {
             case .pinch: tap(scene.capsuleAt)
             case .lid: tap(scene.grip().spot(V3(0, -2, 0)))
             case .roll:
-                let wheel = scene.grip().spot(scene.kit.lighter.kind.feel.wheel ?? .zero)
+                let wheel = scene.grip().spot(Lighter.wheel)
                 scene.touchBegan(at: wheel)
                 for i in 1...40 where scene.flame < 0.6 {
                     scene.touchMoved(to: V2(wheel.x, wheel.y + Double(i) * 4))
@@ -295,9 +295,10 @@ struct Studio {
         save(context.makeImage(), name)
     }
 
-    func picture(_ shape: LighterShape, isOpen: Bool = false, width: Int = 200, height: Int = 400) async -> CGImage? {
-        let look = isOpen ? CloseRenderer.Look(z: 21, isOpen: true) : CloseRenderer.Look()
-        return await renderer.picture(lighter: shape, renderer.skins(CloseArt.lighter(shape)), look, width: width,
+    /// 开着盖子的站远一点，整个装得下。
+    func picture(_ shape: LighterShape, isOpen: Bool = false, width: Int = 260, height: Int = 420) async -> CGImage? {
+        let look = isOpen ? CloseRenderer.Look(z: 22, lid: 1, zoom: 1.45) : CloseRenderer.Look(zoom: 1.7)
+        return await renderer.picture(lighter: renderer.shell(shape, CloseArt.lighter(shape)), look, width: width,
                                       height: height)
     }
 
@@ -310,11 +311,9 @@ struct Studio {
         var shut: [CGImage?] = [], open: [CGImage?] = []
         for skin in LighterSkin.allCases {
             shut.append(await picture(skin.shape))
-            if skin.kind.hasLid {
-                open.append(await picture(skin.shape, isOpen: true, width: 260))
-            }
+            open.append(await picture(skin.shape, isOpen: true))
         }
-        sheet("lighters", shut, columns: 7)
+        sheet("lighters", shut, columns: 6)
         sheet("lighters-open", open, columns: 6)
     }
 
@@ -332,12 +331,11 @@ struct Studio {
         let words = ["再等等", "NOT TODAY", "", "三十天"], names = ["空燃", "HOLD ON", "", "慢慢来"]
         let shells: [UInt32] = [0x243B6B, 0xE8C7CE, 0x1B1C20, 0x2F6B4F], metals = [0, 1, 0.3]
         var cigarettes: [CGImage?] = [], lighters: [CGImage?] = []
-        for (i, motif) in Motif.makeable.enumerated() {
+        for (i, motif) in Motif.allCases.enumerated() {
             var one = CigaretteShape(paper: papers[i % 4], filter: .paper, filterColor: 0x1B1C20, trim: 0xD9B45F)
             one.print = Print(motif: motif, isFoil: i % 2 == 0, text: words[i % 4], ink: 0xF4EFE2)
             cigarettes.append(await picture(one, width: 160))
-            let kind = LighterKind.allCases[i % LighterKind.allCases.count]
-            var other = LighterShape(kind: kind, base: shells[i % 4], metal: metals[i % 3], matte: 0.4)
+            var other = LighterShape(base: shells[i % 4], metal: metals[i % 3], matte: 0.4)
             other.print = Print(motif: motif, color: 0xE9D9A8, isFoil: i % 2 == 1, text: names[i % 4], ink: 0xF4EFE2)
             lighters.append(await picture(other, width: 240, height: 420))
         }

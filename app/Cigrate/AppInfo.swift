@@ -47,7 +47,7 @@ enum AppSettings {
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再说。
-    /// 云端截图时也可以当启动参数传，比如「-learned wheel,wheelHold,button,arc,strike,draw,ash,blow,capsule」是一步都不说。
+    /// 云端截图时也可以当启动参数传，比如「-learned wheel,draw,ash,blow,capsule」是一步都不说。
     static let learned = "learned"
     /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
     static let tips = "tips"

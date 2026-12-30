@@ -20,41 +20,44 @@ struct KitTests {
         }
     }
 
-    @Test func everySkinHasAShapeOfItsKind() {
-        for (i, skin) in LighterSkin.allCases.enumerated() {
-            #expect(skin.shape.kind == skin.kind)
-            for other in LighterSkin.allCases.dropFirst(i + 1) {
-                #expect(skin.shape != other.shape)
-            }
-        }
-        for kind in LighterKind.allCases {
-            let moves = kind.moves
-            #expect(moves.on > 0.4 && moves.on < 1.3)
-            #expect((moves.open != nil) == kind.hasLid)
-            // 自己动手点的那一份：有盖子的才要开盖，开了盖才打；一下打不着也别老打不着
-            let feel = kind.feel
-            #expect((feel.opens != nil) == kind.hasLid)
-            #expect(feel.strikes > (feel.opens ?? 0) && feel.strikes < 1)
-            #expect(feel.luck > 0.5 && feel.luck <= 1 && feel.fuse < 0.2)
-            // 画法那份（闪光灯、声音看它）说的是同一类火
-            switch kind.spec.flame {
-            case .soft: #expect(kind.build.fire == .soft)
-            case .jet: #expect(kind.build.fire == .jet)
-            case .arc: #expect(kind.build.fire == .arc)
-            }
+    /// 十二种打火机一种一样料子，没有两个长得一样；光面的是自己做的时候用的。
+    @Test func everySkinIsMadeOfSomethingElse() {
+        let shapes = LighterSkin.allCases.map(\.shape)
+        #expect(Set(shapes.map(\.stuff)) == Set(LighterStuff.allCases).subtracting([.plain]))
+        #expect(shapes.count == LighterStuff.allCases.count - 1)
+        for shape in shapes {
+            #expect(shape.print.isBlank)
+            // 有几样颜色能换，就有几样不一样的颜色
+            #expect(Set([shape.base, shape.second, shape.third].prefix(shape.stuff.colors)).count == shape.stuff.colors)
         }
     }
 
-    @Test func patternsRunRoundTheSides() {
-        for kind in LighterKind.allCases {
-            // 侧面那一条要有地方画，圆角不会比半边还厚
-            #expect(kind.build.side > 0.5 && kind.build.edge.x < kind.build.edge.y)
+    /// 着色器里是第几种：从 0 排起，不重不漏。鼓出来多少、几样光都在范围里。
+    @Test func everyStuffHasItsOwnNumber() {
+        #expect(LighterStuff.allCases.map(\.code).sorted() == (0..<LighterStuff.allCases.count).map(Double.init))
+        for stuff in LighterStuff.allCases {
+            #expect(stuff.rise >= 0 && stuff.rise < 0.3 && (1...3).contains(stuff.colors))
+            #expect(stuff.finish.x >= 0 && stuff.finish.y >= 0 && stuff.finish.z >= 0 && stuff.finish.w >= 0)
         }
-        // 铺满的花纹、照片，顶上接着折过去；只在正中的、整个一个样的不用
-        #expect(LighterShape(print: Print(motif: .marble)).isWrapped)
-        #expect(LighterShape(print: Print(photo: "a.jpg")).isWrapped)
-        #expect(!LighterShape().isWrapped && !LighterShape(print: Print(text: "再等等")).isWrapped)
-        #expect(LighterSkin.allCases.filter(\.shape.isWrapped) == [.blackDiamonds])
+        // 光面的漆上面有一层亮，磨砂的、金属的没有
+        #expect(LighterShape(metal: 0, matte: 0.3).finish.y > 0)
+        #expect(LighterShape(metal: 0, matte: 0.9).finish.y == 0 && LighterShape().finish.y == 0)
+    }
+
+    /// 自己做的那几块尺寸对得上：打火机合着、开着都装得进画的那一块里。
+    @Test func theLighterFitsItsBoxes() {
+        let skin = Lighter.skin, top: Double = skin.y, foot: Double = skin.y - skin.w
+        for box in [Lighter.shutBox, Lighter.openBox] {
+            #expect(box.x - box.z < skin.x && box.x + box.z > skin.x + skin.z)
+            #expect(box.y - box.w < foot && box.y + box.w > top)
+        }
+        // 盖子绕着左上角翻过去，三个角都还在盒子里
+        let c = cos(Lighter.lid), s = sin(Lighter.lid)
+        for corner in [V2(skin.z, 0), V2(skin.z, top), V2(0, top)] {
+            let x: Double = skin.x + c * corner.x - s * corner.y, y: Double = s * corner.x + c * corner.y
+            #expect(abs(x - Lighter.openBox.x) < Lighter.openBox.z && abs(y - Lighter.openBox.y) < Lighter.openBox.w)
+        }
+        #expect(Lighter.luck > 0.5 && Lighter.luck <= 1 && Lighter.strikes > Lighter.opens)
     }
 
     @Test func ownThingsSurviveAFile() throws {
@@ -65,7 +68,7 @@ struct KitTests {
         cigarette.shape.print = Print(motif: .stars, color: 0xF3E3B0, isFoil: true, text: "最后一根", photo: "a.jpg")
         cigarette.shape.feelLikeItsSize()
         var lighter = OwnLighter(date: Date(timeIntervalSince1970: 1_798_000_001))
-        lighter.shape = LighterShape(kind: .plastic, base: 0x3EBF8E, metal: 0, print: Print(motif: .dots))
+        lighter.shape = LighterShape(stuff: .dragon, base: 0x3EBF8E, second: 0x112233, print: Print(motif: .dots))
         let own = OwnThings(cigarettes: [cigarette], lighters: [lighter])
         let back = try JSONDecoder().decode(OwnThings.self, from: JSONEncoder().encode(own))
         #expect(back == own)
@@ -82,8 +85,20 @@ struct KitTests {
         #expect(shape.radius == CigaretteShape.radii.upperBound && shape.length == CigaretteShape.lengths.lowerBound)
         #expect(shape.filter == .cork && shape.print.motif == .plain && shape.print.zoom == 4)
         #expect(shape.print.text.count == Print.longest)
-        let lighter = try JSONDecoder().decode(LighterShape.self, from: Data("{\"kind\": \"laser\"}".utf8))
-        #expect(lighter.kind == .flip)
+        let lighter = try JSONDecoder().decode(LighterShape.self, from: Data("{\"stuff\": \"glass\"}".utf8))
+        #expect(lighter == LighterShape())
+    }
+
+    /// 早先做的塑料打火机：读进来是同样颜色、同样印着字的翻盖，按钮的颜色、已经拿掉的花纹不看。
+    @Test func oldPlasticLightersBecomeFlipOnes() throws {
+        let text = """
+        {"kind": "plastic", "base": 4112270, "accent": 255, "cap": 9, "trim": 14267487, "metal": 0, "matte": 0.4,
+         "print": {"motif": "pins", "text": "再等等", "ink": 16777215}}
+        """
+        let old = try JSONDecoder().decode(LighterShape.self, from: Data(text.utf8))
+        #expect(old.stuff == .plain && old.base == 4_112_270 && old.metal == 0 && old.matte == 0.4)
+        #expect(old.print.text == "再等等" && old.print.motif == .plain && old.print.ink == 0xFFFFFF)
+        #expect(try JSONDecoder().decode(LighterShape.self, from: JSONEncoder().encode(old)) == old)
     }
 
     @Test func theLoadoutPicksWhatWasMade() {
@@ -111,11 +126,9 @@ struct KitTests {
 
     @Test func everyFlameHasColours() {
         for tint in FlameTint.allCases {
-            for fire in [Fire.soft, .jet, .arc] {
-                let c = tint.fire(fire, time: 3)
-                for v in [c.outer, c.inner, c.root, c.light] {
-                    #expect(v.x >= 0 && v.y >= 0 && v.z >= 0 && max(v.x, v.y, v.z) <= 1.01 && max(v.x, v.y, v.z) > 0.3)
-                }
+            let c = tint.fire(at: 3)
+            for v in [c.outer, c.inner, c.root, c.light] {
+                #expect(v.x >= 0 && v.y >= 0 && v.z >= 0 && max(v.x, v.y, v.z) <= 1.01 && max(v.x, v.y, v.z) > 0.3)
             }
         }
         for tint in SmokeTint.allCases {

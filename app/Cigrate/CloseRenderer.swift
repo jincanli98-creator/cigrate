@@ -17,12 +17,22 @@ final class CloseRenderer {
         let stuff: any MTLTexture
     }
 
+    /// 打火机的料子，算一遍存着（着色器的 stuff、relief）：颜色和高低一张，斜面、金属、糙一张。
+    struct Shell {
+        let look: any MTLTexture
+        let rough: any MTLTexture
+        /// 几样光、最高的地方鼓出来多少厘米（LighterShape.finish、LighterStuff.rise）；一厘米几个点。
+        let finish: V4
+        let rise: Double
+        let fine: Double
+    }
+
     /// 跟屏幕一样大的几张，和一级一级缩小的。
     private struct Sheets {
         let width: Int
         let height: Int
         let back: CloseGPU.Canvas
-        /// 窗外缩小、化开以后的那张：照烟雾、映在塑料壳里。
+        /// 窗外缩小、化开以后的那张：照烟雾。
         let blurs: [CloseGPU.Canvas]
         let mixed: CloseGPU.Canvas
         let object: CloseGPU.Canvas
@@ -66,9 +76,7 @@ final class CloseRenderer {
     private var city: [CloseGPU.Canvas] = []
     private var baked: Outside.Sky?
     private var cigarette: Skins?
-    private var lighter: Skins?
-    /// 单独摆出来看的时候，后头那片虚掉的窗。
-    private var studio: CloseGPU.Canvas?
+    private var lighter: Shell?
 
     // 每一帧重新填的几批
     private var puffs = Sprites(limit: 900)
@@ -168,8 +176,33 @@ final class CloseRenderer {
         return Skins(skin: load(pair.skin), stuff: load(pair.stuff))
     }
 
+    /// 打火机的料子算一遍：pair 是画上去的那一层（底色、花纹、照片、字），wide 是绕机身一圈多少个点。
+    /// 照小样写（close.js 的 bake）。跟下一帧一起交给显卡。
+    func shell(_ shape: LighterShape, _ pair: CloseArt.Pair, wide: Int = 1024) -> Shell {
+        let drawn = skins(pair), size = SIMD2(Lighter.round.f, Lighter.skin.w.f)
+        let high = Int((Double(wide) * Lighter.skin.w / Lighter.round).rounded())
+        func stuff(_ way: Float) -> CloseGPU.Canvas {
+            let sheet = gpu.canvas(Double(wide), Double(high))
+            gpu.screen(StuffShader(uKd: shape.stuff.code.f, uWay: way, uTop: Lighter.skin.y.f, uSz: size,
+                                   uC0: K.linear(shape.base).f, uC1: K.linear(shape.second).f,
+                                   uC2: K.linear(shape.third).f, noi: noise, skin: drawn.skin, mat: drawn.stuff),
+                       to: sheet)
+            return sheet
+        }
+        let color = stuff(0), rest = stuff(1)
+        func relief(_ way: Float) -> any MTLTexture {
+            let sheet = gpu.sheet(wide, high)
+            gpu.screen(ReliefShader(uWay: way, uSz: size, uRes: SIMD2(Float(wide), Float(high)), src: color.texture,
+                                    two: rest.texture), to: sheet)
+            gpu.shrink(sheet)
+            return sheet.texture
+        }
+        return Shell(look: relief(0), rough: relief(1), finish: shape.finish, rise: shape.stuff.rise,
+                     fine: Double(wide) / Lighter.round)
+    }
+
     /// 换上这一套。
-    func wear(cigarette: Skins? = nil, lighter: Skins? = nil) {
+    func wear(cigarette: Skins? = nil, lighter: Shell? = nil) {
         if let cigarette {
             self.cigarette = cigarette
         }
@@ -238,10 +271,10 @@ final class CloseRenderer {
         gpu.strips(WispShader(), strands, order, to: sheets.wisp, .add)
         if frame.hasLighter {
             gpu.clear(sheets.lighter)
-            paintLighter(scene, frame, lighter, blurs[3], sheets.lighter)
+            paintLighter(scene, frame, lighter, sheets.lighter)
         }
         paintCigarette(scene, frame, cigarette, sheets)
-        combine(frame, sheets, haze, scene.kit.lighter.kind.build.fire)
+        combine(frame, sheets, haze)
 
         bits.reset()
         scene.fillBits(&bits)
@@ -522,54 +555,32 @@ final class CloseRenderer {
                               uR: shape.radius.f, src: sheets.object.texture), to: sheets.soft)
     }
 
-    /// 打火机上会动的、照着它的，各类都一样的那些数。
+    /// 打火机这会儿什么姿势、什么光照着它。
     private struct Pose {
         var origin: V3
         var axes: (x: V3, y: V3, z: V3)
+        /// 火在哪、什么颜色、多亮。
         var lamp: V3
         var lampColor: V3
-        var lampPower: Double
+        var lampPower = 0.0
+        /// 窗外的灯；屋里的两块亮板。
         var env: V3
-        /// 屋里从身后来的一点光：不反光的壳靠它看得清。
-        var fill = V3.zero
-        var skin: V4
-        var box: V4
+        var fill: V3
         var lid = 0.0
         var wheel = 0.0
-        var burnt = 0.0
         var time = 0.0
         var scale = 1.0
         /// 一个点在画面上多大。
         var pixel = 1.0
     }
 
-    private func paint<S: CastShader>(_ type: S.Type, _ shape: LighterShape, _ skins: Skins, _ p: Pose,
-                                      to canvas: CloseGPU.Canvas) {
-        gpu.screen(S(uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uFill: p.fill.f,
-                     uL0: K.linear(shape.base).f, uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f,
-                     uSk: p.skin.f, uBx: p.box.f,
-                     uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
-                     uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
-                     skin: skins.skin, mat: skins.stuff), to: canvas, .over)
-    }
-
-    /// 照它是哪一类画。塑料的壳是透的，另外要一张后头虚掉的窗。
-    private func paint(_ shape: LighterShape, _ skins: Skins, _ p: Pose, _ back: CloseGPU.Canvas,
-                       to canvas: CloseGPU.Canvas) {
-        switch shape.kind {
-        case .flip: paint(FlipShader.self, shape, skins, p, to: canvas)
-        case .torch: paint(TorchShader.self, shape, skins, p, to: canvas)
-        case .arc: paint(ArcShader.self, shape, skins, p, to: canvas)
-        case .match: paint(MatchShader.self, shape, skins, p, to: canvas)
-        case .plastic:
-            gpu.screen(PlasticShader(
-                uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uFill: p.fill.f,
-                uL0: K.linear(shape.base).f, uL1: K.linear(shape.cap).f, uL2: K.linear(shape.accent).f,
-                uSk: p.skin.f, uBx: p.box.f,
-                uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f, uT: p.time.f, uWheel: p.wheel.f,
-                uSc: p.scale.f, uPx: p.pixel.f, uBurn: p.burnt.f, uWrap: shape.isWrapped ? 1 : 0, noi: noise,
-                skin: skins.skin, mat: skins.stuff, bgs: back.texture), to: canvas, .over)
-        }
+    private func paint(_ shell: Shell, _ p: Pose, to canvas: CloseGPU.Canvas) {
+        let box = p.lid > 0.01 ? Lighter.openBox : Lighter.shutBox
+        gpu.screen(FlipShader(
+            uO: p.origin.f, uFl: p.lamp.f, uFc: p.lampColor.f, uEnv: p.env.f, uFill: p.fill.f, uSk: Lighter.skin.f,
+            uBx: box.f, uFin: shell.finish.f, uM: Self.matrix(p.axes), uLid: p.lid.f, uFI: p.lampPower.f,
+            uT: p.time.f, uWheel: p.wheel.f, uSc: p.scale.f, uPx: p.pixel.f, uRel: shell.rise.f, uGr: shell.fine.f,
+            noi: noise, skin: shell.look, mat: shell.rough), to: canvas, .over)
     }
 
     /// 三个轴横过来放：着色器里拿它把镜头里的方向换成机身上的方向。
@@ -577,37 +588,28 @@ final class CloseRenderer {
         simd_float3x3(columns: (V3(a.x.x, a.y.x, a.z.x).f, V3(a.x.y, a.y.y, a.z.y).f, V3(a.x.z, a.y.z, a.z.z).f))
     }
 
-    private func paintLighter(_ scene: CloseScene, _ frame: CloseScene.Frame, _ skins: Skins, _ back: CloseGPU.Canvas,
+    private func paintLighter(_ scene: CloseScene, _ frame: CloseScene.Frame, _ shell: Shell,
                               _ canvas: CloseGPU.Canvas) {
-        let shape = scene.kit.lighter, build = shape.kind.build, grip = frame.grip
-        // 照着它的光比外头亮一点，不然只剩一个黑影
-        let env = K.mix(K.mul(outside.light.env, 1.7), V3(3.0, 2.8, 2.75), frame.studio)
-        let p = Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.lamp,
-                     lampColor: frame.lampColor, lampPower: frame.lampPower, env: env, fill: frame.fill,
-                     skin: build.skin, box: build.box, lid: frame.lid, wheel: frame.wheel, burnt: frame.burnt,
-                     time: frame.view.time, scale: grip.big, pixel: Double(canvas.height) / K.height)
-        if shape.kind == .match, grip.box > 0.001 {
-            var side = p
-            side.origin = K.add(grip.boxOrigin, V3(-1.2, 6, 0), 1 - grip.box)
-            side.axes = (grip.boxX, grip.boxY, grip.boxZ)
-            side.box = V4(0, 0, 2.7, 1.9)
-            side.scale = grip.boxBig
-            paint(MatchboxShader.self, shape, skins, side, to: canvas)
-        }
-        paint(shape, skins, p, back, to: canvas)
+        let grip = frame.grip
+        // 窗外的灯照着它，比外头亮一点，不然只剩一个黑影；举起来看的时候换成一间亮着的屋子
+        let env = K.mix(K.mul(outside.light.env, 1.7), V3(2.2, 2.05, 2.0), frame.studio)
+        paint(shell, Pose(origin: grip.origin, axes: (grip.x, grip.y, grip.z), lamp: frame.flamePoint,
+                          lampColor: frame.colors.light, lampPower: frame.fire, env: env, fill: frame.fill,
+                          lid: frame.lid, wheel: frame.wheel, time: frame.view.time, scale: grip.big,
+                          pixel: Double(canvas.height) / K.height), to: canvas)
     }
 
     // MARK: - 合
 
     /// 合到一起：窗外、玻璃上的倒影、远处的烟、细烟、打火机、火、烟、近处的烟。
-    private func combine(_ f: CloseScene.Frame, _ sheets: Sheets, _ haze: CloseGPU.Canvas?, _ fire: Fire) {
+    private func combine(_ f: CloseScene.Frame, _ sheets: Sheets, _ haze: CloseGPU.Canvas?) {
         let light = outside.light
         gpu.screen(MixShader(
             uE: f.ember.f, uTipS: SIMD3(f.smokeRoot.x.f, f.smokeRoot.y.f, 0), uFc: f.colors.light.f, uSm: f.tone.f,
             uSky: light.sky.f, uGl: light.ceiling.f, uT: f.view.time.f, uLt: f.hasLighter ? 1 : 0,
             uRf: (light.reflection * K.mix(0.4, 1, f.closeness)).f, uRb: f.rainbow.f, uTx: sheets.mixed.texel, uFs: f.flame.f, uBend: f.bend.f,
-            uFI: f.shine.f, uFk: Float(fire.rawValue), uFt: f.flameTime.f, uF0: f.colors.outer.f,
-            uF1: f.colors.inner.f, uF2: f.colors.root.f, uAr: f.arcs.f, noi: noise, bg: sheets.back.texture,
+            uFI: f.shine.f, uFt: f.flameTime.f, uF0: f.colors.outer.f,
+            uF1: f.colors.inner.f, uF2: f.colors.root.f, noi: noise, bg: sheets.back.texture,
             bgs: sheets.blurs[3].texture, smk: (haze ?? sheets.soft).texture, wsp: sheets.wisp.texture,
             litr: sheets.lighter.texture, obj: sheets.soft.texture), to: sheets.mixed)
     }
@@ -616,7 +618,7 @@ final class CloseRenderer {
 // MARK: - 单独摆出来看
 
 extension CloseRenderer {
-    /// 单独拿起来看：离多远、偏多少、怎么歪着；盖子开着没有。
+    /// 单独拿起来看：离多远、偏多少、怎么歪着；盖子开几成、火多大。
     struct Look {
         var x = 0.0
         var y = 0.0
@@ -624,40 +626,15 @@ extension CloseRenderer {
         var yaw: Double?
         var pitch: Double?
         var roll = 0.0
-        var isOpen = false
+        var lid = 0.0
+        var fire = 0.0
+        /// 只要正中那一块，放大几倍：离得远、又占得满，看着才不变形。
+        var zoom = 1.0
     }
 
     /// 左上方打一盏灯。
     private static let lamp = V3(-5.5, -6, 3.5)
     private static let lampColor = V3(10.5, 10.2, 10.4)
-
-    /// 后头那片虚掉的窗：晴着、有月亮的晚上。
-    private func paintBehind(to canvas: CloseGPU.Canvas) {
-        var v = Outside.View()
-        v.days = Scenery.clearNight
-        v.width = gpu.width
-        v.time = 3
-        v.blur = 22
-        v.focus = 1
-        v.dim = 0.9
-        outside.look(v)
-        paintCloth(v, window: .zero, to: canvas)
-        paintLamps(v, to: canvas)
-    }
-
-    /// 塑料壳里透出来的那片窗，小小的一张。
-    private func behind() -> CloseGPU.Canvas {
-        if let studio { return studio }
-        let dull = MTLPixelFormat.rg11b10Float, keep = gpu.width
-        gpu.width = 390
-        let whole = gpu.canvas(390, K.height, dull), half = gpu.canvas(195, 422, dull), small = gpu.canvas(98, 211, dull)
-        paintBehind(to: whole)
-        halve(whole, half)
-        halve(half, small)
-        gpu.width = keep
-        studio = small
-        return small
-    }
 
     /// 一根烟拿在手里，画到 canvas 上（透明底）。画面高 844，烟的正中在画面正中。
     private func paint(_ shape: CigaretteShape, _ skins: Skins, _ look: Look, to canvas: CloseGPU.Canvas) {
@@ -676,65 +653,41 @@ extension CloseRenderer {
             mat: skins.stuff), to: canvas)
     }
 
-    /// 一个打火机（火柴是盒子）拿在手里。
-    private func paint(_ shape: LighterShape, _ skins: Skins, _ look: Look, to canvas: CloseGPU.Canvas) {
-        let build = shape.kind.build, isBox = shape.kind == .match
-        let axes = CloseScene.axes(pitch: look.pitch ?? 0.16, yaw: look.yaw ?? -0.42, roll: look.roll)
-        // 合着的盖子不往边上伸：盒子收窄一点，摆在正中
-        let box = look.isOpen && !isBox ? build.box : shape.kind.shut
-        var origin = K.add(V3(look.x, look.y, look.z ?? (isBox ? 13 : 17)), axes.y, -box.y)
-        if !look.isOpen {
-            origin = K.add(origin, axes.x, -box.x)
-        }
-        let p = Pose(origin: origin, axes: axes, lamp: Self.lamp, lampColor: Self.lampColor,
-                     lampPower: shape.kind == .plastic ? 0.22 : 1, env: V3(2.3, 2.15, 2.1), skin: build.skin, box: box,
-                     lid: look.isOpen ? build.lid : 0, pixel: Double(canvas.height) / K.height)
-        if isBox {
-            paint(MatchboxShader.self, shape, skins, p, to: canvas)
-        } else {
-            paint(shape, skins, p, behind(), to: canvas)
-        }
+    /// 一个打火机拿在手里，正着摆在画面正中（close.js 的 still）。
+    private func paint(_ shell: Shell, _ look: Look, to canvas: CloseGPU.Canvas) {
+        let axes = CloseScene.axes(pitch: look.pitch ?? 0.05, yaw: look.yaw ?? -0.18, roll: look.roll)
+        let lid: Double = Lighter.lid * look.lid, box = lid > 0.01 ? Lighter.openBox : Lighter.shutBox
+        var origin = K.add(V3(look.x, look.y, look.z ?? 13), axes.y, -box.y)
+        origin = K.add(origin, axes.x, -box.x)
+        let fire = K.add(K.add(origin, axes.x, Lighter.root.x), axes.y, Lighter.root.y + 1.2)
+        paint(shell, Pose(origin: origin, axes: axes, lamp: fire, lampColor: V3(1, 0.52, 0.20), lampPower: look.fire,
+                          env: V3(2.2, 2.05, 2.0), fill: V3(0.98, 0.98, 1), lid: lid, time: 1.2,
+                          pixel: Double(canvas.height) / K.height), to: canvas)
     }
 
     /// 选款的小样：透明底的一张图。width、height 是多少个点。
     func picture(cigarette shape: CigaretteShape, _ skins: Skins, _ look: Look, width: Int,
                  height: Int) async -> CGImage? {
-        await picture(width, height) { paint(shape, skins, look, to: $0) }
+        await picture(width, height, exposure: 1.9, zoom: look.zoom) { paint(shape, skins, look, to: $0) }
     }
 
-    func picture(lighter shape: LighterShape, _ skins: Skins, _ look: Look, width: Int,
-                 height: Int) async -> CGImage? {
-        await picture(width, height) { paint(shape, skins, look, to: $0) }
+    func picture(lighter shell: Shell, _ look: Look, width: Int, height: Int) async -> CGImage? {
+        await picture(width, height, exposure: 1.36, zoom: look.zoom) { paint(shell, look, to: $0) }
     }
 
     /// 两倍大小画，再收成一张：边上不起锯齿。
-    private func picture(_ width: Int, _ height: Int, _ paint: (CloseGPU.Canvas) -> Void) async -> CGImage? {
+    private func picture(_ width: Int, _ height: Int, exposure: Double, zoom: Double,
+                         _ paint: (CloseGPU.Canvas) -> Void) async -> CGImage? {
         gpu.begin()
         let keep = gpu.width, w = Double(width), h = Double(height)
-        _ = behind()
         gpu.width = K.height * w / h
-        let raw = gpu.canvas(w * 2, h * 2), small = gpu.canvas(w, h, .rgba8Unorm)
+        let raw = gpu.canvas(w * 2 * zoom, h * 2 * zoom), small = gpu.canvas(w, h, .rgba8Unorm)
         paint(raw)
-        gpu.screen(StillShader(uExp: 1.9, src: raw.texture), to: small)
+        gpu.screen(StillShader(uExp: exposure.f, uZm: zoom.f, src: raw.texture), to: small)
         gpu.width = keep
         return await gpu.readLater(small)
     }
 }
-
-/// 几类打火机的着色器要的数都一样（塑料的多一张后头的窗，单独写）。
-private protocol CastShader: CloseScreen {
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>,
-         uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>,
-         uM: simd_float3x3, uLid: Float,
-         uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float,
-         noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture)
-}
-
-extension FlipShader: CastShader {}
-extension TorchShader: CastShader {}
-extension ArcShader: CastShader {}
-extension MatchShader: CastShader {}
-extension MatchboxShader: CastShader {}
 
 /// 交给显卡的都是单精度的。
 private extension Double {

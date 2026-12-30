@@ -227,13 +227,13 @@ struct OwnEditor: View {
     }
 
     @ViewBuilder private func lighterShape(_ shape: LighterShape) -> some View {
-        HStack(spacing: 6) {
-            ForEach(LighterKind.allCases, id: \.self) { kind in
-                ChoiceChip(title: kind.title, isOn: kind == shape.kind) { become(kind) }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+            ForEach(LighterStuff.allCases, id: \.self) { stuff in
+                ChoiceChip(title: stuff.title, isOn: stuff == shape.stuff) { become(stuff) }
             }
         }
-        .frame(height: 40)
-        if shape.kind != .plastic, shape.kind != .match {
+        .padding(.top, 4)
+        if shape.stuff == .plain {
             HStack(spacing: 6) {
                 RowTitle(tr("表面"))
                 ForEach(Finish.allCases, id: \.self) { finish in
@@ -247,14 +247,9 @@ struct OwnEditor: View {
             }
             .frame(height: 40)
         }
-        if shape.kind != .match {
-            ColorRow(title: tr("镶边"), colors: Palette.metals, chosen: shape.trim, allowsNone: true) { color in
-                changeLighter { $0.trim = color }
-            }
-        }
     }
 
-    /// 外壳的表面：亮的金属、磨砂的金属、漆。
+    /// 光面的那一种，表面是什么：亮的金属、磨砂的金属、漆。
     private enum Finish: CaseIterable {
         case shiny, matte, paint
 
@@ -310,31 +305,21 @@ struct OwnEditor: View {
         }
     }
 
+    /// 料子有几样颜色就摆几排；光面的只有一样。
     @ViewBuilder private func lighterColors(_ shape: LighterShape) -> some View {
-        ColorRow(title: shape.kind == .match ? tr("盒子") : tr("外壳"), colors: Palette.all, chosen: shape.base) { color in
+        ColorRow(title: tr("主色"), colors: Palette.all, chosen: shape.base) { color in
             changeLighter { $0.base = color ?? $0.base }
             matchInk()
         }
-        if let part = accentName(shape.kind) {
-            ColorRow(title: part, colors: Palette.all, chosen: shape.accent) { color in
-                changeLighter { $0.accent = color ?? $0.accent }
+        if shape.stuff.colors > 1 {
+            ColorRow(title: tr("配色"), colors: Palette.all, chosen: shape.second) { color in
+                changeLighter { $0.second = color ?? $0.second }
             }
         }
-        if shape.kind == .plastic {
-            ColorRow(title: tr("顶罩"), colors: Palette.metals, chosen: shape.cap) { color in
-                changeLighter { $0.cap = color ?? $0.cap }
+        if shape.stuff.colors > 2 {
+            ColorRow(title: tr("点缀"), colors: Palette.all, chosen: shape.third) { color in
+                changeLighter { $0.third = color ?? $0.third }
             }
-        }
-    }
-
-    /// 能单独换颜色的那个小零件叫什么；翻盖的没有。
-    private func accentName(_ kind: LighterKind) -> String? {
-        switch kind {
-        case .flip: nil
-        case .plastic: tr("压杆")
-        case .torch: tr("按钮")
-        case .arc: tr("灯圈")
-        case .match: tr("火柴头")
         }
     }
 
@@ -343,7 +328,7 @@ struct OwnEditor: View {
     @ViewBuilder private var patternPage: some View {
         let print = thing.print
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-            ForEach(Motif.makeable, id: \.self) { motif in
+            ForEach(motifs, id: \.self) { motif in
                 ChoiceChip(title: motif.title, isOn: print.motif == motif) { thing.print.motif = motif }
             }
         }
@@ -354,6 +339,14 @@ struct OwnEditor: View {
             }
             foil
         }
+    }
+
+    /// 能印的几种花纹。渐变是整个底色在变，只有光面的打火机才看得见。
+    private var motifs: [Motif] {
+        if case .lighter(let made) = thing, made.shape.stuff != .plain {
+            return Motif.allCases.filter { $0 != .fade }
+        }
+        return Motif.allCases
     }
 
     @ViewBuilder private var textPage: some View {
@@ -385,7 +378,18 @@ struct OwnEditor: View {
                 choseInk = true
             }
             foil
+        } else {
+            Text(isCigarette ? tr("印在滤嘴和烟草相接的那一圈，横着排，像真的烟上印牌子的地方。") : tr("印在机身的正面。"))
+                .font(.system(size: 13))
+                .foregroundStyle(Ink.soft.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
         }
+    }
+
+    private var isCigarette: Bool {
+        if case .cigarette = thing { return true }
+        return false
     }
 
     /// 花纹和字是不是烫上去的金属。
@@ -480,17 +484,18 @@ struct OwnEditor: View {
         matchInk()
     }
 
-    /// 换一类打火机：外壳的颜色、印的东西留着，零件用那一类平常的。
-    private func become(_ kind: LighterKind) {
+    /// 换一种料子：颜色用这种料子平常的，印的东西留着。
+    private func become(_ stuff: LighterStuff) {
         changeLighter {
-            guard $0.kind != kind else { return }
-            let usual = kind.skins[0].shape
-            $0.kind = kind
-            $0.accent = usual.accent
-            $0.cap = usual.cap
-            $0.metal = usual.metal
-            $0.matte = 0
+            guard $0.stuff != stuff else { return }
+            var usual = LighterSkin.allCases.map(\.shape).first { $0.stuff == stuff } ?? LighterShape()
+            usual.print = $0.print
+            if stuff != .plain, usual.print.motif == .fade {
+                usual.print.motif = .plain
+            }
+            $0 = usual
         }
+        matchInk()
     }
 
     private func write(_ text: String) {

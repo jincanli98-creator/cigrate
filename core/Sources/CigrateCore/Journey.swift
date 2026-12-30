@@ -51,6 +51,56 @@ struct Trip: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// 自己填「多久到」：跟厨房里的定时器一样，数字从右边一个一个推进来，后两位是分钟，前头是小时。
+/// 按 2、3、5 是 2 小时 35 分，按 4、5 是 45 分；分钟那两位能按到 99，按 9、0 就是一个半小时。
+struct TimeEntry: Equatable, Sendable {
+    /// 能填多久（分钟）：最短一分钟，最长一整天。
+    static let range = 1...1440
+    /// 最多按几个数字。
+    private static let longest = 4
+
+    private var digits: [Int]
+    /// 还没按过：摆着的是原来的时间，再按就是重新填，不接在它后面。
+    private(set) var isFresh = true
+
+    init(minutes: Int) {
+        let all = minutes / 60 * 100 + minutes % 60
+        digits = all > 0 ? String(all).compactMap(\.wholeNumberValue) : []
+    }
+
+    private var number: Int {
+        digits.reduce(0) { $0 * 10 + $1 }
+    }
+
+    var hours: Int { number / 100 }
+    var minutes: Int { number % 100 }
+
+    /// 一共多少分钟。
+    var total: Int { hours * 60 + minutes }
+
+    var isValid: Bool { Self.range.contains(total) }
+
+    mutating func press(_ digit: Int) {
+        if isFresh {
+            digits = []
+            isFresh = false
+        }
+        // 前头的 0 不算；满四个就不再往里推
+        guard digits.count < Self.longest, digit > 0 || !digits.isEmpty else { return }
+        digits.append(digit)
+    }
+
+    /// 退掉末了那一个；还没按过的，整个清掉。
+    mutating func erase() {
+        if isFresh {
+            digits = []
+            isFresh = false
+        } else if !digits.isEmpty {
+            digits.removeLast()
+        }
+    }
+}
+
 /// 窗外现在是什么样：在哪、什么天色、城里的窗亮了几成、下没下雨、这一程走了多远。
 /// 都是从记录里算出来的：窗边看出去的是 Journal.scenery（天色总是有月亮的夜里），
 /// 记录页、小组件上那座城是 Journal.skyline（天色跟着少抽了几成走）。画法照它变（Outside、CityPicture）。
