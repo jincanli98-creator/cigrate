@@ -17,7 +17,7 @@ DEPLOYMENT_TARGET = "17.0"
 LANGUAGES = ["en", "zh-Hans"]
 
 APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift", "Theme.swift", "Haptics.swift", "Sounds.swift",
-             "Flashlight.swift", "Breath.swift", "Motion.swift", "Store.swift", "Photos.swift", "Money.swift",
+             "Flashlight.swift", "Motion.swift", "Store.swift", "Photos.swift", "Money.swift",
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "Guide.swift", "StageStyle.swift", "StageControls.swift",
              "TripSheet.swift", "LoadoutPanel.swift", "OwnEditor.swift", "Thumbs.swift",
              "CloseModel.swift", "CloseView.swift", "CloseGPU.swift", "CloseArt.swift", "CloseRenderer.swift",
@@ -33,7 +33,7 @@ assert set(SHARED_FILES) <= set(APP_FILES)
 # 数值和记录的逻辑（core/，Swift 包）：源码直接编进 App，不走 SPM
 CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift", "Noise.swift", "AirGrid.swift", "WispSheet.swift",
               "MouthSmoke.swift", "WetGlass.swift", "Storm.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
-              "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "BlowGauge.swift", "SoundSynth.swift",
+              "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "SoundSynth.swift",
               "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
               "Backup.swift", "WidgetDigest.swift"]
 # 窗外那座城的几张底图（怎么来的见 prototype/close/city.html）：记录页和小组件上都有它。App 里一份大的（app/），

@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// 「窗边」这一页的脑子：手里拿着 core 的 CloseScene（一根烟从打火到城里亮起一扇窗的整套状态），一帧一帧往前走，
-/// 把声音、震动、闪光灯、麦克风、手机的动静接上，再叫 CloseRenderer 画出来。
+/// 把声音、震动、闪光灯、手机的动静接上，再叫 CloseRenderer 画出来。
 /// 界面上要跟着变的（哪一行字、「掐灭」露不露）只在变了的时候才改，SwiftUI 不用跟着一帧一帧重画。
 @MainActor
 @Observable
@@ -58,8 +58,6 @@ final class CloseModel {
     /// 这台手机画不出这个画面（碰不上，留一条退路）。
     private(set) var isBroken = false
     private(set) var ending: Ending?
-    /// 麦克风的权限给没给（没问过的话，画面上有「用嘴吹」）。
-    private(set) var micAccess = Breath.Access.unknown
     /// 现在几点：在路上的时候一秒换一次。「离到站」拿它去减。
     private(set) var now = Date.now
     /// 举着的东西点着没有（选款的面板开着的时候）。
@@ -122,15 +120,17 @@ final class CloseModel {
     @ObservationIgnored private var demo: [(at: Double, act: Act)] = []
     @ObservationIgnored private var demoClock = 0.0
 
-    /// 麦克风的读数（分贝）从多响算在吹、多响算吹到头；甩多猛（g）算甩。
-    /// 都是估的，还没在真机上对过：设置最底下「测试版」里有读数，照着调。
-    static let blowFloor = -34.0
-    static let blowCeiling = -12.0
+    /// 甩多猛（重力的几倍）算甩。估的：设置最底下「测试版」里有读数，照着调。
     static let flickForce = 1.8
 
-    /// 上一回在「窗边」的时候，显卡画一帧用了几秒；画了几成清楚（手机吃不消就少画几个点）。设置里「读数」那一页看。
+    /// 上一回在「窗边」的时候，显卡画一帧用了几秒、最慢的一帧几秒、一秒画出来几张；画了几成清楚（手机吃不消就少画几个点）。
+    /// 设置里「读数」那一页看。
     private(set) static var lastCost = 0.0
+    private(set) static var lastSlowest = 0.0
+    private(set) static var lastRate = 0.0
     private(set) static var lastClarity = 1.0
+    /// 数一秒里画了几张：从什么时候数起、数到几了。
+    @ObservationIgnored private var counted = (since: 0.0, frames: 0)
 
     /// 一阵烟瘾按多久算（秒）；点着以后多久先说一句。
     private static let craving = 180.0
@@ -151,9 +151,7 @@ extension CloseModel {
         hushForTravel()
         if starting == nil {
             if PreviewScreen.requested == nil {
-                // 要听吹气的话先把麦克风开了（声音会话跟着定下来），再备声音：免得声音的引擎搭两遍。
                 // 声音先备好，免得第一声响的时候卡一下
-                Breath.start()
                 Sounds.warmUp()
             }
             starting = Task { await start() }
@@ -170,7 +168,7 @@ extension CloseModel {
         pause()
     }
 
-    /// 退到后台、锁屏：麦克风和传感器都停；回来了再开。
+    /// 退到后台、锁屏：传感器停；回来了再开。
     func turn(active: Bool) {
         isActive = active
         guard isShowing else { return }
@@ -185,15 +183,11 @@ extension CloseModel {
         }
     }
 
-    /// 出发了、到站了：窗外换了，安静的玩法跟着开关。
+    /// 出发了、到站了：窗外换了，手机的喇叭跟着关上、打开。
     func moved() {
         guard let store else { return }
         rest()
         hushForTravel()
-        if store.isOnTrip {
-            // 麦克风彻底关掉：声音会话换回跟着静音开关走的那一种
-            Breath.stop(forGood: true)
-        }
         refresh()
         if isShowing, isActive {
             wake()
@@ -236,19 +230,16 @@ extension CloseModel {
         openUp()
     }
 
-    /// 开始听吹气、留意手机有没有被甩、有没有贴到嘴边。
+    /// 开始留意手机有没有被甩、歪了多少、有没有贴到嘴边。
     private func wake() {
         guard PreviewScreen.requested == nil else { return }
-        micAccess = Breath.access
-        Breath.start()
         Motion.start()
     }
 
-    /// 这一页看不见了：麦克风、传感器都停下，一直响着的声音也停。
+    /// 这一页看不见了：传感器停下，一直响着的声音也停。
     private func rest() {
         scene.lips(near: false)
         scene.touchEnded(isCancelled: true)
-        Breath.stop()
         Motion.stop()
         hush()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -266,23 +257,10 @@ extension CloseModel {
         canvas?.settle(cost: Self.lastCost)
     }
 
-    /// 真的在路上（走着一程）旁边坐着人：手机的喇叭不出声，不听吹气，不看甩动和距离传感器，不闪闪光灯。
+    /// 真的在路上（走着一程）旁边坐着人：手机的喇叭不出声，戴着耳机才有声音。别的都照常
+    /// （早先闪光灯、甩一下、贴到嘴边在路上也关着：2026-12-30 用户在飞机上那一程里点火，发现闪光灯不闪，以为坏了）。
     private func hushForTravel() {
-        let quiet = store?.isOnTrip ?? false
-        Sounds.isQuiet = quiet
-        Breath.isQuiet = quiet
-        Motion.isQuiet = quiet
-        Flashlight.isQuiet = quiet
-    }
-
-    /// 问麦克风的权限，给了马上开始听。
-    func askToListen() {
-        Task {
-            if await Breath.ask() {
-                Breath.start()
-            }
-            micAccess = Breath.access
-        }
+        Sounds.isQuiet = store?.isOnTrip ?? false
     }
 
     /// 屏幕的长宽变了（大小不一样的手机）：画面一律高 844，宽跟着比例走。
@@ -443,14 +421,30 @@ extension CloseModel {
         renderer.draw(scene, seconds: isFrozen ? 0 : scene.frameSeconds, to: drawable.texture)
         renderer.gpu.end(presenting: drawable)
         scene.spot = renderer.outside.spot
+        keepCount(now, cost: renderer.gpu.cost)
         // 手机吃不消了：少画几个点
-        Self.lastCost = renderer.gpu.cost
         Self.lastClarity = canvas.clarity
         slowFor = renderer.gpu.cost > 0.014 ? slowFor + min(elapsed, 0.1) : 0
         if slowFor > 1.2 {
             slowFor = 0
             renderer.gpu.forgetCost()
             canvas.thin()
+        }
+    }
+
+    /// 记几个数给「读数」那一页看：画一帧多久、最慢的一帧、一秒几张。停过一回（切走、锁屏）的重新数。
+    private func keepCount(_ now: Double, cost: Double) {
+        Self.lastCost = cost
+        if counted.since == 0 || now - counted.since > 3 {
+            counted = (now, 0)
+            Self.lastSlowest = 0
+            return
+        }
+        Self.lastSlowest = max(Self.lastSlowest, cost)
+        counted.frames += 1
+        if now - counted.since >= 1 {
+            Self.lastRate = Double(counted.frames) / (now - counted.since)
+            counted = (now, 0)
         }
     }
 
@@ -469,20 +463,15 @@ extension CloseModel {
     private func step(_ elapsed: Double) {
         guard elapsed > 0, !isFrozen, scene.phase != .closed else { return }
         let seconds = min(elapsed, 0.1)
-        listen(seconds)
+        feel()
         play(seconds)
         scene.advance(seconds)
         react(seconds)
         show()
     }
 
-    /// 身体的动作：对着手机吹气有多使劲、手机是不是被甩了一下、手机拿歪了多少。
-    private func listen(_ seconds: Double) {
-        let isHeld = scene.stand != nil
-        scene.listensForBlow = Breath.isListening && !isHeld
-        let strength = Breath.strength(floor: Self.blowFloor, ceiling: Self.blowCeiling, seconds: seconds,
-                                       deaf: scene.isDeafToBlow || isHeld)
-        scene.blow = isHeld ? 0 : strength
+    /// 身体的动作：手机是不是被甩了一下、手机拿歪了多少。
+    private func feel() {
         if Motion.takeFlick(force: Self.flickForce) {
             scene.shake()
         }
@@ -515,8 +504,6 @@ extension CloseModel {
             }
         }
         for event in events {
-            // 含着一口、在听吹气的时候不打雷：麦克风会把喇叭里的雷当成人在吹
-            if scene.isHolding, event == .thunder || event == .crack { continue }
             Haptics.play(event, force: scene.exhaleForce)
             Sounds.play(event, exhale: scene.exhaleDuration, force: scene.exhaleForce)
             Flashlight.play(event)
@@ -531,8 +518,8 @@ extension CloseModel {
             default: break
             }
         }
-        // 天台上来了一阵大风。含着那一口、在听吹气的时候不出声：麦克风会把喇叭里的风当成人在吹
-        Sounds.gust(level: scene.isHolding ? 0 : scene.draft.gust)
+        // 楼缝里来了一阵大风
+        Sounds.gust(level: scene.draft.gust)
         // 烟丝烧着的噼啪声：火苗烤着烟头、快着的时候，吸的时候零星地响；没人吸、烟头自己亮起来的那一口也有
         let isCatching = scene.isToasting && scene.catching > 0.2
         let crackles: Double = isCatching ? 9 : (scene.isDrawing ? 14 : (scene.isPhantomPuff ? 11 : 0))
@@ -571,7 +558,6 @@ extension CloseModel {
             switch event {
             case .cigLit: done.insert(.wheel)
             case .ash: done.insert(.ash)
-            case .blow: done.insert(.blow)
             case .capsule: done.insert(.capsule)
             default: break
             }
@@ -613,9 +599,8 @@ extension CloseModel {
         }
         if !hasArrived, now.time >= kind.delay(from: scene.seat) {
             hasArrived = true
-            // 路上的那几样到跟前的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当），雪橇是远远的一串铃铛。
-            // 含着那一口、在听吹气的时候不震：麦克风会把震动当成吹气
-            if kind.isFelt, !scene.isHolding {
+            // 路上的那几样到跟前的时候手上有一阵（对面来车的轰隆、进隧道的闷响、过桥的咣当），雪橇是远远的一串铃铛
+            if kind.isFelt {
                 Haptics.arrival(kind)
                 Sounds.sighting(kind, isTapped: false)
             }
@@ -624,9 +609,7 @@ extension CloseModel {
         }
         if scene.isReacting, !wasReacting {
             reactionUntil = scene.time + kind.reactionSeconds + 1.2
-            if !scene.isHolding {
-                Haptics.sighting(kind)
-            }
+            Haptics.sighting(kind)
             Sounds.sighting(kind, isTapped: true)
         }
         wasReacting = scene.isReacting
@@ -704,9 +687,6 @@ extension CloseModel {
             return .view(scene.place, scene.seat)
         }
         let hint = scene.hint
-        if hint == .blow || hint == .tap {
-            return .hint(hint)
-        }
         if let kind = scene.happening?.kind {
             if scene.time < reactionUntil { return .reaction(kind) }
             if scene.blackout > 0.95 { return .dark }
@@ -725,7 +705,7 @@ extension CloseModel {
         guard scene.phase == .smoking else { return .none }
         if let tip, scene.time < tipUntil { return .tip(tip) }
         if scene.time < cravingUntil { return .craving(isPast: cravingLines > 1) }
-        guard !scene.isTouched, !scene.isExhaling, !scene.isHolding else { return .none }
+        guard !scene.isTouched, !scene.isExhaling else { return .none }
         let time = scene.smokingSeconds
         /// 下一句「一阵烟瘾……」该在什么时候说。
         let due = cravingLines == 0 ? Self.cravingFirst : Self.craving

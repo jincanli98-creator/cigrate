@@ -87,7 +87,7 @@
   const TIP = [-44, 346, 24.6], ACROSS = norm([-.53, -.83, -.10]), DEEP = 24.9, LOW = .62;
   const STAND = [-26, 556, .82, .02], LT = KIT.LIGHTER;
   const S = {}; let wins = 0;   // 亮了几扇窗
-  const P = { power: 1, spread: 1, dense: 1, life: 1 };   // 这一口怎么吐的，都是平常的几倍（App 里对着手机吹有轻有重，见 CloseScene 的 Plume；网页上一直是 1）
+  const P = { power: 1, spread: 1, dense: 1, life: 1 };   // 这一口怎么吐的，都是平常的几倍（App 里松手往上一划是使劲吐，见 CloseScene 的 Plume；网页上一直是 1）
   function fresh(first) {
     Object.assign(S, { mode: first ? 'door' : 'wait', t: 0, press: false, stir: false, held: 0, auto: 0, hold: null, down: false, on: '', at: STAND.slice(0, 2), fuse: 0, move: [0, 0], near: 0, sway: 0, miss: 0, missed: false, begun: false, popped: false, pop: 0, veil: first ? 1 : S.veil || 0, pose: 1, poseV: 0, show: first ? -.5 : -.2, focus: first ? 1 : 0, light: first ? .10 : 1, lt: 0, lid: 0, lidV: 0, lidTo: 0, flame: 0, flameTo: 0, flare: 0, age: 0, wheel: 0, wheelTo: 0, catch: 0, lit: false, burn: 0, ash: .02, heat: 0, draw: 0, inh: 0, puffs: 0, exh: 0, exhT: 0, exhS: 0, jerk: 0, gone: 0, bend: 0, wins0: wins, where: pick.place }, first ? { zoom: 1, zx: 0, zy: 430, pan: 0, lean: [0, 0] } : {});
   }
@@ -195,10 +195,11 @@
   function down(x = 0, y = 300, auto = false) {
     snd.wake(); if (S.mode === 'door') return;
     if (S.mode === 'end' && S.t > 5) { fresh(false); return; }
-    if (S.mode === 'wait') { if (auto) { if (!S.auto) S.auto = 1e-3; } else { const on = what(x, y); if (on) grab(on, x, y); else S.on = 'glass'; } return; }
-    S.down = true; if (S.near < .93) return;   // 烟还没拿到跟前：先记着，到了就吸
+    if (S.mode === 'wait') { if (auto) { if (!S.auto) S.auto = 1e-3; } else { const on = what(x, y); if (on) grab(on, x, y); else { S.on = 'glass'; dab(x, y); } } return; }
+    S.down = true; dab(x, y); if (S.near < .93) return;   // 烟还没拿到跟前：先记着，到了就吸
     draw1();
   }
+  const dab = (x, y) => { if (S.where === 'sea') SC.stirSea(x, y, 0, 8); };   // 海水一碰就亮
   function draw1() { if (S.burn > kit.c.len * .5 && S.exh > 0) return; S.press = true; S.held = 0; S.stir = false; if (pd) { pd.x0 = pd.x; pd.y0 = pd.y; } if (S.exh > 0) S.exh = Math.min(S.exh, Math.max(S.exhT, 0) + .12); }
   function up() {
     snd.wake(); S.down = false; if (S.mode === 'door') { S.mode = 'wait'; S.t = 0; return; }
@@ -301,7 +302,7 @@
     if (S.lit && S.mode !== 'end') air.push(e[0], e[1] - 14, 20, 0, -34 * dt * 10, 0);
     if (S.flame > .1) { const l = scr(lighterPose().wick); air.push(l[0], l[1] - 52, 32, 0, -300 * dt * S.flame, 0); }
     if (S.draw > .2) air.push(e[0], e[1] - 20, 46, 0, 240 * dt * S.draw, 0);
-    for (const [x, y, dx, dy] of stirs) { if (S.draw < .1) air.push(x, y, 34, dx * 9, dy * 9, 0); if (SC.isWet(S.where, pick.sc)) SC.pane.rub(x - dx, y - dy, x, y); } stirs.length = 0;
+    for (const [x, y, dx, dy] of stirs) { if (S.draw < .1) air.push(x, y, 34, dx * 9, dy * 9, 0); if (SC.isWet(S.where, pick.sc)) SC.pane.rub(x - dx, y - dy, x, y); if (S.where === 'sea') SC.stirSea(x, y, dx, dy); } stirs.length = 0;
     air.push(Math.sin(T * .21) * 120, 260 + Math.sin(T * .17) * 180, 190, Math.sin(T * .29 + 1) * 13 * dt, 0, 0);
     air.step(dt); mouth.step(dt, S.puff * kit.c.puff * P.dense, ((330 + 520 * S.exhS) * P.power - 330) / 520, P.spread, 1, 0, P.life);
     const cold = S.lit ? clamp(S.heat / .4) : 0;

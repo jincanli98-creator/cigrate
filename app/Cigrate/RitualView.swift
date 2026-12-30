@@ -5,7 +5,7 @@ import UIKit
 /// 点着以后打火机收走，烟落下来、拿到嘴边：屏幕底边就是嘴，按住吸，松手吐，点一下弹灰，划过去搅烟，越抽越短；
 /// 抽完烟收下去，在哪抽的就在哪收尾：镜头推到城里（在别处是看向远处），一扇窗为这一次亮起来，
 /// 再轻轻问一句「现在还想抽吗」，记一次忍住了。
-/// 也可以用身体来抽：吸完对着手机吹气把烟吐出来（Breath，要麦克风），手机顶部贴近嘴边就是吸、甩一下弹烟灰（Motion）。
+/// 也可以用身体来抽：手机顶部贴近嘴边就是吸，甩一下弹烟灰（Motion）。
 ///
 /// 画面在 CloseRenderer（Metal），一根烟的状态在 core 的 CloseScene，接到一起在 CloseModel；
 /// 这里只有画面上面的那点字：一行会淡掉的话，四个角上的小字，抽完的卡片，选款的面板。
@@ -211,10 +211,8 @@ struct RitualView: View {
         case .again: tr("没打着，再搓一下")
         case .bring: tr("把火苗拖到烟头下面")
         case .toast: tr("再烤一会儿")
-        case .draw: Breath.isListening ? tr("按住吸，松手，再吹出来") : tr("按住吸，松手吐")
+        case .draw: tr("按住吸，松手吐")
         case .ash: tr("点一下，弹灰")
-        case .blow: tr("对着手机吹，把烟吐出来")
-        case .tap: tr("没听到。再吹一口，或者点一下")
         }
     }
 
@@ -325,10 +323,9 @@ struct RitualView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 点着以后，底下两个角：左边「掐灭」，右边「烟圈」（麦克风还没问过的，上面多一个「用嘴吹」）。按着的时候都淡掉。
+    /// 点着以后，底下两个角：左边「掐灭」，右边「烟圈」。按着的时候都淡掉。
     private func bottom(_ screen: Screen) -> some View {
         let isIdle = model.phase == .smoking && !model.isTouched
-        let asksForMic = isIdle && model.micAccess == .unknown && Breath.isWanted && !store.isOnTrip
         return HStack(alignment: .bottom, spacing: 0) {
             corner(tr("掐灭"), isOut: isIdle && model.canStub) { model.stub() }
             Spacer(minLength: 0)
@@ -339,10 +336,7 @@ struct RitualView: View {
                     .frame(maxWidth: 150)
                 Spacer(minLength: 0)
             }
-            VStack(alignment: .trailing, spacing: 0) {
-                corner(tr("用嘴吹"), isOut: asksForMic) { model.askToListen() }
-                corner(tr("烟圈"), isOut: isIdle && model.canRing) { model.ring() }
-            }
+            corner(tr("烟圈"), isOut: isIdle && model.canRing) { model.ring() }
         }
         .padding(.horizontal, 10)
         .padding(.bottom, showsTabs ? screen.tabs + 8 : max(screen.bottom - 12, 12))

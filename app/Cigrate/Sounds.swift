@@ -4,13 +4,12 @@ import AVFoundation
 /// （照原型合成的，正式版换成录音时只用换那边）；这里只管放：一个 AVAudioEngine，几个播放器轮着放短的声音，
 /// 另一个循环放吸气的气流声，再一个循环放场景的环境声（雨、海浪、夜里的城市），最后一个循环放窗边一阵一阵的大风（gust）。
 /// 设置里可以关。跟着手机的静音开关走，也不打断正在放的音乐（.ambient）。云端截图时不出声。
-/// 开着「对着手机吹气」的时候要用麦克风，会话得换成能录音的那一种（setRecording），那一种不跟静音开关走。
 @MainActor
 enum Sounds {
     /// 现成的短声音。吐气的那一声长短不定，每次现做；噼啪声有好几种，另外放。
     private enum Clip: Hashable {
         case lidOpen, lidClose, strike, ignite, ash, stub, ring, capsule
-        // 火被吹灭了
+        // 火灭了
         case snuff
         // 圣诞那几天的雪橇：点中了的一串铃铛、远远飞来的那一串
         case bells, farBells
@@ -81,8 +80,6 @@ enum Sounds {
     /// 做好的环境声；正在后台做的是哪一个。
     private static var ambientLoops: [Backdrop: AVAudioPCMBuffer] = [:]
     private static var ambientMaking: Backdrop?
-    /// 麦克风开着（在听吹气）：会话要用能录音的那一种。
-    private static var records = false
     /// 上一次叫引擎开起来是什么时候。
     private static var startedAt = 0.0
     /// 搭不起来（没有能出声的设备）：以后不再试。
@@ -139,9 +136,8 @@ enum Sounds {
         case .bump: start(.bump)
         case .thunder: start(.thunder)
         case .crack: start(.crack)
-        // 烟点着、开始吸、吸满、亮了一扇窗：这几下只有震动。吸气的气流声是 breathe 管的。
-        // 对着手机吹气：吹气的声音是真的，不用再放。「不对劲」不出声（打火机自己开合的那两声是盖子的）
-        case .cigLit, .inhale, .full, .blow, .oddity, .window: break
+        // 烟点着、开始吸、吸满、亮了一扇窗：这几下只有震动。吸气的气流声是 breathe 管的。「不对劲」不出声
+        case .cigLit, .inhale, .full, .oddity, .window: break
         }
     }
 
@@ -178,7 +174,6 @@ enum Sounds {
     }
 
     /// 每一帧调一次：这个地方正来着一阵大风（level 是多猛，0...1，见 Draft.gust），风声跟着它起来、落下去。
-    /// 含着那一口、在听吹气的时候传 0：别让麦克风把喇叭里的风当成人在吹。
     static func gust(level: Double) {
         // 不是一下子就掐断：手一松、刚好在刮大风的话会「啪」一声
         gustLevel += (min(1, max(0, level)) - gustLevel) * 0.2
@@ -262,54 +257,15 @@ enum Sounds {
         if ambientMaking == place {
             ambientMaking = nil
         }
-        // 这一会儿引擎可能重搭过（换了会话）：照现在的格式装
         if let made = buffer(samples, boost: 1) {
             ambientLoops[place] = made
         }
     }
 
-    /// 换一种声音会话：听吹气要用能录音的（Breath 开麦克风以前先调这个），不听就用平常的。
-    /// 换了以后引擎要重搭，下次出声的时候自己会搭起来。
-    static func setRecording(_ on: Bool) {
-        guard on != records else { return }
-        records = on
-        if let running = engine {
-            running.stop()
-        }
-        engine = nil
-        format = nil
-        voices = []
-        clips = [:]
-        crackles = []
-        breath = nil
-        breathLoop = nil
-        isBreathing = false
-        breathLevel = 0
-        ambient = nil
-        ambientPlaying = nil
-        ambientLevel = 0
-        ambientLoops = [:]
-        gustPlayer = nil
-        gustLoop = nil
-        isGusting = false
-        isBroken = false
-        // 新搭的引擎马上开，不用等那一秒
-        startedAt = 0
-        useSession()
-    }
-
-    /// 照现在要不要录音，把声音会话定下来。
+    /// 把声音会话定下来：跟着手机的静音开关走，别人正在放的音乐不打断。
     private static func useSession() {
         let session = AVAudioSession.sharedInstance()
-        if records {
-            // 能录音的会话：声音默认从听筒出，要它从喇叭出；蓝牙耳机照常用；别人正在放的音乐不打断。
-            // 录音的时候系统默认把震动关掉，要说明照常震。
-            try? session.setCategory(.playAndRecord, mode: .default,
-                                     options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
-            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
-        } else {
-            try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        }
+        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
     }
 

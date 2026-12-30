@@ -28,9 +28,7 @@ enum AppSettings {
     /// 云端截图时也可以当启动参数传，比如「-trainSeat front」「-planeSeat below」。
     static let trainSeat = "trainSeat"
     static let planeSeat = "planeSeat"
-    /// 用身体来抽的三样开没开（Bool）：对着手机吹气把烟吐出来（要麦克风）、手机贴近嘴边就吸、甩一下弹烟灰。
-    /// 没设过算开着。
-    static let blow = "blow"
+    /// 用身体来抽的两样开没开（Bool）：手机贴近嘴边就吸、甩一下弹烟灰。没设过算开着。
     static let lips = "lips"
     static let flick = "flick"
     /// 手机拿歪了，火苗、烟、烟灰还照真的重力走（Bool）。没设过算开着。
@@ -47,7 +45,7 @@ enum AppSettings {
     /// 看过开头那一页没有（Bool）。
     static let welcomed = "welcomed"
     /// 第一次用的引导里，哪几步已经做成过了（Lesson 的 rawValue，逗号隔开），做成过的不再说。
-    /// 云端截图时也可以当启动参数传，比如「-learned wheel,draw,ash,blow,capsule」是一步都不说。
+    /// 云端截图时也可以当启动参数传，比如「-learned wheel,draw,ash,capsule」是一步都不说。
     static let learned = "learned"
     /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
     static let tips = "tips"
@@ -130,7 +128,7 @@ enum PreviewScreen: String {
     /// 「设置」里只有测试版有的那一页「下一根出哪样」。再加「-nextOddity lateFlame」是挑好了一样的样子。
     /// （「-previewScreen smoking -nextOddity strangeFlame」是自己演示的那一根里真的出这一样。）
     case oddityPicker
-    /// 「设置」里只有测试版有的那一页「读数」（模拟器里没有麦克风、加速度，几个数都是一道横线）。
+    /// 「设置」里只有测试版有的那一页「读数」（模拟器里没有传感器，照样摆几个示例的数）。
     case readings
 
     static let requested: PreviewScreen? = {

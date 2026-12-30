@@ -411,6 +411,40 @@ extension Journal {
     func month(containing date: Date, now: Date, calendar: Calendar = .current) -> [DayRecord] {
         guard let start = calendar.date(from: calendar.dateComponents([.year, .month], from: date)),
               let end = calendar.date(byAdding: .month, value: 1, to: start) else { return [] }
+        return days(from: start, to: end, now: now, calendar: calendar)
+    }
+
+    /// date 所在的那一年，一个月一份，从一月排到十二月（月历点开标题看的那一页）。每一份跟 month(containing:) 给的一样。
+    func year(containing date: Date, now: Date, calendar: Calendar = .current) -> [[DayRecord]] {
+        guard let start = calendar.date(from: calendar.dateComponents([.year], from: date)),
+              let end = calendar.date(byAdding: .year, value: 1, to: start) else { return [] }
+        var months: [[DayRecord]] = []
+        var last = 0
+        for day in days(from: start, to: end, now: now, calendar: calendar) {
+            let month = calendar.component(.month, from: day.date)
+            if month != last {
+                months.append([])
+                last = month
+            }
+            months[months.count - 1].append(day)
+        }
+        return months
+    }
+
+    /// 月历能翻到哪：最早是开始用的那一年的一月，最晚是今年十二月（今天就在十二月的话，到明年一月）。都是那个月的 1 号零点。
+    /// 早先只能翻到开始用的那个月：刚装上的人两个箭头都是灰的，看着像不能换月份。
+    func monthSpan(now: Date, calendar: Calendar = .current) -> ClosedRange<Date> {
+        let from = min(startDate, now)
+        let first = calendar.date(from: calendar.dateComponents([.year], from: from)) ?? from
+        let this = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+        let next = calendar.date(byAdding: .month, value: 1, to: this) ?? now
+        var december = calendar.dateComponents([.year], from: now)
+        december.month = 12
+        return first...max(first, next, calendar.date(from: december) ?? next)
+    }
+
+    /// 从 start 那天到 end 前一天，一天一份。
+    private func days(from start: Date, to end: Date, now: Date, calendar: Calendar) -> [DayRecord] {
         let today = calendar.startOfDay(for: now)
         let first = calendar.startOfDay(for: startDate)
         var records: [DayRecord] = []
@@ -421,10 +455,19 @@ extension Journal {
             day = next
         }
         let starts = records.map(\.date)
-        // 那一刻落在第几格：最后一个零点不晚于它的那一天
+        // 那一刻落在第几格：最后一个零点不晚于它的那一天（对半找，一年里记了几千根也快）
         func slot(_ moment: Date) -> Int? {
-            guard moment >= start, moment < end else { return nil }
-            return starts.lastIndex { $0 <= moment }
+            guard moment >= start, moment < end, !starts.isEmpty else { return nil }
+            var low = 0, high = starts.count
+            while high - low > 1 {
+                let middle = (low + high) / 2
+                if starts[middle] <= moment {
+                    low = middle
+                } else {
+                    high = middle
+                }
+            }
+            return low
         }
         for smoke in virtualSmokes {
             if let index = slot(smoke.date) {

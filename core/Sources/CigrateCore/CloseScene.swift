@@ -9,9 +9,10 @@ import Foundation
 ///
 /// 照小样写（prototype/close/close.js 的 S、step、what、grab、drag、strike、drop、up、flick、finish）：算法和数字一样，
 /// 改一边要改另一边。
-/// 小样里没有、只在这边的：对着手机吹气（mouthful）、松手往上一划（Exhale.push）、每个地方自己的风（draft）、
+/// 小样里没有、只在这边的：松手往上一划（Exhale.push）、每个地方自己的风（draft）、
 /// 手机拿歪了（tilt）、贴在嘴边（Press.lips）、「不对劲」（oddities）、照编号排好的见闻、
-/// 火苗吹得灭、着着火放在一边没人管会自己灭。
+/// 着着火放在一边没人管会自己灭。
+/// （早先还能对着手机吹气把烟吐出来，要麦克风；2026-12-30 用户说每一版都没试成功，整个拿掉了。）
 /// 这些都关着的时候，算出来的跟小样一样。
 /// 这里只算数，不碰界面：这一帧画什么在 CloseScene+Picture，画在 App 的 CloseRenderer；
 /// 该震、该响、该闪的时刻由界面拿 takeEvents() 的结果去放。
@@ -33,13 +34,11 @@ struct CloseScene: Sendable {
     enum Event: Equatable, Sendable {
         /// wheel 是在火轮上搓了一下。搓了不一定着。
         case lidOpen, lidClose, wheel, ignite
-        /// 火灭了，盖子没合（火被吹灭了）。
+        /// 火灭了，盖子没合。
         case flameOut
         case cigLit, inhale, full, exhale, ash, ashFall, ring, stub
         /// 捏破爆珠。
         case capsule
-        /// 对着手机吹气，开始把含着的烟吐出来。吹气的声音是真的，所以这一下只有震动。
-        case blow
         /// 这一根里的那一样「不对劲」出来了（Oddity）。是哪一样看 oddity。
         case oddity
         /// 圣诞那几天，一片雪正好落在烟头上：「嗞」的一下，火星暗一暗又亮回来。
@@ -80,10 +79,6 @@ struct CloseScene: Sendable {
         case draw
         /// 点一下，弹灰。
         case ash
-        /// 对着手机吹，把烟吐出来。
-        case blow
-        /// 没听到吹气：再吹一口，或者点一下屏幕。
-        case tap
     }
 
     /// 一粒火星、一片烟灰。
@@ -135,10 +130,6 @@ struct CloseScene: Sendable {
     }
     /// 手机上开了「减弱动态效果」：镜头少动，手机歪了也不跟。
     var isCalm = false
-    /// 麦克风听到的吹气有多使劲，0...1；没开麦克风一直是 0。
-    var blow = 0.0
-    /// 在听吹气：吸完先含着，吹了才吐。
-    var listensForBlow = false
     /// 手机歪了多少（弧度，正的是右边低）。
     var tiltTarget = 0.0
     /// 隧道里的灯会不会灭（设置里关了「不对劲」的就不灭）。
@@ -218,7 +209,6 @@ struct CloseScene: Sendable {
     private(set) var bend = 0.0
     /// 打了一下，火还要过多久才起来；0 是没在等。
     private var fuse = 0.0
-    private var blownFor = 0.0
     /// 连着几下没打着；刚才那一下没着；这一根动手点过没有。
     private var misses = 0
     private var hasMissed = false
@@ -238,14 +228,12 @@ struct CloseScene: Sendable {
     private var isFull = false
     private(set) var isDrawing = false
     private var exhale: Exhale?
-    private var mouthful: Mouthful?
     /// 这一刻吐出来的有多浓；是怎么吐的。
     private(set) var puff = 0.0
     private(set) var plume = Plume()
     /// 有几秒没往外吐了：老的烟边上化得快。
     private(set) var still = 0.0
     private var exhaledAt = -9.0
-    private var hardFor = 0.0
     /// 吹在烟头上的那股气有多大。
     private var blast = 0.0
 
@@ -283,6 +271,8 @@ struct CloseScene: Sendable {
     private(set) var bits: [Bit] = []
     private var kicks: [Kick] = []
     private var strokes: [(at: V2, by: V2)] = []
+    /// 荧光海：手指搅亮的海水。
+    private(set) var glimmers: [Outside.Glimmer] = []
     private(set) var breeze = Breeze()
     private(set) var draft = Draft()
     private var settled = Draft()
@@ -370,8 +360,6 @@ struct CloseScene: Sendable {
         var isStirring = false
         /// 按下去的时候烟还没拿到跟前：先记着，到了才开始吸；在那以前松手，什么都不算。
         var isEarly = false
-        /// 按下去的时候嘴里含着一口：这一下是把它吐出来。
-        var isLettingOut = false
         /// 手指这一刻往上走得多快（点每秒，平滑过）。
         var lift = 0.0
         var swept: V2?
@@ -403,50 +391,23 @@ struct CloseScene: Sendable {
         var isAnnounced = false
     }
 
-    /// 吸完含在嘴里、等着吹出来的一口。
-    private struct Mouthful: Sendable {
-        var much: Double
-        var seconds: Double
-        /// 出去几成了。
-        var done = 0.0
-        /// 含了多久；多久没吹了；已经开始吹了。
-        var age = 0.0
-        var idle = 0.0
-        var hasStarted = false
-        /// 平滑过的劲。
-        var strength = 0.0
-    }
-
     /// 一口烟吐出来是什么样子，各样都是平常吐气的几倍（全是 1 就是小样里的那一口）。
-    /// 轻轻吹，烟又宽又厚，慢慢漫开、停在眼前；使劲吹，一道又窄又快的烟，冲上去就散了。
+    /// 使劲吐的是一道又窄又快的烟，冲上去就散了。
     struct Plume: Equatable, Sendable {
         var power = 1.0
         var spread = 1.0
         var life = 1.0
         var dense = 1.0
-        /// 含着的那一口出得多快（只有对着手机吹的看它）。
-        var pace = 1.0
 
         init() {}
 
-        /// 松手就吐的：push 是松手的时候往上划得多猛。没划就是平常的样子。
+        /// push 是松手的时候往上划得多猛。没划就是平常的样子。
         init(push: Double) {
             guard push > 0 else { return }
             power = 1 + 0.55 * push
             spread = 1 - 0.6 * push
             life = 1 - 0.52 * push
             dense = 1 + 0.6 * push
-        }
-
-        /// 对着手机吹出来的：strength 是吹得多使劲，0...1。0.45 上下是平常的样子。
-        init(blown strength: Double) {
-            let hard: Double = K.ss(0.45, 0.95, strength)
-            let soft: Double = 1 - K.ss(0.1, 0.45, strength)
-            power = 0.55 + 0.75 * strength - 0.08 * soft + 0.25 * hard
-            spread = 1 + 1.5 * soft - 0.62 * hard
-            life = 1 + 0.3 * soft - 0.55 * hard
-            dense = 1 + 0.2 * soft + 0.7 * hard
-            pace = 0.5 + 1.5 * strength + 0.6 * hard
         }
 
         /// 有多冲，0...1。
@@ -494,13 +455,8 @@ struct CloseScene: Sendable {
         closeness > 0.93
     }
 
-    /// 烟含着，在等吹气。
-    var isHolding: Bool {
-        mouthful.map { !$0.hasStarted } ?? false
-    }
-
     var isExhaling: Bool {
-        exhale != nil || (mouthful?.hasStarted ?? false)
+        exhale != nil
     }
 
     /// 这一口要吐多久；使了多大劲。吐气的声音和震动看它们。
@@ -517,28 +473,10 @@ struct CloseScene: Sendable {
         phantom > 0
     }
 
-    /// 含着等了这么多秒还没听到吹气，就提醒一句。
-    static let blowReminder = 3.5
-    /// 吹到一半停了这么多秒，剩下的自己吐完。
-    static let blowPatience = 2.5
-    /// 含了这么多秒一下都没吹：人走开了，自己吐掉。
-    static let forgotten = 45.0
-    /// 刚松口的这一小会儿不听吹气：吸气那一阵震动的余音还在麦克风里。
-    static let deafAfterInhale = 0.25
-    /// 吹到多使劲算使足了劲；连着吹多久，烟灰就掉；多长的烟灰吹得动（厘米）。
+    /// 松手划到多猛算使足了劲；吐出来多久，烟灰就散；多长的烟灰吹得动（厘米）。
     static let hardest = 0.7
     static let ashHolds = 0.2
     static let looseAsh = 0.5
-
-    /// 这会儿麦克风的读数不能信，不该听吹气：正吸着（手机在震）、刚松口。
-    var isDeafToBlow: Bool {
-        switch phase {
-        case .waiting, .lighting, .smoking: break
-        case .closed, .ending: return true
-        }
-        if draw > 0.05 || isPhantomPuff { return true }
-        return mouthful.map { $0.age < Self.deafAfterInhale } ?? false
-    }
 
     /// 那一行字。
     var hint: Hint {
@@ -550,11 +488,7 @@ struct CloseScene: Sendable {
             guard clock > 1.2, stand == nil, byItself == nil, lateAt == nil else { return .none }
             return nextMove
         case .smoking:
-            if let mouthful, !mouthful.hasStarted {
-                if mouthful.age > Self.blowReminder { return .tap }
-                return learned.contains(.blow) ? .none : .blow
-            }
-            guard press == nil, exhale == nil, mouthful == nil else { return .none }
+            guard press == nil, exhale == nil else { return .none }
             if puffs < 2, clock > 2.2, closeness > 0.9, !learned.contains(.draw) { return .draw }
             if puffs >= 2, ash > 0.55, !learned.contains(.ash) { return .ash }
             return .none
@@ -578,7 +512,7 @@ struct CloseScene: Sendable {
     }
 
     var canRing: Bool {
-        phase == .smoking && puffs > 0 && press == nil && !isExhaling && !isHolding
+        phase == .smoking && puffs > 0 && press == nil && !isExhaling
     }
 
     /// 取走攒下来的时刻。
@@ -652,9 +586,7 @@ struct CloseScene: Sendable {
         isFull = false
         isDrawing = false
         exhale = nil
-        mouthful = nil
         blast = 0
-        hardFor = 0
         isWindowLit = false
         isCapsulePopped = false
         popped = 0
@@ -739,6 +671,7 @@ struct CloseScene: Sendable {
         guard phase != .closed, phase != .ending else { return }
         if let press, press.isFinger { return }
         guard isOffering else {
+            stirSea(at: p, by: V2(0, 8))
             begin(Press(source: .finger, start: p, point: p))
             return
         }
@@ -753,7 +686,9 @@ struct CloseScene: Sendable {
         case .capsule, .cigarette: new.from = moved
         case .glass, .mouth: break
         }
-        if new.aim != .glass {
+        if new.aim == .glass {
+            stirSea(at: p, by: V2(0, 8))
+        } else {
             byItself = nil
         }
         press = new
@@ -806,10 +741,6 @@ struct CloseScene: Sendable {
         if !isAtHand {
             // 烟还没拿到跟前就按下来了：先记着，到了才开始吸（letGo）
             new.isEarly = true
-        } else if isHolding, new.isFinger {
-            // 含着一口、还没吹：点一下就是把它吐出来，这一下不算吸
-            new.isLettingOut = true
-            letOut()
         } else if let out = exhale {
             // 还没吐完就又按下来：剩下的很快收住
             exhale?.seconds = min(out.seconds, max(out.t, 0) + 0.12)
@@ -861,7 +792,7 @@ struct CloseScene: Sendable {
     /// 手机贴到嘴边、又拿开了（距离传感器）。贴上去就是吸，拿开就是松口。
     mutating func lips(near: Bool) {
         if near {
-            guard phase == .smoking, press == nil, !isHolding else { return }
+            guard phase == .smoking, press == nil else { return }
             begin(Press(source: .lips))
         } else if let now = press, case .lips = now.source {
             release(now)
@@ -882,11 +813,7 @@ struct CloseScene: Sendable {
                 byItself = 0
             }
         case .smoking:
-            if isHolding {
-                letOut()
-            } else {
-                begin(Press(source: .itself(until: time + Self.ownPuff)))
-            }
+            begin(Press(source: .itself(until: time + Self.ownPuff)))
         case .closed, .ending: break
         }
     }
@@ -939,15 +866,13 @@ struct CloseScene: Sendable {
             return
         }
         guard phase == .smoking else { return }
-        if now.isLettingOut {
-            inhaled = 0
-        } else if now.held < 0.2, inhaled < 0.12 {
+        if now.held < 0.2, inhaled < 0.12 {
             inhaled = 0
             if !isCancelled {
                 tap(now.start)
             }
         } else {
-            let throwsOut = now.isFinger && !listensForBlow && !isCancelled
+            let throwsOut = now.isFinger && !isCancelled
             let push: Double = throwsOut ? K.clamp((now.lift - 250) / 1100) : 0
             breathe(push: push)
         }
@@ -986,7 +911,7 @@ struct CloseScene: Sendable {
         events.append(.capsule)
     }
 
-    /// 松了口：吸进去的吐出来。在听吹气的话先含着，吹了才吐。
+    /// 松了口：吸进去的吐出来。
     private mutating func breathe(push: Double) {
         defer {
             inhaled = 0
@@ -999,24 +924,10 @@ struct CloseScene: Sendable {
             borrowedBreaths -= 1
         }
         let much: Double = K.clamp(inhaled / 2.2, 0.35, 1.15), seconds: Double = 0.55 + inhaled * 0.62
-        if listensForBlow {
-            mouthful = Mouthful(much: much, seconds: seconds)
-        } else {
-            exhale = Exhale(much: much, seconds: seconds / (1 + 0.6 * push), push: push)
-            if push > 0.35 {
-                blown += 1
-            }
+        exhale = Exhale(much: much, seconds: seconds / (1 + 0.6 * push), push: push)
+        if push > 0.35 {
+            blown += 1
         }
-    }
-
-    /// 含着的那一口不等吹气了，照平常那样吐出来。
-    private mutating func letOut() {
-        guard let breath = mouthful else { return }
-        mouthful = nil
-        let left: Double = 1 - breath.done
-        guard left > 0.02 else { return }
-        exhale = Exhale(much: breath.much, seconds: max(0.45, breath.seconds * left),
-                        t: breath.hasStarted ? 0 : -0.1)
     }
 
     /// 吐一个烟圈。
@@ -1042,7 +953,6 @@ struct CloseScene: Sendable {
         press = nil
         inhaled = 0
         isDrawing = false
-        mouthful = nil
         phantom = 0
         borrowed = nil
         events.append(.stub)
@@ -1125,7 +1035,6 @@ struct CloseScene: Sendable {
         flameTo = 1
         flare = 1
         flameAge = 0
-        blownFor = 0
         hasMissed = false
         events.append(.ignite)
         // 举着点给人看的，不算点烟
@@ -1649,7 +1558,6 @@ struct CloseScene: Sendable {
             lid = 0
             lidSpeed *= -0.25
         }
-        blowAtFlame(dt)
         flame = K.go(flame, flameTo, flameTo > 0 ? 9 : 16, dt)
         flameClock += dt * (1 - strange)
         // 火苗：拿着走的时候往后倒，烤着烟头的时候往上舔，风来了歪一点
@@ -1658,23 +1566,11 @@ struct CloseScene: Sendable {
         bend = K.go(bend, trail + wind + lick, 9, dt)
     }
 
-    /// 对着火吹气：一吹就灭，要重新打。
-    private mutating func blowAtFlame(_ dt: Double) {
-        guard phase == .lighting, flameTo > 0, blow > 0.6 else {
-            blownFor = 0
-            return
-        }
-        blownFor += dt
-        guard blownFor > 0.18 else { return }
-        blownFor = 0
-        putOut(shutting: false)
-    }
-
     // MARK: 吸
 
     private mutating func smoke(_ dt: Double) {
         var isSucking = false, isLifting = false
-        if phase == .smoking, let press, press.aim == .mouth, !press.isEarly, !press.isStirring, !press.isLettingOut {
+        if phase == .smoking, let press, press.aim == .mouth, !press.isEarly, !press.isStirring {
             isSucking = press.held > 0.16
             isLifting = press.held > 0.12
         }
@@ -1727,13 +1623,13 @@ struct CloseScene: Sendable {
             ash += eat * 0.92
         }
         var to: Double = isOver ? 0 : 0.40 + 0.05 * sin(time * 1.3) + 0.03 * sin(time * 3.7) + draw * 0.75
-        // 风一来烟头自己就亮一下；对着它吹，亮得更厉害；挨了一片雪，暗下去
+        // 风一来烟头自己就亮一下；使劲吐出去的那股气，吹得更亮；挨了一片雪，暗下去
         to *= (1 + 0.4 * draft.strength * (1 - draw)) * (1 + 0.9 * blast) * (1 - 0.8 * damp)
         heat = K.go(heat, to, isOver ? 5 : draw > 0.3 || blast > 0.1 || damp > 0.2 ? 5 : 1.7, dt)
         if phase == .smoking, ash > 2.1 * ashHold, draw < 0.1 {
             flick(byItself: true)
         }
-        if phase == .smoking, isSpent, press == nil, !isExhaling, mouthful == nil {
+        if phase == .smoking, isSpent, press == nil, !isExhaling {
             finish()
         }
         // 吸着的时候，火头上偶尔蹦一粒火星
@@ -1923,14 +1819,12 @@ struct CloseScene: Sendable {
 
     // MARK: 吐
 
-    /// 吐气：松手就吐的（exhale），或者含着、对着手机吹出来的（mouthful）。
+    /// 吐气：松手就吐；松手的时候往上一划，吐得又急又远，烟灰等不到弹就散了。
     private mutating func breatheOut(_ dt: Double) {
         puff = 0
         still += dt
         blast = 0
-        var strength: Double = isDeafToBlow ? 0 : K.clamp(blow)
         if var out = exhale {
-            strength = 0
             out.t += dt
             if out.t > 0 {
                 if !out.isAnnounced {
@@ -1953,48 +1847,6 @@ struct CloseScene: Sendable {
             } else {
                 exhale = out
             }
-        } else if var breath = mouthful {
-            breath.age += dt
-            breath.strength = K.go(breath.strength, strength, strength > breath.strength ? 14 : 7, dt)
-            if strength > 0.02 {
-                if !breath.hasStarted {
-                    breath.hasStarted = true
-                    blown += 1
-                    events.append(.blow)
-                }
-                breath.idle = 0
-            } else {
-                breath.idle += dt
-            }
-            if breath.hasStarted, breath.strength > 0.02 {
-                plume = Plume(blown: breath.strength)
-                breath.done += dt / breath.seconds * plume.pace
-                let k: Double = K.ss(0, 0.16, breath.strength) * K.ss(1.02, 0.7, breath.done)
-                puff = k * breath.much
-                blowSmoke(k: k, much: breath.much, share: K.clamp(breath.done), age: 0.4, dt: dt)
-            }
-            if breath.done >= 1 {
-                mouthful = nil
-                exhaledAt = time
-            } else if breath.hasStarted ? breath.idle > Self.blowPatience : breath.age > Self.forgotten {
-                // 吹到一半停了：剩下的自己吐完。一下都没吹过的不算，接着含着；含了大半分钟还没吹，是人走开了，
-                // 也自己吐掉，不然这一根永远抽不完，屏幕也一直亮着
-                mouthful = breath
-                letOut()
-            } else {
-                mouthful = breath
-            }
-        } else if strength > 0.02 {
-            // 没含着烟：吹气只是一阵风，把飘着的烟吹开
-            air.drive(0, K.height + 2, 80, 0, -(300 + 700 * strength), share: 0.35 * strength)
-        }
-        if strength > 0.02 {
-            blast = max(blast, strength)
-        }
-        hardFor = strength > Self.hardest ? hardFor + dt : 0
-        if hardFor >= Self.ashHolds {
-            hardFor = 0
-            blowAshOff()
         }
         if puff > 0.02 {
             still = 0
@@ -2022,8 +1874,21 @@ struct CloseScene: Sendable {
 
     // MARK: 气流
 
+    /// 荧光海：海水一碰就亮。
+    private mutating func stirSea(at p: V2, by: V2) {
+        guard place == .sea, let new = Outside.Glimmer(at: p, by: by) else { return }
+        glimmers.append(new)
+        if glimmers.count > Outside.Glimmer.limit {
+            glimmers.removeFirst()
+        }
+    }
+
     /// 气流：嘴里吹出来的、烟头烤热的、手指搅的、窗缝里进来的，都加进去，烟跟着走一步。
     private mutating func stirAir(_ dt: Double) {
+        for i in glimmers.indices {
+            glimmers[i].time += dt
+        }
+        glimmers.removeAll { $0.time > Outside.Glimmer.life }
         let q = hold(), e = K.screen(K.add(q.tip, q.axis, min(ash, 0.3) * 0.5)), t = time
         for i in kicks.indices {
             kicks[i].t += dt
@@ -2050,6 +1915,7 @@ struct CloseScene: Sendable {
             if isGlassWet {
                 glass.rub(from: stroke.at - stroke.by, to: stroke.at)
             }
+            stirSea(at: stroke.at, by: stroke.by)
         }
         strokes.removeAll()
         if var now = press, now.isFinger {
@@ -2066,7 +1932,7 @@ struct CloseScene: Sendable {
         }
         air.step(dt)
         var breath = MouthSmoke.Breath(dense: puff * kit.cigarette.puff * plume.dense, wide: plume.spread, life: plume.life)
-        let much: Double = exhale?.much ?? mouthful?.much ?? 0.6
+        let much: Double = exhale?.much ?? 0.6
         breath.hard = ((330 + 520 * much) * plume.power - 330) / 520
         if visitor > 0 {
             breath = MouthSmoke.Breath(dense: 0.75 * K.ss(0, 0.3, visitor), hard: 0.15, wide: 1.25, isFromAcross: true)
@@ -2159,7 +2025,7 @@ struct CloseScene: Sendable {
     /// （不肯掉的灰在 flick 里，迟到的火在 strikeOnce、drop 里。）
     private mutating func oddities(_ dt: Double) {
         guard oddityCue != nil || oddity != nil else { return }
-        let isQuiet = press == nil && !isExhaling && mouthful == nil
+        let isQuiet = press == nil && !isExhaling
         let since: Double = time - exhaledAt
         // 倒着收回去的那口烟：吐完以后隔半秒多，散开的烟被收回嘴边
         if isDue(.returningSmoke), isQuiet, mouth.puffCount >= 8, since > 0.55, since < 1.8 {

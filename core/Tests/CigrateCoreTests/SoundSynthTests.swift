@@ -70,7 +70,7 @@ struct SoundSynthTests {
         let few = SoundSynth.bells(shakes: 2), many = SoundSynth.bells(shakes: 10)
         #expect(many.count > few.count)
         #expect(many == SoundSynth.bells(shakes: 10))
-        // 小铃铛很尖：手机的小喇叭放得出来，也不会被当成吹气（那边只听两百赫兹以下）
+        // 小铃铛很尖：手机的小喇叭放得出来
         #expect(crossings(many) > 5000)
         // 摇完了就静下来
         let tail = many.suffix(2000).map { abs($0) }.max() ?? 1
@@ -78,8 +78,8 @@ struct SoundSynthTests {
         #expect(tail < loudest * 0.05)
     }
 
-    @Test func theGustIsNotMistakenForABlow() {
-        // 麦克风听吹气听的是两百赫兹以下（BlowGauge）：喇叭里放的这一阵风，低的那一截要少得多
+    @Test func theGustIsNotMuddy() {
+        // 两百赫兹以下手机的小喇叭放不出来，硬放只会发闷：这一阵风，低的那一截要少得多
         let loop = SoundSynth.gustLoop()
         #expect(loop.count == Int(4 * SoundSynth.sampleRate))
         var low = 0.0, below = 0.0, whole = 0.0

@@ -86,6 +86,23 @@
         }
       }
     },
+    "%@ 毫秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 毫秒"
+          }
+        }
+      }
+    },
     "1 年" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -307,19 +324,19 @@
         }
       }
     },
-    "一帧超过 16 毫秒就跟不上了，手机会自己画得粗一点。" : {
+    "一帧超过 14 毫秒，手机会自己画得粗一点。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Above 16 ms a frame it can’t keep up, and the phone draws a little coarser on its own."
+            "value" : "If a frame takes over 14 ms, the picture is drawn a little coarser."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一帧超过 16 毫秒就跟不上了，手机会自己画得粗一点。"
+            "value" : "一帧超过 14 毫秒，手机会自己画得粗一点。"
           }
         }
       }
@@ -354,6 +371,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一架夜航的飞机"
+          }
+        }
+      }
+    },
+    "一秒画几张" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frames per second"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一秒画几张"
           }
         }
       }
@@ -443,6 +477,23 @@
         }
       }
     },
+    "上一年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一年"
+          }
+        }
+      }
+    },
     "上下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -473,6 +524,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上个月"
+          }
+        }
+      }
+    },
+    "下一年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一年"
           }
         }
       }
@@ -659,6 +727,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不方便抽的这一程"
+          }
+        }
+      }
+    },
+    "不热" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不热"
           }
         }
       }
@@ -882,23 +967,6 @@
         }
       }
     },
-    "从 %@ 起算在吹，到 %@ 算使足了劲。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts as blowing from %@; full strength at %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从 %@ 起算在吹，到 %@ 算使足了劲。"
-          }
-        }
-      }
-    },
     "从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1080,23 +1148,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "像眼睛看着火头那样，窗外的灯化成一片光斑。关着的时候，窗外一直看得清。"
-          }
-        }
-      }
-    },
-    "允许使用麦克风" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow microphone"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许使用麦克风"
           }
         }
       }
@@ -1356,23 +1407,6 @@
         }
       }
     },
-    "刚才那一下有多猛（重力的倍数）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How hard that was (× gravity)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刚才那一下有多猛（重力的倍数）"
-          }
-        }
-      }
-    },
     "删了就找不回来了。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1471,6 +1505,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前七天，平均一天 %@ 根；以前 %@ 根"
+          }
+        }
+      }
+    },
+    "前后仰了多少" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilt, back or forward"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前后仰了多少"
           }
         }
       }
@@ -1764,40 +1815,6 @@
         }
       }
     },
-    "吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blowing uses the microphone: it only measures how hard you blow. Nothing is recorded or uploaded. While blowing is on, the silent switch no longer mutes the app, so turn Sound off above when you need quiet. The screen dims while the phone is at your lips."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。"
-          }
-        }
-      }
-    },
-    "周围平常的气流声（分贝）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usual airflow around you (dB)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "周围平常的气流声（分贝）"
-          }
-        }
-      }
-    },
     "咳嗽和气短减轻" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1811,6 +1828,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "咳嗽和气短减轻"
+          }
+        }
+      }
+    },
+    "回到一个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to one month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到一个月"
+          }
+        }
+      }
+    },
+    "回到今天" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到今天"
           }
         }
       }
@@ -2475,57 +2526,6 @@
         }
       }
     },
-    "对着手机吹一口" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blow at your phone"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对着手机吹一口"
-          }
-        }
-      }
-    },
-    "对着手机吹气，把烟吐出来" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blow at your phone to let the smoke out"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对着手机吹气，把烟吐出来"
-          }
-        }
-      }
-    },
-    "对着手机吹，把烟吐出来" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blow at your phone to let the smoke out"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对着手机吹，把烟吐出来"
-          }
-        }
-      }
-    },
     "对面来的车" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2773,6 +2773,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "左右"
+          }
+        }
+      }
+    },
+    "左右歪了多少" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilt, left or right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右歪了多少"
           }
         }
       }
@@ -3032,6 +3049,23 @@
         }
       }
     },
+    "很热" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very hot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很热"
+          }
+        }
+      }
+    },
     "很粗，烟灰挂得久" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3185,6 +3219,23 @@
         }
       }
     },
+    "手上的动作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hands"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手上的动作"
+          }
+        }
+      }
+    },
     "手卷" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3253,19 +3304,36 @@
         }
       }
     },
-    "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。" : {
+    "手机受的力" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sound is off while the phone is on silent. The flashlight on the back blinks once the moment the flame catches; it stays off during a trip."
+            "value" : "Force on the phone"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。"
+            "value" : "手机受的力"
+          }
+        }
+      }
+    },
+    "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sound while your iPhone is on silent. The flashlight blinks once when the flame catches."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下。"
           }
         }
       }
@@ -3287,19 +3355,19 @@
         }
       }
     },
-    "手机歪了多少（度）" : {
+    "手机热不热" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phone tilt (degrees)"
+            "value" : "Phone temperature"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手机歪了多少（度）"
+            "value" : "手机热不热"
           }
         }
       }
@@ -3321,6 +3389,23 @@
         }
       }
     },
+    "手给的劲过了 %@，算甩了一下。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A push over %@ counts as a flick."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手给的劲过了 %@，算甩了一下。"
+          }
+        }
+      }
+    },
     "打下来一道闪电" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3334,22 +3419,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打下来一道闪电"
-          }
-        }
-      }
-    },
-    "打开「用嘴吹」以后，只有这一页露在外面的时候才用麦克风，量的是气流声有多大，当场用掉：不录音，不保存，不上传。不给这个权限也能用。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you turn on blowing, the microphone is used only while the Window screen is showing, and only to measure how loud the airflow is, on the spot. Nothing is recorded, stored or uploaded. The app works without this permission."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开「用嘴吹」以后，只有这一页露在外面的时候才用麦克风，量的是气流声有多大，当场用掉：不录音，不保存，不上传。不给这个权限也能用。"
           }
         }
       }
@@ -3486,23 +3555,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住吸，松手吐"
-          }
-        }
-      }
-    },
-    "按住吸，松手，再吹出来" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold to inhale, let go, then blow it out"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住吸，松手，再吹出来"
           }
         }
       }
@@ -3743,23 +3795,6 @@
         }
       }
     },
-    "整体的响度（分贝）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overall loudness (dB)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整体的响度（分贝）"
-          }
-        }
-      }
-    },
     "新的见闻 · %@" : {
       "localizations" : {
         "en" : {
@@ -3894,6 +3929,40 @@
         }
       }
     },
+    "最慢的一帧" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slowest frame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最慢的一帧"
+          }
+        }
+      }
+    },
+    "最猛的一下 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardest %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最猛的一下 %@"
+          }
+        }
+      }
+    },
     "最细，也最长，一道玫瑰金" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3924,6 +3993,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最长填 24 小时"
+          }
+        }
+      }
+    },
+    "有一点热" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little warm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一点热"
           }
         }
       }
@@ -4130,6 +4216,23 @@
         }
       }
     },
+    "正贴着" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正贴着"
+          }
+        }
+      }
+    },
     "每点一根空的，城里多亮一扇窗。真烟抽得比以前少，「记录」里的天就一点点亮起来。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4215,23 +4318,6 @@
         }
       }
     },
-    "气流声（分贝）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Airflow (dB)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "气流声（分贝）"
-          }
-        }
-      }
-    },
     "水波" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4279,23 +4365,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没人吸的那一口"
-          }
-        }
-      }
-    },
-    "没听到。再吹一口，或者点一下" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Didn’t hear it. Blow again, or tap"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没听到。再吹一口，或者点一下"
           }
         }
       }
@@ -4585,6 +4654,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "海风，从左边来"
+          }
+        }
+      }
+    },
+    "清零" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清零"
           }
         }
       }
@@ -4945,6 +5031,23 @@
         }
       }
     },
+    "热了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "热了"
+          }
+        }
+      }
+    },
     "照一包的价钱算" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5098,23 +5201,6 @@
         }
       }
     },
-    "用嘴吹" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blow"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用嘴吹"
-          }
-        }
-      }
-    },
     "用手指划过去，把烟搅开" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5179,23 +5265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用这份备份换掉现在的记录？"
-          }
-        }
-      }
-    },
-    "甩一下、拿歪一点" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flick it, tilt it"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "甩一下、拿歪一点"
           }
         }
       }
@@ -5267,36 +5336,53 @@
         }
       }
     },
-    "画一帧用了多少毫秒" : {
+    "画一帧" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time to draw one frame (ms)"
+            "value" : "One frame"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "画一帧用了多少毫秒"
+            "value" : "画一帧"
           }
         }
       }
     },
-    "画了几成清楚（百分之）" : {
+    "画了几成清楚" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drawn at this much detail (%)"
+            "value" : "Sharpness"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "画了几成清楚（百分之）"
+            "value" : "画了几成清楚"
+          }
+        }
+      }
+    },
+    "看一整年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the whole year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看一整年"
           }
         }
       }
@@ -5841,6 +5927,23 @@
         }
       }
     },
+    "能用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能用"
+          }
+        }
+      }
+    },
     "自己做" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6230,6 +6333,23 @@
         }
       }
     },
+    "认出甩了几下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flicks noticed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认出甩了几下"
+          }
+        }
+      }
+    },
     "记一根真烟" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6382,6 +6502,40 @@
         }
       }
     },
+    "贴近嘴边就是吸，拿开就是松口。贴近的时候屏幕会暗下来。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Near your lips is a drag; move away to let go. The screen goes dark while it's close."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴近嘴边就是吸，拿开就是松口。贴近的时候屏幕会暗下来。"
+          }
+        }
+      }
+    },
+    "贴近过几次" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Times held close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴近过几次"
+          }
+        }
+      }
+    },
     "起个名字" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6449,19 +6603,19 @@
         }
       }
     },
-    "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。" : {
+    "路上旁边坐着人：手机的喇叭不出声，戴着耳机才有声音。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It stays quiet on the way: no sound from the speaker, only through headphones; no blowing, no holding the phone to your lips, just your fingers."
+            "value" : "With people around you, the speaker stays quiet. You'll only hear it through headphones."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。"
+            "value" : "路上旁边坐着人：手机的喇叭不出声，戴着耳机才有声音。"
           }
         }
       }
@@ -6585,40 +6739,6 @@
         }
       }
     },
-    "轻轻吹、使劲吹，烟不一样" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blow softly, blow hard — the smoke is different"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻轻吹、使劲吹，烟不一样"
-          }
-        }
-      }
-    },
-    "过了 %@ 算甩了一下。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts as a flick above %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过了 %@ 算甩了一下。"
-          }
-        }
-      }
-    },
     "过江" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6683,6 +6803,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还有多久到"
+          }
+        }
+      }
+    },
+    "还没到这个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month hasn't come yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没到这个月"
           }
         }
       }
@@ -6850,6 +6987,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以从 App Store 页面上的「App 支持」找到我们。"
+          }
+        }
+      }
+    },
+    "这会儿用不了" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available right now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会儿用不了"
           }
         }
       }
@@ -7058,6 +7212,23 @@
         }
       }
     },
+    "那时候还没开始记" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You hadn't started yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那时候还没开始记"
+          }
+        }
+      }
+    },
     "配色" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7088,6 +7259,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "里面一圈金色的点，是点空烟的钟点"
+          }
+        }
+      }
+    },
+    "重力的几倍。放着不动就是 1。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In g. Resting still is 1."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重力的几倍。放着不动就是 1。"
           }
         }
       }
@@ -7207,6 +7395,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "长短"
+          }
+        }
+      }
+    },
+    "闪一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blink"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闪一下"
           }
         }
       }
@@ -7580,39 +7785,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鸟群散开了"
-          }
-        }
-      }
-    },
-    "麦克风" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Microphone"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "麦克风"
-          }
-        }
-      }
-    },
-    "麦克风没有打开，去系统设置里允许" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Microphone is off. Allow it in Settings"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "麦克风没有打开，去系统设置里允许"
           }
         }
       }
