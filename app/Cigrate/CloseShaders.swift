@@ -647,6 +647,7 @@ struct CigShader: CloseScreen {
         var uFc: SIMD3<Float>
         var uRim: SIMD3<Float>
         var uKey: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uKi: SIMD3<Float>
         var uCap: SIMD2<Float>
         var uR: Float
@@ -671,8 +672,8 @@ struct CigShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uTip: SIMD3<Float>, uAx: SIMD3<Float>, uU: SIMD3<Float>, uV: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uRim: SIMD3<Float>, uKey: SIMD3<Float>, uKi: SIMD3<Float>, uCap: SIMD2<Float>, uR: Float, uLen: Float, uAsh: Float, uDraw: Float, uHeat: Float, uLit: Float, uBase: Float, uFI: Float, uT: Float, uPx: Float, uWm: Float, uCut: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uTip: uTip, uAx: uAx, uU: uU, uV: uV, uFl: uFl, uFc: uFc, uRim: uRim, uKey: uKey, uKi: uKi, uCap: uCap, uR: uR, uLen: uLen, uAsh: uAsh, uDraw: uDraw, uHeat: uHeat, uLit: uLit, uBase: uBase, uFI: uFI, uT: uT, uPx: uPx, uWm: uWm, uCut: uCut)
+    init(uTip: SIMD3<Float>, uAx: SIMD3<Float>, uU: SIMD3<Float>, uV: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uRim: SIMD3<Float>, uKey: SIMD3<Float>, uFill: SIMD3<Float>, uKi: SIMD3<Float>, uCap: SIMD2<Float>, uR: Float, uLen: Float, uAsh: Float, uDraw: Float, uHeat: Float, uLit: Float, uBase: Float, uFI: Float, uT: Float, uPx: Float, uWm: Float, uCut: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uTip: uTip, uAx: uAx, uU: uU, uV: uV, uFl: uFl, uFc: uFc, uRim: uRim, uKey: uKey, uFill: uFill, uKi: uKi, uCap: uCap, uR: uR, uLen: uLen, uAsh: uAsh, uDraw: uDraw, uHeat: uHeat, uLit: uLit, uBase: uBase, uFI: uFI, uT: uT, uPx: uPx, uWm: uWm, uCut: uCut)
         textures = [noi, skin, mat]
     }
 }
@@ -709,6 +710,7 @@ struct FlipShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -733,8 +735,8 @@ struct FlipShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat]
     }
 }
@@ -746,6 +748,7 @@ struct PlasticShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -770,8 +773,8 @@ struct PlasticShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture, bgs: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture, bgs: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat, bgs]
     }
 }
@@ -783,6 +786,7 @@ struct TorchShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -807,8 +811,8 @@ struct TorchShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat]
     }
 }
@@ -820,6 +824,7 @@ struct ArcShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -844,8 +849,8 @@ struct ArcShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat]
     }
 }
@@ -857,6 +862,7 @@ struct MatchShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -881,8 +887,8 @@ struct MatchShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat]
     }
 }
@@ -894,6 +900,7 @@ struct MatchboxShader: CloseScreen {
         var uFl: SIMD3<Float>
         var uFc: SIMD3<Float>
         var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
         var uL0: SIMD3<Float>
         var uL1: SIMD3<Float>
         var uL2: SIMD3<Float>
@@ -918,8 +925,8 @@ struct MatchboxShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
-        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uL0: SIMD3<Float>, uL1: SIMD3<Float>, uL2: SIMD3<Float>, uSk: SIMD4<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uLid: Float, uFI: Float, uT: Float, uWheel: Float, uSc: Float, uPx: Float, uBurn: Float, uWrap: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uL0: uL0, uL1: uL1, uL2: uL2, uSk: uSk, uBx: uBx, uM: uM, uLid: uLid, uFI: uFI, uT: uT, uWheel: uWheel, uSc: uSc, uPx: uPx, uBurn: uBurn, uWrap: uWrap)
         textures = [noi, skin, mat]
     }
 }

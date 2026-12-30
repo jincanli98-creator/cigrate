@@ -31,6 +31,11 @@ struct KitTests {
             let moves = kind.moves
             #expect(moves.on > 0.4 && moves.on < 1.3)
             #expect((moves.open != nil) == kind.hasLid)
+            // 自己动手点的那一份：有盖子的才要开盖，开了盖才打；一下打不着也别老打不着
+            let feel = kind.feel
+            #expect((feel.opens != nil) == kind.hasLid)
+            #expect(feel.strikes > (feel.opens ?? 0) && feel.strikes < 1)
+            #expect(feel.luck > 0.5 && feel.luck <= 1 && feel.fuse < 0.2)
             // 画法那份（闪光灯、声音看它）说的是同一类火
             switch kind.spec.flame {
             case .soft: #expect(kind.build.fire == .soft)

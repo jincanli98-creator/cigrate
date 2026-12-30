@@ -535,8 +535,8 @@ extension CloseModel {
         Sounds.hum(spec.flame, level: scene.flame)
         // 天台上来了一阵大风。含着那一口、在听吹气的时候不出声：麦克风会把喇叭里的风当成人在吹
         Sounds.gust(level: scene.isHolding ? 0 : scene.draft.gust)
-        // 烟丝烧着的噼啪声：正在点的时候、吸的时候零星地响；没人吸、烟头自己亮起来的那一口也有
-        let isCatching = scene.phase == .lighting && !scene.isLit && scene.catching > 0
+        // 烟丝烧着的噼啪声：火苗烤着烟头、快着的时候，吸的时候零星地响；没人吸、烟头自己亮起来的那一口也有
+        let isCatching = scene.isToasting && scene.catching > 0.2
         let crackles: Double = isCatching ? 9 : (scene.isDrawing ? 14 : (scene.isPhantomPuff ? 11 : 0))
         if crackles > 0, Double.random(in: 0..<1) < seconds * crackles {
             Sounds.crackle()
@@ -810,10 +810,10 @@ extension CloseModel {
         case press, release, flick, ring, stub
     }
 
-    /// 演示、录视频用的剧本：点着、吸两口、吐一个烟圈、弹灰。
+    /// 演示、录视频用的剧本：自己点着、烟落下来，吸三口、吐一个烟圈、弹灰，掐灭。
     private static let script: [(at: Double, act: Act)] = [
-        (1.0, .press), (5.4, .release), (10, .press), (12.8, .release), (14.6, .ring), (16.5, .flick), (18, .press),
-        (20.4, .release), (24, .stub),
+        (1.0, .press), (6.4, .press), (9.0, .release), (12.2, .press), (14.8, .release), (16.4, .ring), (17.8, .flick),
+        (18.8, .press), (21.2, .release), (24.6, .stub),
     ]
 
     private func play(_ seconds: Double) {
@@ -830,7 +830,7 @@ extension CloseModel {
         case .press:
             prepareToLight()
             if scene.phase == .waiting {
-                // 没点着的那一下：自己开盖、打火、送到烟头上
+                // 没点着的那一下：自己开盖、打火、送到烟头下面
                 scene.act()
             } else {
                 scene.touchBegan(at: V2(0, 520))
@@ -894,10 +894,12 @@ extension CloseModel {
             seen = (defaults.string(forKey: "seen") ?? "").split(separator: ",")
                 .compactMap { Sighting(rawValue: String($0)) }
             light()
-            scene.touchBegan(at: V2(0, 520))
-            skip(2.4)
-            scene.touchEnded()
-            skip(6)
+            for _ in 0..<2 {
+                scene.touchBegan(at: V2(0, 520))
+                skip(2.4)
+                scene.touchEnded()
+                skip(5)
+            }
             scene.stub()
             skip(10.5)
         default:
@@ -905,7 +907,7 @@ extension CloseModel {
         }
     }
 
-    /// 自己点着，吐完了头一口。
+    /// 自己点着，等烟拿到跟前。
     private func light() {
         skip(1)
         scene.act()

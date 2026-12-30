@@ -92,11 +92,11 @@ window.KIT = (() => {
   // ---------- 打火机 ----------
   // root：火从哪冒；skin：外壳那张图对着机身哪一块（左上角、宽、高）；edge：圆角多大、半边多厚；box：整个装得下的盒子（正中、半宽、半高）
   const KINDS = {
-    flip: { name: '翻盖', frag: 'flip', root: [-.12, 1.22, 0], skin: [-1.88, 1.93, 3.76, 9.2], edge: [.22, .64], box: [-2.1, -1.6, 4.1, 5.9], lid: 2.05, roll: .30, flame: 168, fire: 0 },
+    flip: { name: '翻盖', frag: 'flip', root: [-.12, 1.22, 0], skin: [-1.88, 1.93, 3.76, 7.3], edge: [.22, .64], box: [-2.1, -.58, 4.1, 4.95], lid: 2.05, roll: .30, flame: 168, fire: 0 },
     plastic: { name: '塑料', frag: 'plastic', root: [-.34, .98, 0], skin: [-1.24, 0, 2.48, 6.2], edge: [.56, .62], box: [0, -2.6, 1.5, 3.8], lid: 0, roll: .24, flame: 146, fire: 0 },
     torch: { name: '防风', frag: 'torch', root: [-.22, .70, 0], skin: [-1.52, .06, 3.04, 6.6], edge: [.24, .76], box: [0, -2.8, 1.85, 3.9], lid: 0, roll: .20, flame: 156, fire: 1 },
-    arc: { name: '电弧', frag: 'arc', root: [0, .62, 0], skin: [-1.10, 1.43, 2.20, 8.9], edge: [.17, .58], box: [-1.2, -2.7, 2.5, 4.9], lid: 1.95, roll: .16, flame: 60, fire: 2 },
-    match: { name: '火柴', frag: 'match', root: [0, .10, 0], skin: [-2.55, 1.72, 5.1, 3.44], edge: [.05, .62], box: [0, -4.45, .7, 5.0], lid: 0, roll: .62, flame: 138, fire: 0 },
+    arc: { name: '电弧', frag: 'arc', root: [0, .62, 0], skin: [-1.10, 1.43, 2.20, 7.5], edge: [.17, .58], box: [-1.2, -1.98, 2.5, 4.2], lid: 1.95, roll: .16, flame: 60, fire: 2 },
+    match: { name: '火柴', frag: 'match', root: [0, .10, 0], skin: [-2.55, 1.72, 5.1, 3.44], edge: [.05, .62], box: [0, -2.32, .7, 2.75], lid: 0, roll: .62, flame: 138, fire: 0 },
   };
   const GOLD = '#D4AF5A', SKINS = {
     chrome: { name: '镜面银', kind: 'flip', base: '#CFCECA', metal: 1 }, brass: { name: '黄铜', kind: 'flip', base: '#D9AE56', metal: 1 }, black: { name: '黑漆', kind: 'flip', base: '#16171A', metal: .12 },
@@ -127,7 +127,7 @@ window.KIT = (() => {
       else if (s.pattern && s.pattern !== 'plain' && s.pattern !== 'flame') around(s.base, s.color2, s.kind === 'plastic' ? [0, .2, 0] : mt, kb, w / (s.pattern === 'marble' ? 2.2 : 5));
       else A.rect(0, 0, all, h, s.base, mt);
       if (s.photo) A.photo(s.photo, 0, s.kind === 'plastic' ? .3 : 0, w, h, s.zoom, s.cx, s.cy);
-      if (s.pattern === 'flame') { const [o, i] = emblem(mid, top + 1.1, 4.6); A.shape(o, s.color2, [1, .8, 1]); A.shape(i, s.base, [1, 0, 0]); }
+      if (s.pattern === 'flame') { const [o, i] = emblem(mid, top + .5, 4.2); A.shape(o, s.color2, [1, .8, 1]); A.shape(i, s.base, [1, 0, 0]); }
       if (s.trim) for (const y of [.55, .70, h - .75, h - .60]) A.rect(0, y, all, y === .55 || y === h - .60 ? .07 : .03, s.trim, [1, 0, 1]);
       if (s.kind === 'flip') { A.rect(0, h - .42, all, .03, '#000000', [s.metal || 0, .9, 1]); }
       if (s.text) { const k = s.foil ? [1, 0, 1] : [s.metal || 0, .9, 1], cs = [...s.text]; if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s.text) && cs.length > 2 && w < 3) { const y0 = top + (s.kind === 'arc' ? 2.3 : .7), q = Math.min(w * .46, (h - y0 - .8) / cs.length), y1 = y0 + Math.max(0, h - .8 - y0 - q * cs.length) * .4; cs.forEach((c, i) => A.text(c, mid, y1 + (i + .5) * q, q * .9, s.ink, k)); } else A.text(s.text, mid, top + (h - top) * .46, Math.min(w * .34, 1.2), s.ink, k, 0, w * .8); }

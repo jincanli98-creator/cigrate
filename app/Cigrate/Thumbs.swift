@@ -68,7 +68,7 @@ final class Thumbs {
             let look = CloseRenderer.Look(z: 10.9, yaw: 0.5)
             return await renderer.picture(cigarette: shape, skins, look, width: width, height: height)
         case .lighter(let shape):
-            return await renderer.picture(lighter: shape, skins, CloseRenderer.Look(z: 12.4), width: width, height: height)
+            return await renderer.picture(lighter: shape, skins, CloseRenderer.Look(z: 10.8), width: width, height: height)
         }
     }
 }
