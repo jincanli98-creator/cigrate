@@ -298,7 +298,7 @@ struct FullSetPlaces: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(places.map(\.title).joined(separator: "、"))
+        .accessibilityLabel(places.map { $0.title }.joined(separator: "、"))
     }
 
     private func tile(_ place: (picture: String, title: String)) -> some View {
