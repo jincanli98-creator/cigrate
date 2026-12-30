@@ -127,7 +127,7 @@ struct TripSheet: View {
             }
             .padding(.top, 18)
             arrival(minutes, tr("自己填"))
-            Text(tr("路上会安静一些：手机的喇叭不出声，戴着耳机才有声音；不用吹气，也不用贴到嘴边，只用手指。"))
+            Text(tr("路上旁边坐着人：手机的喇叭不出声，戴着耳机才有声音。"))
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 8)

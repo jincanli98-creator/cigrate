@@ -28,8 +28,8 @@ enum Move: Sendable {
     case press(Double)
     case release
     case flick
-    /// 对着手机吹：多使劲、多久。
-    case blow(Double, Double)
+    /// 松手的时候往上一划：使劲吐出去。
+    case fling
     case ring
     case stub
     case see(Sighting, at: Double, tapped: Double?)
@@ -44,8 +44,6 @@ struct Shot: Sendable {
     var scenery = Scenery.at(.rooftop)
     /// 没另说的，跟第一次打开 App 看见的一样：普通的烟、雾面钢。
     var kit = Kit.of(.regular, .chrome)
-    /// 含着等人吹。
-    var listens = false
     var moves: [Move]
 
     /// 点着、烟落下来、吸第一口、吐出来、歇着。
@@ -106,13 +104,7 @@ struct Shot: Sendable {
                 }
             }
         }
-        for (name, strength) in [("blow-softest", 0.15), ("blow-soft", 0.3), ("blow-hard", 1.0)] {
-            let blow: [Move] = [
-                .press(2), .release, .wait(0.4), .shoot("0-held"), .blow(strength, 0.7), .shoot("1"),
-                .blow(strength, 0.8), .shoot("2"),
-            ]
-            all.append(Shot(name: name, listens: true, moves: start + blow))
-        }
+        all.append(Shot(name: "fling", moves: start + [.press(2), .fling, .wait(0.7), .shoot("1"), .wait(0.8), .shoot("2")]))
         let sights: [(Sighting, Scenery, Double)] = [
             (.cat, .at(.rooftop), 9), (.shootingStar, .at(.rooftop), 1), (.fireworks, .at(.rooftop), 2.4),
             (.lantern, .at(.rooftop), 8), (.nightFlight, .at(.rooftop), 8),
@@ -210,7 +202,6 @@ struct Studio {
         scene.width = K.height * Double(size.width) / Double(size.height)
         scene.kit = shot.kit
         scene.scenery = shot.scenery
-        scene.listensForBlow = shot.listens
         renderer.wear(cigarette: renderer.skins(CloseArt.cigarette(shot.kit.cigarette)),
                       lighter: renderer.shell(shot.kit.lighter, CloseArt.lighter(shot.kit.lighter)))
         renderer.air()
@@ -236,7 +227,6 @@ struct Studio {
         }
         for move in shot.moves {
             var seconds = 0.0
-            scene.blow = 0
             switch move {
             case let .wait(time):
                 seconds = time
@@ -265,9 +255,12 @@ struct Studio {
                 seconds = time
             case .release: scene.touchEnded()
             case .flick: scene.flick()
-            case let .blow(strength, time):
-                scene.blow = strength
-                seconds = time
+            case .fling:
+                for i in 1...6 {
+                    scene.touchMoved(to: V2(0, 500 - Double(i) * 32))
+                    scene.advance(1.0 / 60)
+                }
+                scene.touchEnded()
             case .ring: scene.ring()
             case .stub: scene.stub()
             case let .raise(stand): scene.raise(stand)

@@ -108,7 +108,7 @@ jobs:
           shot christmas-asking zh-Hans -previewScreen asking -christmas eve
         env:
           # 第一次用的那几句提示，一步都不说
-          KNOWN: "wheel,draw,ash,blow,capsule"
+          KNOWN: "wheel,draw,ash,capsule"
 
       # 「窗边」自己演示一遍（CloseModel.script）：点着、一口一口吸、吐烟圈、弹灰、掐灭、推到城里那扇窗、出卡片。
       # 先隔一秒左右截一张图（frames/ 里按顺序编号）；再从头来一遍，录开头的二十几秒视频。

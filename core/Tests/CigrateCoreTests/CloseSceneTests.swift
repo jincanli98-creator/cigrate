@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CigrateCore
 
-/// 「窗边」那个近景：一根烟从自己打火走到窗亮起来，还有吹气、上划、甩、歪手机、见闻、不对劲。
+/// 「窗边」那个近景：一根烟从自己打火走到窗亮起来，还有上划、甩、歪手机、见闻、不对劲。
 struct CloseSceneTests {
     private typealias Event = CloseScene.Event
 
@@ -311,18 +311,6 @@ struct CloseSceneTests {
         #expect(scene.phase == .waiting && scene.flame < 0.01)
     }
 
-    @Test func blowingPutsTheFlameOut() {
-        var scene = ready()
-        tapLid(&scene)
-        strike(&scene)
-        run(&scene, 0.3)
-        scene.blow = 0.9
-        #expect(run(&scene, 0.4).contains(.flameOut))
-        scene.blow = 0
-        #expect(scene.phase == .waiting)
-        // 盖子还开着：再打
-        #expect(strike(&scene).contains(.ignite))
-    }
 
     /// 火凑上去就松了手：它自己停在那儿烤着，着了打火机自己收走，烟自己拿过来，等着人吸。
     @Test func lettingGoUnderTheTipIsFine() {
@@ -462,7 +450,6 @@ struct CloseSceneTests {
             if i % 53 == 50 { scene.touchEnded() }
             if i % 211 == 0 { scene.shake() }
             scene.tiltTarget = dice() * 4 - 2
-            scene.blow = i % 90 < 20 ? dice() : 0
             scene.advance(dice() * 0.05)
             if i % 15 == 0 {
                 let frame = scene.frame()
@@ -560,108 +547,51 @@ struct CloseSceneTests {
 
     // MARK: - 吐
 
-    @Test func theMouthfulWaitsForABlow() {
+    /// 吸一口，松手；swipe 是松手的时候往上使劲一划。
+    private func puffOut(_ scene: inout CloseScene, swipe: Bool) {
+        scene.touchBegan(at: V2(0, 700))
+        run(&scene, 1.4)
+        for i in 1...6 where swipe {
+            scene.touchMoved(to: V2(0, 700 - Double(i) * 32))
+            scene.advance(1.0 / 60)
+        }
+        scene.touchEnded()
+    }
+
+    /// 松手就吐，不用等什么。
+    @Test func lettingGoBreathesOut() {
         var scene = lit()
-        scene.listensForBlow = true
         hold(&scene, 1.5)
-        #expect(scene.isHolding && scene.hint == .blow)
-        // 不吹就一直含着
-        var events = run(&scene, 4)
-        #expect(!events.contains(.exhale) && !events.contains(.blow))
-        #expect(scene.isHolding && scene.hint == .tap && scene.puff == 0)
-        scene.blow = 0.6
-        events = run(&scene, 0.5)
-        #expect(events.contains(.blow) && scene.puff > 0.2 && scene.blown == 1)
+        #expect(run(&scene, 1).contains(.exhale))
         run(&scene, 3)
-        scene.blow = 0
-        #expect(!scene.isHolding && !scene.isExhaling)
+        #expect(!scene.isExhaling && scene.puffs == 2 && scene.blown == 0)
         #expect(scene.mouth.puffCount > 5)
     }
 
-    @Test func aTapLetsTheMouthfulOut() {
-        var scene = lit()
-        scene.listensForBlow = true
-        hold(&scene, 1.5)
-        run(&scene, 0.5)
-        hold(&scene, 0.05)
-        let events = run(&scene, 1)
-        #expect(events.contains(.exhale) && !events.contains(.ash))
-        #expect(!scene.isHolding && scene.puffs == 2)
-    }
-
-    /// 含着一口就走开了：过一阵自己吐掉，这一根照样抽得完（不然屏幕一直亮着）。
-    @Test func aForgottenMouthfulIsLetOut() {
-        var scene = lit(kit(.chrome, burn: 3))
-        scene.listensForBlow = true
-        hold(&scene, 1.5)
-        #expect(scene.isHolding)
-        #expect(!run(&scene, CloseScene.forgotten - 2).contains(.exhale))
-        #expect(run(&scene, 4).contains(.exhale))
-        #expect(!scene.isHolding)
-        run(&scene, 70)
-        #expect(scene.phase == .ending)
-    }
-
-    @Test func halfABlowIsFinishedByItself() {
-        var scene = lit()
-        scene.listensForBlow = true
-        hold(&scene, 2.5)
-        run(&scene, 0.4)
-        scene.blow = 0.5
-        run(&scene, 0.3)
-        scene.blow = 0
-        #expect(run(&scene, 4).contains(.exhale))
-        #expect(!scene.isHolding)
-    }
-
-    @Test func theJustReleasedMicrophoneIsNotTrusted() {
-        var scene = lit()
-        scene.listensForBlow = true
-        scene.blow = 1
-        scene.touchBegan(at: V2(0, 500))
-        run(&scene, 1.5)
-        #expect(scene.isDeafToBlow)
-        scene.touchEnded()
-        #expect(!run(&scene, 0.15).contains(.blow))
-        #expect(run(&scene, 0.4).contains(.blow))
-    }
-
-    @Test func blowingHardScattersLongAsh() {
-        var scene = lit()
-        run(&scene, 1)
-        for _ in 0..<3 {
-            hold(&scene, 3)
-            run(&scene, 3)
+    /// 往上使劲一划：攒长了的烟灰也一起吹散。平常松手的，烟灰还挂着。
+    @Test func aHardPuffScattersLongAsh() {
+        func longAsh() -> CloseScene {
+            var scene = lit()
+            for _ in 0..<3 {
+                hold(&scene, 3)
+                run(&scene, 3)
+            }
+            return scene
         }
-        #expect(scene.ash > CloseScene.looseAsh)
-        let before = scene.ash
-        scene.blow = 1
-        #expect(run(&scene, 0.5).contains(.ashBlown))
-        #expect(scene.ash < before && !scene.bits.isEmpty)
-        // 轻轻吹不掉
-        var soft = lit()
-        for _ in 0..<3 {
-            hold(&soft, 3)
-            run(&soft, 3)
-        }
-        #expect(soft.ash > CloseScene.looseAsh)
-        soft.blow = 0.4
-        #expect(!run(&soft, 0.6).contains(.ashBlown))
+        var hard = longAsh(), soft = longAsh()
+        #expect(hard.ash > CloseScene.looseAsh)
+        let before = hard.ash
+        puffOut(&hard, swipe: true)
+        #expect(run(&hard, 1).contains(.ashBlown))
+        #expect(hard.ash < before && !hard.bits.isEmpty)
+        puffOut(&soft, swipe: false)
+        #expect(!run(&soft, 1).contains(.ashBlown))
     }
 
     @Test func aFlickUpwardsBlowsHard() {
-        func puffOut(swipe: Bool) -> CloseScene {
-            var scene = lit()
-            scene.touchBegan(at: V2(0, 700))
-            run(&scene, 1.4)
-            for i in 1...6 where swipe {
-                scene.touchMoved(to: V2(0, 700 - Double(i) * 32))
-                scene.advance(1.0 / 60)
-            }
-            scene.touchEnded()
-            return scene
-        }
-        var usual = puffOut(swipe: false), hard = puffOut(swipe: true)
+        var usual = lit(), hard = lit()
+        puffOut(&usual, swipe: false)
+        puffOut(&hard, swipe: true)
         #expect(usual.exhaleForce == 0 && usual.blown == 0)
         #expect(hard.exhaleForce > 0.6 && hard.blown == 1)
         #expect(hard.exhaleDuration < usual.exhaleDuration)
@@ -673,12 +603,12 @@ struct CloseSceneTests {
     }
 
     @Test func plumesFollowTheStrength() {
-        let soft = CloseScene.Plume(blown: 0.1), usual = CloseScene.Plume(blown: 0.45), hard = CloseScene.Plume(blown: 1)
-        #expect(soft.spread > usual.spread && usual.spread > hard.spread)
-        #expect(soft.power < usual.power && usual.power < hard.power)
-        #expect(soft.life > hard.life)
-        #expect(hard.hardness == 1 && soft.hardness == 0)
-        #expect(CloseScene.Plume(push: 0) == CloseScene.Plume())
+        let usual = CloseScene.Plume(push: 0), half = CloseScene.Plume(push: 0.5), hard = CloseScene.Plume(push: 1)
+        #expect(usual.spread > half.spread && half.spread > hard.spread)
+        #expect(usual.power < half.power && half.power < hard.power)
+        #expect(usual.life > hard.life)
+        #expect(hard.hardness == 1 && usual.hardness == 0)
+        #expect(usual == CloseScene.Plume())
     }
 
     @Test func aRingFloatsUp() {

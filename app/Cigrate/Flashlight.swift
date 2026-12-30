@@ -3,19 +3,27 @@ import AVFoundation
 /// 背面的闪光灯：火打着的那一下闪一下。画面上那一下亮光是屏幕里的；黑着灯的时候，这一下是手边真的亮了。
 /// 什么时候闪由 CloseScene 定（只看它的 `.ignite`），这里只管怎么闪：暖暖的一下，晃一晃就收。
 /// 开关闪光灯不用相机权限（不开相机）。系统不让开（手机太热、相机正被别的占着、没有闪光灯）就不闪，也不说。
-/// 在路上（高铁、飞机，旁边坐着人）不闪；设置里可以关，没设过算开着。
+/// 设置里可以关，没设过算开着。在路上也照样闪（早先走一程的时候不闪，用户以为坏了）。
 @MainActor
 enum Flashlight {
-    /// 在路上：不闪。
-    static var isQuiet = false
-
     private static var isOn: Bool {
         UserDefaults.standard.object(forKey: AppSettings.flashlight) as? Bool ?? true
     }
 
     static func play(_ event: CloseScene.Event) {
-        guard event == .ignite, isOn, !isQuiet, PreviewScreen.requested == nil else { return }
+        guard event == .ignite, isOn, PreviewScreen.requested == nil else { return }
         Torch.shared.run(steps)
+    }
+
+    /// 不打火也闪一下：「读数」那一页试灯用。
+    static func tryOut() {
+        Torch.shared.run(steps)
+    }
+
+    /// 这台手机有没有灯、系统这会儿让不让开（太热了、相机正被占着就不让）。
+    static var isAvailable: Bool {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else { return false }
+        return device.hasTorch && device.isTorchAvailable
     }
 
     /// 马上灭（切到别的页、退到后台）。

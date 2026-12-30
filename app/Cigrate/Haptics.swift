@@ -223,14 +223,11 @@ enum Haptics {
         case .capsule:
             // 捏破爆珠：最脆的一下
             return [Beat(at: 0, intensity: 1, sharpness: 1), Beat(at: 0.03, intensity: 0.45, sharpness: 0.6)]
-        case .blow:
-            // 开始往外吹：很轻的一下，告诉你「听到了」。不能是一阵：麦克风会把震动当成吹气
-            return [Beat(at: 0, intensity: 0.35, sharpness: 0.15)]
         case .flameOut:
             // 火灭了：很轻的一下
             return [Beat(at: 0, intensity: 0.3, sharpness: 0.2)]
         case .oddity:
-            // 有点不对劲：很闷、很轻的两下，像隔着什么敲了敲。不能是一阵：含着烟在听吹气的时候，麦克风会把震动当成吹气
+            // 有点不对劲：很闷、很轻的两下，像隔着什么敲了敲
             return [Beat(at: 0, intensity: 0.32, sharpness: 0.05), Beat(at: 0.16, intensity: 0.2, sharpness: 0.05)]
         case .hiss:
             // 一滴雨打在烟头上：很轻、很脆的一下
@@ -243,7 +240,7 @@ enum Haptics {
                 Beat(at: 0.3, intensity: 0.4, sharpness: 0.12),
             ]
         case .ashBlown:
-            // 烟灰被吹散了：细细碎碎的几下。不能是一阵：正对着麦克风吹，它会把震动也当成吹气
+            // 烟灰被吹散了：细细碎碎的几下
             return [
                 Beat(at: 0, intensity: 0.45, sharpness: 0.75), Beat(at: 0.04, intensity: 0.3, sharpness: 0.9),
                 Beat(at: 0.09, intensity: 0.2, sharpness: 0.9),
@@ -252,7 +249,7 @@ enum Haptics {
             // 城里为这一根亮了一扇窗：轻轻的两下
             return [Beat(at: 0, intensity: 0.45, sharpness: 0.5), Beat(at: 0.14, intensity: 0.25, sharpness: 0.3)]
         case .crack:
-            // 跟前的一声雷：窗框跟着闷闷地一颤，很轻。不能是一阵，道理同上
+            // 跟前的一声雷：窗框跟着闷闷地一颤，很轻
             return [Beat(at: 0, intensity: 0.5, sharpness: 0.05), Beat(at: 0.13, intensity: 0.3, sharpness: 0.05)]
         case .thunder:
             return []
@@ -348,7 +345,6 @@ enum Haptics {
         case .ring: impact(.light)
         case .stub: impact(.rigid)
         case .capsule: impact(.rigid)
-        case .blow: impact(.soft, 0.5)
         case .flameOut: impact(.soft, 0.4)
         case .oddity: impact(.soft, 0.4)
         case .hiss: impact(.light, 0.4)

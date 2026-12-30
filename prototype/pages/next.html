@@ -14,6 +14,7 @@
     · 这七天一天一栋小楼（暗的是真的，亮的是空的，虚线是以前的量）、按天的月历、少抽的烟和少花的钱（照实算，不用估）。
   还只是效果图，没给用户看过之前不要照着改 Swift。
   打开：next.html?scroll=0（scroll 是往上划了多少）；加 &just=1 是刚记了一根真烟的样子。
+  月历（2026-12-30 加的能换月份）：&cal=year 是点开标题看这一年，&cal=next 是翻到了还没到的那个月。
 -->
 <style>
   :root {
@@ -109,9 +110,23 @@
   .medals i.q { color: var(--faint); background: rgba(255,255,255,.05); font-size: 13px; }
 
   /* 月历：一天一格，像一面墙上的窗。抽得越少越亮，格子里的数是那天抽了几根真的。 */
-  .month h3 span { display: flex; align-items: baseline; gap: 12px; }
-  .month h3 span i { font-style: normal; color: var(--faint); font-size: 15px; }
-  .month h3 span b { font-size: 19px; letter-spacing: .08em; }
+  .month .head { display: flex; align-items: center; margin: -2px -4px 0; }
+  .month .head a { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
+                   background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); color: var(--ink); }
+  .month .head a svg { width: 9px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .month .head a.off { opacity: .3; }
+  .month .head p { flex: 1; text-align: center; font: 400 20px var(--serif); letter-spacing: .06em; }
+  .month .head p svg { width: 11px; height: 7px; margin-left: 8px; vertical-align: 2px; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .month .today { text-align: center; color: var(--gold); font-size: 13px; margin-top: 10px; }
+  /* 一年：十二栋小楼，一天一扇窗，抽得越少越亮。点一栋进那个月。 */
+  .year { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .year div { border-radius: 14px; padding: 9px 9px 11px; background: rgba(10,10,20,.22); border: 1px solid rgba(255,255,255,.07); }
+  .year div.now { border-color: rgba(255,255,255,.75); }
+  .year div.dark { background: none; border-color: rgba(255,255,255,.05); }
+  .year b { display: block; font: 400 14px var(--serif); margin-bottom: 7px; }
+  .year .dark b { color: var(--faint); }
+  .year svg { display: block; width: 100%; }
+  .blank { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.09); text-align: center; font-size: 13px; color: var(--dim); }
   .wd, .cal { display: grid; grid-template-columns: repeat(7, 38px); justify-content: space-between; }
   .wd { margin-top: 14px; font-size: 11px; color: var(--faint); text-align: center; }
   .cal { margin-top: 8px; row-gap: 7px; }
@@ -234,6 +249,42 @@ function calendar() {
   return out;
 }
 
+const arrow = (d, off) => `<a class="${off ? 'off' : ''}"><svg viewBox="0 0 9 14">${d < 0 ? '<path d="M7.500 1.500L2 7l5.500 5.500"/>' : '<path d="M1.500 1.500L7 7l-5.500 5.500"/>'}</svg></a>`;
+const calHead = (title, up) => `<div class="head">${arrow(-1)}<p>${title}<svg viewBox="0 0 11 7">${up ? '<path d="M1 6l4.500-4.500L10 6"/>' : '<path d="M1 1l4.500 4.500L10 1"/>'}</svg></p>${arrow(1)}</div>`;
+const weekNames = '<div class="wd"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>';
+
+// 这一年：示例是从九月中用起来的，越抽越少，窗越来越亮。
+function yearBlocks() {
+  const names = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+  let out = '', from = Date.UTC(2026, 8, 12), wobble = [0, 1, -1, 2, 0, -2, 1];
+  for (let m = 0; m < 12; m++) {
+    const many = new Date(Date.UTC(2026, m + 1, 0)).getUTCDate(), lead = (new Date(Date.UTC(2026, m, 1)).getUTCDay() + 6) % 7;
+    let cells = '', any = false;
+    for (let d = 1; d <= many; d++) {
+      const at = Date.UTC(2026, m, d), k = Math.round((at - from) / 864e5), x = (lead + d - 1) % 7 * 12.4, y = Math.floor((lead + d - 1) / 7) * 10;
+      if (k < 0 || (m === 11 && d > today)) { cells += `<rect x="${x}" y="${y}" width="9.600" height="7.200" rx="1.800" fill="rgba(255,255,255,.055)"/>`; continue; }
+      any = true;
+      const n = m === 11 && d in real ? real[d] : Math.max(0, Math.round(20 - k * .115 + wobble[k % 7])), t = Math.max(0, 1 - n / before);
+      cells += `<rect x="${x}" y="${y}" width="9.600" height="7.200" rx="1.800" fill="rgba(255,${200 + Math.round(14 * t)},${120 + Math.round(40 * t)},${(.13 + .87 * t).toFixed(2)})" ${t > .5 ? `style="filter:drop-shadow(0 0 ${(4 * t).toFixed(1)}px rgba(255,190,105,.8))"` : ''}/>`;
+    }
+    out += `<div class="${m === 11 ? 'now' : any ? '' : 'dark'}"><b>${names[m]}</b><svg viewBox="0 0 84 57.200">${cells}</svg></div>`;
+  }
+  return `<div class="year">${out}</div>`;
+}
+
+function monthTile() {
+  const cal = q.get('cal') || 'month', three = (a, b, c) => `<div class="three"><div><div class="num">${a}</div><div class="cap">抽的真烟</div></div>
+    <div><div class="num">${b}</div><div class="cap">花在烟上的钱</div></div><div><div class="num">${c}</div><div class="cap">点的空烟</div></div></div>`;
+  if (cal === 'year') return `<div class="tile wide month">${calHead('2026', true)}${yearBlocks()}${three(1518, money(1518), 412)}</div>`;
+  if (cal === 'next') {
+    let cells = '<span></span>'.repeat(4);
+    for (let d = 1; d <= 31; d++) cells += `<div class="none"><u>${d}</u></div>`;
+    return `<div class="tile wide month">${calHead('2027 年 1 月')}${weekNames}<div class="cal">${cells}</div>
+      <div class="blank">还没到这个月</div><div class="today">回到今天</div></div>`;
+  }
+  return `<div class="tile wide month">${calHead('2026 年 12 月')}${weekNames}<div class="cal">${calendar()}</div>${three(month, money(month), sum(empty, 13, 30))}</div>`;
+}
+
 function page() {
   const mine = [[61, 318], [88, 352], [120, 300], [146, 366], [171, 331], [205, 308], [232, 356], [256, 322], [283, 344], [309, 301],
     [330, 362], [96, 280], [188, 276], [271, 286], [141, 258], [224, 250], [300, 262], [52, 372], [351, 332], [76, 246], [112, 334], [246, 292], [318, 320], [162, 292]]
@@ -257,12 +308,7 @@ function page() {
         <div class="key"><span><i class="r"></i>真的</span><span><i class="e"></i>空的</span><span>点一栋，看那一天</span></div></div>
       <div class="tile half"><h3>少抽的烟</h3><div class="num count am">${fewer}</div><p>照以前一天 ${before} 根算，从开始用的那天起</p></div>
       <div class="tile half"><h3>少花的钱</h3><div class="num count am">${money(fewer)}</div><p>照你记下的真烟算，不是估的</p></div>
-      <div class="tile wide month"><h3><span><i>‹</i><b>十二月</b><i style="opacity:.35">›</i></span></h3>
-        <div class="wd"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-        <div class="cal">${calendar()}</div>
-        <div class="three"><div><div class="num">${month}</div><div class="cap">这个月抽的真烟</div></div>
-          <div><div class="num">${money(month)}</div><div class="cap">花在烟上的钱</div></div>
-          <div><div class="num">${sum(empty, 13, 30)}</div><div class="cap">点的空烟</div></div></div></div>
+      ${monthTile()}
       <div class="tile wide"><h3>一天里什么时候抽</h3>
         <div class="clockrow"><svg id="clock" width="150" height="150" viewBox="0 0 150 150"></svg>
           <div class="txt"><div class="cap">真烟最多的时候</div><div class="num">14:00–15:00</div><p>里面一圈金色的点，是点空烟的钟点</p></div></div></div>

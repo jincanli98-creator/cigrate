@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// 「设置」：抽烟习惯和货币（用来算省了多少钱）、窗外虚不虚、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
-/// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（吹气、甩手机、画面跟不跟得上）。
+/// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（重力、歪了多少、画面跟不跟得上）。
 /// 样子是 2026-12-30 的第二版（见 PageStyle）：不用系统的灰列表，自己排——后面是虚掉的那座城，一组一块玻璃，
 /// 每一行前面一个金色的小图标，开关是金色的。版式在 prototype/pages/index.html。
 /// 这一页是静止的，系统的开关、加减、输入框在这里照常能用（不能用的是盖在「窗边」上面的东西，见 AGENTS.md）。
@@ -23,14 +23,12 @@ struct SettingsView: View {
     @AppStorage(AppSettings.sound) private var soundOn = true
     @AppStorage(AppSettings.haptics) private var hapticsOn = true
     @AppStorage(AppSettings.flashlight) private var flashlightOn = true
-    @AppStorage(AppSettings.blow) private var blowOn = true
     @AppStorage(AppSettings.lips) private var lipsOn = true
     @AppStorage(AppSettings.flick) private var flickOn = true
     @AppStorage(AppSettings.tilt) private var tiltOn = true
     @AppStorage(AppSettings.oddities) private var odditiesOn = true
     /// 测试版里点名要下一根出的那一样（OddityPick 存的名字），出过就空了。
     @AppStorage(AppSettings.nextOddity) private var nextOddity = ""
-    @State private var micAccess = Breath.Access.unknown
     @State private var isTestBuild = false
     /// 点过「再说一遍怎么抽」了：按钮换成一句话。
     @State private var guideWasReset = false
@@ -94,7 +92,6 @@ struct SettingsView: View {
                         }
                     }
                     .task {
-                        micAccess = Breath.access
                         isTestBuild = await BuildInfo.isTestBuild()
                         if PreviewScreen.requested == .settingsMore {
                             // 云端截下半截：等这一页排好了再滚到底
@@ -211,7 +208,7 @@ struct SettingsView: View {
     /// 声音、震动、闪光灯。
     private var feel: some View {
         SettingsGroup(title: tr("声音和手感"),
-                      note: tr("手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下；走一程的时候不闪。")) {
+                      note: tr("手机开着静音的时候没有声音。闪光灯是火打着的那一下，手机背面亮一下。")) {
             SwitchRow(icon: "speaker.wave.2", title: tr("声音"), isOn: $soundOn)
             PageRule()
             SwitchRow(icon: "waveform", title: tr("震动"), isOn: $hapticsOn)
@@ -223,22 +220,7 @@ struct SettingsView: View {
     /// 用身体来抽的那几样。
     private var bodily: some View {
         SettingsGroup(title: tr("用身体来抽"),
-                      note: tr("吹气要用麦克风：只听气流有多大，不录音，也不上传。开着吹气的时候，手机的静音开关管不住声音，要安静就把上面的声音关掉。贴近嘴边的时候屏幕会暗下来。")) {
-            SwitchRow(icon: "wind", title: tr("对着手机吹气，把烟吐出来"), isOn: blowChoice)
-            if blowOn, micAccess == .unknown {
-                PageRule()
-                TapRow(icon: "mic", title: tr("允许使用麦克风"), isAction: true) {
-                    askForMic()
-                }
-            } else if blowOn, micAccess == .denied {
-                PageRule()
-                TapRow(icon: "mic.slash", title: tr("麦克风没有打开，去系统设置里允许"), isAction: true) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-            }
-            PageRule()
+                      note: tr("贴近嘴边就是吸，拿开就是松口。贴近的时候屏幕会暗下来。")) {
             SwitchRow(icon: "mouth", title: tr("手机顶部贴近嘴边就吸"), isOn: $lipsOn)
             PageRule()
             SwitchRow(icon: "iphone.radiowaves.left.and.right", title: tr("甩一下手机弹烟灰"), isOn: $flickOn)
@@ -410,28 +392,6 @@ struct SettingsView: View {
                 set: { store.setCurrency(Money.own + String($0.prefix(12))) })
     }
 
-    /// 「对着手机吹气」的开关：打开的时候没问过麦克风权限就问一下；关掉的时候把麦克风和声音会话都还原。
-    private var blowChoice: Binding<Bool> {
-        Binding(get: { blowOn },
-                set: { newValue in
-                    blowOn = newValue
-                    if newValue {
-                        askForMic()
-                    } else {
-                        Breath.stop(forGood: true)
-                    }
-                })
-    }
-
-    private func askForMic() {
-        Task {
-            if Breath.access == .unknown {
-                _ = await Breath.ask()
-            }
-            micAccess = Breath.access
-        }
-    }
-
     private var chosenLanguage: Binding<AppLanguage> {
         Binding(get: { AppLanguage(rawValue: language) ?? .current },
                 set: { newValue in
@@ -476,7 +436,7 @@ private enum SettingRow {
 }
 
 /// 一组：上面可以有一个小标题，当中一块玻璃装着几行（行和行之间自己放 PageRule），底下可以有一段说明。
-private struct SettingsGroup<Content: View>: View {
+struct SettingsGroup<Content: View>: View {
     var title: String?
     var note: String?
     @ViewBuilder var content: Content
@@ -539,7 +499,7 @@ private struct SwitchRow: View {
     }
 }
 
-/// 点一下做一件事的一行。isAction 的字是金色的（「允许使用麦克风」「再说一遍怎么抽」），别的后面带一个小箭头。
+/// 点一下做一件事的一行。isAction 的字是金色的（「再说一遍怎么抽」），别的后面带一个小箭头。
 private struct TapRow: View {
     let icon: String
     let title: String

@@ -82,6 +82,11 @@ struct StatsView: View {
         PreviewScreen.requested == .stats && UserDefaults.standard.bool(forKey: "statsPick")
     }
 
+    /// 云端截图时月历一打开是什么样：「-calendar year」看一整年，「-calendar next」翻到了下个月。
+    fileprivate nonisolated static var previewCalendar: String? {
+        PreviewScreen.requested == .stats ? UserDefaults.standard.string(forKey: "calendar") : nil
+    }
+
     /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
     /// 「-previewScreen stats -statsAt 0.3」是停在从上往下三成的地方。
     private static var previewAnchor: UnitPoint? {
@@ -838,28 +843,137 @@ private struct SumTile: View {
 
 /// 一个月的月历：一天一格，格子里的大字是那天抽了几根真烟，左上角的小字是几号。一格像一扇窗：
 /// 抽得越少，灯从底下亮得越高（DayPane）。今天套一圈白；开始用以前的、还没到的日子只有一个淡淡的日期。
-/// 顶上两个箭头往前、往后翻月份（最早翻到开始用的那个月）。点一格，底下写那一天抽了几根真的、点了几根空的。
-/// 最底下三个数是这个月的：抽的真烟、花在烟上的钱（照记下的真烟实算，不是估的）、点的空烟。
+/// 点一格，底下写那一天抽了几根真的、点了几根空的。最底下三个数是这个月的：抽的真烟、花在烟上的钱
+/// （照记下的真烟实算，不是估的）、点的空烟。
+/// 换月份：顶上两个箭头、在格子上左右划；点标题看一整年，十二栋小楼，点哪栋进哪个月；翻远了有一句「回到今天」。
+/// 2026-12-30 改的：早先最早只能翻到开始用的那个月，刚装上的人两个箭头都是灰的，用户说「日历上面只有12月」。
 private struct MonthTile: View {
     let journal: Journal
     let now: Date
     /// 钱算哪一种（见 Money）。
     let currency: String
-    /// 往前翻了几个月。
-    @State private var back = 0
+    /// 翻到了哪个月（那个月的 1 号）。没翻过是 nil，看的就是这个月。
+    @State private var turned: Date? = StatsView.previewCalendar == "next"
+        ? Calendar.current.date(byAdding: .month, value: 1, to: .now) : nil
+    /// 点开了标题，看一整年。
+    @State private var showsYear = StatsView.previewCalendar == "year"
     /// 点了哪一天（那天的零点）。
     @State private var picked: Date? = StatsView.previewPick
         ? Calendar.current.date(byAdding: .day, value: -4, to: Calendar.current.startOfDay(for: .now)) : nil
 
     var body: some View {
         let calendar = Calendar.current
-        let shown = calendar.date(byAdding: .month, value: -back, to: now) ?? now
-        let days = journal.month(containing: shown, now: now, calendar: calendar)
-        // 最早能翻到开始用的那个月
-        let furthest = calendar.dateComponents([.month], from: MonthTile.first(of: journal.startDate, calendar),
-                                               to: MonthTile.first(of: now, calendar)).month ?? 0
+        let span = journal.monthSpan(now: now, calendar: calendar)
+        let this = MonthTile.first(of: now, calendar)
+        let shown = min(max(turned.map { MonthTile.first(of: $0, calendar) } ?? this, span.lowerBound), span.upperBound)
         VStack(alignment: .leading, spacing: 0) {
-            head(shown, calendar: calendar, canGoBack: back < furthest)
+            head(shown, in: span, calendar)
+            if showsYear {
+                year(shown, in: span, this: this, calendar)
+                    .transition(.opacity)
+            } else {
+                month(shown, in: span, calendar)
+                    .transition(.opacity)
+            }
+            if !calendar.isDate(shown, equalTo: this, toGranularity: showsYear ? .year : .month) {
+                Button(tr("回到今天")) {
+                    turn(to: nil)
+                }
+                .buttonStyle(.plain)
+                .font(.footnote)
+                .foregroundStyle(PageLook.gold)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .padding(.bottom, -10)
+            }
+        }
+        .pageCard()
+    }
+
+    /// 那个月的 1 号零点。
+    private static func first(of date: Date, _ calendar: Calendar) -> Date {
+        calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+    }
+
+    /// 换到那个月（nil 是这个月）。
+    private func turn(to month: Date?) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            turned = month
+            picked = nil
+        }
+        Haptics.select()
+    }
+
+    /// 往前（-1）、往后（1）翻一个月，看着一整年的时候翻一年。翻不过去了是 nil。
+    private func next(_ step: Int, from shown: Date, in span: ClosedRange<Date>, _ calendar: Calendar) -> Date? {
+        guard let to = calendar.date(byAdding: showsYear ? .year : .month, value: step, to: shown) else { return nil }
+        if showsYear {
+            // 那一年只要有一个月翻得到就行，落在翻得到的那一头
+            let near = min(max(to, span.lowerBound), span.upperBound)
+            return calendar.isDate(near, equalTo: to, toGranularity: .year) ? near : nil
+        }
+        return span.contains(to) ? to : nil
+    }
+
+    /// 顶上：两边两个箭头，当中是哪年哪月；点它看一整年，再点一下回来。
+    private func head(_ shown: Date, in span: ClosedRange<Date>, _ calendar: Calendar) -> some View {
+        let format = showsYear ? Date.FormatStyle.dateTime.year() : Date.FormatStyle.dateTime.year().month(.wide)
+        return HStack(spacing: 0) {
+            arrow("chevron.left", showsYear ? tr("上一年") : tr("上个月"), to: next(-1, from: shown, in: span, calendar))
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    showsYear.toggle()
+                    picked = nil
+                }
+                Haptics.select()
+            } label: {
+                HStack(spacing: 8) {
+                    Text(shown.formatted(format.locale(AppLanguage.locale)))
+                        .font(Theme.serif(20, .regular))
+                        .tracking(Ink.tracking(20, 0.04))
+                        .monospacedDigit()
+                        .foregroundStyle(PageLook.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(PageLook.gold)
+                        .rotationEffect(.degrees(showsYear ? 180 : 0))
+                }
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(showsYear ? tr("回到一个月") : tr("看一整年"))
+            arrow("chevron.right", showsYear ? tr("下一年") : tr("下个月"), to: next(1, from: shown, in: span, calendar))
+        }
+        .padding(.horizontal, -4)
+        .padding(.top, -2)
+    }
+
+    private func arrow(_ name: String, _ title: String, to month: Date?) -> some View {
+        Button {
+            turn(to: month)
+        } label: {
+            Image(systemName: name)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(PageLook.ink)
+                .frame(width: 36, height: 36)
+                .background(Color.white.opacity(0.07), in: Circle())
+                .overlay {
+                    Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .opacity(month == nil ? 0.3 : 1)
+        .disabled(month == nil)
+        .accessibilityLabel(title)
+    }
+
+    /// 一个月：星期几、一格一格的日子、点中那一天的一行、三个数。在上面左右划也能换月份。
+    private func month(_ shown: Date, in span: ClosedRange<Date>, _ calendar: Calendar) -> some View {
+        let days = journal.month(containing: shown, now: now, calendar: calendar)
+        return VStack(alignment: .leading, spacing: 0) {
             weekdays(calendar)
                 .padding(.top, 12)
             grid(days, calendar: calendar)
@@ -870,50 +984,65 @@ private struct MonthTile: View {
             }
             PageRule()
                 .padding(.top, 16)
-            totals(days)
+            if days.contains(where: \.isTracked) {
+                totals(days)
+                    .padding(.top, 14)
+            } else {
+                // 一天都没记的月份：没有数可写，说一声为什么是空的
+                Text(shown > now ? tr("还没到这个月") : tr("那时候还没开始记"))
+                    .font(.footnote)
+                    .foregroundStyle(PageLook.dim)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
+            }
+        }
+        .contentShape(Rectangle())
+        // 横着划才算；竖着的还是滚这一页
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { drag in
+            let x = drag.translation.width, y = drag.translation.height
+            guard abs(x) > 60, abs(x) > abs(y) * 2,
+                  let to = next(x > 0 ? -1 : 1, from: shown, in: span, calendar) else { return }
+            turn(to: to)
+        })
+    }
+
+    /// 一整年：十二栋小楼，一天一扇窗，抽得越少越亮。点一栋进那个月。
+    private func year(_ shown: Date, in span: ClosedRange<Date>, this: Date, _ calendar: Calendar) -> some View {
+        let months = journal.year(containing: shown, now: now, calendar: calendar)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+        let usual = max(1, journal.profile.perDay)
+        let all = months.flatMap { $0 }
+        return VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(months.indices, id: \.self) { index in
+                    let first = months[index].first?.date ?? shown
+                    let title = first.formatted(.dateTime.month(.wide).locale(AppLanguage.locale))
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            showsYear = false
+                        }
+                        turn(to: first)
+                    } label: {
+                        MonthBlock(title: title, days: months[index], lead: MonthTile.lead(first, calendar), usual: usual,
+                                   isNow: first == this)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!span.contains(first))
+                    .accessibilityLabel(title)
+                    .accessibilityValue(tr("真的") + " " + String(months[index].reduce(0) { $0 + $1.realSmokes }))
+                }
+            }
+            .padding(.top, 16)
+            PageRule()
+                .padding(.top, 16)
+            totals(all)
                 .padding(.top, 14)
         }
-        .pageCard()
     }
 
-    /// 那个月的 1 号零点。
-    private static func first(of date: Date, _ calendar: Calendar) -> Date {
-        calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
-    }
-
-    /// 顶上：哪个月，两边两个箭头。不是今年的带上年份。
-    private func head(_ shown: Date, calendar: Calendar, canGoBack: Bool) -> some View {
-        let isThisYear = calendar.component(.year, from: shown) == calendar.component(.year, from: now)
-        let title = isThisYear ? shown.formatted(.dateTime.month(.wide).locale(AppLanguage.locale))
-            : shown.formatted(.dateTime.year().month(.wide).locale(AppLanguage.locale))
-        return HStack(spacing: 6) {
-            arrow("chevron.left", tr("上个月"), isOn: canGoBack) {
-                back += 1
-                picked = nil
-            }
-            Text(title)
-                .font(Theme.serif(19, .regular))
-                .foregroundStyle(PageLook.ink)
-            arrow("chevron.right", tr("下个月"), isOn: back > 0) {
-                back -= 1
-                picked = nil
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.leading, -8)
-    }
-
-    private func arrow(_ name: String, _ title: String, isOn: Bool, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Image(systemName: name)
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(isOn ? PageLook.dim : PageLook.faint.opacity(0.4))
-        .disabled(!isOn)
-        .accessibilityLabel(title)
+    /// 1 号前面空几格。
+    private static func lead(_ first: Date, _ calendar: Calendar) -> Int {
+        (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
     }
 
     /// 星期几那一行：从手机上设的一周头一天排起。
@@ -934,8 +1063,7 @@ private struct MonthTile: View {
     }
 
     private func grid(_ days: [DayRecord], calendar: Calendar) -> some View {
-        // 1 号前面空几格
-        let lead = days.first.map { (calendar.component(.weekday, from: $0.date) - calendar.firstWeekday + 7) % 7 } ?? 0
+        let lead = days.first.map { MonthTile.lead($0.date, calendar) } ?? 0
         let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
         let usual = max(1, journal.profile.perDay)
         return LazyVGrid(columns: columns, spacing: 7) {
@@ -1002,7 +1130,7 @@ private struct MonthTile: View {
         }
     }
 
-    /// 最底下三个数：这个月抽的真烟、花在烟上的钱、点的空烟。
+    /// 最底下三个数：这个月（这一年）抽的真烟、花在烟上的钱、点的空烟。
     private func totals(_ days: [DayRecord]) -> some View {
         let real = days.reduce(0) { $0 + $1.realSmokes }
         let blank = days.reduce(0) { $0 + $1.resisted }
@@ -1029,6 +1157,61 @@ private struct MonthTile: View {
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+}
+
+/// 一年里的一个月：一栋小楼，一天一扇窗，抽得越少越亮；没记的日子是暗的。这个月套一圈白。
+private struct MonthBlock: View {
+    let title: String
+    let days: [DayRecord]
+    /// 1 号前面空几格。
+    let lead: Int
+    /// 以前一天几根。
+    let usual: Int
+    let isNow: Bool
+
+    var body: some View {
+        let isBlank = !days.contains(where: \.isTracked)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(Theme.serif(14, .regular))
+                .foregroundStyle(isBlank ? PageLook.faint : PageLook.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Canvas { context, size in
+                let across: CGFloat = size.width / 7, down: CGFloat = size.height / 6, gap: CGFloat = 2.6
+                for (index, day) in days.enumerated() {
+                    let slot = lead + index
+                    let pane = CGRect(x: CGFloat(slot % 7) * across + gap / 2, y: CGFloat(slot / 7) * down + gap / 2,
+                                      width: across - gap, height: down - gap)
+                    guard day.isTracked else {
+                        context.fill(Path(roundedRect: pane, cornerRadius: 1.8), with: .color(.white.opacity(0.055)))
+                        continue
+                    }
+                    let less: Double = 1 - min(1, Double(day.realSmokes) / Double(usual))
+                    if less > 0.5 {
+                        // 亮着的，外面一圈光
+                        let halo: Double = 0.22 * (less - 0.4)
+                        for reach in [CGFloat(2.6), 1.3] {
+                            context.fill(Path(roundedRect: pane.insetBy(dx: -reach, dy: -reach), cornerRadius: 1.8 + reach),
+                                         with: .color(Color(hex: 0xFFBE69).opacity(halo)))
+                        }
+                    }
+                    context.fill(Path(roundedRect: pane, cornerRadius: 1.8),
+                                 with: .color(Color(hex: 0xFFD28C).opacity(0.13 + 0.87 * less)))
+                }
+            }
+            .aspectRatio(84 / 57, contentMode: .fit)
+        }
+        .padding(9)
+        .background {
+            shape.fill(Color(hex: 0x0A0A14).opacity(isBlank ? 0 : 0.22))
+        }
+        .overlay {
+            shape.strokeBorder(Color.white.opacity(isNow ? 0.75 : isBlank ? 0.05 : 0.08), lineWidth: 1)
+        }
+        .contentShape(shape)
     }
 }
 

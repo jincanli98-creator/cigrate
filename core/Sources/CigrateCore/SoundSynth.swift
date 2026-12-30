@@ -158,7 +158,7 @@ enum SoundSynth {
     }
 
     /// 打雷：近的先「咔」地裂开，再滚过去；远的只有闷闷的一阵，慢慢来、慢慢走（原型里没有）。
-    /// 低的那一截留得少：手机的小喇叭放不出来，麦克风听吹气听的又正是低频。
+    /// 低的那一截留得少：手机的小喇叭放不出来。
     static func thunder(isNear: Bool) -> [Float] {
         let seconds: Double = isNear ? 4.4 : 4
         var dice = SeededRandom(seed: isNear ? 640 : 650)
@@ -191,7 +191,7 @@ enum SoundSynth {
     }
 
     /// 天台上来的那一阵大风：四秒，首尾接得上，放多响跟着风走（Sounds.gust）。从楼缝里钻过去，带一点哨音。
-    /// 低的那一截留得很少：麦克风听吹气听的就是低频（BlowGauge），别让它把喇叭里的风当成人在吹。
+    /// 低的那一截留得很少：手机的小喇叭放不出来，硬放只会发闷。
     static func gustLoop() -> [Float] {
         looped(seconds: 4, seed: 36) { track in
             let turn = 2 * Double.pi

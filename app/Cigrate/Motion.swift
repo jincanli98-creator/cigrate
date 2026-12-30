@@ -7,7 +7,7 @@ import UIKit
 /// 「抽一根」每一帧来问一次 takeFlick。读的是手机自己的加速度（去掉了重力），不用问权限。
 ///
 /// 拿歪：画面里的东西还照真的重力走，火苗和烟朝上，烟灰往下掉（CloseScene.tiltTarget）。
-/// 读的是重力落在屏幕上的方向，跟甩一下用的是同一份读数。不是手势，在路上也照常。
+/// 读的是重力落在屏幕上的方向，跟甩一下用的是同一份读数。
 ///
 /// 贴到嘴边：手机顶上的距离传感器被挡住（就是打电话时让屏幕变暗的那个），当成把烟送到了嘴边，开始吸；
 /// 拿开就是松口（CloseScene.lips）。传感器开着的时候，一挡住屏幕就会自己暗下去，这是系统做的。
@@ -19,21 +19,18 @@ enum Motion {
     private static var lastFlick = 0.0
 
     /// 设置里开着「甩一下」没有。没设过算开着。
-    /// 在路上（高铁、飞机）：旁边坐着人，只用手指，不甩手机、不贴到嘴边。CloseModel 定。
-    static var isQuiet = false
-
     static var wantsFlick: Bool {
-        guard PreviewScreen.requested == nil, !isQuiet else { return false }
+        guard PreviewScreen.requested == nil else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.flick) as? Bool ?? true
     }
 
     /// 设置里开着「贴到嘴边吸」没有。没设过算开着。
     static var wantsLips: Bool {
-        guard PreviewScreen.requested == nil, !isQuiet else { return false }
+        guard PreviewScreen.requested == nil else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.lips) as? Bool ?? true
     }
 
-    /// 设置里开着「跟着重力走」没有。没设过算开着。旁边坐着人也不碍事，在路上照常。
+    /// 设置里开着「跟着重力走」没有。没设过算开着。
     static var wantsTilt: Bool {
         guard PreviewScreen.requested == nil else { return false }
         return UserDefaults.standard.object(forKey: AppSettings.tilt) as? Bool ?? true
@@ -41,9 +38,10 @@ enum Motion {
 
     // MARK: - 甩、拿歪
 
-    /// 开始留意手机有没有被甩、歪了多少。
-    static func start() {
-        guard wantsFlick || wantsTilt, manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+    /// 开始留意手机有没有被甩、歪了多少。always 是设置里都关了也开（「读数」那一页要看）。
+    static func start(always: Bool = false) {
+        guard always || wantsFlick || wantsTilt, manager.isDeviceMotionAvailable,
+              !manager.isDeviceMotionActive else { return }
         manager.deviceMotionUpdateInterval = 1.0 / 60
         manager.startDeviceMotionUpdates()
     }
@@ -57,26 +55,18 @@ enum Motion {
 
     /// 刚才是不是甩了一下：手机自己的加速度超过 force（重力加速度的倍数）就算。每一帧问一次。
     static func takeFlick(force: Double) -> Bool {
-        guard wantsFlick, let motion = manager.deviceMotion else { return false }
-        let push = motion.userAcceleration
-        let strength: Double = (push.x * push.x + push.y * push.y + push.z * push.z).squareRoot()
-        guard strength > force else { return false }
+        guard wantsFlick, let motion = manager.deviceMotion, length(motion.userAcceleration) > force else {
+            return false
+        }
         let now = CFAbsoluteTimeGetCurrent()
         guard now - lastFlick > 0.5 else { return false }
         lastFlick = now
         return true
     }
 
-    /// 最近甩得最猛的那一下有多猛（重力加速度的倍数），慢慢落回去。「读数」那一页隔一小会儿读一次，好对着调门槛。
-    static func recentPush() -> Double? {
-        guard let motion = manager.deviceMotion else { return nil }
-        let force = motion.userAcceleration
-        let strength: Double = (force.x * force.x + force.y * force.y + force.z * force.z).squareRoot()
-        lingering = max(lingering * 0.96, strength)
-        return lingering
+    private static func length(_ a: CMAcceleration) -> Double {
+        (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
     }
-
-    private static var lingering = 0.0
 
     /// 上一次算出来歪了多少（手机快倒过来的时候，左右分不清，照上一次的那一边算）。
     private static var lastTilt = 0.0
@@ -89,7 +79,10 @@ enum Motion {
             lastTilt = 0
             return 0
         }
-        let pull = motion.gravity
+        return tilt(of: motion.gravity)
+    }
+
+    private static func tilt(of pull: CMAcceleration) -> Double {
         // 重力落在屏幕上的那一份：往右是 x，往下是 -y（竖直拿着的时候是 (0, 1)）
         let across: Double = pull.x, down: Double = -pull.y
         let onScreen: Double = (across * across + down * down).squareRoot()
@@ -106,10 +99,27 @@ enum Motion {
         return leaning
     }
 
-    /// 手机现在歪了多少度（「读数」那一页用）；读不到是 nil。
-    static func tiltDegrees() -> Double? {
-        guard manager.deviceMotion != nil else { return nil }
-        return tilt() * 180 / .pi
+    /// 手机这一刻受的力、歪了多少（「读数」那一页看）。
+    struct Reading {
+        /// 受的力，重力的倍数：重力加上手给的。放着不动正好是 1。
+        var force: Double
+        /// 手给的那一份（去掉了重力）：认「甩了一下」看的是它。
+        var push: Double
+        /// 左右歪、前后仰（度）：竖直拿着都是 0；右边低、往后躺是正的（平放在桌上是 90）。
+        var tilt: Double
+        var lean: Double
+        /// 这股力落在屏幕上：往右几成、往下几成。
+        var pull: CGPoint
+    }
+
+    /// 没开、读不到是 nil。
+    static func reading() -> Reading? {
+        guard let motion = manager.deviceMotion else { return nil }
+        let g = motion.gravity, a = motion.userAcceleration
+        let both = CMAcceleration(x: g.x + a.x, y: g.y + a.y, z: g.z + a.z)
+        let lean: Double = atan2(-g.z, (g.x * g.x + g.y * g.y).squareRoot())
+        return Reading(force: length(both), push: length(a), tilt: tilt(of: g) * 180 / .pi, lean: lean * 180 / .pi,
+                       pull: CGPoint(x: both.x, y: -both.y))
     }
 
     // MARK: - 贴到嘴边

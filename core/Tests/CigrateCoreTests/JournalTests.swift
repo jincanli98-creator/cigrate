@@ -388,6 +388,41 @@ struct JournalTests {
         #expect(journal.month(containing: date(2, 10), now: date(12, 30), calendar: calendar).count == 28)
     }
 
+    /// 点开标题看的那一年：十二个月，每个月跟单独翻到它看见的一样。
+    @Test func theYearIsTwelveMonths() {
+        var journal = Journal(startDate: date(9, 14))
+        journal.realSmokes = [RealSmoke(date: date(9, 14, 0)), RealSmoke(date: date(9, 30, 23)), RealSmoke(date: date(10, 1, 0)),
+                              RealSmoke(date: date(12, 30, 9))]
+        journal.virtualSmokes = [VirtualSmoke(date: date(11, 11)), VirtualSmoke(date: date(12, 30, 1))]
+        let now = date(12, 30, 15)
+        let year = journal.year(containing: now, now: now, calendar: calendar)
+        #expect(year.count == 12)
+        #expect(year.map(\.count) == [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+        for (index, month) in year.enumerated() {
+            #expect(month == journal.month(containing: date(index + 1, 10), now: now, calendar: calendar))
+        }
+        #expect(year.joined().reduce(0) { $0 + $1.realSmokes } == 4)
+        #expect(year[8].filter(\.isTracked).count == 17 && year[7].allSatisfy { !$0.isTracked })
+    }
+
+    /// 月历能翻到哪：刚装上的人也翻得动，往前到这一年的一月，往后至少到下个月。
+    @Test func theCalendarAlwaysTurns() {
+        func january(_ year: Int) -> Date {
+            calendar.date(from: DateComponents(year: year, month: 1, day: 1))!
+        }
+        let fresh = Journal(startDate: date(12, 13))
+        let span = fresh.monthSpan(now: date(12, 30), calendar: calendar)
+        #expect(span.lowerBound == date(1, 1, 0))
+        #expect(span.upperBound == january(2027))
+        // 过了年，开始用的那一年还翻得到；这一年的最后一个月也翻得到
+        let later = fresh.monthSpan(now: january(2028), calendar: calendar)
+        #expect(later.lowerBound == date(1, 1, 0))
+        #expect(later.upperBound == calendar.date(from: DateComponents(year: 2028, month: 12, day: 1))!)
+        // 手机的钟往回拨过：今天在开始用以前，也有得翻
+        let odd = fresh.monthSpan(now: date(3, 3), calendar: calendar)
+        #expect(odd.contains(date(3, 1, 0)))
+    }
+
     @Test func realSmokesHaveTheirOwnPeakHour() {
         var journal = Journal(startDate: date(12, 1, 8))
         #expect(journal.realPeakHour(calendar: calendar) == nil)

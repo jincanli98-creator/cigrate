@@ -87,7 +87,7 @@
   const TIP = [-44, 346, 24.6], ACROSS = norm([-.53, -.83, -.10]), DEEP = 24.9, LOW = .62;
   const STAND = [-26, 556, .82, .02], LT = KIT.LIGHTER;
   const S = {}; let wins = 0;   // 亮了几扇窗
-  const P = { power: 1, spread: 1, dense: 1, life: 1 };   // 这一口怎么吐的，都是平常的几倍（App 里对着手机吹有轻有重，见 CloseScene 的 Plume；网页上一直是 1）
+  const P = { power: 1, spread: 1, dense: 1, life: 1 };   // 这一口怎么吐的，都是平常的几倍（App 里松手往上一划是使劲吐，见 CloseScene 的 Plume；网页上一直是 1）
   function fresh(first) {
     Object.assign(S, { mode: first ? 'door' : 'wait', t: 0, press: false, stir: false, held: 0, auto: 0, hold: null, down: false, on: '', at: STAND.slice(0, 2), fuse: 0, move: [0, 0], near: 0, sway: 0, miss: 0, missed: false, begun: false, popped: false, pop: 0, veil: first ? 1 : S.veil || 0, pose: 1, poseV: 0, show: first ? -.5 : -.2, focus: first ? 1 : 0, light: first ? .10 : 1, lt: 0, lid: 0, lidV: 0, lidTo: 0, flame: 0, flameTo: 0, flare: 0, age: 0, wheel: 0, wheelTo: 0, catch: 0, lit: false, burn: 0, ash: .02, heat: 0, draw: 0, inh: 0, puffs: 0, exh: 0, exhT: 0, exhS: 0, jerk: 0, gone: 0, bend: 0, wins0: wins, where: pick.place }, first ? { zoom: 1, zx: 0, zy: 430, pan: 0, lean: [0, 0] } : {});
   }
