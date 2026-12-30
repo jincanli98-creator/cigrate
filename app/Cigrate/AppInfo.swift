@@ -49,7 +49,7 @@ enum AppSettings {
     static let learned = "learned"
     /// 还能怎么玩（Tip），说过哪几样了（rawValue，逗号隔开）。
     static let tips = "tips"
-    /// 「窗边」画多少个点这台手机跟得上（Double）。一直跟得上的就没有这个键（见 CloseCanvas）。
+    /// 「窗边」画多少个点这台手机跟得上，一处记一处的（[String: Double]）。一直跟得上的就没有这个键（见 CloseCanvas）。
     static let dots = "dots"
     /// 点着以后窗外虚不虚（Bool）。没设过算不虚：窗外一直看得清。云端截图时也可以当启动参数传（「-soften YES」）。
     static let soften = "soften"

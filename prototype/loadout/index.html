@@ -137,7 +137,7 @@
   const flame = (n, h) => `<img src="img/fl-${n}.webp" style="height:${h}px">`;
   $('tints').innerHTML = ['natural', 'ice', 'emerald', 'violet', 'crimson', 'rainbow'].map((n, i) => `<i class="${i === 0 ? 'on' : ''}">${flame(n, 45)}</i>`).join('');
   $('sizes').innerHTML = [25, 35, 47].map((h, i) => `<i class="${i === 1 ? 'on' : ''}">${flame('natural', h)}</i>`).join('');
-  $('grid').innerHTML = `<i class="make"><span>自己做</span></i>` + ['dragon', 'spectrum', 'moss', 'resin', 'steel', 'lava', 'brass', 'dew', 'mended', 'waves', 'folded'].map((n) => `<i class="${n === 'dragon' ? 'on' : ''}"><img src="img/lt-${n}.webp"></i>`).join('');
+  $('grid').innerHTML = `<i class="make"><span>自己做</span></i>` + ['match', 'dragon', 'spectrum', 'moss', 'resin', 'steel', 'lava', 'brass', 'dew', 'mended', 'waves', 'folded'].map((n) => `<i class="${n === 'dragon' ? 'on' : ''}"><img src="img/lt-${n}.webp"></i>`).join('');
 
   const W = (n, t, on) => `<i class="${on ? 'on' : ''}"><img src="img/pl-${n}.webp"><span>${t}</span></i>`;
   $('walls').innerHTML = `<div class="four">${W('window', '窗边')}${W('rain', '雨夜', 1)}${W('sea', '海边')}${W('dark', '暗处')}</div><div class="three">${W('train', '高铁')}${W('train-front', '司机位')}${W('train-back', '车尾')}</div><div class="three">${W('plane', '飞机')}${W('plane-front', '驾驶舱')}${W('plane-below', '往下看')}</div>`;

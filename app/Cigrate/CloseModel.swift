@@ -116,8 +116,9 @@ final class CloseModel {
     /// 什么时候起可以再看距离传感器：手指在屏幕顶上划过会挡住它，屏幕会突然暗掉。
     @ObservationIgnored private var lipsResumeAt = Date.distantPast
     @ObservationIgnored private var refreshedAt = Date.distantPast
-    /// 画得太慢已经多久了。
+    /// 画得太慢已经多久了；这一趟抽着的时候，最重的那会儿一帧几秒。
     @ObservationIgnored private var slowFor = 0.0
+    @ObservationIgnored private var heaviest = 0.0
     /// 云端截图：画面停住不动；自己演示到第几步。
     @ObservationIgnored private var isFrozen = false
     @ObservationIgnored private var demo: [(at: Double, act: Act)] = []
@@ -254,10 +255,11 @@ extension CloseModel {
         Haptics.breathe(false, level: 0)
     }
 
-    /// 画布停下的时候，记着这台手机画多少个点跟得上。
+    /// 画布停下的时候，看看这台手机还能不能多画几个点。
     private func pause() {
         canvas?.isPaused = true
-        canvas?.settle(cost: Self.lastCost)
+        canvas?.settle(heaviest: heaviest)
+        heaviest = 0
     }
 
     /// 真的在路上（走着一程）旁边坐着人：手机的喇叭不出声，戴着耳机才有声音。别的都照常
@@ -427,7 +429,11 @@ extension CloseModel {
             last = now
             step(elapsed)
         }
-        guard !isCovered, let renderer, renderer.isDressed, let drawable = canvas.currentDrawable else { return }
+        guard !isCovered, let renderer, renderer.isDressed else { return }
+        if canvas.look(at: scene.scenery.place, from: scene.scenery.seat) {
+            forgetPace()
+        }
+        guard let drawable = canvas.currentDrawable else { return }
         renderer.gpu.begin()
         renderer.draw(scene, seconds: isFrozen ? 0 : scene.frameSeconds, to: drawable.texture)
         renderer.gpu.end(presenting: drawable)
@@ -436,11 +442,20 @@ extension CloseModel {
         // 手机吃不消了：少画几个点
         Self.lastClarity = canvas.clarity
         slowFor = renderer.gpu.cost > 0.014 ? slowFor + min(elapsed, 0.1) : 0
-        if slowFor > 1.2 {
-            slowFor = 0
-            renderer.gpu.forgetCost()
-            canvas.thin()
+        if scene.phase == .smoking {
+            heaviest = max(heaviest, renderer.gpu.cost)
         }
+        if slowFor > 1.2 {
+            canvas.thin()
+            forgetPace()
+        }
+    }
+
+    /// 画多少个点变了：一帧几秒从头量。
+    private func forgetPace() {
+        slowFor = 0
+        heaviest = 0
+        renderer?.gpu.forgetCost()
     }
 
     /// 记几个数给「读数」那一页看：画一帧多久、最慢的一帧、一秒几张。停过一回（切走、锁屏）的重新数。
