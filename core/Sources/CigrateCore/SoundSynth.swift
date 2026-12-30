@@ -115,6 +115,35 @@ enum SoundSynth {
         return track.samples
     }
 
+    /// 火柴盒的抽屉推一下：纸板蹭着纸板「唰」的一声，到头轻轻一碰。
+    static func matchDrawer() -> [Float] {
+        var track = Track(seconds: 0.24, seed: 45)
+        track.noise(0.18, from: 1500, to: 2300, q: 0.6, gain: 0.16, attack: 0.05)
+        track.noise(0.14, filter: .highpass, from: 4200, gain: 0.05, attack: 0.04, at: 0.02)
+        track.noise(0.03, filter: .lowpass, from: 900, gain: 0.2, at: 0.175)
+        return track.samples
+    }
+
+    /// 火柴头在盒边上擦一下：一阵沙沙的底子，夹着几下硬的。
+    static func matchScrape() -> [Float] {
+        var track = Track(seconds: 0.2, seed: 46)
+        track.noise(0.17, from: 2600, to: 1300, q: 0.8, gain: 0.3, attack: 0.01)
+        var dice = SeededRandom(seed: 460)
+        for _ in 0..<9 {
+            track.noise(0.006, filter: .highpass, from: dice.range(3000, 5000), gain: dice.range(0.1, 0.25),
+                        at: dice.range(0, 0.16))
+        }
+        return track.samples
+    }
+
+    /// 火柴着起来：「嗤」的一声，很快低下去。
+    static func matchFlare() -> [Float] {
+        var track = Track(seconds: 0.55, seed: 47)
+        track.noise(0.5, filter: .lowpass, from: 1800, to: 500, q: 0.4, gain: 0.32, attack: 0.02)
+        track.noise(0.35, from: 3600, to: 2000, q: 0.9, gain: 0.12, attack: 0.03)
+        return track.samples
+    }
+
     /// 雪橇的铃铛隔多久摇一下（秒）。震动照它一下一下地跟（Haptics）。
     static let bellGap = 0.19
 

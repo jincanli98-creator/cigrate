@@ -10,4 +10,6 @@ enum Lesson: String, CaseIterable, Sendable {
     case ash
     /// 点一下滤嘴，捏破爆珠。
     case capsule
+    /// 火柴：点一下盒子抽出一根，顺着盒边往下划，趁着没烧完拖到烟头下面。会用打火机的人不一定会划，另记一样。
+    case match
 }

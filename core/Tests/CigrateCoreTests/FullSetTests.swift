@@ -10,6 +10,7 @@ struct FullSetTests {
             #expect(kind.isFree)
         }
         #expect(LighterSkin.chrome.isFree)
+        #expect(LighterSkin.match.isFree)
         #expect(FlameTint.natural.isFree)
         #expect(SmokeTint.natural.isFree)
         #expect(Backdrop.rooftop.isFree(seat: .window))
@@ -22,7 +23,7 @@ struct FullSetTests {
         for kind in [CigaretteKind.superslim, .black, .rolled, .cigarillo, .cigar] {
             #expect(!kind.isFree)
         }
-        #expect(LighterSkin.allCases.filter(\.isFree) == [.chrome])
+        #expect(Set(LighterSkin.allCases.filter(\.isFree)) == [.chrome, .match])
         #expect(FlameTint.allCases.filter(\.isFree) == [.natural])
         #expect(SmokeTint.allCases.filter(\.isFree) == [.natural])
         #expect(!Backdrop.rain.isFree(seat: .window))
@@ -86,6 +87,40 @@ struct FullSetTests {
         #expect(free.kind == .slim)
         #expect(free.backdrop == .train)
         #expect(free.skin == .chrome)
+    }
+
+    /// 挑了没买的又不买：要钱的换回打开面板以前手上的，不花钱的照新挑的留着。
+    @Test func notBuyingPutsBackWhatYouHad() {
+        var before = Loadout()
+        before.kind = .slim
+        before.skin = .match
+        before.backdrop = .train
+
+        var picked = before
+        picked.kind = .cigar          // 要钱：换回细支
+        picked.skin = .dragon         // 要钱：换回火柴
+        picked.flameTint = .ice       // 要钱：换回本色
+        picked.backdrop = .dark       // 不花钱：留着
+        picked.flameSize = 1.4        // 不是款式：留着
+        picked.trainSeat = .back      // 要钱：换回靠窗
+        let back = picked.withoutFullSet(backTo: before)
+        #expect(back.kind == .slim)
+        #expect(back.skin == .match)
+        #expect(back.flameTint == .natural)
+        #expect(back.backdrop == .dark)
+        #expect(back.flameSize == 1.4)
+        #expect(back.trainSeat == .window)
+        #expect(!back.needsFullSet)
+
+        // 打开面板以前手上的也要钱（订阅刚到期）：换成最普通的
+        var lapsed = Loadout()
+        lapsed.skin = .lava
+        lapsed.backdrop = .sea
+        var again = lapsed
+        again.skin = .moss
+        let plain = again.withoutFullSet(backTo: lapsed)
+        #expect(plain.skin == .chrome)
+        #expect(plain.backdrop == .rooftop)
     }
 
     /// 手上是自己做的，也算要全套。

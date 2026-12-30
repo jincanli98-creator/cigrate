@@ -788,6 +788,73 @@ struct FlipShader: CloseScreen {
     }
 }
 
+struct BoxShader: CloseScreen {
+    static let name = "box"
+    struct Uniforms {
+        var uO: SIMD3<Float>
+        var uFl: SIMD3<Float>
+        var uFc: SIMD3<Float>
+        var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
+        var uMid: SIMD3<Float>
+        var uHalf: SIMD3<Float>
+        var uBx: SIMD4<Float>
+        var uM: simd_float3x3
+        var uGap: Float
+        var uFI: Float
+        var uT: Float
+        var uSc: Float
+        var uPx: Float
+        var uW: Float = 390
+    }
+
+    var uniforms: Uniforms
+    var textures: [any MTLTexture]
+    var width: Float {
+        get { uniforms.uW }
+        set { uniforms.uW = newValue }
+    }
+
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uMid: SIMD3<Float>, uHalf: SIMD3<Float>, uBx: SIMD4<Float>, uM: simd_float3x3, uGap: Float, uFI: Float, uT: Float, uSc: Float, uPx: Float, noi: any MTLTexture, skin: any MTLTexture, mat: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uMid: uMid, uHalf: uHalf, uBx: uBx, uM: uM, uGap: uGap, uFI: uFI, uT: uT, uSc: uSc, uPx: uPx)
+        textures = [noi, skin, mat]
+    }
+}
+
+struct StickShader: CloseScreen {
+    static let name = "stick"
+    struct Uniforms {
+        var uO: SIMD3<Float>
+        var uFl: SIMD3<Float>
+        var uFc: SIMD3<Float>
+        var uEnv: SIMD3<Float>
+        var uFill: SIMD3<Float>
+        var uMid: SIMD3<Float>
+        var uHalf: SIMD3<Float>
+        var uM: simd_float3x3
+        var uBurn: Float
+        var uGlow: Float
+        var uLong: Float
+        var uFI: Float
+        var uT: Float
+        var uSc: Float
+        var uPx: Float
+        var uW: Float = 390
+    }
+
+    var uniforms: Uniforms
+    var textures: [any MTLTexture]
+    var width: Float {
+        get { uniforms.uW }
+        set { uniforms.uW = newValue }
+    }
+
+    init(uO: SIMD3<Float>, uFl: SIMD3<Float>, uFc: SIMD3<Float>, uEnv: SIMD3<Float>, uFill: SIMD3<Float>, uMid: SIMD3<Float>, uHalf: SIMD3<Float>, uM: simd_float3x3, uBurn: Float, uGlow: Float, uLong: Float, uFI: Float, uT: Float, uSc: Float, uPx: Float, noi: any MTLTexture) {
+        uniforms = Uniforms(uO: uO, uFl: uFl, uFc: uFc, uEnv: uEnv, uFill: uFill, uMid: uMid, uHalf: uHalf, uM: uM, uBurn: uBurn, uGlow: uGlow, uLong: uLong, uFI: uFI, uT: uT, uSc: uSc, uPx: uPx)
+        textures = [noi]
+    }
+}
+
 struct MixShader: CloseScreen {
     static let name = "mix"
     struct Uniforms {
@@ -806,6 +873,7 @@ struct MixShader: CloseScreen {
         var uBend: Float
         var uFI: Float
         var uFt: Float
+        var uFoot: Float
         var uF0: SIMD3<Float>
         var uF1: SIMD3<Float>
         var uF2: SIMD3<Float>
@@ -819,8 +887,8 @@ struct MixShader: CloseScreen {
         set { uniforms.uW = newValue }
     }
 
-    init(uE: SIMD4<Float>, uTipS: SIMD3<Float>, uFc: SIMD3<Float>, uSm: SIMD3<Float>, uSky: SIMD3<Float>, uGl: SIMD3<Float>, uT: Float, uLt: Float, uRf: Float, uRb: Float, uTx: SIMD2<Float>, uFs: SIMD4<Float>, uBend: Float, uFI: Float, uFt: Float, uF0: SIMD3<Float>, uF1: SIMD3<Float>, uF2: SIMD3<Float>, noi: any MTLTexture, bg: any MTLTexture, bgs: any MTLTexture, smk: any MTLTexture, wsp: any MTLTexture, litr: any MTLTexture, obj: any MTLTexture) {
-        uniforms = Uniforms(uE: uE, uTipS: uTipS, uFc: uFc, uSm: uSm, uSky: uSky, uGl: uGl, uT: uT, uLt: uLt, uRf: uRf, uRb: uRb, uTx: uTx, uFs: uFs, uBend: uBend, uFI: uFI, uFt: uFt, uF0: uF0, uF1: uF1, uF2: uF2)
+    init(uE: SIMD4<Float>, uTipS: SIMD3<Float>, uFc: SIMD3<Float>, uSm: SIMD3<Float>, uSky: SIMD3<Float>, uGl: SIMD3<Float>, uT: Float, uLt: Float, uRf: Float, uRb: Float, uTx: SIMD2<Float>, uFs: SIMD4<Float>, uBend: Float, uFI: Float, uFt: Float, uFoot: Float, uF0: SIMD3<Float>, uF1: SIMD3<Float>, uF2: SIMD3<Float>, noi: any MTLTexture, bg: any MTLTexture, bgs: any MTLTexture, smk: any MTLTexture, wsp: any MTLTexture, litr: any MTLTexture, obj: any MTLTexture) {
+        uniforms = Uniforms(uE: uE, uTipS: uTipS, uFc: uFc, uSm: uSm, uSky: uSky, uGl: uGl, uT: uT, uLt: uLt, uRf: uRf, uRb: uRb, uTx: uTx, uFs: uFs, uBend: uBend, uFI: uFI, uFt: uFt, uFoot: uFoot, uF0: uF0, uF1: uF1, uF2: uF2)
         textures = [noi, bg, bgs, smk, wsp, litr, obj]
     }
 }

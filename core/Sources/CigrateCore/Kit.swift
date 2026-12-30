@@ -266,6 +266,8 @@ extension LighterSkin {
         case .waves: LighterShape(stuff: .waves, base: 0x0B1626, second: 0xE6BC66)
         case .folded: LighterShape(stuff: .folded, base: 0xD3D5DA, second: 0x5C6068)
         case .ice: LighterShape(stuff: .ice, base: 0x8CD4EC, second: 0x0E4A78, third: 0xF2FBFF)
+        // 火柴不是打火机，这一份画的时候用不上：手上是火柴的时候去「自己做」，从雾面钢改起
+        case .match: LighterSkin.chrome.shape
         }
     }
 }
@@ -315,14 +317,17 @@ struct Kit: Equatable, Sendable {
     /// 火的大小：1 是本来的大小。
     var flameSize = 1.0
     var smokeTint = SmokeTint.natural
+    /// 手上是一盒火柴，不是打火机（lighter 那时候用不上）。
+    var isMatch = false
 
     init(cigarette: CigaretteShape = CigaretteShape(), lighter: LighterShape = LighterShape(),
-         flameTint: FlameTint = .natural, flameSize: Double = 1, smokeTint: SmokeTint = .natural) {
+         flameTint: FlameTint = .natural, flameSize: Double = 1, smokeTint: SmokeTint = .natural, isMatch: Bool = false) {
         self.cigarette = cigarette
         self.lighter = lighter
         self.flameTint = flameTint
         self.flameSize = flameSize
         self.smokeTint = smokeTint
+        self.isMatch = isMatch
     }
 }
 
@@ -334,12 +339,14 @@ extension Loadout {
         if let id = ownCigarette, let made = own.cigarettes.first(where: { $0.id == id }) {
             cigarette = made.shape
         }
-        var lighter = skin.shape
+        var lighter = skin.shape, isMatch = skin == .match
         if let id = ownLighter, let made = own.lighters.first(where: { $0.id == id }) {
             lighter = made.shape
+            isMatch = false
         }
         let size = K.clamp(flameSize, Self.flameSizes.lowerBound, Self.flameSizes.upperBound)
-        return Kit(cigarette: cigarette, lighter: lighter, flameTint: flameTint, flameSize: size, smokeTint: smokeTint)
+        return Kit(cigarette: cigarette, lighter: lighter, flameTint: flameTint, flameSize: size, smokeTint: smokeTint,
+                   isMatch: isMatch)
     }
 }
 

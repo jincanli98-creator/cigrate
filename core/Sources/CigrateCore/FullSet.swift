@@ -7,14 +7,21 @@
 enum FullSet {
     /// 不花钱的烟：三种普通的。爆珠是玩法，不算款式，谁都能捏。
     static let cigarettes: Set<CigaretteKind> = [.regular, .slim, .wide]
-    /// 不花钱的打火机：雾面钢（没选过就是它）。
-    static let lighters: Set<LighterSkin> = [.chrome]
+    /// 不花钱的打火机：雾面钢（没选过就是它），还有火柴。
+    static let lighters: Set<LighterSkin> = [.chrome, .match]
     /// 不花钱的火、烟雾：本色。火的大小谁都能调。
     static let flames: Set<FlameTint> = [.natural]
     static let smokes: Set<SmokeTint> = [.natural]
     /// 不花钱的地方：窗边、暗处；高铁、飞机只有靠窗的位子（「出发」走一程用的就是它们，那是故事的一半）。
     static let places: Set<Backdrop> = [.rooftop, .dark, .train, .plane]
     static let seats: Set<Seat> = [.window]
+
+    /// 最普通的一套，样样不花钱：没买全套的人，要钱的那几样换回它上面的。
+    static var plain: Loadout {
+        var plain = Loadout()
+        plain.backdrop = .rooftop
+        return plain
+    }
 }
 
 extension CigaretteKind {
@@ -49,29 +56,40 @@ extension Loadout {
     /// 没有全套的人手上是什么：要钱的那几样换回不花钱的，别的不动。
     /// 订阅到期了、换了手机还没恢复购买，都走这里；自己做的那些留在记录里，只是不拿在手上。
     var withoutFullSet: Loadout {
+        falling(to: FullSet.plain)
+    }
+
+    /// 在「换一款」里挑了没买的、又不买：要钱的那几样换回打开面板以前手上的那一样
+    /// （那时候手上的也要钱的话，换成不花钱的），不花钱的那几样照新挑的留着。
+    func withoutFullSet(backTo before: Loadout) -> Loadout {
+        falling(to: before.withoutFullSet)
+    }
+
+    /// 要钱的那几样照 old 的换；old 得是不花钱的一套。
+    private func falling(to old: Loadout) -> Loadout {
         var free = self
         if !kind.isFree {
-            free.kind = .regular
+            free.kind = old.kind
         }
         if !skin.isFree {
-            free.skin = .chrome
+            free.skin = old.skin
         }
         if !flameTint.isFree {
-            free.flameTint = .natural
+            free.flameTint = old.flameTint
         }
         if !smokeTint.isFree {
-            free.smokeTint = .natural
+            free.smokeTint = old.smokeTint
         }
         free.ownCigarette = nil
         free.ownLighter = nil
         if !FullSet.places.contains(backdrop) {
-            free.backdrop = .rooftop
+            free.backdrop = old.backdrop
         }
         if !Backdrop.train.isFree(seat: trainSeat) {
-            free.trainSeat = .window
+            free.trainSeat = old.trainSeat
         }
         if !Backdrop.plane.isFree(seat: planeSeat) {
-            free.planeSeat = .window
+            free.planeSeat = old.planeSeat
         }
         return free
     }

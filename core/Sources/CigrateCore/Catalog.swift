@@ -44,8 +44,10 @@ enum CigaretteKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// 能选的几种打火机，都是翻盖的，一种一样料子；长什么样在 Kit.swift（shape）。选款面板上的先后看 rack。
-/// 名字存在设置里：chrome、brass 是早先就有的，照着换了新样子；别的旧名字读不出来，落回头一种。
+/// 能选的几种打火机，长什么样在 Kit.swift（shape），选款面板上的先后看 rack。都是翻盖的，一种一样料子；
+/// 只有最后那一样是火柴：跟打火机一起拿掉过，2026-12-30 用户又要了回来，合在打火机那一页里，不另开一页。
+/// 火柴多大、怎么划在 Matchbox（Lighters.swift）。
+/// 名字存在设置里：chrome、brass 是早先就有的，照着换了新样子；别的旧名字读不出来，落回头一种（init(saved:)）。
 enum LighterSkin: String, CaseIterable, Codable, Sendable {
     /// 雾面钢。
     case chrome
@@ -71,11 +73,19 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
     case folded
     /// 冰裂。
     case ice
+    /// 火柴：点一下盒子抽出一根，顺着盒边往下划。
+    case match
 
     /// 选款面板上排的先后（照效果图 prototype/loadout 排的：一打开先看见最不一样的几个）。
     static let rack: [LighterSkin] = [
-        .dragon, .spectrum, .moss, .resin, .chrome, .lava, .brass, .dew, .mended, .waves, .folded, .ice,
+        .match, .dragon, .spectrum, .moss, .resin, .chrome, .lava, .brass, .dew, .mended, .waves, .folded, .ice,
     ]
+
+    /// 设置里存着的名字是哪一种；认不出来是 nil。早先有三种火柴，现在都算这一盒。
+    init?(saved name: String) {
+        let isOldMatch = ["matchRed", "matchBlack", "matchKraft"].contains(name)
+        self.init(rawValue: isOldMatch ? LighterSkin.match.rawValue : name)
+    }
 }
 
 /// 在哪抽：窗外是什么、什么风（Breeze）、什么声音（SoundSynth.ambience）。画法在 Outside 和 App 的 CloseRenderer。

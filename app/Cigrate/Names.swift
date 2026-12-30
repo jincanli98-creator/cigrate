@@ -196,6 +196,7 @@ extension LighterSkin {
     var title: String {
         switch self {
         case .brass: tr("锤纹金")
+        case .match: tr("火柴")
         default: shape.stuff.title
         }
     }

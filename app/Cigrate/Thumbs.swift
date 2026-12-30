@@ -12,12 +12,14 @@ final class Thumbs {
     enum Item: Equatable, Sendable {
         case cigarette(CigaretteShape)
         case lighter(LighterShape)
+        /// 一盒火柴。
+        case match
 
         /// 画多大（界面上的点，照效果图 390 宽的那么大算）。同一类用一样的大小、一样的远近，长短粗细比得出来。
         fileprivate var canvas: CGSize {
             switch self {
             case .cigarette: CGSize(width: 38, height: 250)
-            case .lighter: CGSize(width: 112, height: 161)
+            case .lighter, .match: CGSize(width: 112, height: 161)
             }
         }
     }
@@ -58,6 +60,7 @@ final class Thumbs {
             switch item {
             case .cigarette(let shape): CloseArt.cigarette(shape, photo: Photos.load(shape.print.photo))
             case .lighter(let shape): CloseArt.lighter(shape, photo: Photos.load(shape.print.photo))
+            case .match: CloseArt.box()
             }
         }.value
         let width = Int((item.canvas.width * scale).rounded()), height = Int((item.canvas.height * scale).rounded())
@@ -71,6 +74,10 @@ final class Thumbs {
             // 机身差不多占满格子
             return await renderer.picture(lighter: renderer.shell(shape, pair, wide: 640), CloseRenderer.Look(zoom: 1.7),
                                           width: width, height: height)
+        case .match:
+            // 抽屉推开一截，看得见一排红头；侧着一点，看得见盒边的擦皮
+            let look = CloseRenderer.Look(z: 13, yaw: 0.40, pitch: 0.12, lid: 0.55, zoom: 1.45)
+            return await renderer.picture(box: renderer.skins(pair), look, width: width, height: height)
         }
     }
 

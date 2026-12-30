@@ -11,6 +11,8 @@ enum Sounds {
         case lidOpen, lidClose, strike, ignite, ash, stub, ring, capsule
         // 火灭了
         case snuff
+        // 火柴：抽屉推开、合上，在盒边上擦一下，「嗤」地着起来
+        case drawer, scrape, flare
         // 圣诞那几天的雪橇：点中了的一串铃铛、远远飞来的那一串
         case bells, farBells
         // 雪片落在烟头上、飞机颠了一下
@@ -31,6 +33,8 @@ enum Sounds {
             case .ring: 12
             case .capsule: 1.4
             case .snuff: 4
+            case .drawer: 4
+            case .scrape, .flare: 3
             // 铃铛很尖，手机的小喇叭正好最响在这一段：放得比别的轻
             case .bells: 1.1
             case .farBells: 0.4
@@ -122,7 +126,10 @@ enum Sounds {
         case .lidClose: start(.lidClose)
         case .wheel: start(.strike)
         case .ignite: start(.ignite)
-        case .flameOut: start(.snuff)
+        case .flameOut, .matchOut: start(.snuff)
+        case .boxOpen, .boxClose: start(.drawer)
+        case .scrape: start(.scrape)
+        case .matchLit: start(.flare)
         case .exhale:
             // 使劲吐的那一口短、也响
             let boost: Float = exhaleBoost * Float(1 + 0.8 * force)
@@ -351,7 +358,8 @@ enum Sounds {
             (.lidOpen, SoundSynth.lidOpen()), (.lidClose, SoundSynth.lidClose()), (.strike, SoundSynth.strike()),
             (.ignite, SoundSynth.ignite()), (.ash, SoundSynth.ash()), (.stub, SoundSynth.stub()),
             (.ring, SoundSynth.ring()), (.capsule, SoundSynth.capsule()),
-            (.snuff, SoundSynth.snuff()),
+            (.snuff, SoundSynth.snuff()), (.drawer, SoundSynth.matchDrawer()),
+            (.scrape, SoundSynth.matchScrape()), (.flare, SoundSynth.matchFlare()),
             (.bells, SoundSynth.bells(shakes: 7)), (.farBells, SoundSynth.bells(shakes: 12)),
             (.hiss, SoundSynth.hiss()), (.bump, SoundSynth.bump()),
             (.thunder, SoundSynth.thunder(isNear: false)), (.crack, SoundSynth.thunder(isNear: true)),

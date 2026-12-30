@@ -27,7 +27,7 @@ struct CloseSceneTests {
     private func kit(_ skin: LighterSkin, burn: Double = 1) -> Kit {
         var cigarette = CigaretteShape()
         cigarette.burn = burn
-        return Kit(cigarette: cigarette, lighter: skin.shape)
+        return Kit(cigarette: cigarette, lighter: skin.shape, isMatch: skin == .match)
     }
 
     @discardableResult
@@ -1066,7 +1066,227 @@ struct CloseSceneTests {
         #expect(m.y + (K.height - m.y - view.shift.y) / view.zoom.z < K.height + 40)
     }
 
+    // MARK: - 火柴
+
+    /// 捏在手上的那根，手指捏的地方。
+    private func stick(_ scene: CloseScene) -> V2 {
+        scene.grip().spot(V3(0, -3, 0))
+    }
+
+    /// 点一下火柴盒。
+    @discardableResult
+    private func tapBox(_ scene: inout CloseScene, _ seconds: Double = 1.6) -> [Event] {
+        let box = scene.matchbox().spot(V3(0, -1, 0))
+        var events = hold(&scene, 0.1, at: box)
+        events += run(&scene, seconds)
+        return events
+    }
+
+    /// 捏着火柴，顺着盒边从上划到下，松手。
+    @discardableResult
+    private func scrape(_ scene: inout CloseScene) -> [Event] {
+        let from = stick(scene), by = scene.strip.foot - scene.at
+        scene.touchBegan(at: from)
+        var events = drag(&scene, from: from, to: from + by, 0.35)
+        events += run(&scene, 0.2)
+        scene.touchEnded()
+        return events
+    }
+
+    /// 盒子站好了、抽出来一根的。
+    private func holdingAMatch(seed: UInt64 = 7) -> CloseScene {
+        var scene = ready(kit(.match), seed: seed)
+        tapBox(&scene)
+        return scene
+    }
+
+    /// 点一下盒子，抽屉推开、抽出来一根；再点一下，放回去、合上。
+    @Test func theMatchboxOpensAndCloses() {
+        var scene = ready(kit(.match))
+        #expect(scene.hint == .box && scene.stick.out == 0 && scene.lid == 0)
+        #expect(scene.frame().matches != nil && scene.frame().matches?.stick == nil)
+        #expect(tapBox(&scene) == [.boxOpen])
+        #expect(scene.stick.out == 1 && scene.lid > 0.95 && scene.hint == .scrape && scene.phase == .waiting)
+        #expect(scene.frame().matches?.stick != nil)
+        #expect(tapBox(&scene, 1.4) == [.boxClose])
+        #expect(scene.stick.out == 0 && scene.lid < 0.02 && scene.hint == .box)
+        #expect(scene.frame().matches?.stick == nil)
+    }
+
+    /// 抽出来的那根头挨着盒边的上头：手指顺着往下一划就着，一趟里总会着，只着一回。
+    @Test func aMatchIsStruckDownTheSide() {
+        for seed in 0..<16 {
+            var scene = holdingAMatch(seed: UInt64(seed))
+            #expect(scene.at == scene.strip.top)
+            let events = scrape(&scene)
+            #expect(events.contains(.scrape) && events.filter { $0 == .matchLit }.count == 1)
+            #expect(!events.contains(.ignite) && !events.contains(.wheel))
+            run(&scene, 0.5)
+            // 松开手，火还着着，火柴停在松手的地方
+            #expect(scene.phase == .lighting && scene.flame > 0.9 && !scene.isTouched && scene.hint == .hurry)
+            #expect(scene.frame().foot == 1 && scene.frame().fire > 0.5)
+        }
+    }
+
+    /// 离盒边远远地划，什么都不会着；拿回来贴着盒边才行。
+    @Test func aMatchNeedsTheSideOfTheBox() {
+        var scene = holdingAMatch()
+        let from = stick(scene)
+        scene.touchBegan(at: from)
+        #expect(drag(&scene, from: from, to: from + V2(110, -60), 0.3).isEmpty)
+        #expect(drag(&scene, from: from + V2(110, -60), to: from + V2(110, 120), 0.3).isEmpty)
+        #expect(scene.at.x > scene.strip.top.x + 60)
+        scene.touchEnded()
+        #expect(run(&scene, 1).isEmpty && scene.phase == .waiting && scene.stick.out == 1)
+    }
+
+    /// 着着的火柴拿到烟头下面，烤一会儿烟就着；然后自己甩灭，跟盒子一起收走，烟拿到跟前接着就是头一口。
+    @Test func theCigaretteIsLitWithAMatch() {
+        var scene = holdingAMatch()
+        let from = stick(scene), by = scene.strip.foot - scene.at
+        scene.touchBegan(at: from)
+        var events = drag(&scene, from: from, to: from + by, 0.35)
+        events += run(&scene, 0.6)
+        #expect(events.contains(.matchLit) && scene.phase == .lighting)
+        // 手指不抬，接着往上拖
+        let now = from + by, up = scene.goal() - scene.at
+        events += drag(&scene, from: now, to: now + up, 0.4)
+        events += runUntilLit(&scene, 3)
+        #expect(events.contains(.cigLit) && !events.contains(.matchOut))
+        events = run(&scene, 2.6)
+        #expect(events.contains(.matchOut) && events.contains(.inhale) && !events.contains(.boxClose))
+        #expect(scene.lifted == 0 && scene.flame < 0.01 && !scene.frame().hasLighter)
+        scene.touchEnded()
+        #expect(run(&scene, 1).contains(.exhale))
+    }
+
+    /// 着了没拿去点：十五秒烧完，掉下去，自己再抽一根，照样划得着。
+    @Test func aMatchBurnsOutAndTheNextOneComes() {
+        var scene = holdingAMatch()
+        scrape(&scene)
+        #expect(run(&scene, 10).isEmpty && scene.flame > 0.9 && scene.charred > 1)
+        #expect(run(&scene, Matchbox.lasts - 9.7) == [.matchOut])
+        #expect(scene.phase == .waiting && scene.stick.isUsedUp && scene.hint == .none)
+        run(&scene, 2)
+        #expect(!scene.stick.isUsedUp && scene.stick.used == 1 && scene.stick.out == 1 && scene.charred == 0)
+        #expect(scene.flame < 0.01 && scene.hint == .scrape)
+        #expect(scrape(&scene).contains(.matchLit))
+    }
+
+    /// 甩一下（点一下）着着的火柴是甩灭，盒子还开着，接着又抽出来一根；手上那根没着的时候甩，是放回去、合上。
+    @Test func aBurningMatchIsShakenOut() {
+        var scene = holdingAMatch()
+        scrape(&scene)
+        run(&scene, 0.5)
+        scene.shake()
+        #expect(run(&scene, 0.3) == [.matchOut])
+        #expect(scene.phase == .waiting && scene.flame < 0.05 && scene.mouth.puffCount > 0)
+        // 正往下掉的时候再甩，不理
+        scene.shake()
+        #expect(run(&scene, 2.2).isEmpty)
+        #expect(scene.stick.out == 1 && scene.lid > 0.95)
+        scrape(&scene)
+        run(&scene, 0.5)
+        let finger = stick(scene)
+        #expect(hold(&scene, 0.1, at: finger).isEmpty)
+        #expect(run(&scene, 2.4) == [.matchOut])
+        scene.shake()
+        #expect(run(&scene, 1.4) == [.boxClose])
+    }
+
+    /// 没拖、只点了一下手上那根：自己划一趟，擦两下。
+    @Test func aTapOnTheMatchStrikesIt() {
+        var scene = holdingAMatch(), events: [Event] = []
+        for _ in 0..<3 where scene.flameTo == 0 {
+            let finger = stick(scene)
+            events += hold(&scene, 0.1, at: finger)
+            events += run(&scene, 0.8)
+        }
+        #expect(events.contains(.scrape) && events.contains(.matchLit) && scene.phase == .lighting)
+    }
+
+    /// 旁白的「点火」：抽一根、划着、送到烟头下面，一路自己来。
+    @Test func voiceOverCanUseAMatchToo() {
+        var scene = opened(kit(.match))
+        run(&scene, 0.3)
+        scene.act()
+        let events = run(&scene, 8)
+        #expect(events.contains(.boxOpen) && events.contains(.cigLit))
+        #expect(events.filter { $0 == .matchLit }.count == 1 && events.filter { $0 == .matchOut }.count == 1)
+        #expect(scene.phase == .smoking && scene.puffs == 0 && scene.closeness == 1)
+    }
+
+    /// 「迟到的火」：划了一趟只蹦火星，手拿开以后它自己着。不等它、接着又划的，照常着，不算。
+    @Test func theLateFlameComesToAMatchToo() {
+        var scene = holdingAMatch()
+        scene.oddityCue = OddityCue(kind: .lateFlame, after: 4)
+        var events = scrape(&scene)
+        #expect(events.contains(.scrape) && !events.contains(.matchLit))
+        events = run(&scene, CloseScene.lateBy + 0.2)
+        #expect(events.contains(.matchLit) && events.contains(.oddity) && scene.oddity == .lateFlame)
+
+        var stubborn = holdingAMatch()
+        stubborn.oddityCue = OddityCue(kind: .lateFlame, after: 4)
+        scrape(&stubborn)
+        for _ in 0..<3 where stubborn.flameTo == 0 {
+            // 划到底下的，先拿回上头
+            let finger = stick(stubborn), back = stubborn.strip.top - stubborn.at
+            stubborn.touchBegan(at: finger)
+            drag(&stubborn, from: finger, to: finger + back, 0.2)
+            stubborn.touchEnded()
+            if stubborn.flameTo == 0 {
+                scrape(&stubborn)
+            }
+        }
+        #expect(stubborn.flameTo == 1 && stubborn.oddity == nil)
+    }
+
     // MARK: - 举起来看
+
+    /// 举着火柴看：抽屉推开着，自己划着一根，一直着着，不会烧完；点一下甩灭，再点一下又划着一根。
+    @Test func matchesCanBeHeldUp() {
+        var scene = opened(kit(.match))
+        run(&scene, 0.3)
+        scene.raise(.init(item: .lighter, isBurning: true, room: 350))
+        var events = run(&scene, 3)
+        #expect(events.filter { $0 == .matchLit }.count == 1 && !events.contains(.boxOpen))
+        #expect(scene.flame > 0.9 && scene.phase == .waiting && scene.hint == .none)
+        run(&scene, 30)
+        #expect(scene.flame > 0.9 && scene.charred <= 0.5)
+        let frame = scene.frame(), fire = frame.flameSpot, box = K.spot(scene.matchbox().origin)
+        #expect(fire.x > box.x + 80 && fire.x < 180 && fire.y > 60 && fire.y < 250)
+        #expect(frame.matches?.stick != nil && frame.studio == 1)
+        func tap() -> [Event] {
+            scene.touchBegan(at: V2(0, 200))
+            var events = run(&scene, 0.1)
+            scene.touchEnded()
+            events += run(&scene, 3)
+            return events
+        }
+        #expect(tap() == [.matchOut])
+        #expect(scene.flame < 0.01 && scene.lid > 0.95 && scene.frame().matches?.stick == nil)
+        events = tap()
+        #expect(events.contains(.matchLit) && scene.flame > 0.9)
+        // 放下去：跟没拿过一样
+        scene.raise(nil)
+        run(&scene, 2.4)
+        #expect(scene.raised == .zero && scene.lifted == 1 && scene.flame < 0.01 && scene.lid == 0)
+        #expect(scene.stick.out == 0 && scene.phase == .waiting)
+    }
+
+    /// 举着的时候在打火机和火柴之间换：新的那一样从头点一遍。
+    @Test func swappingBetweenALighterAndMatches() {
+        var scene = opened(kit(.chrome))
+        run(&scene, 0.3)
+        scene.raise(.init(item: .lighter, isBurning: true))
+        run(&scene, 2.5)
+        scene.change(kit: kit(.match), scenery: scenery())
+        #expect(scene.flame == 0 && scene.frame().matches != nil)
+        #expect(run(&scene, 2.5).contains(.matchLit) && scene.flame > 0.9)
+        scene.change(kit: kit(.dragon), scenery: scenery())
+        #expect(scene.flame == 0 && scene.frame().matches == nil)
+        #expect(run(&scene, 2.5).contains(.ignite) && scene.flame > 0.9 && scene.lid > 1.5)
+    }
 
     /// 举上来，点一下真的打着，再点一下灭，放下去就跟没拿过一样。
     @Test func theLighterCanBeHeldUp() {
@@ -1242,7 +1462,7 @@ struct CloseSceneTests {
         scene.raise(.init(item: .lighter, isBurning: true))
         run(&scene, 2.5)
         #expect(scene.flame > 0.9)
-        for skin in LighterSkin.allCases {
+        for skin in LighterSkin.allCases where skin != .match {
             scene.change(kit: kit(skin), scenery: scenery())
             #expect(run(&scene, 0.2).isEmpty && scene.flame > 0.9 && scene.lid > 1.5)
         }

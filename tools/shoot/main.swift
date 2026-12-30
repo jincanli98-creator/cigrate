@@ -18,11 +18,11 @@ enum Move: Sendable {
     case light(Double)
     /// 点一下滤嘴，捏破爆珠。
     case pinch
-    /// 点一下打火机，翻开盖子。
+    /// 点一下打火机，翻开盖子。火柴是点一下盒子（推开抽屉、抽一根），着着的是点一下甩灭。
     case lid
-    /// 在火轮上往下搓，搓到打着为止（连着两下没着，第三下一定着）。
+    /// 在火轮上往下搓，搓到打着为止（连着两下没着，第三下一定着）。火柴是顺着盒边往下划。
     case roll
-    /// 抓着打火机，把火拖到烟头下面，不松手。
+    /// 抓着打火机（火柴），把火拖到烟头下面，不松手。
     case bring(Double)
     /// 按住（抽着的时候就是吸），不松。
     case press(Double)
@@ -59,6 +59,18 @@ struct Shot: Sendable {
         .wait(3), .pinch, .wait(0.5), .shoot("0-capsule"), .lid, .wait(0.6), .shoot("1-lid"), .roll, .shoot("2-flame"),
         .bring(0.5), .shoot("3-bring"), .wait(0.9), .shoot("4-lit"), .wait(2.4), .shoot("5-draw"), .release, .wait(1),
         .shoot("6-exhale"),
+    ]
+    /// 火柴：推开抽屉、抽一根、顺着盒边划着、拖到烟头下面；点着了甩灭、收走，烟拿到跟前。
+    static let byMatch: [Move] = [
+        .wait(3), .shoot("0-shut"), .lid, .wait(0.45), .shoot("1-drawer"), .wait(0.25), .shoot("2-out"), .wait(0.8),
+        .shoot("3-held"), .roll, .shoot("4-struck"), .wait(0.5), .bring(0.5), .shoot("5-toast"), .wait(0.9),
+        .shoot("6-lit"), .wait(0.45), .shoot("7-away"), .wait(2), .shoot("8-draw"), .release, .wait(1), .shoot("9-exhale"),
+    ]
+    /// 划着了放着不管：烧到头，掉下去，再抽一根；再划着的那根点一下甩灭。
+    static let burnOut: [Move] = [
+        .wait(3), .lid, .wait(1.6), .roll, .wait(8), .shoot("0-half"), .wait(6), .shoot("1-last"), .wait(1.2),
+        .shoot("2-falling"), .wait(1.4), .shoot("3-next"), .roll, .wait(1), .shoot("4-again"), .lid, .wait(0.25),
+        .shoot("5-out"), .wait(2), .lid, .wait(1), .shoot("6-shut"),
     ]
     /// 只看窗外。
     static let look: [Move] = [
@@ -142,6 +154,10 @@ struct Shot: Sendable {
         for skin in [LighterSkin.chrome, .dragon, .moss, .lava, .ice] {
             all.append(Shot(name: "hold-\(skin.rawValue)", kit: .of(.regular, skin), moves: hold(.lighter)))
         }
+        // 火柴：自己动手划、放着烧完、举起来看
+        all.append(Shot(name: "match", kit: .of(.regular, .match), moves: byMatch))
+        all.append(Shot(name: "match-burnout", kit: .of(.regular, .match), moves: burnOut))
+        all.append(Shot(name: "hold-match", kit: .of(.regular, .match), moves: hold(.lighter)))
         for kind in [CigaretteKind.regular, .superslim, .cigar] {
             all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
                             moves: hold(.cigarette)))
@@ -182,7 +198,8 @@ extension Kit {
 
     static func of(_ cigarette: CigaretteKind, _ lighter: LighterSkin, tint: FlameTint = .natural,
                    smoke: SmokeTint = .natural) -> Kit {
-        Kit(cigarette: cigarette.shape, lighter: lighter.shape, flameTint: tint, smokeTint: smoke)
+        Kit(cigarette: cigarette.shape, lighter: lighter.shape, flameTint: tint, smokeTint: smoke,
+            isMatch: lighter == .match)
     }
 }
 
@@ -209,7 +226,8 @@ struct Studio {
         scene.kit = shot.kit
         scene.scenery = shot.scenery
         renderer.wear(cigarette: renderer.skins(CloseArt.cigarette(shot.kit.cigarette)),
-                      lighter: renderer.shell(shot.kit.lighter, CloseArt.lighter(shot.kit.lighter)))
+                      lighter: renderer.shell(shot.kit.lighter, CloseArt.lighter(shot.kit.lighter)),
+                      box: shot.kit.isMatch ? renderer.skins(CloseArt.box()) : nil)
         renderer.air()
         scene.open()
         let target = gpu.canvas(Double(size.width), Double(size.height), .rgba8Unorm)
@@ -240,7 +258,17 @@ struct Studio {
                 scene.act()
                 seconds = time
             case .pinch: tap(scene.capsuleAt)
+            case .lid where scene.kit.isMatch:
+                tap(scene.flameTo > 0 ? scene.grip().spot(V3(0, -3, 0)) : scene.matchbox().spot(V3(0, -1, 0)))
             case .lid: tap(scene.grip().spot(V3(0, -2, 0)))
+            case .roll where scene.kit.isMatch:
+                let hand = scene.grip().spot(V3(0, -3, 0)), down = scene.strip.foot - scene.at
+                scene.touchBegan(at: hand)
+                for i in 1...40 where scene.flame < 0.6 {
+                    scene.touchMoved(to: hand + down * min(1, Double(i) / 10))
+                    run(1.0 / 30)
+                }
+                scene.touchEnded()
             case .roll:
                 let wheel = scene.grip().spot(Lighter.wheel)
                 scene.touchBegan(at: wheel)
@@ -250,7 +278,7 @@ struct Studio {
                 }
                 scene.touchEnded()
             case let .bring(time):
-                let body = scene.grip().spot(V3(0, -2, 0)), by = scene.goal() - scene.at
+                let body = scene.grip().spot(V3(0, scene.kit.isMatch ? -3 : -2, 0)), by = scene.goal() - scene.at
                 scene.touchBegan(at: body)
                 scene.touchMoved(to: body + by)
                 seconds = time
@@ -312,6 +340,11 @@ struct Studio {
             time("\(skin.rawValue) 举着", kit, [.raise(.init(item: .lighter)), .wait(2.5)])
             time("\(skin.rawValue) 举着、打着火", kit, [.raise(.init(item: .lighter, isBurning: true)), .wait(3.5)])
         }
+        let match = Kit.of(.regular, .match)
+        time("火柴 合着", match, [.wait(3)])
+        time("火柴 捏着一根", match, [.wait(2), .lid, .wait(2)])
+        time("火柴 着着", match, [.wait(2), .lid, .wait(1.6), .roll, .wait(1.5)])
+        time("火柴 举着、着着", match, [.raise(.init(item: .lighter, isBurning: true)), .wait(3.5)])
     }
 
     /// 好几张小的拼成一大张。
@@ -344,12 +377,23 @@ struct Studio {
 
     func lighters() async {
         var shut: [CGImage?] = [], open: [CGImage?] = []
-        for skin in LighterSkin.allCases {
+        for skin in LighterSkin.allCases where skin != .match {
             shut.append(await picture(skin.shape))
             open.append(await picture(skin.shape, isOpen: true))
         }
         sheet("lighters", shut, columns: 6)
         sheet("lighters-open", open, columns: 6)
+    }
+
+    /// 火柴盒：合着、推开一截（选款格子里的样子）、推到头、侧过来看擦皮。
+    func matches() async {
+        let paper = renderer.skins(CloseArt.box())
+        var all: [CGImage?] = []
+        for (lid, yaw) in [(0.0, 0.40), (0.55, 0.40), (1, 0.40), (1, 1.1)] {
+            let look = CloseRenderer.Look(z: 13, yaw: yaw, pitch: 0.12, lid: lid, zoom: 1.35)
+            all.append(await renderer.picture(box: paper, look, width: 380, height: 546))
+        }
+        sheet("matches", all, columns: 4)
     }
 
     func cigarettes() async {
@@ -420,6 +464,10 @@ func go() async throws {
     if isWanted("lighters") {
         await studio.lighters()
         lap("lighters")
+    }
+    if isWanted("matches") {
+        await studio.matches()
+        lap("matches")
     }
     if isWanted("cigarettes") {
         await studio.cigarettes()

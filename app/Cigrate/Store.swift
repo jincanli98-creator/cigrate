@@ -323,7 +323,7 @@ final class Store {
         if defaults.object(forKey: AppSettings.capsule) != nil {
             loadout.capsule = defaults.bool(forKey: AppSettings.capsule)
         }
-        if let skin = LighterSkin(rawValue: defaults.string(forKey: AppSettings.lighterSkin) ?? "") {
+        if let skin = LighterSkin(saved: defaults.string(forKey: AppSettings.lighterSkin) ?? "") {
             loadout.skin = skin
         }
         if let tint = FlameTint(rawValue: defaults.string(forKey: AppSettings.flameTint) ?? "") {

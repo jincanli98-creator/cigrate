@@ -65,6 +65,7 @@ final class CloseGPU {
             }
             all += ["go", "fix", "copy"].map { Recipe(name: $0, format: one) }
             all += [Recipe(name: "stuff"), Recipe(name: "relief"), Recipe(name: "flip", blend: .over)]
+            all += [Recipe(name: "box", blend: .over), Recipe(name: "stick", blend: .over)]
             return all
         }()
     }

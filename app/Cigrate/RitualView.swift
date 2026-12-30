@@ -213,6 +213,10 @@ struct RitualView: View {
         case .toast: tr("再烤一会儿")
         case .draw: tr("按住吸，松手吐")
         case .ash: tr("点一下，弹灰")
+        case .box: tr("点一下火柴盒，抽一根")
+        case .scrape: tr("捏住火柴，顺着盒边往下划")
+        case .scrapeAgain: tr("没划着，再划一下")
+        case .hurry: tr("趁着没烧完，拖到烟头下面")
         }
     }
 

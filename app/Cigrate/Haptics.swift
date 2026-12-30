@@ -226,6 +226,24 @@ enum Haptics {
         case .flameOut:
             // 火灭了：很轻的一下
             return [Beat(at: 0, intensity: 0.3, sharpness: 0.2)]
+        case .boxOpen, .boxClose:
+            // 火柴盒的抽屉：蹭着推过去，到头磕一下
+            return [Beat(at: 0, intensity: 0.3, sharpness: 0.35, duration: 0.17), Beat(at: 0.175, intensity: 0.5, sharpness: 0.4)]
+        case .scrape:
+            // 在盒边上擦一下：一阵粗粗的，夹着三下顿挫
+            return [
+                Beat(at: 0, intensity: 0.55, sharpness: 0.8, duration: 0.12), Beat(at: 0.02, intensity: 0.7, sharpness: 0.9),
+                Beat(at: 0.055, intensity: 0.55, sharpness: 1), Beat(at: 0.095, intensity: 0.65, sharpness: 0.85),
+            ]
+        case .matchLit:
+            // 「嗤」地着起来：重重的一下，跟着一阵往下落
+            return [
+                Beat(at: 0, intensity: 1, sharpness: 0.35), Beat(at: 0.01, intensity: 0.65, sharpness: 0.25, duration: 0.16),
+                Beat(at: 0.17, intensity: 0.35, sharpness: 0.15, duration: 0.15),
+            ]
+        case .matchOut:
+            // 甩两下，灭了
+            return [Beat(at: 0, intensity: 0.35, sharpness: 0.3), Beat(at: 0.1, intensity: 0.22, sharpness: 0.3)]
         case .oddity:
             // 有点不对劲：很闷、很轻的两下，像隔着什么敲了敲
             return [Beat(at: 0, intensity: 0.32, sharpness: 0.05), Beat(at: 0.16, intensity: 0.2, sharpness: 0.05)]
@@ -346,6 +364,10 @@ enum Haptics {
         case .stub: impact(.rigid)
         case .capsule: impact(.rigid)
         case .flameOut: impact(.soft, 0.4)
+        case .boxOpen, .boxClose: impact(.light, 0.7)
+        case .scrape: impact(.rigid, 0.7)
+        case .matchLit: impact(.medium)
+        case .matchOut: impact(.soft, 0.4)
         case .oddity: impact(.soft, 0.4)
         case .hiss: impact(.light, 0.4)
         case .bump: impact(.heavy, 0.8)

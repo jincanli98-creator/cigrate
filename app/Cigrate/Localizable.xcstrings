@@ -3833,6 +3833,23 @@
         }
       }
     },
+    "捏住火柴，顺着盒边往下划" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the match and strike it down the side"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捏住火柴，顺着盒边往下划"
+          }
+        }
+      }
+    },
     "换一张" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4657,6 +4674,23 @@
         }
       }
     },
+    "没划着，再划一下" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not lit yet. Strike again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没划着，再划一下"
+          }
+        }
+      }
+    },
     "没回答" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5030,6 +5064,23 @@
         }
       }
     },
+    "火柴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "火柴"
+          }
+        }
+      }
+    },
     "火苗" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5060,6 +5111,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "灯飞得更高了"
+          }
+        }
+      }
+    },
+    "点一下划着，手指拨着转" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to strike one, drag to turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下划着，手指拨着转"
           }
         }
       }
@@ -5128,6 +5196,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点一下滤嘴，捏破爆珠"
+          }
+        }
+      }
+    },
+    "点一下火柴盒，抽一根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the matchbox to take a match"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下火柴盒，抽一根"
+          }
+        }
+      }
+    },
+    "点一下甩灭，手指拨着转" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to put it out, drag to turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下甩灭，手指拨着转"
           }
         }
       }
@@ -6949,6 +7051,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "起个名字"
+          }
+        }
+      }
+    },
+    "趁着没烧完，拖到烟头下面" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring it under the tip before it burns out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "趁着没烧完，拖到烟头下面"
           }
         }
       }

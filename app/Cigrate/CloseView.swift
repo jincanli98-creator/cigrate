@@ -17,17 +17,14 @@ struct CloseView: UIViewRepresentable {
 /// 显卡往上画的那块玻璃。一秒六十张，每一张都叫 CloseModel 往前走一步再画（用的是 MTKView 自己的钟，不设 delegate）。
 final class CloseCanvas: MTKView {
     private let model: CloseModel
-    /// 最多画多少个点。画面本来就是虚的、暗的，比屏幕细看不出来；手机吃不消的时候再少画一点。
-    private var dots = CloseCanvas.kept
+    /// 画多少个点。画面本来就是虚的、暗的，比屏幕细看不出来；手机吃不消的时候再少画一点。
+    private var dots = CloseRenderer.most
+    /// 正在哪抽、坐在哪：雨夜画起来比窗边重一倍，所以画多少个点一处记一处的。
+    private var spot = ""
     /// 再少就看得出糊了。
     private static let fewest = 8e5
-
-    /// 上一回画多少个点跟得上：下次打开就从这么多画起，不用每次都先卡一两秒。
-    private static var kept: Double {
-        let last = UserDefaults.standard.double(forKey: AppSettings.dots)
-        guard last > 0, PreviewScreen.requested == nil else { return CloseRenderer.most }
-        return min(max(last, fewest), CloseRenderer.most)
-    }
+    /// 少画一档是原来的几成。
+    private static let notch = 0.7
 
     init(model: CloseModel) {
         self.model = model
@@ -70,18 +67,51 @@ final class CloseCanvas: MTKView {
         (dots / CloseRenderer.most).squareRoot()
     }
 
+    /// 窗外换了地方：照那边上一回跟得上的画，不用每次都先卡一两秒。返回换了没有。
+    func look(at place: Backdrop, from seat: Seat) -> Bool {
+        let name = "\(place.rawValue) \(seat.rawValue)"
+        guard name != spot else { return false }
+        spot = name
+        dots = Self.kept(name)
+        fit()
+        return true
+    }
+
     /// 少画几个点。
     func thin() {
         guard dots > Self.fewest else { return }
-        dots = max(Self.fewest, dots * 0.7)
+        dots = max(Self.fewest, dots * Self.notch)
         fit()
-        UserDefaults.standard.set(dots, forKey: AppSettings.dots)
+        keep()
     }
 
-    /// 离开这一页的时候：画得很轻松的话（上一回是手机正发烫、或者别的事占着），下次打开试着多画一点。
-    func settle(cost: Double) {
-        guard dots < CloseRenderer.most, cost > 0, cost < 0.007 else { return }
-        UserDefaults.standard.set(min(CloseRenderer.most, dots / 0.7), forKey: AppSettings.dots)
+    /// 收起来、没人看着的时候：这一趟抽着最重的那会儿，多画一档也跟得上，就多画一档
+    /// （上一回少画，可能是手机正发烫，或者别的事占着）。早先要轻松得多才肯加，减下去就一直回不来。
+    func settle(heaviest cost: Double) {
+        guard dots < CloseRenderer.most, cost > 0, cost < 0.013 * Self.notch else { return }
+        dots = min(CloseRenderer.most, dots / Self.notch)
+        fit()
+        keep()
+    }
+
+    private static func kept(_ spot: String) -> Double {
+        guard PreviewScreen.requested == nil else { return CloseRenderer.most }
+        let last = memory[spot] ?? memory[""] ?? 0
+        return last > 0 ? min(max(last, fewest), CloseRenderer.most) : CloseRenderer.most
+    }
+
+    private func keep() {
+        guard PreviewScreen.requested == nil else { return }
+        var all = Self.memory
+        all[spot] = dots
+        UserDefaults.standard.set(all, forKey: AppSettings.dots)
+    }
+
+    /// 一处一个数。早先不分地方，只记一个数：那个数归在空的名字底下，没去过的地方照它来。
+    private static var memory: [String: Double] {
+        let defaults = UserDefaults.standard
+        return defaults.dictionary(forKey: AppSettings.dots) as? [String: Double]
+            ?? ["": defaults.double(forKey: AppSettings.dots)]
     }
 
     private func fit() {

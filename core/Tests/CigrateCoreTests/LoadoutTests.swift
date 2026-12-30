@@ -4,16 +4,33 @@ import Testing
 
 /// 选的这一套（Loadout）：哪种烟、哪个打火机、火和烟雾的颜色、在哪抽。每一款长什么样在 KitTests。
 struct LoadoutTests {
-    /// 打火机都是翻盖的，十二种。早先选了塑料的、防风的，名字读不出来：换成头一种，不会空着。
+    /// 打火机都是翻盖的，十二种，再加一盒火柴。早先选了塑料的、防风的，名字读不出来：换成头一种，不会空着。
     @Test func everyLighterIsAFlipOne() {
-        #expect(LighterSkin.allCases.count == 12 && LighterSkin.allCases.first == Loadout().skin)
-        for old in ["plasticRed", "torchGunmetal", "arcBlack", "matchRed", "midnight"] {
-            #expect(LighterSkin(rawValue: old) == nil)
+        #expect(LighterSkin.allCases.count == 13 && LighterSkin.allCases.first == Loadout().skin)
+        for old in ["plasticRed", "torchGunmetal", "arcBlack", "midnight", ""] {
+            #expect(LighterSkin(saved: old) == nil)
         }
         // 早先就有、现在还在的：选过的人不用重选
-        #expect(LighterSkin(rawValue: "chrome") == .chrome && LighterSkin(rawValue: "brass") == .brass)
+        #expect(LighterSkin(saved: "chrome") == .chrome && LighterSkin(saved: "brass") == .brass)
+        // 早先有三种火柴，现在都是这一盒
+        for old in ["match", "matchRed", "matchBlack", "matchKraft"] {
+            #expect(LighterSkin(saved: old) == .match)
+        }
         // 面板上排的先后另有一份：一种都没漏，也没重
         #expect(LighterSkin.rack.count == LighterSkin.allCases.count && Set(LighterSkin.rack) == Set(LighterSkin.allCases))
+    }
+
+    /// 选了火柴，手上就是火柴；换成自己做的打火机就不是了，那一个删掉以后又是。
+    @Test func matchesAreNotALighter() {
+        var loadout = Loadout()
+        #expect(!loadout.kit(own: OwnThings()).isMatch)
+        loadout.skin = .match
+        #expect(loadout.kit(own: OwnThings()).isMatch)
+        var own = OwnThings()
+        own.lighters = [OwnLighter(date: Date(timeIntervalSince1970: 0))]
+        loadout.ownLighter = own.lighters[0].id
+        #expect(!loadout.kit(own: own).isMatch)
+        #expect(loadout.kit(own: OwnThings()).isMatch)
     }
 
     @Test func onlyPaperCigarettesTakeACapsule() {

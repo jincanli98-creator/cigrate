@@ -15,7 +15,7 @@ extension CloseScene {
         var left: Double
     }
 
-    /// 手里的打火机：机身上沿的正中在哪、三个轴朝哪、火从哪冒。
+    /// 手里的打火机：机身上沿的正中在哪、三个轴朝哪、火从哪冒。火柴盒是套子的正中，捏着的那根火柴是头的正中。
     struct Grip: Equatable, Sendable {
         var origin: V3
         var x: V3
@@ -28,10 +28,29 @@ extension CloseScene {
 
         /// 机身上的一点（厘米，从机身上沿的正中量起）落在画面哪。
         func spot(_ p: V3) -> V2 {
+            K.spot(inside(p))
+        }
+
+        /// 那一点在镜头里哪儿。
+        func inside(_ p: V3) -> V3 {
             var q = K.add(origin, x, p.x * big)
             q = K.add(q, y, p.y * big)
-            return K.spot(K.add(q, z, p.z * big))
+            return K.add(q, z, p.z * big)
         }
+    }
+
+    /// 手上是火柴的时候画的两样：盒子，和抽出来的那一根。
+    struct Matches: Sendable {
+        var box: Grip
+        /// 抽屉推出来几厘米；前排抽走了第几根（还没抽过的是个够不着的数）。
+        var slid: Double
+        var gap: Double
+        /// 抽出来的那根在哪、露出来多长；还在抽屉里的是 nil。
+        var stick: Grip?
+        var long: Double
+        /// 从头往下烧黑了几厘米、头上还多亮。
+        var burnt: Double
+        var glow: Double
     }
 
     /// 显卡要的一帧。画面上的位置：x 从正中算，y 从上往下，高 844；镜头里的是厘米。
@@ -39,6 +58,8 @@ extension CloseScene {
         var hold: Hold
         var grip: Grip
         var hasLighter: Bool
+        /// 手上是火柴的话，盒子和那一根；是打火机就是 nil。
+        var matches: Matches?
         var view: Outside.View
         /// 新亮的那扇窗：在哪、亮起来几成。
         var window: V3
@@ -50,6 +71,8 @@ extension CloseScene {
         var flame: V4
         var bend: Double
         var shine: Double
+        /// 火根往下化开几成：火柴的火包着头烧，不是从一道平的火口里冒出来。
+        var foot: Double
         /// 火照出去的光：从镜头里哪一点、落在画面哪、多亮。
         var flamePoint: V3
         var flameSpot: V2
@@ -164,8 +187,8 @@ extension CloseScene {
     /// 举起来看的烟：斜着摆在露出来的那半截正中，最长的也两头都看得见（改长短的时候才看得出来）；
     /// 点着看的时候竖起来，底下那头让面板挡着，上面留出冒烟的地方。
     private func shownCigarette() -> (tip: V3, axis: V3) {
-        let low = K.ss(0, 1, lowered), far: Double = K.clamp(400 / room, 0.8, 1.7)
-        let z: Double = K.mix(21, 15.5, low) * far, a: Double = K.mix(0.98, 1.18, low), lean: Double = 0.10 + turn.y
+        let low = K.ss(0, 1, lowered)
+        let z: Double = K.mix(21, 15.5, low) * showFar, a: Double = K.mix(0.98, 1.18, low), lean: Double = 0.10 + turn.y
         let axis = K.norm(V3(cos(a) * cos(lean), -sin(a) * cos(lean), sin(lean)))
         let flat = K.add(V3(0, (room * 0.53 - 422) / K.focal * z, z), axis, kit.cigarette.length / 2)
         let up = V3(0.5, (room * 0.70 - 422) / K.focal * z, z)
@@ -176,11 +199,10 @@ extension CloseScene {
     /// 翻开的盖子和火苗才都看得见（照 prototype/loadout 的效果图摆的）。
     private func shownLighter() -> Grip {
         let body = Lighter.shutBox, big = Self.big
-        let low = K.ss(0, 1, lowered), far: Double = K.clamp(400 / room, 0.8, 1.7)
-        let sink: Double = (1 - K.ss(0, 1, raised.y)) * 10 * far
+        let low = K.ss(0, 1, lowered), sink: Double = (1 - K.ss(0, 1, raised.y)) * 10 * showFar
         let whole: Double = max(body.w * 2 / 300, body.z * 2 / 300) * K.focal
         let axes = Self.axes(pitch: 0.12 + turn.y, yaw: -0.34 + turn.x, roll: 0)
-        let z: Double = K.mix(max(whole, 15), 23.9, low) * far
+        let z: Double = K.mix(max(whole, 15), 23.9, low) * showFar
         let middle = V3(38 * low / K.focal * z, (room * K.mix(0.56, 0.68, low) - 422) / K.focal * z + sink, z)
         let origin = K.add(middle, axes.y, -body.y * (1 - low) * big)
         var wick = K.add(origin, axes.x, Lighter.root.x * big)
@@ -189,8 +211,103 @@ extension CloseScene {
         return Grip(origin: origin, x: axes.x, y: axes.y, z: axes.z, wick: wick, lean: 0, big: big)
     }
 
+    // 火柴（close.js 的 boxPose、strip、matchPose、charred）。尺寸在 Matchbox 里。
+
+    /// 盒子站好了的时候在哪：没点着的时候在烟的下边，侧着一点；举起来看的时候在露出来的那半截正中，点着看的时候给右边那根让一点地方。
+    private func boxInPlace() -> Grip {
+        let isShown = raised.y > 0, low = K.ss(0, 1, lowered), z: Double = isShown ? 21 * showFar : Self.deep
+        let x: Double = isShown ? 14 * low : Matchbox.place.x
+        let y: Double = isShown ? room * K.mix(0.64, 0.57, low) : Matchbox.place.y
+        let middle = V3(x / K.focal * z, (y - 422) / K.focal * z, z)
+        let axes = Self.axes(pitch: boxPitch, yaw: boxYaw, roll: isShown ? 0 : 0.02)
+        return Grip(origin: middle, x: axes.x, y: axes.y, z: axes.z, wick: middle, lean: 0,
+                    big: isShown ? 1 : Matchbox.big)
+    }
+
+    private var boxPitch: Double {
+        raised.y > 0 ? 0.12 + turn.y : 0.13
+    }
+
+    private var boxYaw: Double {
+        raised.y > 0 ? Matchbox.place.z + turn.x : Matchbox.place.z
+    }
+
+    /// 举起来看的时候退多远：露出来的地方矮，就退远一点。
+    private var showFar: Double {
+        K.clamp(400 / room, 0.8, 1.7)
+    }
+
+    /// 从底下上来、收下去的时候，盒子和火柴还在底下多深（厘米）。
+    private var boxBelow: Double {
+        raised.y > 0 ? (1 - K.ss(0, 1, raised.y)) * 10 * showFar : (1 - K.ss(0, 1, lifted)) * 12
+    }
+
+    /// 火柴盒这会儿在哪。
+    func matchbox() -> Grip {
+        var box = boxInPlace()
+        box.origin += V3(0, boxBelow, 0) + tremble
+        box.wick = box.origin
+        return box
+    }
+
+    /// 抽屉推出来几厘米：火柴抽出来以后退回去一点。
+    var slid: Double {
+        Matchbox.slide * lid * (1 - 0.40 * K.ss(0.5, 1, stick.out))
+    }
+
+    /// 盒边的擦皮划得着的一段，火柴头挨着它的时候在画面上哪：上头、下头。举着看的时候盒子在转，用转到右手边的那一面。
+    var strip: (top: V2, foot: V2) {
+        let box = boxInPlace(), side: Double = box.x.x - box.x.z >= 0 ? Matchbox.half.x : -Matchbox.half.x
+        func edge(_ up: Double) -> V2 {
+            let p = box.spot(V3(side, up, 0))
+            return V2(p.x + 5, p.y)
+        }
+        return (edge(Matchbox.strip.x), edge(Matchbox.strip.y))
+    }
+
+    /// 从头往下烧掉几厘米了。举着看的那根一直着着，只烧黑一小截。
+    var charred: Double {
+        guard flameAge > 0 else { return 0 }
+        return min(0.05 + flameAge * Matchbox.burn, raised.y > 0 ? 0.5 : Matchbox.burnt)
+    }
+
+    /// 举着点给人看的那根捏在哪：盒子的右边，火苗在盒子上沿那么高。
+    var shownHand: V2 {
+        let box = boxInPlace(), unit: Double = K.focal / box.origin.z * box.big, middle = K.spot(box.origin)
+        return V2(middle.x + 2.8 * unit, middle.y - 0.9 * unit)
+    }
+
+    /// 捏着的那根：先从抽屉里直着抽出来，再斜到手上。火从烧到的地方冒；long 是露出来多长。
+    func held() -> (grip: Grip, long: Double) {
+        let box = matchbox(), up = K.ss(0, 0.55, stick.out), over = K.ss(0.40, 1, stick.out)
+        // 头一根本来就跟别的一样高，用掉了再抽的从底下冒上来；盒子转过去了，抽的是朝着人的那一排
+        let deep: Double = stick.used > 0 ? 1.5 * (1 - up) : 0, high: Double = Matchbox.slot.y + slid - deep + 2.4 * up
+        let side: Double = box.z.z > 0 ? -1 : 1, near: Double = box.origin.z - 0.75
+        let from = box.inside(V3(Matchbox.slot.x * side, Matchbox.half.y + high, Matchbox.slot.z * side))
+        let below: Double = boxBelow + K.ss(0.42, 1.15, stick.fall) * 26
+        let to = V3(at.x / K.focal * near, (at.y - 422) / K.focal * near + below, near) + tremble
+        let head = K.mix(from, to, over)
+        // 方的杆，转过四分之一圈是一个样子：别跟着盒子一圈一圈地拧回来
+        let yaw: Double = 0.25 + (boxYaw - 0.25).remainder(dividingBy: .pi / 2) * (1 - over)
+        let lean: Double = K.mix(0.02, stick.tilt + K.clamp(sway * 0.00035, -0.2, 0.2), over) + stick.wag
+        let axes = Self.axes(pitch: K.mix(boxPitch, 0.13, over), yaw: yaw, roll: lean)
+        let wick = K.add(head, axes.y, -(0.10 + charred * 0.7) * box.big)
+        let grip = Grip(origin: head, x: axes.x, y: axes.y, z: axes.z, wick: wick, lean: lean, big: box.big)
+        return (grip, K.mix(K.clamp(high, 0.05, Matchbox.stick), Matchbox.stick, over))
+    }
+
+    /// 这一帧火柴怎么画。wild 是火苗跳到哪了。
+    private func matches(_ wild: Double) -> Matches {
+        let (grip, long) = held(), isOut = stick.out > 0
+        let glow: Double = flameAge > 0 ? max(flare * 0.8, 0.07 * flame * wild) : (fuse > 0 ? 0.5 : 0)
+        return Matches(box: matchbox(), slid: slid, gap: isOut || stick.used > 0 ? Matchbox.gap : -9,
+                       stick: isOut ? grip : nil, long: long, burnt: charred, glow: glow)
+    }
+
     /// 打火机这会儿在哪：火的根跟着手指走（at），横着走快了身子跟着歪；没点着以前从底下上来，点着以后收下去。
+    /// 手上是火柴的话，是捏着的那一根。
     func grip() -> Grip {
+        guard !kit.isMatch else { return held().grip }
         guard raised.y <= 0 else { return shownLighter() }
         let root = Lighter.root, big = Lighter.rest.z, deep = Self.deep
         let below: Double = (1 - K.ss(0, 1, lifted)) * 12
@@ -205,6 +322,13 @@ extension CloseScene {
 
     /// 火苗这会儿多高（画面的单位）。
     func flameHeight(_ l: Grip) -> Double {
+        if kit.isMatch {
+            // 刚着的那一下蹿得高，快烧完了矮下去；举起来看的画得大一点，火跟着大
+            let usual: Double = Matchbox.big / (Self.deep - 0.75), scale: Double = l.big / l.origin.z / usual
+            let last: Double = raised.y > 0 ? 1 : 1 - 0.4 * K.ss(0.86, 1, flameAge / Matchbox.lasts)
+            let tall: Double = Matchbox.flame * Self.low * scale * kit.flameSize
+            return tall * (1 + flare * 0.55) * last * (0.55 + 0.45 * flame)
+        }
         let scale: Double = raised.y > 0 ? 16.9 / l.wick.z : Self.low
         return Lighter.flame * scale * kit.flameSize * (1 + flare * 0.1) * (0.55 + 0.45 * flame)
     }
@@ -257,13 +381,18 @@ extension CloseScene {
         let f = K.spot(l.wick), smokeRoot = K.spot(K.add(q.tip, q.axis, 0.1)), coal = K.spot(K.add(q.tip, q.axis, 0.12))
         let ft = flameClock
         let wild: Double = 0.90 + 0.10 * sin(ft * 13.1) + 0.06 * sin(ft * 29.7)
-        let fire: Double = flame * wild * (0.6 + 0.4 * kit.flameSize) * (1 + flare * 0.25)
+        let burst: Double = kit.isMatch ? 1.4 : 0.25
+        let fire: Double = flame * wild * (0.6 + 0.4 * kit.flameSize) * (1 + flare * burst)
         let shine: Double = flame * wild * (1 + flare * 0.3)
         let ember = V4(coal.x, coal.y, isLit ? heat * (0.10 + 1.25 * draw) : embers * 0.05, 34 + 46 * draw)
         // 火照出去的光从火苗中间来
         let tall: Double = flameHeight(l), up: Double = tall * 0.42 / K.focal * l.wick.z
         let point = K.add(l.wick, V3(-sin(tilt), -cos(tilt), 0), up), spot = K.spot(point)
-        let fc = fireColors
+        var fc = fireColors
+        if kit.isMatch {
+            // 木头烧的火，根上没有那么蓝
+            fc.root = K.mul(fc.root, 0.30)
+        }
 
         // 举起来看：左上方打一盏灯照着烟；火打着了，就换成火照着它
         let studio = K.ss(0, 1, max(raised.x, raised.y)), other: Double = studio * (1 - min(1, flame * 1.5))
@@ -282,8 +411,10 @@ extension CloseScene {
         let fill = K.mul(K.mix(V3(0.92, 0.92, 0.94), V3(0.98, 0.98, 1), studio), 1 - 0.42 * flame)
         let lift = K.mul(V3(0.42, 0.41, 0.415), (1 - closeness) * (1 - 0.35 * flame) * (1 - studio))
         return Frame(
-            hold: q, grip: l, hasLighter: lifted > 0.001 || raised.y > 0, view: view, window: window,
+            hold: q, grip: l, hasLighter: lifted > 0.001 || raised.y > 0,
+            matches: kit.isMatch ? matches(wild) : nil, view: view, window: window,
             ember: ember, smokeRoot: smokeRoot, flame: V4(f.x, f.y, tall, tilt), bend: bend, shine: shine,
+            foot: kit.isMatch ? 1 : 0,
             flamePoint: point, flameSpot: spot, fire: fire, colors: fc, flameTime: ft,
             lamp: K.mix(point, lamp, other), lampColor: K.mix(fc.light, V3(15, 14.6, 14.9), other),
             lampPower: K.mix(fire, 1, other), studio: studio, ash: isLit ? ash : 0.45 * embers, draw: draw,
