@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// 桌面和锁屏上的小组件：没抽真烟的日子有多少天、离天亮还有几天，底是窗外那座城。
+// 桌面和锁屏上的小组件：今天抽了几根真烟、比以前少了百分之几，底是窗外那座城。
 // 长什么样写在 App 那边的 WidgetFace.swift（两边都编进去），这里只管什么时候刷新、从哪读数据。
 // 数据是 App 交过来的那份摘要（WidgetShare，放在两边共用的钥匙串里）；点小组件就是打开 App。
 
@@ -32,7 +32,7 @@ struct NightProvider: AppIntentTimelineProvider {
         NightEntry(date: .now, journal: WidgetShare.journal() ?? fallback(isPreview: context.isPreview))
     }
 
-    /// 现在一格，往后三天每天零点各一格：过了零点天数会变、天色会变，不用等 App 打开。用完了系统自己会再来要；
+    /// 现在一格，往后三天每天零点各一格：过了零点今天的数从 0 算起、天色会变，不用等 App 打开。用完了系统自己会再来要；
     /// 每一格都带着一张图，排得太多小组件的内存不够（一共 30 MB）。
     /// App 里记录一变也会叫小组件重画（WidgetShare.publish）。
     func timeline(for configuration: NightIntent, in context: Context) async -> Timeline<NightEntry> {
@@ -52,7 +52,7 @@ struct NightProvider: AppIntentTimelineProvider {
         return Timeline(entries: entries, policy: .atEnd)
     }
 
-    /// 读不到 App 交过来的摘要时摆什么：添加小组件时的预览里放示例，桌面上就是刚开始的样子（0 天）。
+    /// 读不到 App 交过来的摘要时摆什么：添加小组件时的预览里放示例，桌面上就是刚开始的样子（0 根，下着雨）。
     private func fallback(isPreview: Bool) -> Journal {
         isPreview ? WidgetShare.sample(now: .now) : Journal(startDate: .now)
     }
@@ -64,7 +64,7 @@ struct NightWidget: Widget {
                                provider: NightProvider()) { entry in
             NightWidgetView(entry: entry)
         }
-        .configurationDisplayName(tr("没抽真烟的日子"))
+        .configurationDisplayName(tr("今天抽的真烟"))
         .description(tr("窗外的那座城：天亮到哪了，一眼看得见。"))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }

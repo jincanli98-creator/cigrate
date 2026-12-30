@@ -1,6 +1,91 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ 个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ months"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 个月"
+          }
+        }
+      }
+    },
+    "%@ 分钟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 分钟"
+          }
+        }
+      }
+    },
+    "%@ 天" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 天"
+          }
+        }
+      }
+    },
+    "%@ 小时 %@ 分" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h %@ min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 小时 %@ 分"
+          }
+        }
+      }
+    },
+    "%@ 年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ years"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 年"
+          }
+        }
+      }
+    },
     "1 年" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -137,40 +222,6 @@
         }
       }
     },
-    "一共忍住的次数" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cravings resisted in total"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一共忍住的次数"
-          }
-        }
-      }
-    },
-    "一包 %@ 根" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cigarettes per pack"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一包 %@ 根"
-          }
-        }
-      }
-    },
     "一包多少钱" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -239,19 +290,19 @@
         }
       }
     },
-    "一层是一天，亮几扇就是那天忍住几次" : {
+    "一天里什么时候抽" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One floor a day. Lit windows are cravings you got through"
+            "value" : "When you smoke"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一层是一天，亮几扇就是那天忍住几次"
+            "value" : "一天里什么时候抽"
           }
         }
       }
@@ -392,6 +443,23 @@
         }
       }
     },
+    "上个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上个月"
+          }
+        }
+      }
+    },
     "下一根会再说一遍" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -439,6 +507,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一步"
+          }
+        }
+      }
+    },
+    "下个月" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下个月"
           }
         }
       }
@@ -695,53 +780,53 @@
         }
       }
     },
-    "今天忍住的次数" : {
+    "今天" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cravings resisted today"
+            "value" : "Today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天忍住的次数"
+            "value" : "今天"
           }
         }
       }
     },
-    "今晚会下一场大雪。亮过的窗、熬过的日子都还在。" : {
+    "今天抽的真烟" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It will snow hard tonight. The windows you lit and the days you made it through are still there."
+            "value" : "Real ones today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今晚会下一场大雪。亮过的窗、熬过的日子都还在。"
+            "value" : "今天抽的真烟"
           }
         }
       }
     },
-    "今晚会下一场雨。亮过的窗、熬过的日子都还在。" : {
+    "今天点的空烟" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It will rain tonight. The windows you lit and the days you made it through are still there."
+            "value" : "Empty ones today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今晚会下一场雨。亮过的窗、熬过的日子都还在。"
+            "value" : "今天点的空烟"
           }
         }
       }
@@ -793,6 +878,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从备份恢复"
+          }
+        }
+      }
+    },
+    "从开始用到现在" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since you started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从开始用到现在"
+          }
+        }
+      }
+    },
+    "以前 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前 %@"
           }
         }
       }
@@ -1016,6 +1135,23 @@
         }
       }
     },
+    "再多记几次，就能看出哪个钟点抽得最多" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few more and you'll see which hour you smoke most"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再多记几次，就能看出哪个钟点抽得最多"
+          }
+        }
+      }
+    },
     "再点一下，打着火" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1135,6 +1271,23 @@
         }
       }
     },
+    "分" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        }
+      }
+    },
     "刚才那一下有多猛（重力的倍数）" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1148,23 +1301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刚才那一下有多猛（重力的倍数）"
-          }
-        }
-      }
-    },
-    "刚记了一根真烟。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logged one real cigarette."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刚记了一根真烟。"
           }
         }
       }
@@ -1250,6 +1386,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前一根"
+          }
+        }
+      }
+    },
+    "前七天，平均一天 %@ 根；以前 %@ 根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past 7 days: %@ a day. Before: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前七天，平均一天 %@ 根；以前 %@ 根"
           }
         }
       }
@@ -2034,6 +2187,23 @@
         }
       }
     },
+    "天" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天"
+          }
+        }
+      }
+    },
     "天上飞过一架雪橇——点一下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2051,19 +2221,36 @@
         }
       }
     },
-    "天亮了" : {
+    "天色、少抽的烟、少花的钱，都是拿记下的真烟对着以前一天几根算的。一包烟照 %@ 根算。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's dawn"
+            "value" : "The sky, cigarettes not smoked and money saved all compare the real ones you log with what you used to smoke. A pack counts as %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天亮了"
+            "value" : "天色、少抽的烟、少花的钱，都是拿记下的真烟对着以前一天几根算的。一包烟照 %@ 根算。"
+          }
+        }
+      }
+    },
+    "头七天还没过完：没开始用的那几天，照以前一天 %@ 根算" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First week: days before you started count as %@ a day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头七天还没过完：没开始用的那几天，照以前一天 %@ 根算"
           }
         }
       }
@@ -2371,6 +2558,23 @@
         }
       }
     },
+    "小时" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
+    },
     "小组件" : {
       "localizations" : {
         "en" : {
@@ -2404,6 +2608,23 @@
         }
       }
     },
+    "少 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少 %@"
+          }
+        }
+      }
+    },
     "少一刻钟" : {
       "localizations" : {
         "en" : {
@@ -2416,6 +2637,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "少一刻钟"
+          }
+        }
+      }
+    },
+    "少了 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少了 %@"
+          }
+        }
+      }
+    },
+    "少抽的烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cigarettes not smoked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少抽的烟"
+          }
+        }
+      }
+    },
+    "少抽的烟，照一包的价钱算" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Those cigarettes, at your pack price"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少抽的烟，照一包的价钱算"
+          }
+        }
+      }
+    },
+    "少花的钱" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Money saved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少花的钱"
           }
         }
       }
@@ -2794,23 +3083,6 @@
         }
       }
     },
-    "我抽了一根真烟" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I smoked a real one"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我抽了一根真烟"
-          }
-        }
-      }
-    },
     "手卷" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3031,23 +3303,6 @@
         }
       }
     },
-    "抽了真烟" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Real cigarette"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽了真烟"
-          }
-        }
-      }
-    },
     "抽烟习惯" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3061,6 +3316,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽烟习惯"
+          }
+        }
+      }
+    },
+    "抽的真烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real ones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽的真烟"
           }
         }
       }
@@ -3320,6 +3592,23 @@
         }
       }
     },
+    "撤销" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        }
+      }
+    },
     "攒一截烟灰，点一下屏幕弹掉，看它往下掉" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3554,23 +3843,6 @@
         }
       }
     },
-    "最近五周" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last five weeks"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近五周"
-          }
-        }
-      }
-    },
     "有的烟抽着抽着，会出一点不合常理的小事，碰上过的记在「记录」里。坐高铁过隧道，车厢的灯也可能灭几秒。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3790,36 +4062,53 @@
         }
       }
     },
-    "每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。" : {
+    "每点一根空的，城里多亮一扇窗。真烟抽得比以前少，天就一点点亮起来。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each craving you resist lights one more window in the city. As the smoke-free days go by, dawn comes."
+            "value" : "Each empty one lights one more window in the city. Smoke fewer real ones than before and the sky slowly brightens."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。"
+            "value" : "每点一根空的，城里多亮一扇窗。真烟抽得比以前少，天就一点点亮起来。"
           }
         }
       }
     },
-    "比以前少抽的烟" : {
+    "比前七天多了 %@ 根" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cigarettes not smoked"
+            "value" : "%@ more than the 7 days before"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比以前少抽的烟"
+            "value" : "比前七天多了 %@ 根"
+          }
+        }
+      }
+    },
+    "比前七天少了 %@ 根" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fewer than the 7 days before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比前七天少了 %@ 根"
           }
         }
       }
@@ -3939,40 +4228,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没回答"
-          }
-        }
-      }
-    },
-    "没抽真烟的日子" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smoke-free days"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没抽真烟的日子"
-          }
-        }
-      }
-    },
-    "没抽真烟的日子，过了今晚算头一天" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smoke-free days. Tonight makes the first."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没抽真烟的日子，过了今晚算头一天"
           }
         }
       }
@@ -4385,19 +4640,19 @@
         }
       }
     },
-    "点一扇亮着的窗，看是哪一晚点亮的" : {
+    "点一栋，看那一天" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap a lit window to see which night you lit it"
+            "value" : "Tap a day"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一扇亮着的窗，看是哪一晚点亮的"
+            "value" : "点一栋，看那一天"
           }
         }
       }
@@ -4448,6 +4703,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点火"
+          }
+        }
+      }
+    },
+    "点的空烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty ones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点的空烟"
           }
         }
       }
@@ -4550,6 +4822,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "烫金，会反光"
+          }
+        }
+      }
+    },
+    "照以前一天 %@ 根算" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against %@ a day before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照以前一天 %@ 根算"
           }
         }
       }
@@ -4961,40 +5250,6 @@
         }
       }
     },
-    "省下的钱" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Money saved"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "省下的钱"
-          }
-        }
-      }
-    },
-    "省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Money saved follows your old habit: the cigarettes you would have smoked, minus the real ones you logged."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。"
-          }
-        }
-      }
-    },
     "看最近的一根" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5012,7 +5267,24 @@
         }
       }
     },
-    "真烟" : {
+    "真烟最多的时候" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most real ones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真烟最多的时候"
+          }
+        }
+      }
+    },
+    "真的" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5024,7 +5296,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "真烟"
+            "value" : "真的"
           }
         }
       }
@@ -5097,6 +5369,23 @@
         }
       }
     },
+    "离上一根真烟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since your last real one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离上一根真烟"
+          }
+        }
+      }
+    },
     "离到站" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5114,19 +5403,19 @@
         }
       }
     },
-    "离天亮的天数" : {
+    "离身体恢复的下一步，还有 %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days until dawn"
+            "value" : "Next recovery step in %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "离天亮的天数"
+            "value" : "离身体恢复的下一步，还有 %@"
           }
         }
       }
@@ -5176,6 +5465,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空燃自己不收集你的任何数据：没有账号，没有我们的服务器，没有广告，也没有第三方的统计代码。"
+          }
+        }
+      }
+    },
+    "空的" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空的"
           }
         }
       }
@@ -5636,6 +5942,23 @@
         }
       }
     },
+    "花在烟上的钱" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spent on cigarettes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "花在烟上的钱"
+          }
+        }
+      }
+    },
     "花纹" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5805,36 +6128,19 @@
         }
       }
     },
-    "记一根真烟？" : {
+    "记一根真烟" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log a real cigarette?"
+            "value" : "Log a real one"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记一根真烟？"
-          }
-        }
-      }
-    },
-    "记下来" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log it"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记下来"
+            "value" : "记一根真烟"
           }
         }
       }
@@ -5885,23 +6191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "记录存在哪"
-          }
-        }
-      }
-    },
-    "记错了，撤销" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Logged by mistake? Undo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记错了，撤销"
           }
         }
       }
@@ -6021,6 +6310,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "起个名字"
+          }
+        }
+      }
+    },
+    "跟前七天一样多" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as the 7 days before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟前七天一样多"
           }
         }
       }
@@ -6362,6 +6668,23 @@
         }
       }
     },
+    "这七天" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These 7 days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这七天"
+          }
+        }
+      }
+    },
     "这个文件读不出来" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6646,6 +6969,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "酒红"
+          }
+        }
+      }
+    },
+    "里面一圈金色的点，是点空烟的钟点" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gold dots inside are your empty ones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "里面一圈金色的点，是点空烟的钟点"
           }
         }
       }

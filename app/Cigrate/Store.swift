@@ -367,15 +367,16 @@ final class Store {
 // MARK: - 示例数据
 
 extension Store {
-    /// 云端截图用的示例数据：戒了 12 天，中间抽过一根真烟，忍住了几十次。只在内存里。
-    /// 启动参数能改：「-days 30」是戒了多少天（看天色），「-trip train」是正在走一程，
-    /// 「-tripProgress 0.9」是这一程走了几成，「-justSmoked YES」是一分钟前刚记了一根真烟（看撤销那一行）。
+    /// 云端截图用的示例数据：用了 18 天，真烟从一天十八根慢慢减到七根，今天三根；点了几十根空的。只在内存里。
+    /// 启动参数能改：「-days 30」是用了多少天，「-smoke 4」是这些天每天都抽这么多根真烟（看天色：以前一天 20 根，
+    /// 20 是下雨、10 是月亮出来、4 是天边变白；0 是一根都没抽过，用满七天日出），「-trip train」是正在走一程，
+    /// 「-tripProgress 0.9」是这一程走了几成，「-justSmoked YES」是一分钟前刚记了一根真烟（看「撤销」）。
     static func sample() -> Store {
         let store = Store(fileURL: nil)
         let now = Date.now
         let day: TimeInterval = 24 * 3600
         let defaults = UserDefaults.standard
-        let days: Int = defaults.object(forKey: "days") != nil ? max(0, defaults.integer(forKey: "days")) : 12
+        let days: Int = defaults.object(forKey: "days") != nil ? max(0, defaults.integer(forKey: "days")) : 18
         var journal = Journal(startDate: now - Double(days) * day)
         journal.reason = tr("想陪孩子长大")
         let answers: [Craving?] = [.gone, .less, .gone, .same, nil, .less, .gone]
@@ -393,8 +394,24 @@ extension Store {
             }
             journal.virtualSmokes.append(smoke)
         }
-        if days > 5 {
-            journal.realSmokes = [RealSmoke(date: now - 5 * day)]
+        // 真烟：开始的时候跟以前差不多，一天比一天少
+        let steady: Int? = defaults.object(forKey: "smoke") != nil ? max(0, defaults.integer(forKey: "smoke")) : nil
+        let today = Calendar.current.startOfDay(for: now)
+        if days > 0 {
+            for ago in 1...days {
+                let count: Int = steady ?? (7 + 11 * (ago - 1) / max(1, days - 1))
+                for index in 0..<count {
+                    // 从早上八点起，隔四十五分钟一根
+                    let time: TimeInterval = 8 * 3600 + Double(index) * 2700
+                    journal.realSmokes.append(RealSmoke(date: today - Double(ago) * day + time))
+                }
+            }
+        }
+        if steady != 0 {
+            // 今天三根，上一根是两小时十三分以前（刚过零点的话，都挤在零点以后）
+            for (index, minutes) in [133.0, 290, 470].enumerated() {
+                journal.realSmokes.append(RealSmoke(date: max(now - minutes * 60, today + Double(2 - index) * 60)))
+            }
         }
         if defaults.bool(forKey: "justSmoked") {
             journal.realSmokes.append(RealSmoke(date: now - 60))

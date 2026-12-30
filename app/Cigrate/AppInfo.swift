@@ -120,7 +120,7 @@ enum PreviewScreen: String {
     case trip
     /// 「窗边」，这一程到站了的那张卡片。配合「-trip train」用。
     case arrival
-    /// 桌面和锁屏上的小组件，在 App 里照差不多的大小各摆一个（真的小组件云端截不到）。「-days」能看不同的天色。
+    /// 桌面和锁屏上的小组件，在 App 里照差不多的大小各摆一个（真的小组件云端截不到）。「-smoke 4」能看不同的天色（见 Store.sample）。
     case widgets
     /// 「窗边」，抽着，窗外正碰上一件小事（停在半路上不动）。哪一件当启动参数传：「-sighting cat」；
     /// 再加「-sightingTap YES」是被点中了以后的样子。

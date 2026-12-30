@@ -54,13 +54,19 @@ enum WidgetShare {
         read(currencyKey).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 
-    /// 添加小组件时的预览里用的示例：戒了 12 天，忍住了三十几次。
+    /// 添加小组件时的预览里用的示例：用了 12 天，点了三十几根空的；真烟一天比一天少，今天三根。
     static func sample(now: Date) -> Journal {
         let day: TimeInterval = 86_400
         var journal = Journal(startDate: now - 12 * day)
         for index in 0..<36 {
             let ago: TimeInterval = index < 3 ? Double(index) * 1800 : Double(index) / 36 * 12 * day
             journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: nil))
+        }
+        for ago in 0...11 {
+            let count: Int = ago == 0 ? 3 : 5 + ago * 2 / 3
+            for index in 0..<count {
+                journal.realSmokes.append(RealSmoke(date: now - Double(ago) * day - Double(index) * 1200))
+            }
         }
         return journal
     }
@@ -110,8 +116,9 @@ enum WidgetShape: Sendable {
     }
 }
 
-/// 小组件上的内容：没抽真烟的日子有多少天、离天亮还有几天；中号多两个数（今天忍住的次数、省下的钱）。
-/// 桌面上的拿窗外那座城做底（CityPicture.swift，跟记录页顶上是同一幅，天色跟着日子走）。
+/// 小组件上的内容：今天抽了几根真烟、比以前少了百分之几；中号多两个数（今天点的空烟、少花的钱）。
+/// 早先是没抽真烟的日子有多少天、离天亮还有几天（2026-12-30 跟着记录页一起改的）。
+/// 桌面上的拿窗外那座城做底（CityPicture.swift，跟记录页顶上是同一幅，天色跟着比以前少抽了多少走）。
 /// backdrop 和 content 分开：在小组件里底要交给系统去铺满（containerBackground），在 App 里就叠在一起。
 struct WidgetFace: View {
     let journal: Journal
@@ -121,12 +128,18 @@ struct WidgetFace: View {
     /// 钱算哪一种（见 Money）。
     var currency = ""
 
-    private var days: Int {
-        journal.cleanDays(now: now)
+    /// 今天抽了几根真烟。过了零点的那几格（小组件提前排好的）是 0。
+    private var real: Int {
+        journal.realCount(on: now)
     }
 
-    private var toDawn: Int {
-        journal.daysToDawn(now: now)
+    /// 比以前少抽了几成，0...1（看今天以前的七天）。
+    private var gone: Double {
+        journal.reduction(now: now)
+    }
+
+    private var percent: String {
+        String(Int((gone * 100).rounded())) + "%"
     }
 
     /// App 里照原样摆出来的时候用：底和字叠在一起，四边留出小组件里系统给的那一圈空。
@@ -164,17 +177,17 @@ struct WidgetFace: View {
 
     // MARK: - 四种样子
 
-    /// 小号：左上角是离天亮还有几天，左下角是大大的天数。
+    /// 小号：左上角是比以前少了百分之几，左下角是大大的数：今天抽了几根真烟。
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
-            dawnBadge
+            skyBadge
             Spacer(minLength: 0)
-            Text(String(days))
+            Text(String(real))
                 .font(Theme.serif(46))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Text(tr("没抽真烟的日子"))
+            Text(tr("今天抽的真烟"))
                 .font(.caption)
                 .lineLimit(2)
                 .opacity(0.9)
@@ -190,37 +203,37 @@ struct WidgetFace: View {
         HStack(alignment: .bottom, spacing: 12) {
             small
             VStack(alignment: .trailing, spacing: 8) {
-                stat(String(journal.resistedCount(on: now)), tr("今天忍住的次数"))
-                stat(money, tr("省下的钱"))
+                stat(String(journal.resistedCount(on: now)), tr("今天点的空烟"))
+                stat(money, tr("少花的钱"))
             }
         }
     }
 
-    /// 锁屏上的圆形：一圈是离天亮走了多少（三十天走满），中间是天数。
+    /// 锁屏上的圆形：一圈是比以前少了几成（一根不抽走满），中间是今天抽了几根真烟。
     private var circular: some View {
-        Gauge(value: min(Double(days), Scenery.dawnDays), in: 0...Scenery.dawnDays) {
+        Gauge(value: min(max(gone, 0), 1), in: 0...1) {
             Image(systemName: "sunrise.fill")
         } currentValueLabel: {
-            Text(String(days))
+            Text(String(real))
                 .monospacedDigit()
         }
         .gaugeStyle(.accessoryCircular)
-        .accessibilityLabel(tr("没抽真烟的日子"))
-        .accessibilityValue(String(days))
+        .accessibilityLabel(tr("今天抽的真烟"))
+        .accessibilityValue(String(real))
     }
 
-    /// 锁屏上的长方形：一行说明，一个大数字，底下是离天亮还有几天。
+    /// 锁屏上的长方形：一行说明，一个大数字，底下是比以前少了百分之几。
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("没抽真烟的日子"))
+            Text(tr("今天抽的真烟"))
                 .font(.caption)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(String(days))
+            Text(String(real))
                 .font(Theme.serif(26))
                 .monospacedDigit()
                 .lineLimit(1)
-            dawnBadge
+            skyBadge
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -228,20 +241,30 @@ struct WidgetFace: View {
 
     // MARK: - 小部件
 
-    /// 离天亮还有几天：一个日出的小图标加数字；亮了以后只剩一个太阳。
-    private var dawnBadge: some View {
+    /// 比以前少了百分之几：前面的小图标是天色走到哪了（下雨、多云、月亮出来、天边变白、日出）。
+    private var skyBadge: some View {
         HStack(spacing: 4) {
-            Image(systemName: toDawn > 0 ? "sunrise.fill" : "sun.max.fill")
+            Image(systemName: skyIcon)
                 .foregroundStyle(shape.isOnHomeScreen ? Theme.amber : Color.primary)
-            if toDawn > 0 {
-                Text(String(toDawn))
-                    .monospacedDigit()
-            }
+            Text(tr("少 %@", percent))
+                .monospacedDigit()
+                .lineLimit(1)
         }
         .font(.caption.weight(.semibold))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(toDawn > 0 ? tr("离天亮的天数") : tr("天亮了"))
-        .accessibilityValue(toDawn > 0 ? String(toDawn) : "")
+        .accessibilityElement(children: .combine)
+    }
+
+    private var skyIcon: String {
+        if Scenery.skyDay(reduction: gone) < Scenery.rainDays {
+            return "cloud.rain.fill"
+        }
+        if gone < Scenery.moonAt {
+            return "cloud.fill"
+        }
+        if gone < Scenery.glowAt {
+            return "moon.fill"
+        }
+        return gone < 1 ? "sunrise.fill" : "sun.max.fill"
     }
 
     /// 中号右边的一个数：上面是数字，下面一行说明。
@@ -263,7 +286,7 @@ struct WidgetFace: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 省下的钱：不带小数（地方小）。
+    /// 少花的钱：不带小数（地方小）。
     private var money: String {
         Money.text(journal.moneySaved(now: now), currency, isWhole: true)
     }

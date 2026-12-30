@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 云端截图用：把小组件的四种样子照桌面上差不多的大小各摆一个。
 /// 真的小组件要在桌面上自己加，云端截不到；长什么样是同一份代码（WidgetFace），看这里就知道。
-/// 只有带「-previewScreen widgets」启动才出来；「-days」能换天色。
+/// 只有带「-previewScreen widgets」启动才出来；「-smoke 4」能换天色（见 Store.sample）。
 struct WidgetGallery: View {
     @Environment(Store.self) private var store
 

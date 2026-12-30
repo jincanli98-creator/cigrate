@@ -124,16 +124,14 @@ struct SettingsView: View {
 
     // MARK: - 一组一组的
 
-    /// 抽烟习惯：以前一天几根、一包几根、一包多少钱（算哪一种钱，也能自己写一个单位）、为什么想少抽。
+    /// 抽烟习惯：以前一天几根、一包多少钱（算哪一种钱，也能自己写一个单位）、为什么想少抽。
+    /// 「一包几根」不问了（2026-12-30，用户说完全没必要）：存档里那个数还在，照它算（没改过的是 20），底下那行小字写着。
     private var habits: some View {
-        SettingsGroup(title: tr("抽烟习惯"), note: tr("省下的钱照以前的抽法算：本来会抽的烟，减去记下的真烟。")) {
+        SettingsGroup(title: tr("抽烟习惯"),
+                      note: tr("天色、少抽的烟、少花的钱，都是拿记下的真烟对着以前一天几根算的。一包烟照 %@ 根算。",
+                               String(store.journal.profile.packSize))) {
             Stepper(value: perDay, in: 1...99) {
                 SettingTitle(icon: "calendar", title: tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)))
-            }
-            .frame(minHeight: SettingRow.height)
-            PageRule()
-            Stepper(value: packSize, in: 1...40) {
-                SettingTitle(icon: "shippingbox", title: tr("一包 %@ 根", String(store.journal.profile.packSize)))
             }
             .frame(minHeight: SettingRow.height)
             PageRule()
@@ -384,15 +382,6 @@ struct SettingsView: View {
                 set: { newValue in
                     var profile = store.journal.profile
                     profile.cigarettesPerDay = newValue
-                    store.updateProfile(profile)
-                })
-    }
-
-    private var packSize: Binding<Int> {
-        Binding(get: { store.journal.profile.packSize },
-                set: { newValue in
-                    var profile = store.journal.profile
-                    profile.packSize = newValue
                     store.updateProfile(profile)
                 })
     }

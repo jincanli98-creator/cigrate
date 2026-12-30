@@ -26,7 +26,7 @@ struct WelcomeView: View {
                     .padding(.top, 22)
                 VStack(alignment: .leading, spacing: 12) {
                     point("flame", tr("点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。"))
-                    point("building.2", tr("每忍住一次，城里多亮一扇窗。没抽真烟的日子一天天过去，天会亮。"))
+                    point("building.2", tr("每点一根空的，城里多亮一扇窗。真烟抽得比以前少，天就一点点亮起来。"))
                     point("tram.fill", tr("高铁、飞机上不方便抽，也可以来这儿撑到到站。"))
                 }
                 .padding(.top, 16)

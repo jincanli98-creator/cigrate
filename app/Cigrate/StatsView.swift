@@ -1,17 +1,16 @@
 import SwiftUI
 
-/// 「记录」：一打开，大半屏是那座城（天色是没抽真烟的日子走到哪了，第 30 天日出；亮着的窗是忍住的次数，
-/// 你点亮的那些窗点开能看是哪一晚），天数的大数字直接写在城上；底下露着一块「今天忍住的次数」。
-/// 往上划，城虚成后面的一片光，上面是一块块玻璃：抽完以后的回答、最近五周（一周一栋楼，一层一天）、
-/// 见闻和不对劲的事（各半块，点开看全部）、身体在恢复、一天里什么时候最想抽。
-/// 抽了真烟也在这里记一笔（按钮就在「今天」那一块底下）。
-/// 顺序是 2026-12-22 调的：只有这个 App 才答得了的那一样（点完一根空的，还想不想抽）往上放，
-/// 钱是照「以前一天几根」估出来的，放在那几个数的最后，不当头一样。
-/// 样子是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/index.html。
+/// 「记录」：把每一根真烟记下来，看着它变少（2026-12-30 改的；用户给的参考是「今日抽烟」）。
+/// 一打开，大半屏是那座城：天色跟着「比以前少抽了多少」走（Journal.reduction：少一半月亮出来，少八成天边变白，
+/// 一根不抽日出），亮着的窗是点过的空烟（你点亮的那些窗点开能看是哪一晚）。写在城上的最大的字是今天抽了几根真烟，
+/// 右边是今天点了几根空的；底下露着一块「离上一根真烟」多久了，记一根真烟就在这一块里，点一下就记上。
+/// 往上划，城虚成后面的一片光，上面是一块块玻璃：这七天（一天一栋小楼）、少抽的烟和少花的钱、这个月（一天一格的月历）、
+/// 一天里什么时候抽、点完一根空的还想不想抽、见闻和不对劲的事（各半块，点开看全部）、身体在恢复。
+/// 早先最大的字是「没抽真烟的日子」，真烟只是底下一个要确认的小按钮：只是少抽、没有全停的人，那个数永远是 0。
+/// 样子还是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/next.html。
 struct StatsView: View {
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.currency) private var currency = ""
-    @State private var confirmingRealSmoke = false
     /// 往上滚了没有：滚了，状态栏那一截盖上。
     @State private var isScrolled = false
     /// 见闻、不对劲的事点开了哪一样（云端截最底下那一张的时候开着见闻）。
@@ -40,64 +39,49 @@ struct StatsView: View {
             // 云端截中间、截下半截的时候，一打开就停在那里
             .defaultScrollAnchor(StatsView.previewAnchor)
         }
-        .confirmationDialog(tr("记一根真烟？"), isPresented: $confirmingRealSmoke, titleVisibility: .visible) {
-            Button(tr("记下来"), role: .destructive) {
-                store.addRealSmoke()
-            }
-            Button(tr("取消"), role: .cancel) {}
-        } message: {
-            // 圣诞那几天下的是雪
-            Text(Christmas.isOn(.now) ? tr("今晚会下一场大雪。亮过的窗、熬过的日子都还在。")
-                : tr("今晚会下一场雨。亮过的窗、熬过的日子都还在。"))
-        }
     }
 
     /// 城底下那一块块玻璃。
     @ViewBuilder
     private func tiles(_ journal: Journal, now: Date) -> some View {
-        // 少抽的烟和省的钱是照以前一天抽几根算出来的，跟点了多少根空的没关系
-        TodayTile(today: journal.resistedCount(on: now), rest: [
-            (tr("一共忍住的次数"), String(journal.resistedCount)),
-            (tr("比以前少抽的烟"), String(Int(journal.cigarettesAvoided(now: now)))),
-            (tr("省下的钱"), Money.text(journal.moneySaved(now: now), currency)),
-        ])
-        // 天色、身体恢复、省的钱都靠这一笔：放在数字底下，不用往下翻
-        Button(tr("我抽了一根真烟")) {
-            confirmingRealSmoke = true
+        SinceTile(journal: journal) {
+            store.addRealSmoke()
+        } undo: {
+            store.undoRealSmoke()
         }
-        .buttonStyle(GlassButtonStyle())
-        if journal.undoableRealSmoke(now: now) != nil {
-            // 刚记下的那一根，十分钟里能撤：手滑记错了，天色、身体恢复、省的钱都跟着变，得有一条退路
-            HStack(spacing: 8) {
-                Text(tr("刚记了一根真烟。"))
-                    .foregroundStyle(PageLook.dim)
-                Button(tr("记错了，撤销")) {
-                    store.undoRealSmoke()
-                }
-                .foregroundStyle(PageLook.gold)
-            }
-            .font(.footnote)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 2)
+        WeekTile(days: journal.recentDays(7, now: now), usual: journal.profile.perDay,
+                 change: journal.weekChange(now: now))
+        // 少抽的烟和少花的钱：本来会抽的减去记下的真烟，跟点了多少根空的没关系
+        HStack(alignment: .top, spacing: PageLook.gap) {
+            SumTile(title: tr("少抽的烟"), value: String(Int(journal.cigarettesAvoided(now: now))),
+                    note: tr("照以前一天 %@ 根算", String(journal.profile.perDay)))
+            SumTile(title: tr("少花的钱"), value: Money.text(journal.moneySaved(now: now), currency),
+                    note: tr("少抽的烟，照一包的价钱算"))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        MonthTile(journal: journal, now: now, currency: currency)
+        if journal.resistedCount + journal.realSmokes.count > 0 {
+            ClockTile(real: journal.realByHour(), empty: journal.resistedByHour(), realPeak: journal.realPeakHour(),
+                      emptyPeak: journal.peakHour())
         }
         if let rate = journal.reliefRate {
             // 「现在还想抽吗」攒下来的回答：点一根空的到底有没有用，看这个
             CravingTile(counts: journal.cravingCounts, rate: rate)
         }
-        WeekStreet(days: journal.recentDays(35, now: now))
         Shelves(journal: journal, open: $shelf)
         RecoveryTile(elapsed: journal.sinceLastSmoke(now: now))
-        if journal.resistedCount > 0 {
-            ClockTile(counts: journal.resistedByHour(), peak: journal.peakHour())
-        }
     }
 
     /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
+    /// 「-previewScreen stats -statsAt 0.3」是停在从上往下三成的地方。
     private static var previewAnchor: UnitPoint? {
         switch PreviewScreen.requested {
-        case .statsMiddle: UnitPoint.center
-        case .statsMore: UnitPoint.bottom
-        default: nil
+        case .stats:
+            let at = UserDefaults.standard.double(forKey: "statsAt")
+            return at > 0 ? UnitPoint(x: 0.5, y: min(at, 1)) : nil
+        case .statsMiddle: return UnitPoint.center
+        case .statsMore: return UnitPoint.bottom
+        default: return nil
         }
     }
 }
@@ -107,13 +91,51 @@ private enum Shelf {
     case sightings, oddities
 }
 
+/// 一段时间怎么写。
+private enum Lapse {
+    /// 大字用的：最多两截，数字和单位分开。不到一小时是「13 分」，不到一天是「2 小时 13 分」，再往上是「3 天 4 小时」。
+    static func parts(_ seconds: TimeInterval) -> [(number: String, unit: String)] {
+        let minutes = Int(max(0, seconds) / 60)
+        let hours = minutes / 60
+        let days = hours / 24
+        if days > 0 {
+            return [(String(days), tr("天")), (String(hours % 24), tr("小时"))]
+        }
+        if hours > 0 {
+            return [(String(hours), tr("小时")), (String(minutes % 60), tr("分"))]
+        }
+        return [(String(minutes), tr("分"))]
+    }
+
+    /// 一句话里用的：「20 分钟」「9 小时 47 分」「13 天」「8 个月」「4 年」。
+    static func text(_ seconds: TimeInterval) -> String {
+        let minutes = Int((max(0, seconds) / 60).rounded(.up))
+        let hours = minutes / 60
+        let days = hours / 24
+        if days >= 730 {
+            return tr("%@ 年", String(days / 365))
+        }
+        if days >= 60 {
+            return tr("%@ 个月", String(days / 30))
+        }
+        if days >= 2 {
+            return tr("%@ 天", String(days))
+        }
+        if hours > 0 {
+            return tr("%@ 小时 %@ 分", String(hours), String(minutes % 60))
+        }
+        return tr("%@ 分钟", String(minutes))
+    }
+}
+
 // MARK: - 顶上那座城
 
 /// 顶上的全景：窗边看出去的那座城（跟「窗边」是同一座，横着看得宽一点），铺满屏幕的宽，从屏幕最顶上画起，
 /// 底下一点点化进后面那片虚的光里。
-/// 天色是没抽真烟的日子走到哪了，第 30 天日出；亮着的窗是忍住的次数；刚开始的头三天和抽了真烟的那天在下雨。
-/// 写在城上的：左下是没抽真烟的日子有多少天（这一页最大的字），右下是离天亮还有几天，底下一条线是这三十天走到哪了（DawnTrack）。
-/// 你点亮的那些窗（每忍住一次一扇）点一下，城底下出来那一根留下的几行（WindowNote）：哪一晚、在哪、什么风、
+/// 天色跟着比以前少抽了多少走（Journal.reduction）；亮着的窗是点过的空烟。
+/// 写在城上的：左下是今天抽了几根真烟（这一页最大的字），右下是今天点了几根空的（点它看最近的一根），
+/// 底下一条线是天色走到哪了（SkyTrack），再底下一行小字说前七天平均一天几根。
+/// 你点亮的那些窗（每点一根空的一扇）点一下，城底下出来那一根留下的几行（WindowNote）：哪一晚、在哪、什么风、
 /// 几口、碰上了什么；还能一根一根往前翻。
 private struct NightHero: View {
     let journal: Journal
@@ -155,7 +177,7 @@ private struct NightHero: View {
         }
     }
 
-    /// 天数那个大数字多大：矮的手机上跟着小。
+    /// 那个大数字多大：矮的手机上跟着小。
     private var numeral: CGFloat {
         height >= 500 ? 132 : (height >= 420 ? 108 : 88)
     }
@@ -186,115 +208,131 @@ private struct NightHero: View {
         }
     }
 
-    /// 写在城上面的：多少天、离天亮几天，底下那条线；最底下一行小字说窗能点。
+    /// 写在城上面的：今天抽了几根真的、点了几根空的，底下那条线，最底下一行小字。
+    /// 两个角上也有你的窗：除了右下那个数能点，别的都让手指穿过去，点得到底下的窗。
     private func foot(lit: Int) -> some View {
-        let days = journal.cleanDays(now: now)
-        return VStack(spacing: 0) {
-            VStack(spacing: 16) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(String(days))
-                            .font(Theme.serif(numeral, .regular))
-                            .monospacedDigit()
-                            .foregroundStyle(PageLook.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            // 这么大的字上下自带一截空，收掉一点，说明才挨得上
-                            .padding(.top, -numeral * 0.18)
-                            .padding(.bottom, -numeral * 0.14)
-                        // 头一天是 0（当天不算）：说一声过了今晚就算，不然只有一个干巴巴的 0
-                        Text(journal.isFirstDay(now: now) ? tr("没抽真烟的日子，过了今晚算头一天") : tr("没抽真烟的日子"))
-                            .font(.subheadline)
-                            .foregroundStyle(PageLook.ink.opacity(0.92))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    dawn(journal.daysToDawn(now: now))
+        VStack(spacing: 0) {
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(String(journal.realCount(on: now)))
+                        .font(Theme.serif(numeral, .regular))
+                        .monospacedDigit()
+                        .foregroundStyle(PageLook.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        // 这么大的字上下自带一截空，收掉一点，说明才挨得上
+                        .padding(.top, -numeral * 0.18)
+                        .padding(.bottom, -numeral * 0.14)
+                    Text(tr("今天抽的真烟"))
+                        .font(.subheadline)
+                        .foregroundStyle(PageLook.ink.opacity(0.92))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                DawnTrack(days: days)
+                .accessibilityElement(children: .combine)
+                .allowsHitTesting(false)
+                Spacer(minLength: 0)
+                blanks(journal.resistedCount(on: now), lit: lit)
             }
-            // 两个角上也有你的窗：点开一扇的时候数字淡下去，圈出来的那扇才看得见
-            .opacity(picked == nil ? 1 : 0.3)
-            .allowsHitTesting(false)
-            if lit > 0 {
-                hint(lit)
-            }
+            SkyTrack(gone: journal.reduction(now: now))
+                .padding(.top, 16)
+                .allowsHitTesting(false)
+            caption
         }
+        // 点开一扇的时候数字淡下去，圈出来的那扇才看得见
+        .opacity(picked == nil ? 1 : 0.3)
         .shadow(color: .black.opacity(0.55), radius: 10, y: 1)
         .padding(.horizontal, 24)
         .padding(.bottom, 10)
     }
 
-    /// 最底下那一行：说一声窗能点；窗很小，不想找的话从最近的一根看起。
-    private func hint(_ lit: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(tr("点一扇亮着的窗，看是哪一晚点亮的"))
-                .foregroundStyle(PageLook.dim)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Button(tr("看最近的一根")) {
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    picked = lit - 1
+    /// 右下角：今天点了几根空的。有窗可看的时候点它，从最近的一根看起（窗很小，不想找的话走这里）；再点一下收起来。
+    @ViewBuilder
+    private func blanks(_ count: Int, lit: Int) -> some View {
+        let face = VStack(alignment: .trailing, spacing: 4) {
+            Text(String(count))
+                .font(Theme.serif(40, .regular))
+                .monospacedDigit()
+                .foregroundStyle(PageLook.glow)
+                .shadow(color: PageLook.gold.opacity(0.45), radius: 11)
+            HStack(spacing: 3) {
+                Text(tr("今天点的空烟"))
+                if lit > 0 {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
                 }
             }
-            .foregroundStyle(PageLook.gold)
-            .fixedSize()
+            .font(.footnote)
+            .foregroundStyle(PageLook.ink.opacity(0.72))
+        }
+        if lit > 0 {
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    picked = picked == nil ? lit - 1 : nil
+                }
+            } label: {
+                face
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(tr("看最近的一根"))
+        } else {
+            face
+                .accessibilityElement(children: .combine)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// 最底下那一行：天色是照什么算的。用满七天以前，没开始用的那几天照以前的量算，说一声。
+    private var caption: some View {
+        let usual = journal.profile.perDay
+        let gone = journal.reduction(now: now)
+        let week = journal.recentDays(Journal.skySpan + 1, now: now).dropLast()
+        let isFull = week.first?.isTracked ?? false
+        let smoked = week.reduce(0) { $0 + $1.realSmokes }
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(isFull ? tr("前七天，平均一天 %@ 根；以前 %@ 根", NightHero.average(smoked, over: Journal.skySpan), String(usual))
+                : tr("头七天还没过完：没开始用的那几天，照以前一天 %@ 根算", String(usual)))
+                .foregroundStyle(PageLook.dim)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if gone >= 0.005 {
+                Text(tr("少了 %@", String(Int((gone * 100).rounded())) + "%"))
+                    .foregroundStyle(PageLook.gold)
+                    .fixedSize()
+            }
         }
         .font(.footnote)
         .padding(.top, 12)
-        // 点开了一扇就先收起来（地方留着，底下的东西不跳）
-        .opacity(picked == nil ? 1 : 0)
-        .allowsHitTesting(picked == nil)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
     }
 
-    /// 右下角：离天亮还有几天；亮了以后是一个太阳。
-    @ViewBuilder
-    private func dawn(_ toDawn: Int) -> some View {
-        if toDawn > 0 {
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(String(toDawn))
-                    .font(Theme.serif(32, .regular))
-                    .monospacedDigit()
-                    .foregroundStyle(PageLook.ink)
-                Text(tr("离天亮的天数"))
-                    .font(.footnote)
-                    .foregroundStyle(PageLook.ink.opacity(0.72))
-            }
-            .accessibilityElement(children: .combine)
-        } else {
-            HStack(spacing: 6) {
-                Image(systemName: "sun.max.fill")
-                    .foregroundStyle(PageLook.gold)
-                Text(tr("天亮了"))
-                    .foregroundStyle(PageLook.ink)
-            }
-            .font(.subheadline.weight(.semibold))
-            .accessibilityElement(children: .combine)
-        }
+    /// 平均一天几根：是整数就写整数，不是就留一位小数。
+    private static func average(_ sum: Int, over days: Int) -> String {
+        let value = Double(sum) / Double(max(days, 1))
+        return abs(value - value.rounded()) < 0.05 ? String(Int(value.rounded())) : String(format: "%.1f", value)
     }
 }
 
-/// 三十天那条线：从下雨的夜里走到日出。走过的那一段亮着，走到哪是一个光点；
-/// 线上四个小记号是天色变的那几天：下雨、月亮出来（第 7 天）、天边变白（第 14 天）、日出（第 30 天）。
-/// 只是给眼睛看的：天数、离天亮几天上面都写着。
-private struct DawnTrack: View {
-    /// 没抽真烟的日子有几天。
-    let days: Int
+/// 天色走到哪了的那条线：左头是跟以前抽得一样多（下雨），右头是一根不抽（日出）。走过的那一段亮着，走到哪是一个光点；
+/// 线上四个小记号是天色变的那几处：下雨、月亮出来（少一半）、天边变白（少八成）、日出（一根不抽）。
+/// 只是给眼睛看的：少了百分之几底下写着。
+private struct SkyTrack: View {
+    /// 比以前少抽了几成，0...1。
+    let gone: Double
 
-    /// 一共走多少天。
-    private static let span = 30.0
-    /// 记号：在第几天上、画哪个。头一个是下雨的那三天，画在当中。
-    private static let marks: [(day: Double, icon: String)] = [(1.6, "cloud.rain"), (7, "moon"), (14, "sunrise")]
+    /// 记号：少了几成的地方、画哪个。
+    private static let marks: [(at: Double, icon: String)] = [
+        (0, "cloud.rain"), (Scenery.moonAt, "moon"), (Scenery.glowAt, "sunrise"), (1, "sun.max"),
+    ]
 
     var body: some View {
         GeometryReader { proxy in
             let wide = proxy.size.width
             // 线在哪一行
             let rail: CGFloat = proxy.size.height - 6
-            let gone = min(max(Double(days) / DawnTrack.span, 0), 1)
-            let at: CGFloat = wide * CGFloat(gone)
+            let part = min(max(gone, 0), 1)
+            let at: CGFloat = wide * CGFloat(part)
             ZStack {
                 Capsule()
                     .fill(Color.white.opacity(0.16))
@@ -305,12 +343,10 @@ private struct DawnTrack: View {
                                          startPoint: .leading, endPoint: .trailing))
                     .frame(width: max(at, 2), height: 2)
                     .position(x: max(at, 2) / 2, y: rail)
-                ForEach(DawnTrack.marks, id: \.day) { mark in
-                    icon(mark.icon, isPast: Double(days) >= mark.day)
-                        .position(x: wide * CGFloat(mark.day / DawnTrack.span), y: rail - 15)
+                ForEach(SkyTrack.marks, id: \.at) { mark in
+                    icon(mark.icon, isPast: part >= mark.at)
+                        .position(x: min(max(wide * CGFloat(mark.at), 8), wide - 8), y: rail - 15)
                 }
-                icon("sun.max", isPast: gone >= 1)
-                    .position(x: wide - 8, y: rail - 15)
                 Circle()
                     .fill(Color(hex: 0xFFE8BE))
                     .frame(width: 10, height: 10)
@@ -329,83 +365,135 @@ private struct DawnTrack: View {
     }
 }
 
-// MARK: - 今天
+// MARK: - 离上一根真烟
 
-/// 「今天」那一块：今天忍住的次数是这一块最大的字，旁边五扇窗、忍住几次亮几扇；
-/// 底下一排三个数：一共忍住的次数、比以前少抽的烟、省下的钱。
-private struct TodayTile: View {
-    let today: Int
-    /// 底下那三样：说明和数字。
-    let rest: [(String, String)]
+/// 头一块：离上一根真烟多久了（一直在走），旁边一个小环是离身体恢复的下一步走了多少；底下「记一根真烟」，
+/// 点一下就记上，不弹框确认（早先要翻到数字底下、再确认一次：真要一根一根记，那样记不下去）。
+/// 刚记的那一根十分钟里旁边多一个「撤销」。
+/// 这里不写身体恢复到了哪一步、是什么：那些话只在「身体在恢复」那一块里说，那里写着来源（审核 1.4.1）。
+private struct SinceTile: View {
+    let journal: Journal
+    let log: () -> Void
+    let undo: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    PageLabel(tr("今天忍住的次数"))
-                    Text(String(today))
-                        .font(Theme.serif(66, .regular))
-                        .monospacedDigit()
-                        .foregroundStyle(PageLook.glow)
-                        .shadow(color: PageLook.gold.opacity(0.35), radius: 14)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .padding(.top, -6)
-                        .padding(.bottom, -12)
-                }
-                .accessibilityElement(children: .combine)
+        // 一分钟叫一次重画；过了多久一律拿现在的钟点去算
+        TimelineView(.everyMinute) { _ in
+            face(now: Date.now)
+        }
+    }
+
+    private func face(now: Date) -> some View {
+        let elapsed = journal.sinceLastSmoke(now: now)
+        let next = Recovery.next(elapsed: elapsed)
+        return VStack(alignment: .leading, spacing: 0) {
+            // 一根真烟都没记过：从开始用的时候算
+            PageLabel(journal.lastRealSmoke == nil ? tr("从开始用到现在") : tr("离上一根真烟"))
+            HStack(alignment: .center, spacing: 12) {
+                clock(elapsed)
                 Spacer(minLength: 8)
-                HStack(spacing: 6) {
-                    ForEach(0..<5, id: \.self) { index in
-                        pane(isLit: index < today)
-                    }
+                if let next {
+                    GoldRing(share: next.progress(elapsed: elapsed), width: 5)
+                        .frame(width: 58, height: 58)
                 }
-                .padding(.bottom, 5)
-                .accessibilityHidden(true)
             }
-            PageRule()
+            .padding(.top, 2)
+            if let next {
+                Text(tr("离身体恢复的下一步，还有 %@", Lapse.text(next.after - elapsed)))
+                    .font(.footnote)
+                    .foregroundStyle(PageLook.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
+            buttons(now: now)
                 .padding(.top, 14)
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(rest.enumerated()), id: \.offset) { _, item in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.1)
-                            .font(Theme.serif(24, .regular))
-                            .monospacedDigit()
-                            .foregroundStyle(PageLook.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.55)
-                        Text(item.0)
-                            .font(.caption)
-                            .foregroundStyle(PageLook.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.top, 14)
         }
         .pageCard()
     }
 
-    /// 一扇窗：亮着的是暖的一块光，没亮的只有个框。
-    @ViewBuilder
-    private func pane(isLit: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
-        if isLit {
-            shape
-                .fill(LinearGradient(colors: [Color(hex: 0xFFE3AE), Color(hex: 0xF5B55C)], startPoint: .top,
-                                     endPoint: .bottom))
-                .frame(width: 20, height: 27)
-                .shadow(color: Color(hex: 0xFFBE69).opacity(0.6), radius: 7)
-        } else {
-            shape
-                .fill(Color.white.opacity(0.07))
-                .overlay {
-                    shape.strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                }
-                .frame(width: 20, height: 27)
+    /// 过了多久：数字大、单位小。
+    private func clock(_ elapsed: TimeInterval) -> some View {
+        let parts = Lapse.parts(elapsed)
+        return HStack(alignment: .firstTextBaseline, spacing: 4) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Text(part.number)
+                    .font(Theme.serif(50, .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(PageLook.glow)
+                    .shadow(color: PageLook.gold.opacity(0.35), radius: 13)
+                Text(part.unit)
+                    .font(.subheadline)
+                    .foregroundStyle(PageLook.dim)
+                    .padding(.trailing, 6)
+            }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 记一根真烟；刚记的那一根还能撤的时候，旁边多一个「撤销」。
+    private func buttons(now: Date) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                Haptics.select()
+                log()
+            } label: {
+                HStack(spacing: 10) {
+                    CigaretteMark()
+                    Text(tr("记一根真烟"))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(LogButtonStyle())
+            if journal.undoableRealSmoke(now: now) != nil {
+                Button(tr("撤销")) {
+                    undo()
+                }
+                .buttonStyle(LogButtonStyle(isQuiet: true))
+                .fixedSize()
+            }
+        }
+    }
+}
+
+/// 一根小小的烟：白的一截、烧着的一头。
+private struct CigaretteMark: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            RoundedRectangle(cornerRadius: 1.2, style: .continuous)
+                .strokeBorder(PageLook.ink.opacity(0.75), lineWidth: 1.2)
+                .frame(width: 19, height: 6)
+            RoundedRectangle(cornerRadius: 1.2, style: .continuous)
+                .fill(Color(hex: 0xFF7A45))
+                .frame(width: 5, height: 6)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 「记一根真烟」那颗按钮：一条亮一点的玻璃。isQuiet 是旁边那个小的（撤销）。
+private struct LogButtonStyle: ButtonStyle {
+    var isQuiet = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body)
+            .foregroundStyle(isQuiet ? PageLook.gold : PageLook.ink)
+            .padding(.horizontal, isQuiet ? 22 : 12)
+            .frame(height: 50)
+            .background {
+                Capsule()
+                    .fill(LinearGradient(colors: [Color.white.opacity(isQuiet ? 0.06 : 0.13),
+                                                  Color.white.opacity(isQuiet ? 0.03 : 0.05)],
+                                         startPoint: .top, endPoint: .bottom))
+            }
+            .overlay {
+                Capsule()
+                    .strokeBorder(Color.white.opacity(isQuiet ? 0.12 : 0.2), lineWidth: 1)
+            }
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
@@ -503,62 +591,13 @@ private struct CravingTile: View {
     }
 }
 
-// MARK: - 最近五周
+// MARK: - 这七天
 
-/// 最近五周：一周一栋楼，一层是一天。每栋楼最底下一层是那周的头一天，最右边那栋的顶层是今天。
-/// 一层五扇窗，那天忍住几次就亮几扇（五次以上整层亮、更亮一点）；抽了真烟的那一层窗照样亮着、暗一点，左边一道红；
-/// 开始戒以前的日子只有个架子。点一层，底下写着是哪天；没点的时候是今天。
-private struct WeekStreet: View {
-    /// 最近 35 天，从早到晚。
-    let days: [DayRecord]
-    /// 点了哪一天（days 的下标）；nil 是今天。
-    @State private var picked: Int?
-
-    private static let floors = 7
-    private static let windows = 5
-    private static let floorHeight: CGFloat = 17
-    /// 楼顶上还要留出一点地方：天线、水箱。
-    private static let roofRoom: CGFloat = 18
-    private static let wall = Color(hex: 0x0C0C16).opacity(0.72)
-    private static let dark = Color.white.opacity(0.05)
-    private static let ember = Color(hex: 0xFF7A45)
+/// 一天的那一行：是哪天，那天抽了几根真的、点了几根空的。
+private struct DayLine: View {
+    let day: DayRecord
 
     var body: some View {
-        let chosen = min(picked ?? days.count - 1, days.count - 1)
-        VStack(alignment: .leading, spacing: 12) {
-            PageLabel(tr("最近五周"))
-            GeometryReader { proxy in
-                Canvas { context, size in
-                    draw(context, size: size, chosen: chosen)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { location in
-                    if let index = index(at: location, size: proxy.size) {
-                        picked = index
-                        Haptics.select()
-                    }
-                }
-            }
-            .frame(height: CGFloat(WeekStreet.floors) * WeekStreet.floorHeight + WeekStreet.roofRoom + 4)
-            .accessibilityHidden(true)
-            if days.indices.contains(chosen) {
-                detail(days[chosen])
-            }
-            HStack(spacing: 6) {
-                PageNote(tr("一层是一天，亮几扇就是那天忍住几次"))
-                Spacer(minLength: 8)
-                Rectangle()
-                    .fill(WeekStreet.ember)
-                    .frame(width: 3, height: 11)
-                PageNote(tr("抽了真烟"))
-                    .fixedSize()
-            }
-        }
-        .pageCard()
-    }
-
-    /// 底下那一行：是哪天，那天忍住几次、抽了几根真烟。
-    private func detail(_ day: DayRecord) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text(day.date.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
                                         .locale(AppLanguage.locale)))
@@ -566,10 +605,8 @@ private struct WeekStreet: View {
                 .foregroundStyle(PageLook.ink)
             Spacer(minLength: 8)
             if day.isTracked {
-                count(tr("忍住"), day.resisted, PageLook.gold)
-                if day.realSmokes > 0 {
-                    count(tr("真烟"), day.realSmokes, WeekStreet.ember)
-                }
+                count(tr("真的"), day.realSmokes, PageLook.ink)
+                count(tr("空的"), day.resisted, PageLook.gold)
             } else {
                 Text(tr("还没开始"))
                     .font(.caption)
@@ -590,113 +627,422 @@ private struct WeekStreet: View {
                 .foregroundStyle(color)
         }
     }
+}
 
-    /// 第 week 栋楼占的那一格（左边在哪、多宽）。
-    private func building(_ week: Int, width: CGFloat) -> (x: CGFloat, wide: CGFloat) {
-        let slot = width / 5
-        let wide = slot * 0.8
-        return (slot * CGFloat(week) + (slot - wide) / 2, wide)
+/// 这七天：一天一栋小楼，最右边是今天。两扇窗一层，从下往上先是那天抽的真烟（暗的窗），再是点的空烟（亮的窗）；
+/// 上面一条虚线是以前一天的量，楼比它矮多少就是少抽了多少。楼底下写着星期几、那天几根真的。
+/// 右上角是比再往前的七天少了几根（开始用不到十四天没得比，不写）。点一栋，底下写那一天。
+/// 早先是「最近五周」五栋楼（一层一天、亮几扇是忍住几次），真烟只是楼边一道红。
+private struct WeekTile: View {
+    /// 最近七天，从早到晚，最后一个是今天。
+    let days: [DayRecord]
+    /// 以前一天抽几根：那条虚线。
+    let usual: Int
+    /// 比再往前的七天少了几根（多了是负的）；没得比是 nil。
+    let change: Int?
+    /// 点了哪一天（days 的下标）。
+    @State private var picked: Int?
+
+    private static let real = Color(hex: 0xD6684A).opacity(0.62)
+    private static let blank = Color(hex: 0xFFD58E)
+    private static let wall = Color(hex: 0x0A0A14).opacity(0.55)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                PageLabel(tr("这七天"))
+                Spacer(minLength: 8)
+                if let change {
+                    Text(WeekTile.words(change))
+                        .font(.footnote)
+                        .foregroundStyle(change > 0 ? PageLook.gold : PageLook.dim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            GeometryReader { proxy in
+                Canvas { context, size in
+                    draw(context, size: size)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { location in
+                    let index = Int(location.x / (proxy.size.width / CGFloat(max(days.count, 1))))
+                    if days.indices.contains(index) {
+                        picked = picked == index ? nil : index
+                        Haptics.select()
+                    }
+                }
+            }
+            .frame(height: 132)
+            .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                    column(day, isToday: index == days.count - 1)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            if let picked, days.indices.contains(picked) {
+                DayLine(day: days[picked])
+            } else {
+                legend
+            }
+        }
+        .pageCard()
     }
 
-    private func draw(_ context: GraphicsContext, size: CGSize, chosen: Int) {
-        let ground = size.height - 2
-        let floorHeight = WeekStreet.floorHeight
+    /// 右上角那一句。
+    private static func words(_ change: Int) -> String {
+        if change > 0 {
+            return tr("比前七天少了 %@ 根", String(change))
+        }
+        return change < 0 ? tr("比前七天多了 %@ 根", String(-change)) : tr("跟前七天一样多")
+    }
+
+    /// 楼底下：星期几、那天几根真的。
+    private func column(_ day: DayRecord, isToday: Bool) -> some View {
+        VStack(spacing: 3) {
+            Text(isToday ? tr("今天") : day.date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)))
+                .font(.caption2)
+                .foregroundStyle(isToday ? PageLook.gold : PageLook.faint)
+            Text(day.isTracked ? String(day.realSmokes) : "–")
+                .font(Theme.serif(16, .regular))
+                .monospacedDigit()
+                .foregroundStyle(isToday ? PageLook.glow : PageLook.ink)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 最底下：哪种窗是哪种烟。
+    private var legend: some View {
+        HStack(spacing: 14) {
+            key(WeekTile.real, tr("真的"))
+            key(WeekTile.blank, tr("空的"))
+            Spacer(minLength: 8)
+            PageNote(tr("点一栋，看那一天"))
+                .fixedSize()
+        }
+    }
+
+    private func key(_ color: Color, _ title: String) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(color)
+                .frame(width: 10, height: 8)
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(PageLook.dim)
+        }
+    }
+
+    private func draw(_ context: GraphicsContext, size: CGSize) {
+        let ground: CGFloat = size.height - 3
+        // 最高的那栋有几层：以前的量、这七天里最多的那天，哪个高照哪个
+        let most = max(usual, days.map { $0.realSmokes + $0.resisted }.max() ?? 0, 2)
+        let rows = CGFloat((most + 1) / 2)
+        // 一层多高：平常 11，抽得多的人楼太高，就压矮
+        let floor: CGFloat = min(11, (ground - 14) / rows)
+        let wide: CGFloat = 11
+        let gap: CGFloat = 3
+        let slot: CGFloat = size.width / CGFloat(max(days.count, 1))
         // 亮着的窗带一点光晕，跟顶上那座城里的窗是一个样子
         var lights = context
-        lights.addFilter(.shadow(color: Color(hex: 0xFFC470).opacity(0.6), radius: 3))
-        context.fill(Path(CGRect(x: 0, y: ground, width: size.width, height: 1)), with: .color(Color.white.opacity(0.14)))
-        for week in 0..<5 {
-            let (x, wide) = building(week, width: size.width)
-            let top = ground - CGFloat(WeekStreet.floors) * floorHeight
-            drawRoof(context, week: week, x: x, wide: wide, top: top)
-            for floor in 0..<WeekStreet.floors {
-                let index = week * WeekStreet.floors + floor
-                guard days.indices.contains(index) else { continue }
-                let day = days[index]
-                let y = ground - CGFloat(floor + 1) * floorHeight
-                let slab = CGRect(x: x, y: y, width: wide, height: floorHeight)
-                if !day.isTracked {
-                    // 开始戒以前：只有个架子
-                    context.stroke(Path(slab.insetBy(dx: 0.5, dy: 0.5)), with: .color(Color.white.opacity(0.14)),
-                                   style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                    continue
+        lights.addFilter(.shadow(color: Color(hex: 0xFFC470).opacity(0.8), radius: 2.5))
+
+        // 以前一天的量：一条虚线，右头写着是多少
+        let line: CGFloat = ground - CGFloat(usual) / 2 * floor
+        let label = context.resolve(Text(tr("以前 %@", String(usual))).font(.caption2).foregroundStyle(PageLook.faint))
+        let labelWide: CGFloat = label.measure(in: size).width
+        var dash = Path()
+        dash.move(to: CGPoint(x: 0, y: line))
+        dash.addLine(to: CGPoint(x: size.width - labelWide - 8, y: line))
+        context.stroke(dash, with: .color(Color.white.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+        context.draw(label, at: CGPoint(x: size.width, y: line), anchor: .trailing)
+        context.fill(Path(CGRect(x: 0, y: ground + 2, width: size.width, height: 1)), with: .color(Color.white.opacity(0.14)))
+
+        for (index, day) in days.enumerated() {
+            let middle: CGFloat = slot * (CGFloat(index) + 0.5)
+            let left: CGFloat = middle - wide - gap / 2
+            let across: CGFloat = wide * 2 + gap + 8
+            guard day.isTracked else {
+                // 开始用以前：只有个架子
+                let frame = CGRect(x: left - 4, y: ground - 2 * floor - 3, width: across, height: 2 * floor + 5)
+                context.stroke(Path(roundedRect: frame.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 3),
+                               with: .color(Color.white.opacity(0.14)), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                continue
+            }
+            let total = day.realSmokes + day.resisted
+            let top: CGFloat = ground - CGFloat((total + 1) / 2) * floor
+            let block = CGRect(x: left - 4, y: top - 3, width: across, height: ground - top + 5)
+            if total > 0 {
+                context.fill(Path(roundedRect: block, cornerRadius: 3), with: .color(WeekTile.wall))
+            }
+            for number in 0..<total {
+                let x: CGFloat = left + CGFloat(number % 2) * (wide + gap)
+                let y: CGFloat = ground - CGFloat(number / 2 + 1) * floor + floor * 0.16
+                let pane = Path(roundedRect: CGRect(x: x, y: y, width: wide, height: floor * 0.68), cornerRadius: 1.6)
+                if number < day.realSmokes {
+                    context.fill(pane, with: .color(WeekTile.real))
+                } else {
+                    lights.fill(pane, with: .color(WeekTile.blank))
                 }
-                context.fill(Path(slab), with: .color(WeekStreet.wall))
-                drawWindows(context, lights: lights, day: day, slab: slab, seed: index)
-                if day.realSmokes > 0 {
-                    context.fill(Path(CGRect(x: x - 4, y: y + 2, width: 2.5, height: floorHeight - 4)),
-                                 with: .color(WeekStreet.ember))
-                }
-                if index == chosen {
-                    context.stroke(Path(roundedRect: slab.insetBy(dx: -1.5, dy: -0.5), cornerRadius: 2),
-                                   with: .color(Color.white.opacity(0.85)), lineWidth: 1)
-                }
+            }
+            if index == picked {
+                context.stroke(Path(roundedRect: block.insetBy(dx: -2, dy: -2), cornerRadius: 4),
+                               with: .color(Color.white.opacity(0.85)), lineWidth: 1)
+            }
+        }
+    }
+}
+
+// MARK: - 少抽的烟、少花的钱
+
+/// 半块：一个说明、一个大数字、底下一行小字说是怎么算的。
+private struct SumTile: View {
+    let title: String
+    let value: String
+    let note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageLabel(title)
+            Text(value)
+                .font(Theme.serif(40, .regular))
+                .monospacedDigit()
+                .foregroundStyle(PageLook.glow)
+                .shadow(color: PageLook.gold.opacity(0.3), radius: 12)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.top, 6)
+            PageNote(note)
+                .padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .pageCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - 这个月
+
+/// 一个月的月历：一天一格，格子里的大字是那天抽了几根真烟，左上角的小字是几号。一格像一扇窗：
+/// 抽得越少，灯从底下亮得越高（DayPane）。今天套一圈白；开始用以前的、还没到的日子只有一个淡淡的日期。
+/// 顶上两个箭头往前、往后翻月份（最早翻到开始用的那个月）。点一格，底下写那一天抽了几根真的、点了几根空的。
+/// 最底下三个数是这个月的：抽的真烟、花在烟上的钱（照记下的真烟实算，不是估的）、点的空烟。
+private struct MonthTile: View {
+    let journal: Journal
+    let now: Date
+    /// 钱算哪一种（见 Money）。
+    let currency: String
+    /// 往前翻了几个月。
+    @State private var back = 0
+    /// 点了哪一天（那天的零点）。
+    @State private var picked: Date?
+
+    var body: some View {
+        let calendar = Calendar.current
+        let shown = calendar.date(byAdding: .month, value: -back, to: now) ?? now
+        let days = journal.month(containing: shown, now: now, calendar: calendar)
+        // 最早能翻到开始用的那个月
+        let furthest = calendar.dateComponents([.month], from: MonthTile.first(of: journal.startDate, calendar),
+                                               to: MonthTile.first(of: now, calendar)).month ?? 0
+        VStack(alignment: .leading, spacing: 0) {
+            head(shown, calendar: calendar, canGoBack: back < furthest)
+            weekdays(calendar)
+                .padding(.top, 12)
+            grid(days, calendar: calendar)
+                .padding(.top, 8)
+            if let picked, let day = days.first(where: { $0.date == picked }) {
+                DayLine(day: day)
+                    .padding(.top, 14)
+            }
+            PageRule()
+                .padding(.top, 16)
+            totals(days)
+                .padding(.top, 14)
+        }
+        .pageCard()
+    }
+
+    /// 那个月的 1 号零点。
+    private static func first(of date: Date, _ calendar: Calendar) -> Date {
+        calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+    }
+
+    /// 顶上：哪个月，两边两个箭头。不是今年的带上年份。
+    private func head(_ shown: Date, calendar: Calendar, canGoBack: Bool) -> some View {
+        let isThisYear = calendar.component(.year, from: shown) == calendar.component(.year, from: now)
+        let title = isThisYear ? shown.formatted(.dateTime.month(.wide).locale(AppLanguage.locale))
+            : shown.formatted(.dateTime.year().month(.wide).locale(AppLanguage.locale))
+        return HStack(spacing: 6) {
+            arrow("chevron.left", tr("上个月"), isOn: canGoBack) {
+                back += 1
+                picked = nil
+            }
+            Text(title)
+                .font(Theme.serif(19, .regular))
+                .foregroundStyle(PageLook.ink)
+            arrow("chevron.right", tr("下个月"), isOn: back > 0) {
+                back -= 1
+                picked = nil
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, -8)
+    }
+
+    private func arrow(_ name: String, _ title: String, isOn: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Image(systemName: name)
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(isOn ? PageLook.dim : PageLook.faint.opacity(0.4))
+        .disabled(!isOn)
+        .accessibilityLabel(title)
+    }
+
+    /// 星期几那一行：从手机上设的一周头一天排起。
+    private func weekdays(_ calendar: Calendar) -> some View {
+        var named = calendar
+        named.locale = AppLanguage.locale
+        let symbols = named.veryShortStandaloneWeekdaySymbols
+        let first = calendar.firstWeekday - 1
+        return HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { index in
+                Text(symbols.isEmpty ? "" : symbols[(first + index + 7) % symbols.count])
+                    .font(.caption2)
+                    .foregroundStyle(PageLook.faint)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func grid(_ days: [DayRecord], calendar: Calendar) -> some View {
+        // 1 号前面空几格
+        let lead = days.first.map { (calendar.component(.weekday, from: $0.date) - calendar.firstWeekday + 7) % 7 } ?? 0
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+        let usual = max(1, journal.profile.perDay)
+        return LazyVGrid(columns: columns, spacing: 7) {
+            ForEach(0..<lead, id: \.self) { _ in
+                Color.clear
+                    .frame(height: 40)
+            }
+            ForEach(days, id: \.date) { day in
+                cell(day, usual: usual, calendar: calendar)
             }
         }
     }
 
-    /// 一层的五扇窗：忍住几次亮几扇，亮度各不一样；五次以上整层亮、更亮一点。
-    /// 抽了真烟的那天，亮过的窗照样亮着，只是暗一点（那天在下雨），左边另有一道红（2026-12-22 改的：
-    /// 早先整层全黑，白天忍住五次、晚上记了一根真烟，五扇窗一下子全灭，等于罚老实记的人，
-    /// 也跟记真烟时说的「亮过的窗都还在」对不上）。lights 是带光晕的那支笔。
-    private func drawWindows(_ context: GraphicsContext, lights: GraphicsContext, day: DayRecord, slab: CGRect,
-                             seed: Int) {
-        let gap: CGFloat = 3
-        let count = WeekStreet.windows
-        let wide = (slab.width - gap * CGFloat(count + 1)) / CGFloat(count)
-        let lit = min(day.resisted, count)
-        let dim: Double = day.realSmokes > 0 ? 0.6 : 1
-        for k in 0..<count {
-            let frame = CGRect(x: slab.minX + gap + CGFloat(k) * (wide + gap), y: slab.minY + 3.5, width: wide,
-                               height: slab.height - 7)
-            if k < lit {
-                let glow = 0.65 + 0.35 * Noise.hash(Double(seed * 7 + k))
-                let color = day.resisted > count ? Color(hex: 0xFFE0A8).opacity(dim)
-                    : Color(hex: 0xFFCD7D).opacity(glow * dim)
-                lights.fill(Path(frame), with: .color(color))
-            } else {
-                context.fill(Path(frame), with: .color(WeekStreet.dark))
+    @ViewBuilder
+    private func cell(_ day: DayRecord, usual: Int, calendar: Calendar) -> some View {
+        let number = calendar.component(.day, from: day.date)
+        if day.isTracked {
+            // 比以前少了几成：灯亮多高看它。亮到一定程度，字换成深色才看得清
+            let less: Double = 1 - min(1, Double(day.realSmokes) / Double(usual))
+            let isLit = less > 0.75
+            let isToday = calendar.isDate(day.date, inSameDayAs: now)
+            Button {
+                picked = picked == day.date ? nil : day.date
+                Haptics.select()
+            } label: {
+                ZStack {
+                    Text(String(day.realSmokes))
+                        .font(Theme.serif(17, .regular))
+                        .monospacedDigit()
+                        .foregroundStyle(isLit ? Color(hex: 0x2A1C0C) : PageLook.ink.opacity(less > 0.4 ? 1 : 0.78))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.top, 8)
+                    Text(String(number))
+                        .font(.system(size: 9))
+                        .foregroundStyle(isLit ? Color(hex: 0x2A1C0C).opacity(0.62) : PageLook.ink.opacity(0.42))
+                        .padding(.leading, 6)
+                        .padding(.top, 3)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .background {
+                    DayPane(less: less)
+                }
+                .overlay {
+                    if isToday || picked == day.date {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color.white.opacity(isToday ? 0.9 : 0.5), lineWidth: 1.5)
+                            .padding(-3)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(day.date.formatted(.dateTime.month().day().locale(AppLanguage.locale)))
+            .accessibilityValue(tr("真的") + " " + String(day.realSmokes))
+        } else {
+            Text(String(number))
+                .font(.caption)
+                .foregroundStyle(PageLook.ink.opacity(0.2))
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// 最底下三个数：这个月抽的真烟、花在烟上的钱、点的空烟。
+    private func totals(_ days: [DayRecord]) -> some View {
+        let real = days.reduce(0) { $0 + $1.realSmokes }
+        let blank = days.reduce(0) { $0 + $1.resisted }
+        let items: [(String, String)] = [
+            (tr("抽的真烟"), String(real)),
+            (tr("花在烟上的钱"), Money.text(Double(real) * journal.profile.pricePerCigarette, currency)),
+            (tr("点的空烟"), String(blank)),
+        ]
+        return HStack(alignment: .top, spacing: 10) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.1)
+                        .font(Theme.serif(24, .regular))
+                        .monospacedDigit()
+                        .foregroundStyle(PageLook.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                    Text(item.0)
+                        .font(.caption)
+                        .foregroundStyle(PageLook.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
         }
     }
+}
 
-    /// 楼顶上的东西：每栋不一样（天线、水箱、斜顶……），最右边那栋（今天在的那栋）顶上一盏红灯。
-    private func drawRoof(_ context: GraphicsContext, week: Int, x: CGFloat, wide: CGFloat, top: CGFloat) {
-        let ink = WeekStreet.wall
-        switch week {
-        case 0:
-            context.fill(Path(CGRect(x: x + wide * 0.3, y: top - 10, width: 1.5, height: 10)), with: .color(ink))
-        case 1:
-            context.fill(Path(CGRect(x: x + wide * 0.55, y: top - 7, width: wide * 0.3, height: 7)), with: .color(ink))
-        case 2:
-            context.fill(Path(CGRect(x: x + wide * 0.2, y: top - 9, width: wide * 0.26, height: 6)), with: .color(ink))
-            context.fill(Path(CGRect(x: x + wide * 0.23, y: top - 3, width: 1.2, height: 3)), with: .color(ink))
-            context.fill(Path(CGRect(x: x + wide * 0.42, y: top - 3, width: 1.2, height: 3)), with: .color(ink))
-        case 3:
-            var slope = Path()
-            slope.move(to: CGPoint(x: x, y: top))
-            slope.addLine(to: CGPoint(x: x + wide, y: top - 8))
-            slope.addLine(to: CGPoint(x: x + wide, y: top))
-            slope.closeSubpath()
-            context.fill(slope, with: .color(ink))
-        default:
-            context.fill(Path(CGRect(x: x + wide * 0.62, y: top - 15, width: 1.5, height: 15)), with: .color(ink))
-            context.fill(Path(ellipseIn: CGRect(x: x + wide * 0.62 - 1.5, y: top - 18, width: 4.5, height: 4.5)),
-                         with: .color(WeekStreet.ember))
-        }
-    }
+/// 月历上的一格：一扇窗。抽得越少，灯从底下亮得越高、越亮；跟以前抽得一样多的那天只是暗着，不发红
+/// （不罚老实记的人）。less 是那天比以前少了几成，0...1。
+private struct DayPane: View {
+    let less: Double
 
-    /// 点在哪一层上（days 的下标）；点在楼和楼之间、楼顶上面不算。
-    private func index(at point: CGPoint, size: CGSize) -> Int? {
-        let ground = size.height - 2
-        let week = Int(point.x / (size.width / 5))
-        guard week >= 0, week < 5 else { return nil }
-        let (x, wide) = building(week, width: size.width)
-        guard point.x >= x - 4, point.x <= x + wide + 4 else { return nil }
-        let floor = Int((ground - point.y) / WeekStreet.floorHeight)
-        guard floor >= 0, floor < WeekStreet.floors else { return nil }
-        let index = week * WeekStreet.floors + floor
-        return days.indices.contains(index) ? index : nil
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let much = 0.15 + 0.85 * less
+        // 光照到多高（占这一格的几成；过了 1 就是照出了头，顶上也是亮的）
+        let high = 0.3 + 1.1 * less
+        let top: Double = high > 1 ? much * 0.6 * (high - 1) / (high * 0.4) : 0
+        let glow: Double = less > 0.55 ? less - 0.45 : 0
+        shape
+            .fill(Color(hex: 0x787EAA).opacity(0.17))
+            .overlay {
+                shape.fill(LinearGradient(stops: [
+                    .init(color: Color(hex: 0xFFD696).opacity(much), location: 0),
+                    .init(color: Color(hex: 0xFABA64).opacity(much * 0.6), location: CGFloat(high * 0.6)),
+                    .init(color: Color(hex: 0xFABA64).opacity(top), location: CGFloat(min(1, high))),
+                ], startPoint: .bottom, endPoint: .top))
+            }
+            .shadow(color: Color(hex: 0xFFBE69).opacity(0.9 * glow), radius: CGFloat(11 * glow))
     }
 }
 
@@ -1178,39 +1524,59 @@ extension Recovery {
     }
 }
 
-// MARK: - 一天里什么时候想抽
+// MARK: - 一天里什么时候抽
 
-/// 一天里什么时候想抽：左边一个 24 小时的钟面，一个钟点一根往外伸的短杠，越长次数越多；
-/// 记录够多了，最容易想抽的那一根烧起来，右边写上是几点到几点。
+/// 一天里什么时候抽：左边一个 24 小时的钟面，一个钟点一根往外伸的短杠，越长越多；
+/// 记录够多了，最多的那一根烧起来，右边写上是几点到几点。
+/// 记过真烟的，短杠画的是真烟，里面一圈金色的点是点空烟的钟点（越大越多）；一根真烟都没记过，短杠画的是空烟（早先的样子）。
 private struct ClockTile: View {
-    /// 24 个数，下标是几点。
-    let counts: [Int]
-    /// 最容易想抽的钟点；记录太少是 nil。
-    let peak: Int?
+    /// 真烟：24 个数，下标是几点。
+    let real: [Int]
+    /// 空烟：24 个数。
+    let empty: [Int]
+    /// 真烟最多的钟点；记得太少是 nil。
+    let realPeak: Int?
+    /// 最容易想抽（点空烟最多）的钟点；记得太少是 nil。
+    let emptyPeak: Int?
+
+    /// 短杠画的是不是真烟。
+    private var showsReal: Bool {
+        real.contains { $0 > 0 }
+    }
+
+    private var peak: Int? {
+        showsReal ? realPeak : emptyPeak
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PageLabel(tr("一天里什么时候想抽"))
+            PageLabel(showsReal ? tr("一天里什么时候抽") : tr("一天里什么时候想抽"))
             HStack(spacing: 14) {
                 dial
                     .frame(width: 168, height: 168)
                     .accessibilityHidden(true)
-                if let peak {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tr("最容易想抽的时候"))
-                            .font(.footnote)
-                            .foregroundStyle(PageLook.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(ClockTile.span(peak))
-                            .font(Theme.serif(24, .regular))
-                            .monospacedDigit()
-                            .foregroundStyle(PageLook.glow)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
+                VStack(alignment: .leading, spacing: 10) {
+                    if let peak {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(showsReal ? tr("真烟最多的时候") : tr("最容易想抽的时候"))
+                                .font(.footnote)
+                                .foregroundStyle(PageLook.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(ClockTile.span(peak))
+                                .font(Theme.serif(24, .regular))
+                                .monospacedDigit()
+                                .foregroundStyle(PageLook.glow)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .accessibilityElement(children: .combine)
+                    } else {
+                        PageNote(showsReal ? tr("再多记几次，就能看出哪个钟点抽得最多")
+                            : tr("再多记几次，就能看出什么时候最容易想抽"))
                     }
-                    .accessibilityElement(children: .combine)
-                } else {
-                    PageNote(tr("再多记几次，就能看出什么时候最容易想抽"))
+                    if showsReal, empty.contains(where: { $0 > 0 }) {
+                        PageNote(tr("里面一圈金色的点，是点空烟的钟点"))
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -1224,8 +1590,10 @@ private struct ClockTile: View {
             let middle = CGPoint(x: size.width / 2, y: size.height / 2)
             // 外面留一圈写 0、6、12、18
             let outer: CGFloat = min(size.width, size.height) / 2 - 15
-            let inner: CGFloat = outer * 0.46
+            let inner: CGFloat = outer * (showsReal ? 0.52 : 0.46)
+            let counts = showsReal ? real : empty
             let most = CGFloat(max(counts.max() ?? 0, 1))
+            let mostBlank = CGFloat(max(empty.max() ?? 0, 1))
 
             for hour in 0..<24 {
                 let count = hour < counts.count ? counts[hour] : 0
@@ -1237,15 +1605,25 @@ private struct ClockTile: View {
                 var spoke = Path()
                 spoke.move(to: from)
                 spoke.addLine(to: to)
-                let style = StrokeStyle(lineWidth: 5, lineCap: .round)
+                let style = StrokeStyle(lineWidth: showsReal ? 4 : 5, lineCap: .round)
                 if hour == peak {
-                    // 最容易想抽的那一根：烧着的颜色，带一圈光
+                    // 最多的那一根：烧着的颜色，带一圈光
                     var glow = context
                     glow.addFilter(.shadow(color: Color(hex: 0xFF7A45).opacity(0.9), radius: 6))
                     glow.stroke(spoke, with: .color(Color(hex: 0xFF7A45)), style: style)
                 } else {
-                    let color: Color = count > 0 ? PageLook.gold.opacity(0.85) : Color.white.opacity(0.14)
-                    context.stroke(spoke, with: .color(color), style: style)
+                    let lit: Color = showsReal ? Color(hex: 0xDE7C5E).opacity(0.6) : PageLook.gold.opacity(0.85)
+                    context.stroke(spoke, with: .color(count > 0 ? lit : Color.white.opacity(0.14)), style: style)
+                }
+                // 里面一圈：这个钟点点过空烟，一个金色的点，越多越大
+                let blank = hour < empty.count ? empty[hour] : 0
+                if showsReal, blank > 0 {
+                    let share: CGFloat = CGFloat(blank) / mostBlank
+                    let radius: CGFloat = 1.3 + 2 * share
+                    let ring: CGFloat = inner - 8
+                    let spot = CGRect(x: middle.x + cos(angle) * ring - radius, y: middle.y + sin(angle) * ring - radius,
+                                      width: radius * 2, height: radius * 2)
+                    context.fill(Path(ellipseIn: spot), with: .color(Color(hex: 0xFFD58E).opacity(0.5 + 0.5 * Double(share))))
                 }
             }
 
@@ -1258,7 +1636,7 @@ private struct ClockTile: View {
             }
 
             if let peak {
-                let label = Text(String(format: "%02d:00", peak)).font(Theme.serif(16, .regular))
+                let label = Text(String(format: "%02d:00", peak)).font(Theme.serif(showsReal ? 14 : 16, .regular))
                     .foregroundStyle(PageLook.ink)
                 context.draw(label, at: middle)
             } else {
