@@ -12,6 +12,7 @@ import UIKit
 /// 2026-12-29 重做的：早先烟和打火机整个摆在画面里，周围全是计时、口数、进度、提示和按钮，用户说「很一般」。
 struct RitualView: View {
     @Environment(Store.self) private var store
+    @Environment(Shop.self) private var shop
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -76,6 +77,10 @@ struct RitualView: View {
         .onChange(of: [store.place.rawValue, store.isOnTrip ? "trip" : ""]) { _, _ in model.moved() }
         .onChange(of: store.seat) { _, _ in model.sat() }
         .onChange(of: store.kit) { _, kit in model.wear(kit) }
+        // 没买全套（订阅到期了、退款了、换了手机还没恢复）：手上要钱的那几样换回不花钱的
+        .onChange(of: [shop.isChecked, shop.hasFullSet], initial: true) { _, _ in settle() }
+        .onChange(of: model.isPicking) { _, _ in settle() }
+        .onChange(of: model.phase) { _, _ in settle() }
         .onChange(of: model.line) { _, line in
             // 开着旁白的，那一行字念出来
             if voiceOver, let words = words(line) {
@@ -85,6 +90,14 @@ struct RitualView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.proximityStateDidChangeNotification)) { _ in
             model.lipsChanged()
         }
+    }
+
+    /// 没有全套的人，手上要钱的那几样换回不花钱的（FullSet）。苹果那边还没问过的时候不动（手上是上次记下的）；
+    /// 挑款的面板开着的时候不动（那是拿起来看，收起面板的时候它自己管）；抽到一半也不动，等这一根抽完。
+    private func settle() {
+        guard shop.isChecked, !shop.hasFullSet, !model.isPicking, model.phase == .waiting,
+              store.loadout.needsFullSet else { return }
+        store.setLoadout(store.loadout.withoutFullSet)
     }
 
     /// 底下的标签栏：没点着的时候一直在，烟点着了就收起来，抽完再回来（2026-12-29 用户要的，早先这一页一直没有）。
@@ -272,7 +285,8 @@ struct RitualView: View {
                     Button(tr("出发")) { model.showsTrip = true }
                     Spacer(minLength: 0)
                 }
-                if store.place.seats.count > 1 {
+                // 别的位子在全套里：没买的只有靠窗的，不摆这个按钮（「在哪抽」里看得到那几个位子）
+                if store.place.seats.count > 1, shop.hasFullSet {
                     Button(tr("换视角")) {
                         store.moveOver()
                         Haptics.select()

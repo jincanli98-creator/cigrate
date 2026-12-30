@@ -239,6 +239,38 @@
         }
       }
     },
+    "「全套」是通过苹果的 App Store 买的。付款的信息在苹果那里，我们看不到；App 只从这台手机上知道你买没买。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Full Set is bought through Apple's App Store. Your payment details stay with Apple and we never see them; the app only learns, on this phone, whether you have it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「全套」是通过苹果的 App Store 买的。付款的信息在苹果那里，我们看不到；App 只从这台手机上知道你买没买。"
+          }
+        }
+      }
+    },
+    "一个月 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个月 %@"
+          }
+        }
+      }
+    },
     "一包多少钱" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -337,6 +369,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一帧超过 14 毫秒，手机会自己画得粗一点。"
+          }
+        }
+      }
+    },
+    "一年" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一年"
+          }
+        }
+      }
+    },
+    "一年后自动续费，随时能在系统设置里取消。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews automatically after a year. Cancel anytime in Settings."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一年后自动续费，随时能在系统设置里取消。"
           }
         }
       }
@@ -899,6 +963,22 @@
         }
       }
     },
+    "买一次，一直用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay once, keep it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "买一次，一直用"
+          }
+        }
+      }
+    },
     "亮面" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1119,6 +1199,22 @@
         }
       }
     },
+    "使用条款" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用条款"
+          }
+        }
+      }
+    },
     "偶尔有一根不对劲" : {
       "localizations" : {
         "en" : {
@@ -1148,6 +1244,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "像眼睛看着火头那样，窗外的灯化成一片光斑。关着的时候，窗外一直看得清。"
+          }
+        }
+      }
+    },
+    "先不了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先不了"
           }
         }
       }
@@ -1199,6 +1311,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "光面"
+          }
+        }
+      }
+    },
+    "全套" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全套"
+          }
+        }
+      }
+    },
+    "全套已经是你的了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Full Set is yours."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全套已经是你的了。"
+          }
+        }
+      }
+    },
+    "全套已经是你的了，到 %@ 自己续。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Full Set is yours. It renews on %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全套已经是你的了，到 %@ 自己续。"
           }
         }
       }
@@ -1458,6 +1618,22 @@
         }
       }
     },
+    "到期自己续" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews yearly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到期自己续"
+          }
+        }
+      }
+    },
     "到站了" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1696,6 +1872,22 @@
         }
       }
     },
+    "只付这一次，不会续费。记录、小组件一直免费。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One payment, no renewal. Your records and widgets stay free."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只付这一次，不会续费。记录、小组件一直免费。"
+          }
+        }
+      }
+    },
     "只剩手里这一点光" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1930,6 +2122,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圣诞节，熬过了一阵"
+          }
+        }
+      }
+    },
+    "在全套里" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Full Set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在全套里"
           }
         }
       }
@@ -2964,6 +3172,38 @@
         }
       }
     },
+    "当作买了全套" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treat as unlocked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当作买了全套"
+          }
+        }
+      }
+    },
+    "当作买了全套。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treated as owning the Full Set."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当作买了全套。"
+          }
+        }
+      }
+    },
     "当时：%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3168,6 +3408,22 @@
         }
       }
     },
+    "恢复购买" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore purchases"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复购买"
+          }
+        }
+      }
+    },
     "想抽的时候点一根空的，撑到到站。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3215,6 +3471,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "愿望收下了"
+          }
+        }
+      }
+    },
+    "所有的烟、打火机、颜色和窗外，再加自己做。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every cigarette, lighter, color and view, plus making your own."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有的烟、打火机、颜色和窗外，再加自己做。"
           }
         }
       }
@@ -4352,6 +4624,22 @@
         }
       }
     },
+    "永久" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forever"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久"
+          }
+        }
+      }
+    },
     "江对岸，就是那座城" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4365,6 +4653,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "江对岸，就是那座城"
+          }
+        }
+      }
+    },
+    "没买成，过一会儿再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't go through. Try again in a bit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没买成，过一会儿再试。"
+          }
+        }
+      }
+    },
+    "没买的款式，照样能在「换一款」里拿起来看、打着火。记录、小组件、备份一直免费。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Styles you haven't unlocked can still be picked up and lit in Styles. Your records, widgets and backups stay free."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没买的款式，照样能在「换一款」里拿起来看、打着火。记录、小组件、备份一直免费。"
           }
         }
       }
@@ -4433,6 +4753,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没打着，再搓一下"
+          }
+        }
+      }
+    },
+    "没找到买过的记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No earlier purchase found."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没找到买过的记录。"
           }
         }
       }
@@ -5303,6 +5639,22 @@
         }
       }
     },
+    "现在连不上 App Store，过一会儿再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach the App Store right now. Try again in a bit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在连不上 App Store，过一会儿再试。"
+          }
+        }
+      }
+    },
     "用手指划过去，把烟搅开" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5502,6 +5854,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "看最近的一根"
+          }
+        }
+      }
+    },
+    "看看" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看"
           }
         }
       }
@@ -5788,6 +6156,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %@ 口，%@"
+          }
+        }
+      }
+    },
+    "等那边同意了，全套自己就有了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once it's approved, the Full Set unlocks by itself."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等那边同意了，全套自己就有了。"
+          }
+        }
+      }
+    },
+    "管理订阅" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage subscription"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理订阅"
           }
         }
       }
@@ -6435,6 +6835,22 @@
         }
       }
     },
+    "解锁全套" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock the Full Set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁全套"
+          }
+        }
+      }
+    },
     "认出甩了几下" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6600,6 +7016,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "货币"
+          }
+        }
+      }
+    },
+    "购买" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买"
           }
         }
       }
