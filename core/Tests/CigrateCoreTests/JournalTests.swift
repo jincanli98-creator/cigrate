@@ -277,15 +277,114 @@ struct JournalTests {
         #expect(journal.undoableRealSmoke(now: date(12, 6)) == nil)
     }
 
-    @Test func theFirstDayIsOnlyTheFirstDay() {
+    @Test func theSkyFollowsHowMuchLessYouSmoke() {
+        // 以前一天 20 根，12 月 1 日开始用
         var journal = Journal(startDate: date(12, 1, 8))
-        // 头一天：天数是 0，要说一声「过了今晚就算」
-        #expect(journal.cleanDays(now: date(12, 1, 23), calendar: calendar) == 0)
-        #expect(journal.isFirstDay(now: date(12, 1, 23), calendar: calendar))
-        // 过了零点就不是了
-        #expect(!journal.isFirstDay(now: date(12, 2, 1), calendar: calendar))
-        // 头一天就抽了真烟：这一天不算，也就不说那句话
-        journal.realSmokes = [RealSmoke(date: date(12, 1, 20))]
-        #expect(!journal.isFirstDay(now: date(12, 1, 23), calendar: calendar))
+        journal.profile.cigarettesPerDay = 20
+        // 头一天：前七天都还没开始用，照以前的量算
+        #expect(journal.reduction(now: date(12, 1, 23), calendar: calendar) == 0)
+        // 一根不抽：过一天多七分之一，过满七天到头，再往后一直是
+        #expect(abs(journal.reduction(now: date(12, 2), calendar: calendar) - 1.0 / 7) < 1e-9)
+        #expect(abs(journal.reduction(now: date(12, 5), calendar: calendar) - 4.0 / 7) < 1e-9)
+        #expect(journal.reduction(now: date(12, 8), calendar: calendar) == 1)
+        #expect(journal.reduction(now: date(12, 20), calendar: calendar) == 1)
+
+        // 每天 10 根：少了一半
+        for day in 1...14 {
+            for index in 0..<10 {
+                journal.realSmokes.append(RealSmoke(date: date(12, day, 9) + Double(index) * 3600))
+            }
+        }
+        #expect(abs(journal.reduction(now: date(12, 15), calendar: calendar) - 0.5) < 1e-9)
+
+        // 今天抽的不算进今天的天色：记一根真烟，天不会当场暗下去；到了明天才算
+        var more = journal
+        more.realSmokes.append(RealSmoke(date: date(12, 15, 21)))
+        #expect(more.reduction(now: date(12, 15, 22), calendar: calendar)
+                == journal.reduction(now: date(12, 15, 22), calendar: calendar))
+        #expect(more.reduction(now: date(12, 16), calendar: calendar)
+                < journal.reduction(now: date(12, 16), calendar: calendar))
+
+        // 抽得比以前还多：算 0，不会是负的
+        var worse = Journal(startDate: date(12, 1, 8))
+        worse.profile.cigarettesPerDay = 5
+        for day in 1...7 {
+            for index in 0..<8 {
+                worse.realSmokes.append(RealSmoke(date: date(12, day, 9) + Double(index) * 3600))
+            }
+        }
+        #expect(worse.reduction(now: date(12, 8), calendar: calendar) == 0)
+    }
+
+    @Test func lessSmokingBringsTheSkyAlong() {
+        // 跟以前一样多、少一半、少八成、一根不抽：下雨、月亮出来、天边变白、日出
+        #expect(Scenery.skyDay(reduction: 0) == 0)
+        #expect(abs(Scenery.skyDay(reduction: Scenery.moonAt) - 7) < 1e-9)
+        #expect(abs(Scenery.skyDay(reduction: Scenery.glowAt) - 14) < 1e-9)
+        #expect(Scenery.skyDay(reduction: 1) == Scenery.dawnDays)
+        #expect(abs(Scenery.skyDay(reduction: 0.25) - 3.5) < 1e-9)
+        // 越少越往前，不倒着走；出了界的按两头算
+        var last = -1.0
+        for step in 0...100 {
+            let day = Scenery.skyDay(reduction: Double(step) / 100)
+            #expect(day > last)
+            last = day
+        }
+        #expect(Scenery.skyDay(reduction: -1) == 0)
+        #expect(Scenery.skyDay(reduction: 2) == Scenery.dawnDays)
+    }
+
+    @Test func thisWeekAgainstTheWeekBefore() {
+        var journal = Journal(startDate: date(12, 1, 8))
+        // 12 月 1 到 7 日每天 5 根，8 到 14 日每天 3 根
+        for day in 1...14 {
+            for index in 0..<(day <= 7 ? 5 : 3) {
+                journal.realSmokes.append(RealSmoke(date: date(12, day, 9) + Double(index) * 3600))
+            }
+        }
+        // 开始用还不到十四天：没得比
+        #expect(journal.weekChange(now: date(12, 13), calendar: calendar) == nil)
+        // 14 日：这七天 21 根，前七天 35 根
+        #expect(journal.weekChange(now: date(12, 14, 23), calendar: calendar) == 14)
+        // 多了是负的
+        for index in 0..<30 {
+            journal.realSmokes.append(RealSmoke(date: date(12, 20, 0) + Double(index) * 1800))
+        }
+        #expect(journal.weekChange(now: date(12, 21), calendar: calendar) == 21 - 30)
+    }
+
+    @Test func aMonthLaysOutDayByDay() {
+        var journal = Journal(startDate: date(12, 13, 8))
+        journal.realSmokes = [RealSmoke(date: date(12, 13, 9)), RealSmoke(date: date(12, 13, 23)),
+                              RealSmoke(date: date(12, 30, 0))]
+        journal.virtualSmokes = [VirtualSmoke(date: date(12, 30, 1)), VirtualSmoke(date: date(11, 30, 23))]
+        let month = journal.month(containing: date(12, 20), now: date(12, 30, 15), calendar: calendar)
+        #expect(month.count == 31)
+        #expect(month[0].date == date(12, 1, 0))
+        // 13 号以前还没开始用，明天还没到
+        #expect(!month[11].isTracked && month[12].isTracked)
+        #expect(month[29].isTracked && !month[30].isTracked)
+        #expect(month[12].realSmokes == 2)
+        #expect(month[29].realSmokes == 1 && month[29].resisted == 1)
+        // 上个月最后一天的那一次不在这个月里
+        #expect(month.reduce(0) { $0 + $1.resisted } == 1)
+        #expect(month.reduce(0) { $0 + $1.realSmokes } == 3)
+        // 二月只有 28 天
+        #expect(journal.month(containing: date(2, 10), now: date(12, 30), calendar: calendar).count == 28)
+    }
+
+    @Test func realSmokesHaveTheirOwnPeakHour() {
+        var journal = Journal(startDate: date(12, 1, 8))
+        #expect(journal.realPeakHour(calendar: calendar) == nil)
+        for day in 1...6 {
+            journal.realSmokes.append(RealSmoke(date: date(12, day, 14)))
+            journal.realSmokes.append(RealSmoke(date: date(12, day, 21)))
+        }
+        journal.realSmokes.append(RealSmoke(date: date(12, 7, 14)))
+        let counts = journal.realByHour(calendar: calendar)
+        #expect(counts[14] == 7 && counts[21] == 6 && counts.reduce(0, +) == 13)
+        #expect(journal.realPeakHour(calendar: calendar) == 14)
+        // 空烟的钟点各算各的
+        #expect(journal.peakHour(calendar: calendar) == nil)
     }
 }

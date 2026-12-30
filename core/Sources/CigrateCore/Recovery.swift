@@ -54,7 +54,7 @@ enum Recovery: String, CaseIterable, Sendable {
 
 extension Journal {
     /// 离上一根真烟过了多久（秒）；没记过真烟就从开始戒的时候算。身体恢复的时间线看这个。
-    /// 跟 cleanDays 不一样：身体是照实算的，抽了真烟就从那一根重新算起。
+    /// 身体是照实算的，抽了真烟就从那一根重新算起。
     func sinceLastSmoke(now: Date) -> TimeInterval {
         let last = realSmokes.map(\.date).max() ?? startDate
         return max(0, now.timeIntervalSince(last))

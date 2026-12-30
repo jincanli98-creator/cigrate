@@ -71,10 +71,10 @@ struct ChristmasTests {
         let during = journal.scenery(place: .rooftop, now: date(12, 21), calendar: calendar)
         let after = journal.scenery(place: .rooftop, now: date(12, 27), calendar: calendar)
         #expect(!before.isChristmas && during.isChristmas && !after.isChristmas)
-        // 天色还照没抽真烟的日子走，别的都不受影响
-        #expect(during.days == 20)
+        // 天色还照少抽了多少走（一根没抽，早就日出了），别的都不受影响
+        #expect(during.days == Scenery.dawnDays)
         #expect(!during.isRaining)
-        // 头三天、抽了真烟的那天：还是「该下雨」的日子，只是下的是雪
+        // 刚开始的那两天：还是「该下雨」的日子，只是下的是雪
         let fresh = Journal(startDate: date(12, 23))
         #expect(fresh.scenery(place: .rooftop, now: date(12, 24), calendar: calendar).isRaining)
         #expect(fresh.scenery(place: .rooftop, now: date(12, 24), calendar: calendar).isChristmas)

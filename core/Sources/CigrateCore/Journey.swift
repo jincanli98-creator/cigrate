@@ -1,7 +1,7 @@
 import Foundation
 
 /// 短的一程：一趟高铁或者一趟航班，这几个小时不能抽。出发的时候说好大概多久到，路上烟瘾来了就点一根空的，
-/// 到站了算走完。长的一程是戒烟的头三十天，不用单独记：从 Journal 的 startDate 数起。
+/// 到站了算走完。长的一程是把真烟一点点抽少，不用单独记：照 Journal 里记下的真烟算（Journal.reduction）。
 struct Trip: Codable, Equatable, Sendable, Identifiable {
     enum Kind: String, Codable, Sendable, CaseIterable {
         case train, plane
@@ -51,7 +51,7 @@ struct Trip: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// 窗外现在是什么样：在哪、没抽真烟的日子有多少天了、城里的窗亮了几成、下没下雨、这一程走了多远。
+/// 窗外现在是什么样：在哪、天色走到哪了、城里的窗亮了几成、下没下雨、这一程走了多远。
 /// 这些都是从记录里算出来的（Journal.scenery），窗外照它变（Outside）。
 struct Scenery: Equatable, Sendable {
     /// 走到这么多天，天就亮了。
@@ -60,11 +60,30 @@ struct Scenery: Equatable, Sendable {
     var place = Backdrop.dark
     /// 坐在哪个位子（高铁、飞机）。
     var seat = Seat.window
-    /// 没抽真烟的日子一共多少天。天台的天色跟着它走：头三天下雨，第 7 天月亮出来，
+    /// 天色走到第几天（0...30）。窗边的天色跟着它走：头三天下雨，第 7 天月亮出来，
     /// 第 14 天起天边一点点变白，第 30 天日出。
+    /// 早先数的是没抽真烟的日子，现在是照「比以前少抽了几成」折算出来的（skyDay；2026-12-30 改的，见 Journal.reduction）：
+    /// 画法、见闻只认这个数，没跟着动。
     var days = 0.0
-    /// 在下雨：刚开始的头三天，或者今天抽过真烟。圣诞那几天下的是大雪（isChristmas）。
+    /// 在下雨：天色还没走到 rainDays（比以前少抽了不到两成）。圣诞那几天下的是大雪（isChristmas）。
     var isRaining = false
+    /// 天色还没走到这一天，在下雨。
+    static let rainDays = 3.0
+    /// 少抽了这么多成，月亮出来（第 7 天）。
+    static let moonAt = 0.5
+    /// 少抽了这么多成，天边开始变白（第 14 天）。一根不抽（1），日出（第 30 天）。
+    static let glowAt = 0.8
+
+    /// 比以前少抽了 reduction 成（0...1），天色走到第几天：跟以前一样多是 0，少一半是 7，少八成是 14，一根不抽是 30，
+    /// 当中的照直线算。
+    static func skyDay(reduction: Double) -> Double {
+        let gone = Noise.clamp(reduction, 0, 1)
+        let marks: [(gone: Double, day: Double)] = [(0, 0), (moonAt, 7), (glowAt, 14), (1, dawnDays)]
+        for (one, next) in zip(marks, marks.dropFirst()) where gone <= next.gone {
+            return one.day + (gone - one.gone) / (next.gone - one.gone) * (next.day - one.day)
+        }
+        return dawnDays
+    }
     /// 这一程走了多远，0...1。只有高铁、飞机用得上：快到的时候窗外出现城市的灯。
     var progress = 0.0
     /// 真的在走一程（Trip）：走了多远照钟点算。

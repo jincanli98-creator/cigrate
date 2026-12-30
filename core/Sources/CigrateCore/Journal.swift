@@ -180,6 +180,7 @@ extension Journal {
     }
 
     /// 连续多少天没抽真烟：从最后一根真烟那天（没抽过就从开始戒的那天）数到今天，当天算 0。
+    /// 界面上现在不用它了（记录页最大的数字是今天抽了几根真烟），milestone 还照它算。
     func smokeFreeDays(now: Date, calendar: Calendar = .current) -> Int {
         let last = realSmokes.map(\.date).max() ?? startDate
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last),
@@ -187,38 +188,57 @@ extension Journal {
         return max(0, days)
     }
 
-    /// 没抽真烟的日子一共有多少天：从开始那天数到今天（当天不算），抽过真烟的那几天不算。
-    /// 跟 smokeFreeDays 不一样：抽了真烟不从头数，只是那一天不往前走。天台的天色看这个。
-    func cleanDays(now: Date, calendar: Calendar = .current) -> Int {
+    /// 某一天抽了几根真烟。
+    func realCount(on day: Date, calendar: Calendar = .current) -> Int {
+        realSmokes.filter { calendar.isDate($0.date, inSameDayAs: day) }.count
+    }
+
+    /// 上一根真烟是什么时候抽的；一根都没记过是 nil。
+    var lastRealSmoke: Date? {
+        realSmokes.map(\.date).max()
+    }
+
+    /// 天色看今天以前的这么多天。
+    static let skySpan = 7
+
+    /// 比以前少抽了几成（0...1）：今天以前的七天里一共抽了几根真烟，对着照以前的抽法这七天会抽的（Profile.perDay）。
+    /// 窗边的天色看这个（Scenery.skyDay）。
+    /// 还没开始用的那些天照以前的量算：头一天是 0；一根不抽，也要过满七天才到 1。
+    /// 今天的不算进去：记一根真烟，天不会当场暗下去，过了零点才算；小组件提前排好的后面几天也就对得上。
+    /// 抽得比以前还多算 0。
+    /// 早先天色跟着「没抽真烟的日子」走（2026-12-30 改的）：只是少抽、没有全停的人一天都算不上，城里永远在下雨。
+    func reduction(now: Date, calendar: Calendar = .current) -> Double {
+        let usual = Double(max(1, profile.perDay))
         let today = calendar.startOfDay(for: now)
         let first = calendar.startOfDay(for: startDate)
-        let elapsed = max(0, calendar.dateComponents([.day], from: first, to: today).day ?? 0)
-        var smoky = Set<Date>()
-        for smoke in realSmokes {
-            let day = calendar.startOfDay(for: smoke.date)
-            if day >= first, day < today {
-                smoky.insert(day)
+        // 这七天里从哪一天起是记着的；更早的几天还没开始用
+        var from = today
+        var missing = 0
+        for ago in 1...Self.skySpan {
+            let day = calendar.date(byAdding: .day, value: -ago, to: today) ?? today
+            if day < first {
+                missing += 1
+            } else {
+                from = day
             }
         }
-        return max(0, elapsed - smoky.count)
+        let logged = realSmokes.filter { $0.date >= from && $0.date < today }.count
+        let smoked = Double(logged) + Double(missing) * usual
+        return Noise.clamp(1 - smoked / (usual * Double(Self.skySpan)), 0, 1)
     }
 
-    /// 离天亮（没抽真烟的日子满三十天）还有几天；已经亮了是 0。
-    func daysToDawn(now: Date, calendar: Calendar = .current) -> Int {
-        max(0, Int(Scenery.dawnDays) - cleanDays(now: now, calendar: calendar))
+    /// 这七天（今天和前六天）比再往前的七天少抽了几根真烟；多了是负的。
+    /// 再往前的七天还没全在记（开始用不到十四天）是 nil：拿没记的日子去比，比出来的不算数。
+    func weekChange(now: Date, calendar: Calendar = .current) -> Int? {
+        let days = recentDays(14, now: now, calendar: calendar)
+        guard days.count == 14, days[0].isTracked else { return nil }
+        let before = days[..<7].reduce(0) { $0 + $1.realSmokes }
+        let lately = days[7...].reduce(0) { $0 + $1.realSmokes }
+        return before - lately
     }
 
-    /// 今天抽过真烟没有。
-    func smokedToday(now: Date, calendar: Calendar = .current) -> Bool {
-        realSmokes.contains { calendar.isDate($0.date, inSameDayAs: now) }
-    }
-
-    /// 今天是头一天，而且还没抽真烟：天数是 0（当天不算），记录页要说一声「过了今晚就算」，不然只有一个干巴巴的 0。
-    func isFirstDay(now: Date, calendar: Calendar = .current) -> Bool {
-        calendar.isDate(startDate, inSameDayAs: now) && !smokedToday(now: now, calendar: calendar)
-    }
-
-    /// 刚记下的那根真烟还能撤销多少秒：手滑记错了，天色、身体恢复、省的钱都跟着变，得有一条退路。
+    /// 刚记下的那根真烟还能撤销多少秒：记真烟是点一下就记上的，不弹框确认；手滑记错了，身体恢复、省的钱、
+    /// 第二天的天色都跟着变，得有一条退路。
     static let undoWindow = 600.0
 
     /// 刚记下的那根真烟（最后一根，记下还不到 undoWindow）；没有、或者过了时候是 nil。
@@ -259,9 +279,8 @@ extension Journal {
     /// 窗外现在是什么样。place 是在哪：正在走一程的话是那一程的车窗、舷窗，不然是用户选的地方。
     /// 圣诞那几天（Christmas）也照 now 算：小组件提前排好的后面几天，到了日子自己会换。
     func scenery(place: Backdrop, now: Date, calendar: Calendar = .current) -> Scenery {
-        let days = cleanDays(now: now, calendar: calendar)
-        return Scenery(place: activeTrip?.backdrop ?? place, days: Double(days),
-                       isRaining: days < 3 || smokedToday(now: now, calendar: calendar),
+        let days = Scenery.skyDay(reduction: reduction(now: now, calendar: calendar))
+        return Scenery(place: activeTrip?.backdrop ?? place, days: days, isRaining: days < Scenery.rainDays,
                        progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, isOnTrip: activeTrip != nil,
                        resisted: resistedCount, isChristmas: Christmas.isOn(now, calendar: calendar),
                        festive: christmasWindows(calendar: calendar))
@@ -279,14 +298,36 @@ extension Journal {
         return counts
     }
 
+    /// 一天里每个钟点各抽了几根真烟：24 个数，下标是几点。
+    func realByHour(calendar: Calendar = .current) -> [Int] {
+        var counts = [Int](repeating: 0, count: 24)
+        for smoke in realSmokes {
+            let hour = calendar.component(.hour, from: smoke.date)
+            if counts.indices.contains(hour) {
+                counts[hour] += 1
+            }
+        }
+        return counts
+    }
+
     /// 记录不到这么多次，看不出什么时候最容易想抽。
     static let peakMinimum = 10
 
     /// 最容易想抽的钟点（从几点到下一个整点）。记录太少返回 nil。
-    /// 前后相邻的钟点也算一点进去，免得刚好跨过整点的被拆成两半；一样多的取早的那个。
     func peakHour(calendar: Calendar = .current) -> Int? {
         guard virtualSmokes.count >= Self.peakMinimum else { return nil }
-        let counts = resistedByHour(calendar: calendar)
+        return Self.peak(of: resistedByHour(calendar: calendar))
+    }
+
+    /// 真烟抽得最多的钟点（从几点到下一个整点）。记下的真烟太少返回 nil。
+    func realPeakHour(calendar: Calendar = .current) -> Int? {
+        guard realSmokes.count >= Self.peakMinimum else { return nil }
+        return Self.peak(of: realByHour(calendar: calendar))
+    }
+
+    /// 24 个钟点里哪个最多。前后相邻的钟点也算一点进去，免得刚好跨过整点的被拆成两半；一样多的取早的那个。
+    static func peak(of counts: [Int]) -> Int {
+        guard counts.count == 24 else { return 0 }
         var best = 0, bestScore = -1
         for hour in 0..<24 {
             let score = counts[(hour + 23) % 24] + 2 * counts[hour] + counts[(hour + 1) % 24]
@@ -331,6 +372,38 @@ extension Journal {
         }
         for smoke in realSmokes {
             if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
+                records[index].realSmokes += 1
+            }
+        }
+        return records
+    }
+
+    /// date 所在的那个月里每天的情况，从 1 号排到月底（记录页的月历）。开始用以前的、还没到的日子 isTracked 是 false。
+    func month(containing date: Date, now: Date, calendar: Calendar = .current) -> [DayRecord] {
+        guard let start = calendar.date(from: calendar.dateComponents([.year, .month], from: date)),
+              let end = calendar.date(byAdding: .month, value: 1, to: start) else { return [] }
+        let today = calendar.startOfDay(for: now)
+        let first = calendar.startOfDay(for: startDate)
+        var records: [DayRecord] = []
+        var day = start
+        while day < end {
+            records.append(DayRecord(isTracked: day >= first && day <= today, date: day))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > day else { break }
+            day = next
+        }
+        let starts = records.map(\.date)
+        // 那一刻落在第几格：最后一个零点不晚于它的那一天
+        func slot(_ moment: Date) -> Int? {
+            guard moment >= start, moment < end else { return nil }
+            return starts.lastIndex { $0 <= moment }
+        }
+        for smoke in virtualSmokes {
+            if let index = slot(smoke.date) {
+                records[index].resisted += 1
+            }
+        }
+        for smoke in realSmokes {
+            if let index = slot(smoke.date) {
                 records[index].realSmokes += 1
             }
         }

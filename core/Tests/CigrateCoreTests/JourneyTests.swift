@@ -52,25 +52,19 @@ struct JourneyTests {
         #expect(journal.resistedCount(during: trip, now: date(12, 1, 15)) == 2)
     }
 
-    @Test func aRealSmokeDoesNotStartTheNightOver() {
+    @Test func realSmokesAreCountedByTheDay() {
         var journal = Journal(startDate: date(12, 1))
-        #expect(journal.cleanDays(now: date(12, 1, 23), calendar: calendar) == 0)
-        #expect(journal.cleanDays(now: date(12, 11), calendar: calendar) == 10)
-        #expect(journal.daysToDawn(now: date(12, 11), calendar: calendar) == 20)
-
-        // 第 5 天抽了两根：那一天不算，别的日子还在（连续的天数是从头数的，这个不是）
-        journal.realSmokes = [RealSmoke(date: date(12, 5, 9)), RealSmoke(date: date(12, 5, 21))]
-        #expect(journal.cleanDays(now: date(12, 11), calendar: calendar) == 9)
-        #expect(journal.smokeFreeDays(now: date(12, 11), calendar: calendar) == 6)
-        // 今天抽的：今天本来就还没算进去
-        journal.realSmokes.append(RealSmoke(date: date(12, 11, 8)))
-        #expect(journal.cleanDays(now: date(12, 11), calendar: calendar) == 9)
-        #expect(journal.smokedToday(now: date(12, 11), calendar: calendar))
-        #expect(!journal.smokedToday(now: date(12, 12), calendar: calendar))
-        // 到了第二天，昨天不算
-        #expect(journal.cleanDays(now: date(12, 12), calendar: calendar) == 9)
-        // 天亮以后不会是负的
-        #expect(journal.daysToDawn(now: date(12, 31).addingTimeInterval(40 * 86_400), calendar: calendar) == 0)
+        #expect(journal.lastRealSmoke == nil)
+        // 5 号抽了两根，11 号一根
+        journal.realSmokes = [RealSmoke(date: date(12, 5, 9)), RealSmoke(date: date(12, 5, 21)),
+                              RealSmoke(date: date(12, 11, 8))]
+        #expect(journal.realCount(on: date(12, 5), calendar: calendar) == 2)
+        #expect(journal.realCount(on: date(12, 6), calendar: calendar) == 0)
+        #expect(journal.realCount(on: date(12, 11, 23), calendar: calendar) == 1)
+        #expect(journal.lastRealSmoke == date(12, 11, 8))
+        // 连续没抽的天数是从上一根数起的
+        #expect(journal.smokeFreeDays(now: date(12, 11), calendar: calendar) == 0)
+        #expect(journal.smokeFreeDays(now: date(12, 14), calendar: calendar) == 3)
     }
 
     @Test func everyResistedCravingLightsAWindow() {
@@ -86,20 +80,22 @@ struct JourneyTests {
 
     @Test func theSceneryFollowsTheRecord() {
         var journal = Journal(startDate: date(12, 1))
-        // 头三天在下雨
+        // 刚开始：前七天照以前的量算，在下雨
         var view = journal.scenery(place: .rooftop, now: date(12, 2), calendar: calendar)
         #expect(view.place == .rooftop)
-        #expect(view.days == 1)
         #expect(view.isRaining)
         #expect(view.progress == Scenery.onTheWay)
-        // 第 3 天雨停
-        view = journal.scenery(place: .rooftop, now: date(12, 4), calendar: calendar)
-        #expect(view.days == 3)
+        // 一根不抽，过了两天雨停；过满七天日出
+        view = journal.scenery(place: .rooftop, now: date(12, 3), calendar: calendar)
+        #expect(view.days >= Scenery.rainDays)
         #expect(!view.isRaining)
-        // 今天抽了真烟：又下起来
+        #expect(journal.scenery(place: .rooftop, now: date(12, 8), calendar: calendar).days == Scenery.dawnDays)
+        // 今天抽了一根真烟：今天的天不变（早先是当天下雨），过了零点才算进去，也只退回去一点点
         journal.realSmokes = [RealSmoke(date: date(12, 9, 8))]
-        #expect(journal.scenery(place: .rooftop, now: date(12, 9), calendar: calendar).isRaining)
-        #expect(!journal.scenery(place: .rooftop, now: date(12, 10), calendar: calendar).isRaining)
+        #expect(journal.scenery(place: .rooftop, now: date(12, 9), calendar: calendar).days == Scenery.dawnDays)
+        view = journal.scenery(place: .rooftop, now: date(12, 10), calendar: calendar)
+        #expect(view.days < Scenery.dawnDays && view.days > 29)
+        #expect(!view.isRaining)
 
         // 在路上：窗外是那一程的车窗，走了多远跟着时间
         journal.activeTrip = Trip(kind: .plane, start: date(12, 10, 9), arrival: date(12, 10, 11))
