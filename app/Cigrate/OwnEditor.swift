@@ -62,7 +62,7 @@ enum OwnThing: Equatable {
 }
 
 /// 自己做一根烟、一个打火机：上半截举着真的那一样，改一下它就变一下，手指拨着转着看；底下分五页挑。
-/// 存下来就换上它。在 LoadoutPanel 里，跟它一样高。
+/// 存下来就换上它。在 LoadoutPanel 里，盖住底下半截。
 struct OwnEditor: View {
     @Environment(Store.self) private var store
     let model: CloseModel
@@ -125,7 +125,7 @@ struct OwnEditor: View {
                 }
             }
             .padding(.top, 4)
-            .frame(height: LoadoutPanel.pageHeight - 44, alignment: .top)
+            .frame(height: Self.pageHeight, alignment: .top)
         }
         .onAppear { model.wear(kit) }
         .onChange(of: thing) { _, _ in model.wear(kit) }
@@ -150,6 +150,10 @@ struct OwnEditor: View {
             Button(tr("好"), role: .cancel) {}
         }
     }
+
+    /// 五页都这么高，换页的时候不跳；加上顶上一行、一排标签（各 44）。
+    private static let pageHeight: CGFloat = 200
+    static let height: CGFloat = 44 + 44 + pageHeight
 
     /// 名字最多几个字。
     private static let longestName = 16

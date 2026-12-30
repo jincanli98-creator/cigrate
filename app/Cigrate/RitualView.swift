@@ -41,7 +41,7 @@ struct RitualView: View {
                 }
                 if model.isPicking {
                     LoadoutPanel(model: model, screen: screen)
-                        .transition(.move(edge: .bottom))
+                        .transition(.opacity.combined(with: .offset(y: 26)))
                 }
                 if model.showsArrival, let trip = store.journal.activeTrip {
                     ArrivalCard(trip: trip, resisted: store.journal.resistedCount(during: trip, now: .now)) {

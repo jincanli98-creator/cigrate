@@ -352,7 +352,7 @@ extension CloseModel {
 
 extension CloseModel {
     func touchBegan(at p: V2) {
-        // 选款的面板开着、手上又没举着东西（挑「在哪抽」的那一页）：底下的画面只给看，按着不点烟
+        // 选款的面板刚打开、还没举起来的那一下：别把烟点了（挑「在哪抽」的那一页也只给看，CloseScene 自己不理）
         guard !isPicking || scene.stand != nil else { return }
         Motion.watchLips(false)
         prepareToLight()

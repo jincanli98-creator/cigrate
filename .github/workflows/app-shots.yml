@@ -1,7 +1,7 @@
 # 只截指定的几张图（手动触发）。app-preview.yml 把所有画面截一遍要五十多分钟、附件三十多兆；
 # 改了一两处画面只想看那几张的时候用这个：编译一遍加几张图，十来分钟，附件很小。
 # 用法（每行一张：图的名字 | 启动参数，参数跟 app-preview.yml 里的一样，见 AppInfo.swift 的 PreviewScreen）：
-#   gh workflow run app-shots.yml -f shots=$'picker|-previewScreen picker -loadoutPage flame\nstats|-previewScreen statsMore'
+#   gh workflow run app-shots.yml -f shots=$'picker|-previewScreen picker -loadoutPage lighter\nstats|-previewScreen statsMore'
 # 图在附件 app-shots 里。这里加的截图不会自动进 app-preview.yml：值得每次都看的，再到那边加一行。
 # 只想看「窗边」的画面（没有字和按钮）的话用 close-shots.yml：不开模拟器，几分钟就有。
 name: app-shots

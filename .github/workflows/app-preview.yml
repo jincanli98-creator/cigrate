@@ -77,8 +77,8 @@ jobs:
               shot "$lang-$screen" "$lang" -previewScreen "$screen"
             done
             shot "$lang-arrival" "$lang" -previewScreen arrival -trip train -tripProgress 1
-            # 选款面板的四页、自己做的五页（-ownPage）
-            for page in cigarette lighter flame place; do
+            # 选款面板的三页、自己做的五页（-ownPage）
+            for page in cigarette lighter place; do
               shot "$lang-picker-$page" "$lang" -previewScreen picker -loadoutPage "$page"
             done
             shot "$lang-own-lighter" "$lang" -previewScreen own -loadoutPage lighter

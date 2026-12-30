@@ -324,6 +324,23 @@
         }
       }
     },
+    "一座一座的城，从脚底下过去" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City after city, passing below"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一座一座的城，从脚底下过去"
+          }
+        }
+      }
+    },
     "一架夜航的飞机" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -713,6 +730,23 @@
         }
       }
     },
+    "中火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中火"
+          }
+        }
+      }
+    },
     "中风的风险降到和不吸烟的人一样" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -793,23 +827,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "亮面"
-          }
-        }
-      }
-    },
-    "什么都没有，只剩手里这一点光。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing out there. Just this one light in your hand."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "什么都没有，只剩手里这一点光。"
           }
         }
       }
@@ -1628,6 +1645,23 @@
         }
       }
     },
+    "只剩手里这一点光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing but the light in your hand"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只剩手里这一点光"
+          }
+        }
+      }
+    },
     "司机位" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1645,19 +1679,19 @@
         }
       }
     },
-    "同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。" : {
+    "同一扇窗，下着大雨" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The same window in heavy rain. The glass fogs up: swipe to clear it, or draw on it. Now and then, lightning far off."
+            "value" : "The same window, in heavy rain"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。"
+            "value" : "同一扇窗，下着大雨"
           }
         }
       }
@@ -1933,53 +1967,36 @@
         }
       }
     },
-    "坐在司机后头那张座位上，铁轨迎面过来，那座城越来越近。" : {
+    "坐在司机后头，城越来越近" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In the seat behind the driver: the rails come at you, and the city gets closer."
+            "value" : "Behind the driver, the city drawing closer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坐在司机后头那张座位上，铁轨迎面过来，那座城越来越近。"
+            "value" : "坐在司机后头，城越来越近"
           }
         }
       }
     },
-    "坐在最后头往回看，铁轨和灯都越走越远。" : {
+    "坐在机长后头，云迎面过来" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "At the very back, looking behind: the rails and the lights slip away."
+            "value" : "Behind the captain, clouds coming at you"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坐在最后头往回看，铁轨和灯都越走越远。"
-          }
-        }
-      }
-    },
-    "坐在驾驶舱后头那张座位上，云迎面过来；快到的时候，前面亮起一条跑道。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the seat behind the pilots: clouds come at you, and near the end a runway lights up."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "坐在驾驶舱后头那张座位上，云迎面过来；快到的时候，前面亮起一条跑道。"
+            "value" : "坐在机长后头，云迎面过来"
           }
         }
       }
@@ -2136,40 +2153,6 @@
         }
       }
     },
-    "夜里的海边，风一直往一边吹，浪一阵一阵地来。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The sea at night. Wind from one side, waves coming and going."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜里的海边，风一直往一边吹，浪一阵一阵地来。"
-          }
-        }
-      }
-    },
-    "夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A train window at night, lights sliding past. Oncoming trains, tunnels, a river: you may meet them all."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜里的车窗，远远近近的灯往后退。对面来车、进隧道、过江，都会碰上。"
-          }
-        }
-      }
-    },
     "大小" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2183,6 +2166,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大小"
+          }
+        }
+      }
+    },
+    "大火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大火"
           }
         }
       }
@@ -2626,6 +2626,23 @@
         }
       }
     },
+    "小火" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low flame"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小火"
+          }
+        }
+      }
+    },
     "小组件" : {
       "localizations" : {
         "en" : {
@@ -2998,6 +3015,40 @@
         }
       }
     },
+    "往回看，灯越走越远" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking back as the lights fall away"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往回看，灯越走越远"
+          }
+        }
+      }
+    },
+    "很粗，烟灰挂得久" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thick, and slow to drop its ash"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很粗，烟灰挂得久"
+          }
+        }
+      }
+    },
     "得冠心病的风险和不吸烟的人一样" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3181,6 +3232,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手拿开，等几秒，看烟头"
+          }
+        }
+      }
+    },
+    "手指拨着，转着看" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to turn it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手指拨着，转着看"
           }
         }
       }
@@ -3826,6 +3894,23 @@
         }
       }
     },
+    "最细，也最长，一道玫瑰金" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slimmest and longest, with a rose gold line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最细，也最长，一道玫瑰金"
+          }
+        }
+      }
+    },
     "最长填 24 小时" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4164,19 +4249,19 @@
         }
       }
     },
-    "江对岸就是那座城，你点亮的那些窗都在里面。" : {
+    "江对岸，就是那座城" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The city across the river, with every window you’ve lit."
+            "value" : "The city, just across the river"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "江对岸就是那座城，你点亮的那些窗都在里面。"
+            "value" : "江对岸，就是那座城"
           }
         }
       }
@@ -4364,6 +4449,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "测试版"
+          }
+        }
+      }
+    },
+    "浪一阵一阵地来" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waves rolling in, one after another"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浪一阵一阵地来"
           }
         }
       }
@@ -4572,19 +4674,19 @@
         }
       }
     },
-    "点一下打火机，打着看看；手指拨着转。" : {
+    "点一下合上，手指拨着转" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the lighter to light it. Drag to turn it around."
+            "value" : "Tap to close, drag to turn"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下打火机，打着看看；手指拨着转。"
+            "value" : "点一下合上，手指拨着转"
           }
         }
       }
@@ -4602,6 +4704,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点一下打火机，翻开盖子"
+          }
+        }
+      }
+    },
+    "点一下打着，手指拨着转" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to light, drag to turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下打着，手指拨着转"
           }
         }
       }
@@ -5233,23 +5352,6 @@
         }
       }
     },
-    "真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Really on a trip? Use “Set off” at the top: it counts down to your stop and keeps the phone quiet."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "真的在路上，从顶上的「出发」走：会记着离到站还有多久，手机也不出声。"
-          }
-        }
-      }
-    },
     "碰上过" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5519,6 +5621,23 @@
         }
       }
     },
+    "粗一圈，短一截" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little thicker, a little shorter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粗一圈，短一截"
+          }
+        }
+      }
+    },
     "粗支" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5634,6 +5753,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "纸的"
+          }
+        }
+      }
+    },
+    "细一圈，也长一截" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little slimmer, a little longer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细一圈，也长一截"
           }
         }
       }
@@ -5823,19 +5959,19 @@
         }
       }
     },
-    "舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。" : {
+    "舷窗外是云海" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sea of clouds, one light blinking on the wingtip. With luck, the northern lights."
+            "value" : "A sea of clouds outside"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "舷窗外是云海，翼尖一盏灯一明一灭。运气好的话，能碰上极光。"
+            "value" : "舷窗外是云海"
           }
         }
       }
@@ -5958,6 +6094,23 @@
         }
       }
     },
+    "茄衣卷的，没有滤嘴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolled in leaf, no filter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "茄衣卷的，没有滤嘴"
+          }
+        }
+      }
+    },
     "茄衣，没有滤嘴" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5988,6 +6141,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菱格"
+          }
+        }
+      }
+    },
+    "薄纸里透出烟丝" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leaf showing through thin paper"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "薄纸里透出烟丝"
           }
         }
       }
@@ -6056,23 +6226,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "见闻"
-          }
-        }
-      }
-    },
-    "视角" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "视角"
           }
         }
       }
@@ -6225,23 +6378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "货币"
-          }
-        }
-      }
-    },
-    "贴着舷窗往下看，一座一座的城从脚底下过去。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leaning on the window, looking straight down: town after town slides by."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贴着舷窗往下看，一座一座的城从脚底下过去。"
           }
         }
       }
@@ -6428,6 +6564,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "软木"
+          }
+        }
+      }
+    },
+    "软木滤嘴，纸上一行小字" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cork filter, one line of small print"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "软木滤嘴，纸上一行小字"
           }
         }
       }
@@ -6854,6 +7007,23 @@
         }
       }
     },
+    "远远近近的灯，往后退" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lights near and far, slipping past"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远远近近的灯，往后退"
+          }
+        }
+      }
+    },
     "迟到的火" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6884,23 +7054,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退格"
-          }
-        }
-      }
-    },
-    "选好的颜色和大小，每一个打火机都用。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The color and size apply to every lighter."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选好的颜色和大小，每一个打火机都用。"
           }
         }
       }
@@ -7295,6 +7448,23 @@
         }
       }
     },
+    "飞机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞机"
+          }
+        }
+      }
+    },
     "飞机上" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7342,6 +7512,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "驾驶舱"
+          }
+        }
+      }
+    },
+    "高铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Train"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高铁"
           }
         }
       }
@@ -7460,6 +7647,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黑纸"
+          }
+        }
+      }
+    },
+    "黑纸黑滤嘴，一道金线" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black paper, black filter, one gold line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑纸黑滤嘴，一道金线"
           }
         }
       }
