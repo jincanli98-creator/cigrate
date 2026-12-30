@@ -148,8 +148,8 @@ struct Shot: Sendable {
             all.append(Shot(name: "hold-\(kind.rawValue)", kit: .of(kind, .chrome, smoke: .violet),
                             moves: hold(.cigarette)))
         }
-        // 挑「在哪抽」：什么都不举，烟和打火机都收下去，只看窗外
-        for place in [Backdrop.rooftop, .rain] {
+        // 挑「在哪抽」：什么都不举，烟和打火机都收下去，只看窗外（镜头往下看多少：Outside.glance）
+        for place in [Backdrop.rooftop, .rain, .sea, .train, .plane] {
             all.append(Shot(name: "hold-nothing-\(place.rawValue)", scenery: .at(place),
                             moves: [.wait(2), .raise(.init(item: .nothing, room: 350)), .wait(1.5), .shoot("0")]))
         }
