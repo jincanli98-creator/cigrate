@@ -199,7 +199,7 @@
     S.down = true; if (S.near < .93) return;   // 烟还没拿到跟前：先记着，到了就吸
     draw1();
   }
-  function draw1() { S.press = true; S.held = 0; S.stir = false; if (pd) { pd.x0 = pd.x; pd.y0 = pd.y; } if (S.exh > 0) S.exh = Math.min(S.exh, Math.max(S.exhT, 0) + .12); }
+  function draw1() { if (S.burn > kit.c.len * .5 && S.exh > 0) return; S.press = true; S.held = 0; S.stir = false; if (pd) { pd.x0 = pd.x; pd.y0 = pd.y; } if (S.exh > 0) S.exh = Math.min(S.exh, Math.max(S.exhT, 0) + .12); }
   function up() {
     snd.wake(); S.down = false; if (S.mode === 'door') { S.mode = 'wait'; S.t = 0; return; }
     S.on = ''; if (S.hold) return drop();

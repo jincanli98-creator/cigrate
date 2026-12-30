@@ -794,6 +794,8 @@ struct CloseScene: Sendable {
     }
 
     private mutating func begin(_ new: Press) {
+        // 抽到头了，正吐着最后一口：不再接着吸，吐完就收（一口赶着一口抽的，不然永远收不了，一直烧进滤嘴里）
+        if isSpent, isExhaling { return }
         var new = new
         if !isAtHand {
             // 烟还没拿到跟前就按下来了：先记着，到了才开始吸（letGo）
@@ -1699,6 +1701,11 @@ struct CloseScene: Sendable {
         return left / rest * (0.45 + 2.2 * pull)
     }
 
+    /// 抽掉一半长，就算抽到头了：手上这一口抽完、吐完就收。
+    private var isSpent: Bool {
+        burnt > kit.cigarette.length * 0.5
+    }
+
     private mutating func burn(_ dt: Double) {
         let isOver = phase == .ending
         if !isOver {
@@ -1713,7 +1720,7 @@ struct CloseScene: Sendable {
         if phase == .smoking, ash > 2.1 * ashHold, draw < 0.1 {
             flick(byItself: true)
         }
-        if phase == .smoking, burnt > kit.cigarette.length * 0.5, press == nil, !isExhaling, mouthful == nil {
+        if phase == .smoking, isSpent, press == nil, !isExhaling, mouthful == nil {
             finish()
         }
         // 吸着的时候，火头上偶尔蹦一粒火星

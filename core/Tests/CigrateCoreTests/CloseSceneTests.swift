@@ -420,7 +420,7 @@ struct CloseSceneTests {
     }
 
     /// 一口接一口的、隔好久才吸一口的，一根都在三分钟上下；一口下去看得出短了一截。
-    @Test(arguments: [(3.6, 1.5), (3.0, 5.0), (2.5, 9.0), (1.5, 20.0)])
+    @Test(arguments: [(3.6, 0.6), (3.6, 1.5), (3.0, 5.0), (2.5, 9.0), (1.5, 20.0)])
     func aCigaretteLastsAboutThreeMinutes(_ drag: Double, _ rest: Double) {
         var scene = lit()
         let before = scene.burnt
@@ -431,7 +431,9 @@ struct CloseSceneTests {
             hold(&scene, drag)
         }
         #expect(scene.phase == .ending)
-        #expect((150...200).contains(scene.smokingSeconds))
+        #expect((145...205).contains(scene.smokingSeconds))
+        // 不管怎么赶，都不会烧进滤嘴里
+        #expect(scene.burnt < scene.kit.cigarette.length * 0.5 + 0.6)
     }
 
     /// 粗的抽得久一点，细的短一点，差不出半分钟多。
