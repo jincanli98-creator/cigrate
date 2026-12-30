@@ -202,7 +202,7 @@ extension Journal {
     static let skySpan = 7
 
     /// 比以前少抽了几成（0...1）：今天以前的七天里一共抽了几根真烟，对着照以前的抽法这七天会抽的（Profile.perDay）。
-    /// 窗边的天色看这个（Scenery.skyDay）。
+    /// 记录页、小组件上那座城的天色看这个（skyline、Scenery.skyDay）；窗边的不看，总是夜里（scenery）。
     /// 还没开始用的那些天照以前的量算：头一天是 0；一根不抽，也要过满七天才到 1。
     /// 今天的不算进去：记一根真烟，天不会当场暗下去，过了零点才算；小组件提前排好的后面几天也就对得上。
     /// 抽得比以前还多算 0。
@@ -263,6 +263,18 @@ extension Journal {
         (sightings ?? []).filter { $0.kind == sighting.rawValue }.count
     }
 
+    /// 记录页上列出来的那几样见闻。有两样碰上过才列，不然那一格一直空着：雪橇一年只有圣诞那几天碰得上；
+    /// 鸟要天快亮了才飞，窗边现在总是夜里（Scenery.clearNight），碰不上了。
+    func listedSightings(now: Date, calendar: Calendar = .current) -> [Sighting] {
+        Sighting.allCases.filter { sighting in
+            switch sighting {
+            case .birds: timesSeen(.birds) > 0
+            case .sleigh: timesSeen(.sleigh) > 0 || Christmas.isOn(now, calendar: calendar)
+            default: true
+            }
+        }
+    }
+
     /// 这一样「不对劲」碰上过几次。
     func timesMet(_ oddity: Oddity) -> Int {
         (oddities ?? []).filter { $0.kind == oddity.rawValue }.count
@@ -284,14 +296,23 @@ extension Journal {
         return virtualSmokes.filter { $0.date >= trip.start && $0.date <= until }.count
     }
 
-    /// 窗外现在是什么样。place 是在哪：正在走一程的话是那一程的车窗、舷窗，不然是用户选的地方。
-    /// 圣诞那几天（Christmas）也照 now 算：小组件提前排好的后面几天，到了日子自己会换。
+    /// 从窗边看出去现在是什么样。place 是在哪：正在走一程的话是那一程的车窗、舷窗，不然是用户选的地方。
+    /// 天色不跟着记录变，总是有月亮的晴天夜里（Scenery.clearNight）。早先窗边也跟着变：2026-12-30 算法改成看
+    /// 少抽了几成（reduction），七天里没记过真烟的人一打开就是粉色的日出，用户在真机上看了说
+    /// 「普通的夜晚明明是这样的，你现在把它改的四不像」。会变的只留在记录页、小组件上（skyline）。
     func scenery(place: Backdrop, now: Date, calendar: Calendar = .current) -> Scenery {
+        Scenery(place: activeTrip?.backdrop ?? place, days: Scenery.clearNight,
+                progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, isOnTrip: activeTrip != nil,
+                resisted: resistedCount, isChristmas: Christmas.isOn(now, calendar: calendar),
+                festive: christmasWindows(calendar: calendar))
+    }
+
+    /// 记录页、小组件上那座城现在是什么样：天色跟着比以前少抽了几成走（reduction），底下那条线也是它。
+    /// 圣诞那几天（Christmas）也照 now 算：小组件提前排好的后面几天，到了日子自己会换。
+    func skyline(now: Date, calendar: Calendar = .current) -> Scenery {
         let days = Scenery.skyDay(reduction: reduction(now: now, calendar: calendar))
-        return Scenery(place: activeTrip?.backdrop ?? place, days: days, isRaining: days < Scenery.rainDays,
-                       progress: activeTrip?.progress(at: now) ?? Scenery.onTheWay, isOnTrip: activeTrip != nil,
-                       resisted: resistedCount, isChristmas: Christmas.isOn(now, calendar: calendar),
-                       festive: christmasWindows(calendar: calendar))
+        return Scenery(place: .rooftop, days: days, isRaining: days < Scenery.rainDays, resisted: resistedCount,
+                       isChristmas: Christmas.isOn(now, calendar: calendar), festive: christmasWindows(calendar: calendar))
     }
 
     /// 一天里每个钟点各忍住了几次：24 个数，下标是几点。打开 App 点虚拟烟的时刻，就是犯烟瘾的时刻。

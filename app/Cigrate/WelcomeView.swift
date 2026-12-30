@@ -14,7 +14,7 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SkylineView(scenery: Scenery(place: .rooftop, days: 9, resisted: 60,
+                SkylineView(scenery: Scenery(place: .rooftop, days: Scenery.clearNight, resisted: 60,
                                              isChristmas: Christmas.isOn(.now)))
                     .frame(height: 210)
                     .clipShape(RoundedRectangle(cornerRadius: 22))
@@ -26,7 +26,7 @@ struct WelcomeView: View {
                     .padding(.top, 22)
                 VStack(alignment: .leading, spacing: 12) {
                     point("flame", tr("点一根什么都没烧的烟，这一阵烟瘾几分钟就过去。"))
-                    point("building.2", tr("每点一根空的，城里多亮一扇窗。真烟抽得比以前少，天就一点点亮起来。"))
+                    point("building.2", tr("每点一根空的，城里多亮一扇窗。真烟抽得比以前少，「记录」里的天就一点点亮起来。"))
                     point("tram.fill", tr("高铁、飞机上不方便抽，也可以来这儿撑到到站。"))
                 }
                 .padding(.top, 16)

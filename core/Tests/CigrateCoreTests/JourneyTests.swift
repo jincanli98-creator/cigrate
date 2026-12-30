@@ -73,35 +73,71 @@ struct JourneyTests {
         // 记的先后不要紧：第几扇窗是哪一次点亮的，照时间排
         journal.virtualSmokes = [5, 3, 4].map { VirtualSmoke(date: date(12, $0)) }
         #expect(journal.scenery(place: .rooftop, now: date(12, 6), calendar: calendar).resisted == 3)
+        #expect(journal.skyline(now: date(12, 6), calendar: calendar).resisted == 3)
         #expect(journal.resist(lighting: 0)?.date == date(12, 3))
         #expect(journal.resist(lighting: 2)?.date == date(12, 5))
         #expect(journal.resist(lighting: 3) == nil)
     }
 
-    @Test func theSceneryFollowsTheRecord() {
+    /// 窗边不管记了什么，总是有月亮的晴天夜里：给用户看的图就是这样，别的改动不许带着它变
+    /// （2026-12-30 带着变过一回，用户说「普通的夜晚明明是这样的，你现在把它改的四不像」）。
+    @Test func theWindowIsAlwaysAClearNight() {
+        // 一根没记过的、天天跟以前抽得一样多的、只是少抽了一半的
+        for perDay in [0, 10, 20] {
+            var journal = Journal(startDate: date(12, 1))
+            for day in 1...20 {
+                for index in 0..<perDay {
+                    journal.realSmokes.append(RealSmoke(date: date(12, day, 8) + Double(index) * 600))
+                }
+            }
+            for day in [1, 2, 4, 6, 8, 15, 21, 30] {
+                for place in Backdrop.places {
+                    let view = journal.scenery(place: place, now: date(12, day), calendar: calendar)
+                    #expect(view.place == place)
+                    #expect(view.days == Scenery.clearNight)
+                    #expect(!view.isRaining)
+                    // 画出来：天没亮、有月亮、没有云
+                    var look = Outside.View()
+                    look.place = place
+                    look.days = view.days
+                    look.isRaining = view.isRaining
+                    let sky = Outside.sky(look)
+                    #expect(sky.dawn == 0 && sky.sun == 0)
+                    #expect(place == .rain || (sky.moon == 1 && sky.cloud == 0 && !sky.isWet))
+                }
+            }
+        }
+        // 在路上：窗外是那一程的车窗，走了多远跟着时间
+        var journal = Journal(startDate: date(12, 1))
+        #expect(journal.scenery(place: .rooftop, now: date(12, 2), calendar: calendar).progress == Scenery.onTheWay)
+        journal.activeTrip = Trip(kind: .plane, start: date(12, 10, 9), arrival: date(12, 10, 11))
+        let view = journal.scenery(place: .rooftop, now: date(12, 10, 10), calendar: calendar)
+        #expect(view.place == .plane)
+        #expect(view.days == Scenery.clearNight)
+        #expect(abs(view.progress - 0.5) < 1e-9)
+    }
+
+    /// 天色跟着记录走的是记录页、小组件上那座城。
+    @Test func theSkylineFollowsTheRecord() {
         var journal = Journal(startDate: date(12, 1))
         // 刚开始：前七天照以前的量算，在下雨
-        var view = journal.scenery(place: .rooftop, now: date(12, 2), calendar: calendar)
+        var view = journal.skyline(now: date(12, 2), calendar: calendar)
         #expect(view.place == .rooftop)
         #expect(view.isRaining)
-        #expect(view.progress == Scenery.onTheWay)
         // 一根不抽，过了两天雨停；过满七天日出
-        view = journal.scenery(place: .rooftop, now: date(12, 3), calendar: calendar)
+        view = journal.skyline(now: date(12, 3), calendar: calendar)
         #expect(view.days >= Scenery.rainDays)
         #expect(!view.isRaining)
-        #expect(journal.scenery(place: .rooftop, now: date(12, 8), calendar: calendar).days == Scenery.dawnDays)
+        #expect(journal.skyline(now: date(12, 8), calendar: calendar).days == Scenery.dawnDays)
         // 今天抽了一根真烟：今天的天不变（早先是当天下雨），过了零点才算进去，也只退回去一点点
         journal.realSmokes = [RealSmoke(date: date(12, 9, 8))]
-        #expect(journal.scenery(place: .rooftop, now: date(12, 9), calendar: calendar).days == Scenery.dawnDays)
-        view = journal.scenery(place: .rooftop, now: date(12, 10), calendar: calendar)
+        #expect(journal.skyline(now: date(12, 9), calendar: calendar).days == Scenery.dawnDays)
+        view = journal.skyline(now: date(12, 10), calendar: calendar)
         #expect(view.days < Scenery.dawnDays && view.days > 29)
         #expect(!view.isRaining)
-
-        // 在路上：窗外是那一程的车窗，走了多远跟着时间
+        // 在路上看记录，还是那座城
         journal.activeTrip = Trip(kind: .plane, start: date(12, 10, 9), arrival: date(12, 10, 11))
-        view = journal.scenery(place: .rooftop, now: date(12, 10, 10), calendar: calendar)
-        #expect(view.place == .plane)
-        #expect(abs(view.progress - 0.5) < 1e-9)
+        #expect(journal.skyline(now: date(12, 10), calendar: calendar) == view)
     }
 
     @Test func oldSavesStillLoad() throws {

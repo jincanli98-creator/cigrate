@@ -495,7 +495,7 @@ private extension Backdrop {
     /// 选的时候说一句这儿是什么样；高铁、飞机照坐在哪个位子说。
     func about(from seat: Seat) -> String {
         switch self {
-        case .rooftop: tr("江对岸就是那座城。真烟抽得比以前少，天会一点点亮；你的那些窗都在里面。")
+        case .rooftop: tr("江对岸就是那座城，你点亮的那些窗都在里面。")
         case .rain: tr("同一扇窗，下着大雨。玻璃上起了雾，手指一划就擦开，也能写写画画；隔一阵，远处打一道闪电。")
         case .sea: tr("夜里的海边，风一直往一边吹，浪一阵一阵地来。")
         case .dark: tr("什么都没有，只剩手里这一点光。")

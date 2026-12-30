@@ -332,7 +332,7 @@ extension CloseModel {
         return true
     }
 
-    /// 窗外照现在的记录、钟点换一遍：天色、亮着几扇窗、这一程走到哪了。
+    /// 窗外照现在的记录、钟点换一遍：亮着几扇窗、这一程走到哪了、是不是圣诞那几天。
     func refresh() {
         guard let store else { return }
         refreshedAt = .now
@@ -765,7 +765,7 @@ extension CloseModel {
         let place = scene.phase == .closed ? store.place : scene.place
         Sounds.ambience(isShowing && isActive && !isCovered ? place : nil, seconds: seconds)
         guard isShowing, isActive else { return }
-        // 在路上：一秒换一次钟点；从后台回来的头一拍差得多，马上就换。不在路上的，天色一分钟看一次就够
+        // 在路上：一秒换一次钟点；从后台回来的头一拍差得多，马上就换。不在路上的，一分钟看一次就够
         let trip = store.journal.activeTrip
         if abs(Date.now.timeIntervalSince(refreshedAt)) >= (trip == nil ? 60 : 1) {
             refresh()

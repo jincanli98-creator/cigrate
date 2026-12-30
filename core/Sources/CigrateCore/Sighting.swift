@@ -10,6 +10,8 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
     case nightFlight
     case lantern
     case fireworks
+    /// 天快亮了才飞过来的一群鸟。窗边现在总是夜里（Scenery.clearNight），碰不上了；
+    /// 名字留着，以前碰上过的记录里还列着（Journal.listedSightings）。
     case birds
     case boat
     case lightning
@@ -109,7 +111,8 @@ enum Sighting: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// 在这儿、这种天气会不会碰上。天台上看天色：星星和孔明灯要夜里，鸟要天快亮了；下雨的时候猫不出来。
+    /// 在这儿、这种天气会不会碰上。窗边看天色：星星和孔明灯要夜里，鸟要天快亮了；下雨的时候猫不出来
+    /// （窗边现在总是晴着的夜里，所以碰得上的是流星、猫、夜航的飞机、孔明灯、烟花）。
     /// 高铁上是对面来车、隧道、过江，天上偶尔一颗流星；飞机上是雷暴云、极光、别的飞机、流星。
     /// 圣诞那几天该下雨的日子下的是大雪：天还是阴的，但是猫出来，也不打闪。
     func canHappen(in scenery: Scenery) -> Bool {

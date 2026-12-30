@@ -634,7 +634,7 @@ extension CloseRenderer {
     /// 后头那片虚掉的窗：晴着、有月亮的晚上。
     private func paintBehind(to canvas: CloseGPU.Canvas) {
         var v = Outside.View()
-        v.days = 9
+        v.days = Scenery.clearNight
         v.width = gpu.width
         v.time = 3
         v.blur = 22

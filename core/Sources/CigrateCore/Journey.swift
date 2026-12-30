@@ -51,21 +51,23 @@ struct Trip: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// 窗外现在是什么样：在哪、天色走到哪了、城里的窗亮了几成、下没下雨、这一程走了多远。
-/// 这些都是从记录里算出来的（Journal.scenery），窗外照它变（Outside）。
+/// 窗外现在是什么样：在哪、什么天色、城里的窗亮了几成、下没下雨、这一程走了多远。
+/// 都是从记录里算出来的：窗边看出去的是 Journal.scenery（天色总是有月亮的夜里），
+/// 记录页、小组件上那座城是 Journal.skyline（天色跟着少抽了几成走）。画法照它变（Outside、CityPicture）。
 struct Scenery: Equatable, Sendable {
     /// 走到这么多天，天就亮了。
     static let dawnDays = 30.0
+    /// 晴着、有月亮、天边还没白的夜里：窗边看出去总是它。给用户看的图都是照它画的，别的改动不许带着它变。
+    static let clearNight = 9.0
 
     var place = Backdrop.dark
     /// 坐在哪个位子（高铁、飞机）。
     var seat = Seat.window
-    /// 天色走到第几天（0...30）。窗边的天色跟着它走：头三天下雨，第 7 天月亮出来，
-    /// 第 14 天起天边一点点变白，第 30 天日出。
-    /// 早先数的是没抽真烟的日子，现在是照「比以前少抽了几成」折算出来的（skyDay；2026-12-30 改的，见 Journal.reduction）：
-    /// 画法、见闻只认这个数，没跟着动。
+    /// 天色走到第几天（0...30）：头三天下雨，第 7 天月亮出来，第 14 天起天边一点点变白，第 30 天日出。
+    /// 窗边总是 clearNight；会走的只有记录页、小组件上那座城，照「比以前少抽了几成」折算出来（skyDay，见 Journal.reduction）。
     var days = 0.0
     /// 在下雨：天色还没走到 rainDays（比以前少抽了不到两成）。圣诞那几天下的是大雪（isChristmas）。
+    /// 窗边不下雨，要下雨的选「雨夜」（Backdrop.rain，它自己就是湿的，不看这一项）。
     var isRaining = false
     /// 天色还没走到这一天，在下雨。
     static let rainDays = 3.0

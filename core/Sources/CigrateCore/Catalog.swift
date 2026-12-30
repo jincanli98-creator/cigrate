@@ -95,7 +95,7 @@ enum LighterSkin: String, CaseIterable, Codable, Sendable {
 enum Backdrop: String, CaseIterable, Codable, Sendable {
     /// 暗处：什么都没有，只有烟和火。
     case dark
-    /// 窗边：底下是一条江，对岸是那座城，天色跟着日子走。界面上叫「窗边」，早先是天台，代码里还叫这个。
+    /// 窗边：底下是一条江，对岸是那座城，总是有月亮的夜里。界面上叫「窗边」，早先是天台，代码里还叫这个。
     case rooftop
     /// 下雨的夜里，同一扇窗：城看得清清楚楚，玻璃上淌着雨、起了雾（手指擦得开），隔一阵打一道闪电。
     case rain

@@ -19,7 +19,7 @@ struct StatsView: View {
     var body: some View {
         let journal = store.journal
         let now = Date.now
-        PageFrame(scenery: journal.scenery(place: .rooftop, now: now), isScrolled: isScrolled) { space in
+        PageFrame(scenery: journal.skyline(now: now), isScrolled: isScrolled) { space in
             ScrollView {
                 VStack(spacing: 0) {
                     NightHero(journal: journal, now: now, height: space.heroHeight)
@@ -156,7 +156,7 @@ private struct NightHero: View {
     @State private var picked: Int?
 
     var body: some View {
-        let scenery = journal.scenery(place: .rooftop, now: now)
+        let scenery = journal.skyline(now: now)
         // 有窗可以点开的有几根
         let lit = min(journal.resistedCount, MyWindows.count)
         VStack(spacing: 0) {
@@ -1065,13 +1065,8 @@ private struct Shelves: View {
     let journal: Journal
     @Binding var open: Shelf?
 
-    /// 列出来的那几样见闻。雪橇一年只有圣诞那几天碰得上：没碰上过的话平时不列，不然那一格要空等一年。
-    private var listed: [Sighting] {
-        Sighting.allCases.filter { $0 != .sleigh || journal.timesSeen($0) > 0 || Christmas.isOn(.now) }
-    }
-
     var body: some View {
-        let listed = self.listed
+        let listed = journal.listedSightings(now: .now)
         let seen = listed.filter { journal.timesSeen($0) > 0 }
         let odd = journal.listedOddities, met = odd.filter { journal.timesMet($0) > 0 }
         VStack(spacing: PageLook.gap) {

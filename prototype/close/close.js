@@ -244,7 +244,7 @@
   stubBtn.addEventListener('click', finish);
   ringBtn.addEventListener('click', () => { if (S.mode === 'smoke' && S.puffs) { mouth.ring(1, (R1() - .5) * .8); snd.tick(.12); } });
   // 没点着的时候，底下三个淡淡的字：换个地方、换打火机、换烟
-  const PLACES = [['rooftop', {}, '窗边'], ['train', {}, '高铁'], ['train', {}, '高铁，司机位', 'front'], ['train', {}, '高铁，车尾', 'back'], ['plane', {}, '飞机'], ['plane', {}, '飞机，驾驶舱', 'front'], ['plane', {}, '飞机，往下看', 'below'], ['sea', {}, '海边'], ['rain', {}, '雨夜'], ['rooftop', { days: 26 }, '窗边，天快亮了'], ['rooftop', { christmas: true }, '窗边，圣诞'], ['dark', {}, '暗处']]; let nth = [0, 0, 0];
+  const PLACES = [['rooftop', {}, '窗边'], ['train', {}, '高铁'], ['train', {}, '高铁，司机位', 'front'], ['train', {}, '高铁，车尾', 'back'], ['plane', {}, '飞机'], ['plane', {}, '飞机，驾驶舱', 'front'], ['plane', {}, '飞机，往下看', 'below'], ['sea', {}, '海边'], ['rain', {}, '雨夜'], ['rooftop', { christmas: true }, '窗边，圣诞'], ['dark', {}, '暗处']]; let nth = [0, 0, 0];
   const own = [{ ...KIT.CIGS.regular, name: '自己做的：星空', paper: '#22304F', pattern: 'stars', color2: '#F3E3B0', foil: 1, filter: 'white', filterColor: '#22304F', trim: '#D9B866' }, { ...KIT.CIGS.regular, name: '自己做的：印几个字', text: '最后一根', ink: '#A3221E' }, { ...KIT.CIGS.regular, name: '自己做的：菱格', paper: '#14463C', pattern: 'diamonds', color2: '#D9B45F', foil: 1 }];
   const ownLt = [{ kind: 'flip', name: '自己做的：刻字', base: '#CFCECA', metal: 1, text: '不抽了', ink: '#2A2A2E' }, { kind: 'plastic', name: '自己做的：圆点', base: '#3EBF8E', cap: '#D9D6D0', accent: '#2A2A2E', pattern: 'dots', color2: '#FFFFFF' }];
   const cigs = [...Object.values(KIT.CIGS), ...own], skins = [...Object.values(KIT.SKINS), ...ownLt];

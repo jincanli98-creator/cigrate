@@ -81,10 +81,7 @@ struct Shot: Sendable {
         var all = [
             Shot(name: "town", moves: lightUp + finish),
             Shot(name: "by-hand", kit: .withCapsule, moves: byHand),
-            Shot(name: "town-rain", scenery: .at(.rooftop, days: 1, raining: true), moves: look),
             Shot(name: "town-snow", scenery: .at(.rooftop, christmas: true, festive: [0, 3, 5]), moves: look),
-            Shot(name: "town-22", scenery: .at(.rooftop, days: 22), moves: look),
-            Shot(name: "town-30", scenery: .at(.rooftop, days: 30), moves: look),
             Shot(name: "rain", scenery: .at(.rain), kit: .of(.regular, .plasticBlue), moves: lightUp),
             Shot(name: "train", scenery: .at(.train), kit: .of(.black, .torchBlackGold), moves: lightUp),
             Shot(name: "train-near", scenery: .at(.train, progress: 0.9), moves: look),
@@ -117,7 +114,7 @@ struct Shot: Sendable {
         }
         let sights: [(Sighting, Scenery, Double)] = [
             (.cat, .at(.rooftop), 9), (.shootingStar, .at(.rooftop), 1), (.fireworks, .at(.rooftop), 2.4),
-            (.lantern, .at(.rooftop), 8), (.nightFlight, .at(.rooftop), 8), (.birds, .at(.rooftop, days: 28), 6),
+            (.lantern, .at(.rooftop), 8), (.nightFlight, .at(.rooftop), 8),
             (.sleigh, .at(.rooftop, christmas: true), 5), (.lightning, .at(.rain), 0.2), (.boat, .at(.sea), 9),
             (.passingTrain, .at(.train), 1.2), (.tunnel, .at(.train), 5), (.bridge, .at(.train), 5),
             (.storm, .at(.plane), 5), (.aurora, .at(.plane), 8),
@@ -163,10 +160,11 @@ struct Shot: Sendable {
 
 extension Scenery {
     /// progress 写了，就停在那一段路上（跟真的在走一程一样）；不写，跟着烟往前走。
-    static func at(_ place: Backdrop, _ seat: Seat = .window, days: Double = 9, raining: Bool = false,
-                   progress: Double? = nil, christmas: Bool = false, festive: Set<Int> = []) -> Scenery {
-        Scenery(place: place, seat: seat, days: days, isRaining: raining, progress: progress ?? 0,
-                isOnTrip: progress != nil, resisted: 12, isChristmas: christmas, festive: festive)
+    /// 天色总是有月亮的夜里，跟 App 里一样（Journal.scenery）。
+    static func at(_ place: Backdrop, _ seat: Seat = .window, progress: Double? = nil, christmas: Bool = false,
+                   festive: Set<Int> = []) -> Scenery {
+        Scenery(place: place, seat: seat, days: clearNight, progress: progress ?? 0, isOnTrip: progress != nil,
+                resisted: 12, isChristmas: christmas, festive: festive)
     }
 }
 

@@ -50,6 +50,7 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            // 后面总是夜里的那座城：这一页不讲天色
             PageFrame(scenery: store.journal.scenery(place: .rooftop, now: .now), shade: 0.2,
                       isScrolled: isScrolled) { space in
                 ScrollViewReader { scroller in

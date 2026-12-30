@@ -128,19 +128,19 @@ struct CityHaze: View {
 /// 虚掉的那张图。先画成四分之一大的一张小图，在小图上糊三遍（方框糊三遍，跟高斯差不多），放大回去就是一片光：
 /// 小图只有两万来个点，算一次存着，比让系统一帧一帧去模糊省。
 /// （头一回只是缩小了再放大，没有糊：每盏灯成了一个方块，一眼看得出格子。）
-/// 只留最近的一张（记录、设置两页用的是同一张）。
+/// 留着最近的两张：记录页的天色跟着少抽了多少走，设置页总是夜里，来回切的时候不用重画。
 @MainActor
 private enum HazeStock {
-    private static var kept: (key: String, image: CGImage)?
+    private static var kept: [(key: String, image: CGImage)] = []
 
     static func image(_ scenery: Scenery, _ size: CGSize) -> CGImage? {
         guard size.width > 40, size.height > 40 else { return nil }
         let key = "\(scenery.days) \(scenery.isRaining) \(scenery.isChristmas) \(Int(size.width))x\(Int(size.height))"
-        if let kept, kept.key == key {
-            return kept.image
+        if let old = kept.first(where: { $0.key == key }) {
+            return old.image
         }
         guard let image = make(CityPicture(scenery: scenery), size) else { return nil }
-        kept = (key, image)
+        kept = Array(kept.suffix(1)) + [(key: key, image: image)]
         return image
     }
 

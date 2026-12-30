@@ -71,13 +71,15 @@ struct ChristmasTests {
         let during = journal.scenery(place: .rooftop, now: date(12, 21), calendar: calendar)
         let after = journal.scenery(place: .rooftop, now: date(12, 27), calendar: calendar)
         #expect(!before.isChristmas && during.isChristmas && !after.isChristmas)
-        // 天色还照少抽了多少走（一根没抽，早就日出了），别的都不受影响
-        #expect(during.days == Scenery.dawnDays)
-        #expect(!during.isRaining)
-        // 刚开始的那两天：还是「该下雨」的日子，只是下的是雪
-        let fresh = Journal(startDate: date(12, 23))
-        #expect(fresh.scenery(place: .rooftop, now: date(12, 24), calendar: calendar).isRaining)
-        #expect(fresh.scenery(place: .rooftop, now: date(12, 24), calendar: calendar).isChristmas)
+        // 窗边别的都不受影响，还是有月亮的夜里，飘着小雪
+        #expect(during.days == Scenery.clearNight && !during.isRaining)
+        // 记录页上那座城，天色还照少抽了多少走（一根没抽，早就日出了）
+        let city = journal.skyline(now: date(12, 21), calendar: calendar)
+        #expect(city.isChristmas && !city.isRaining)
+        #expect(city.days == Scenery.dawnDays)
+        // 刚开始的那两天：那座城还是「该下雨」的日子，只是下的是雪
+        let fresh = Journal(startDate: date(12, 23)).skyline(now: date(12, 24), calendar: calendar)
+        #expect(fresh.isRaining && fresh.isChristmas)
         // 平常的样子默认是关着的
         #expect(!Scenery().isChristmas)
         #expect(Scenery().festive.isEmpty)
@@ -93,9 +95,12 @@ struct ChristmasTests {
         ]
         #expect(journal.christmasWindows(calendar: calendar) == [2, 3, 4, 6])
         // 过了节也留着
-        let summer = journal.scenery(place: .rooftop, now: date(7, 1, year: 2028), calendar: calendar)
-        #expect(!summer.isChristmas)
-        #expect(summer.festive == [2, 3, 4, 6])
+        let summer = date(7, 1, year: 2028)
+        for view in [journal.scenery(place: .rooftop, now: summer, calendar: calendar),
+                     journal.skyline(now: summer, calendar: calendar)] {
+            #expect(!view.isChristmas)
+            #expect(view.festive == [2, 3, 4, 6])
+        }
         // 存的顺序不一定是先后：照时间先后数，跟「第几扇是哪一次」对得上
         journal.virtualSmokes.reverse()
         #expect(journal.christmasWindows(calendar: calendar) == [2, 3, 4, 6])
@@ -137,8 +142,7 @@ struct ChristmasTests {
             #expect(copy.christmasWindows(calendar: other) == expected)
         }
         let now = date(2, 1, year: 2027)
-        #expect(copy.scenery(place: .rooftop, now: now, calendar: calendar)
-                == journal.scenery(place: .rooftop, now: now, calendar: calendar))
+        #expect(copy.skyline(now: now, calendar: calendar) == journal.skyline(now: now, calendar: calendar))
         #expect(copy.resistedCount(on: now, calendar: calendar) == journal.resistedCount(on: now, calendar: calendar))
         // 早先的摘要里没有这一项：照样读得出来
         let old = #"{"startDate":0,"profile":{"packPrice":25,"packSize":20},"smokyDays":[],"realCount":0,"resisted":[10],"total":3}"#

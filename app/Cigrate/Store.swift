@@ -127,7 +127,7 @@ final class Store {
         setLoadout(next)
     }
 
-    /// 窗外现在是什么样：天亮到哪了、城里的窗亮了几成、这一程走了多远、坐在哪个位子看出去。
+    /// 从窗边看出去现在是什么样：在哪、坐在哪个位子、城里亮了几扇你的窗、这一程走了多远。天色总是有月亮的夜里。
     func scenery(now: Date = .now) -> Scenery {
         var scenery = journal.scenery(place: loadout.backdrop, now: now)
         scenery.seat = loadout.seat(at: scenery.place)
@@ -334,7 +334,7 @@ final class Store {
            Backdrop.places.contains(backdrop) {
             loadout.backdrop = backdrop
         } else {
-            // 没选过：在窗边，那是这一个月的主场（天色跟着日子走）
+            // 没选过：在窗边
             loadout.backdrop = .rooftop
         }
         if let seat = Seat(rawValue: defaults.string(forKey: AppSettings.trainSeat) ?? "") {
@@ -368,8 +368,8 @@ final class Store {
 
 extension Store {
     /// 云端截图用的示例数据：用了 18 天，真烟从一天十八根慢慢减到七根，今天三根；点了几十根空的。只在内存里。
-    /// 启动参数能改：「-days 30」是用了多少天，「-smoke 4」是这些天每天都抽这么多根真烟（看天色：以前一天 20 根，
-    /// 20 是下雨、10 是月亮出来、4 是天边变白；0 是一根都没抽过，用满七天日出），「-trip train」是正在走一程，
+    /// 启动参数能改：「-days 30」是用了多少天，「-smoke 4」是这些天每天都抽这么多根真烟（看记录页、
+    /// 小组件的天色，窗边的不变：以前一天 20 根，20 是下雨、10 是月亮出来、4 是天边变白；0 是一根都没抽过，用满七天日出），「-trip train」是正在走一程，
     /// 「-tripProgress 0.9」是这一程走了几成，「-justSmoked YES」是一分钟前刚记了一根真烟（看「撤销」）。
     static func sample() -> Store {
         let store = Store(fileURL: nil)

@@ -43,6 +43,34 @@ struct SightingTests {
         #expect(!Sighting.shootingStar.canHappen(in: rooftop(days: 29)))
     }
 
+    /// 记录页上列着的每一样，都得真的碰得上：不然那一格一直空着。碰不上了的（天快亮了才有的鸟、
+    /// 圣诞以外的雪橇），碰上过才列。
+    @Test func everythingListedCanBeMet() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        func date(_ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+        }
+        var journal = Journal(startDate: date(11, 1))
+        for now in [date(12, 10), date(12, 22)] {
+            var reachable = Set<Sighting>()
+            for place in Backdrop.places {
+                for seat in place.seats {
+                    var view = journal.scenery(place: place, now: now, calendar: calendar)
+                    view.seat = seat
+                    reachable.formUnion(Sighting.allCases.filter { $0.canHappen(in: view) })
+                }
+            }
+            #expect(Set(journal.listedSightings(now: now, calendar: calendar)) == reachable)
+        }
+        let plain = journal.listedSightings(now: date(12, 10), calendar: calendar)
+        #expect(plain.count == 12 && !plain.contains(.birds) && !plain.contains(.sleigh))
+        #expect(journal.listedSightings(now: date(12, 22), calendar: calendar).count == 13)
+        // 以前碰上过的一直列着，先后不变
+        journal.sightings = [SightingRecord(.birds, date: date(12, 1)), SightingRecord(.sleigh, date: date(12, 1))]
+        #expect(journal.listedSightings(now: date(12, 10), calendar: calendar) == Sighting.allCases)
+    }
+
     /// 坐在最前头的先远远看见，过一会儿才到跟前；再久也在这一件走完以前。
     @Test func thingsAheadTakeAWhileToArrive() {
         for sighting in Sighting.allCases {
