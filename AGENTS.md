@@ -259,15 +259,22 @@ SwiftUI + Swift 6，「窗边」的画面是 Metal；只用系统框架，不加
   调研当初建议只卖一次买断。他想的是「只给普通的几种烟、一两种打火机，订阅制」，嫌一次 ¥18、¥24 没人买，又说「就一个打火机模拟器，
   他们居然都敢搞订阅制」。查了国区排第一的那款打火机模拟器：按月、按年订阅，评分照样 4.7，挨的骂都冲着「按月」；所以定成年付和永久并排。
   价钱是这边估的，上线后看真的有多少人买再调（往上调不伤已经买了的人）。
-  - **免费给哪些是这边提的，画在效果图里（`prototype/paid/`），他还没点头**：烟是普通、细支、粗支（爆珠照常）；
+  - **免费给哪些**（这边提的，画在效果图 `prototype/paid/` 里，他看了说「照这个做」）：烟是普通、细支、粗支（爆珠照常）；
     打火机是雾面钢，火柴加回来以后也算；火苗、烟雾的本色，火苗大小；窗边、暗处、高铁和飞机靠窗的位子。别的款式、颜色、
     雨夜、海边、换视角、「自己做」在全套里。记录、小组件、备份、走一程、见闻、你的窗全部免费。
-    **免费的东西上线以后收不回去**，以后只往全套里加新的；所以这条线要在上架前定死。
+    **免费的东西上线以后收不回去**，以后只往全套里加新的（名单在 core 的 `FullSet`，有测试守着）。
   - 没买的照样是真的样子、角上一把小锁，照样能在「换一款」里拿起来看、打着火，只是不能带着去抽：
     挑着没买的点勾，出购买那一层（画在同一页上，上面还举着刚挑的那一样）；点「先不了」换回原来那一样。
-  - **还没写代码**（StoreKit 2，不用服务器）。订阅要多做的：购买那一层写明时长和续费价、能恢复购买，
-    App 里和商店页都要有使用条款和隐私政策的链接；订阅到期了，选着的那一样换回免费的，自己做的留着、不能选。
-    要用户自己办的：App Store Connect 里签付费协议、填银行和税务信息，申请小型企业计划（抽成 12%）。
+  - **做到哪了**（都在分支 `records-next` 上，还没并进主线）：哪些免费的规则（core 的 `FullSet`）、跟 App Store 买东西（`Shop`，StoreKit 2，
+    不用服务器）、购买那一层的内容和设置里点进去的那一页（`FullSetView`）、设置页多一组「全套」（买没买、恢复购买）、隐私说明多一段「购买」。
+    **还没做**：「换一款」上的锁、名字右边的「解锁全套」、挑着没买的点勾出购买那一层、没买的人手上的东西换回免费的
+    （`Loadout.withoutFullSet`）。这几样动的是「换一款」的代码，等窗边那个对话把火柴推上去再接。**这几样没接完以前别并进主线。**
+  - 订阅的规矩（苹果的要求，改购买那一层的时候别弄丢）：买以前写明是什么、多久、多少钱，自动续费要说，能恢复购买，
+    App 里和商店页都要有使用条款（用的是苹果的标准条款）和隐私政策的链接。订阅到期了，选着的那一样换回免费的，自己做的留着、不能选。
+  - 商店里的两样商品**还没建**，编号写死在 `Shop.Plan.productID`（建了就不能改）：`com.notacig.app.fullset.year`（自动续期订阅，一年）、
+    `com.notacig.app.fullset.forever`（非消耗型）。没建以前价钱取不到，购买那一层说「现在连不上 App Store」；
+    测试的人用设置 → 测试版 →「当作买了全套」。要用户自己办的：App Store Connect 里签付费协议、填银行和税务信息，
+    申请小型企业计划（抽成 12%）。
 - 上架中国区要先办 **App 备案**（用户来办：通过云服务商，要实名域名，大约 20 个工作日；备案的名字、商店里的中文名、
   bundle ID 要一致，所以中文名要先定死）。
 - 苹果审核 1.4.3 不许「鼓励吸烟」，执行偏严：分类选健康健美不选医疗，年龄分级照实填（主画面是点着的烟，18+），
@@ -391,7 +398,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   图都是小样里画出来的真东西，在 `img/`。App 里就是照它排的（390 宽、844 高，`LoadoutPanel` 里的尺寸跟它一个数）：
   **改版式先改这里，给用户看过再动 App。**
 - `prototype/paid/`：收费的效果图（静止的网页，用的是 `loadout/img/` 里的图）：「换一款」三页带锁的样子（`?p=cig`、`?p=lighter`、`?p=place`），
-  加 `&buy=1` 是购买那一层，再加 `&plan=year` 是选着一年的。给用户看过了，他还没回话；App 里还没照它做。
+  加 `&buy=1` 是购买那一层，再加 `&plan=year` 是选着一年的。用户看了说「照这个做」；购买那一层 App 里照它做了（`FullSetView`），锁还没接。
 - `prototype/`、`prototype/rain/`：早先的两个小样（Canvas 2D 的旧画面、雨夜），App 里已经不照它们了，留着参考。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面，有测试。源码直接编进 App 和小组件，不走 SPM。
   - 窗边：`CloseScene`（一根烟从自己打火到窗亮起来的整套状态；`CloseScene+Picture` 是这一帧要画什么）、`Kit`（烟和打火机长什么样、
@@ -402,6 +409,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - 款式：`Catalog`（能选的几种烟、外壳、烟雾颜色、在哪抽、坐在哪个位子，`Loadout`）、`Lighters`（打火机的尺寸和手感、十三种料子、火的颜色）。
   - 记录：`Journal`（记录和统计；`SmokeNote` 是一根烟抽完留下的几行）、`Journey`（短途 `Trip`、自己填多久到的 `TimeEntry`、窗外的样子 `Scenery`）、
     `Recovery`（身体恢复的时间线）、`Backup`（导出的备份）、`WidgetDigest`（交给小组件的那份摘要）。
+  - 收费：`FullSet`（哪些款式不花钱，没买全套的人手上是什么）。
   - `SoundSynth`（合成各种声音的采样）、`Noise`。
 - `app/`：App 本体（`Cigrate/`）。`Store` 管存盘，`RootView` 三页怎么换。
   - 窗边：`RitualView`（画面上的字、卡片、面板）、`CloseModel`（把 `CloseScene`、画面、声音、震动、麦克风接到一起）、
@@ -411,6 +419,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - 别的页：`WelcomeView` 第一次打开的那一页，`PageStyle` 记录、设置两页共用的样子（后面那片虚的城、玻璃），`StatsView` 记录，`SkylineView`、`CityPicture` 城市全景，`SmokeNoteView` 抽完的那几行、
     记录页点开一扇窗看到的那张，`SettingsView` 设置，`PrivacyView` 隐私说明（设置最底下点进去），
     `ReadingsView` 读数、`OddityPickerView` 点名下一根出哪样「不对劲」（这两页只有测试版有）。
+  - 收费：`Shop`（「全套」买没买、怎么买，StoreKit 2）、`FullSetView`（购买那一层的内容、设置里点进去的那一页）。
   - `Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，`Breath` 用麦克风听吹气，`Motion` 管甩手机、贴近嘴边、拿歪了，
     `Money` 钱算哪一种、怎么写，`WidgetFace` 小组件长什么样（这两个也编进扩展），`WidgetGallery` 给云端截图看小组件用的一页。
   - `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
@@ -443,6 +452,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - 出发的面板直接打开自己填时间的键盘：`-previewScreen trip -tripTyping YES`。
   - 钱算哪一种：`-currency CNY`，自己写的是 `-currency =元`；点着以后窗外虚掉：`-soften YES`。
   - 手机拿歪了：「-previewTilt 35」是右边低 35 度；参数里写不了负号，过了 180 算往左（325 就是左边低 35 度）。
+  - `-previewScreen fullSet` 是设置里点进去的「全套」那一页（价钱是摆的国区的样子，不问苹果）；加 `-fullSetPlan year` 是选着一年的，
+    加 `-fullSet year`（`forever`）是已经买了的样子。
   - `-previewScreen stats -justSmoked YES` 是一分钟前刚记了一根真烟，看「记一根真烟」旁边的「撤销」；
     `-previewScreen stats -statsAt 0.3` 是记录页停在从上往下三成的地方（页面长了，中间那几块这样截）；
     再加 `-statsPick YES` 是「这七天」和月历里先点好一天，看底下那一行。
@@ -600,6 +611,13 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   而且系统默认在录音时把震动关掉，要另外说明照常震（`setAllowHapticsAndSystemSoundsDuringRecording`）。
   吹气的时候不要放一阵一阵的震动：麦克风会把震动当成吹气。
 - 不放广告。竞品的差评几乎全是广告和一上来就收费。
+- **收费的规矩**（2026-12-30 定的，来龙去脉见「竞品调研」里「收费」那一条）：
+  - 哪些不花钱只看 core 的 `FullSet`（`isFree`、`Loadout.needsFullSet`、`withoutFullSet`），界面上别另写一份名单。
+    **名单只能往里加**：上线以后免费的收不回去，`FullSetTests.whatIsFreeStaysFree` 守着。新做的款式默认在全套里。
+  - 买没买只问 `Shop`（`hasFullSet`）。刚打开、苹果还没回话的时候（`isChecked` 是 false）手上是上次记下的：只拿来先摆着，
+    **别拿它把人手上的东西收回去**，等问过了再说。
+  - 商品编号（`Shop.Plan.productID`）跟 App Store Connect 里登记的要一字不差，登记了就不能改。
+  - 记录、小组件、备份、走一程、见闻、你的窗永远不收钱；不做按周、按月，不做「免费试用几天后自动扣钱」，不弹着催人买。
 - **盖在「窗边」上面的东西不要用系统的分段选择、`Stepper`、`Slider` 这类 UIKit 包出来的控件**：底下的画面一直在动，
   面板的内容跟着重画的话，这类控件每重画一次，手指正按着的那一下就作废，表现是怎么点都点不动（0.1 (13) 出发的面板里选不上飞机就是这样）。
   用普通的 `Button` 自己画（`StageControls`、`TripSheet.kindTile`、`stepButton`）。同理别在那里放
