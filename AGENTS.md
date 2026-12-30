@@ -485,6 +485,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - 手机拿歪了：「-previewTilt 35」是右边低 35 度；参数里写不了负号，过了 180 算往左（325 就是左边低 35 度）。
   - 买没买全套：云端截图没写的都当买了（要钱的款式照旧看得到）；`-fullSet none` 是没买的样子：`-previewScreen picker -fullSet none` 看得到锁，
     再加 `-fullSetOffer YES` 是一打开就开着购买那一层。价钱是摆的国区的样子，不问苹果。
+    带着要钱的款式、又写了 `-fullSet none` 的 `ritual` 那一张，会把换回去的那一套真的存下来：同一次里排在它后面的几张，在哪抽要自己写明（`-backdrop rooftop`）。
   - `-previewScreen fullSet` 是设置里点进去的「全套」那一页（这一页没写的当没买）；加 `-fullSetPlan year` 是选着一年的，
     加 `-fullSet year`（`forever`）是已经买了的样子。
   - `-previewScreen stats -justSmoked YES` 是一分钟前刚记了一根真烟，看「记一根真烟」旁边的「撤销」；
@@ -570,6 +571,7 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   允许抠一部分、嵌进 App；版权和许可留在字体自己的名称表里）里只抠了用得着的几十个字，存成一个二十几 KB 的小字体
   （`Loadout/TitleFont.dataset`）。**加了新的款式、改了名字，要在 Windows 上再跑一遍 `python app/gen_title_font.py`**
   （照 `Names.swift` 里的名字抠）；忘了也不会缺字，那个名字整个换成系统的字。
+  购买那一层的「全套」两个字也用这个字体（`TitleFont`，脚本的 `EXTRA` 里另外写着这两个字）：从「龙鳞」换到那一层，字不跟着变。
 - **画的那一层（`CloseGPU`、`CloseArt`、`CloseRenderer`、`CloseShaders`）不碰 UIKit**：云端的 `tools/shoot` 编的是同样几个文件。
 - **一根烟、一个打火机是一份数据**（`Kit.swift` 的 `CigaretteShape`、`LighterShape`，尺寸是厘米）：现成的几种和自己做的是同一种数据，
   画法只看数据，不看款式的名字。能选的几种在 `Catalog.swift` 列着，长什么样在 `Kit.swift`（`CigaretteKind.shape`、`LighterSkin.shape`）；
