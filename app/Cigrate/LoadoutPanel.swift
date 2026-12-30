@@ -295,7 +295,8 @@ struct LoadoutPanel: View {
                     .tracking(Ink.tracking(32 * letter, 0.06))
                     .foregroundStyle(PageLook.ink)
                     .shadow(color: .black.opacity(0.6), radius: 9, y: 2)
-                    .minimumScaleFactor(0.6)
+                    // 自己起的名字最长 16 个字，缩到一半两行正好放得下
+                    .minimumScaleFactor(0.5)
                     .lineLimit(title.lines)
                     .frame(maxWidth: page == .lighter ? 140 * wide : nil, alignment: .leading)
                     .accessibilityLabel(words.name)
