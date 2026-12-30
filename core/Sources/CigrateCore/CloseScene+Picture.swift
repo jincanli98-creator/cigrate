@@ -272,7 +272,7 @@ extension CloseScene {
         let much: Double = puff * 13 * kit.cigarette.puff * plume.dense * min(1, plume.power / wide)
         let exposure: Double = 1.32 * light * (1 - 0.20 * flame) * (1 - 0.06 * draw)
         // 屋里的光：没点着的时候烟和打火机整个摆在眼前，要看得清；火着了就让给火
-        let fill = K.mul(K.mix(V3(0.80, 0.80, 0.82), V3(0.98, 0.98, 1), studio), 1 - 0.42 * flame)
+        let fill = K.mul(K.mix(V3(0.92, 0.92, 0.94), V3(0.98, 0.98, 1), studio), 1 - 0.42 * flame)
         let lift = K.mul(V3(0.42, 0.41, 0.415), (1 - closeness) * (1 - 0.35 * flame) * (1 - studio))
         return Frame(
             hold: q, grip: l, hasLighter: lifted > 0.001 || raised.y > 0, view: view, window: window,

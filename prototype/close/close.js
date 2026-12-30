@@ -354,7 +354,7 @@
     G.pass('lit', R.smk, { den: R.den, bgs, uE: E, uFl: [flS[0], flS[1], fire * .5, 0], uFc: fc, uSm: sm, uSky: v.light.sky, uRb: rb, uT: T });
     G.clear(R.wsp); wisp.draw(R.wsp);
     // 打火机
-    const useLt = S.lt > .001; if (useLt) { G.clear(R.lit); G.pass('flip', R.lit, lighterVals(kit.shell, { uPx: h / H, uFl: flPos, uFc: fc, uFI: fire, uT: T, uEnv: v.light.env.map((c) => c * 1.7), uFill: [.80, .80, .82].map((c) => c * (1 - .42 * S.flame)), uSc: BIG, uLid: S.lid, uWheel: S.wheel, uO: l.o, uM: l.m }), 'over'); }
+    const useLt = S.lt > .001; if (useLt) { G.clear(R.lit); G.pass('flip', R.lit, lighterVals(kit.shell, { uPx: h / H, uFl: flPos, uFc: fc, uFI: fire, uT: T, uEnv: v.light.env.map((c) => c * 1.7), uFill: [.92, .92, .94].map((c) => c * (1 - .42 * S.flame)), uSc: BIG, uLid: S.lid, uWheel: S.wheel, uO: l.o, uM: l.m }), 'over'); }
     // 烟。没点着的时候整根摆在眼前：屋里给一点光，看得清纸和滤嘴
     const c = kit.c, near = 2.6 * (1 - S.focus) * S.near;   // 没点着的时候整根都看得清
     G.pass('cig', R.obj, { noi, skin: kit.cs, mat: kit.cm, uTip: q.tip, uAx: q.ax, uU: q.U, uV: q.V, uFl: flPos, uFc: fc, uFI: fire, uRim: v.light.rim, uKey: v.light.key, uFill: [.42, .41, .415].map((q) => q * (1 - S.near) * (1 - .35 * S.flame)), uKi: [c.leaf ? 1 : 0, c.rolled ? 1 : 0, 0], uCap: [c.filt - 1.55, S.pop], uR: c.R, uLen: c.len, uAsh: S.lit ? S.ash : 0, uDraw: S.draw, uHeat: S.lit ? S.heat : 0, uLit: S.lit ? 1 : ss(.2, 1, S.catch) * .6, uBase: q.base, uT: T, uPx: H / h, uWm: 1, uCut: 2.2 * ss(.5, .8, S.near) });

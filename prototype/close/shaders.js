@@ -652,7 +652,8 @@ vec3 flame(vec2 p){ float t=uFt; vec2 q=(p-uFs.xy)/uFs.z; q.y=-q.y; float y=q.y;
   return c*uFI*step(y,1.2); }
 
 @frag mix noi bg bgs smk wsp litr obj
-// 合到一起：窗外、玻璃上的倒影、远处的烟、细烟、打火机、火、烟、近处的烟
+// 合到一起：窗外、玻璃上的倒影、远处的烟、细烟、打火机、火、烟、近处的烟。
+// 透明度那一格平常是 1；打火机盖住的地方小一些：那儿少蒙一层泛光（黑的才黑得下去，料子才看得清），自己也少往外泛（白漆的不像灯管）
 uniform vec4 uE; uniform vec3 uTipS,uFc,uSm,uSky,uGl; uniform float uT,uLt,uRf,uRb; uniform vec2 uTx;
 %flame%
 float lu(vec4 v){ return dot(v.rgb/(1.+v.rgb),vec3(.3,.59,.11))+v.a*.35; }
@@ -671,11 +672,11 @@ vec4 shade(vec2 p){ vec3 c=texture(bg,uv).rgb;
   float w=texture(wsp,uv).r; vec2 e=p-uE.xy; float r2=dot(e,e); vec3 tint=uSm; if(uRb>.01) tint=mix(tint,1.35*(.58+.42*cos(TAU*(p.y*.0024+p.x*.0007-uT*.07)+vec3(0.,2.1,4.2))),uRb);
   vec3 wl=(uSky*vec3(2.7,2.64,2.43)+texture(bgs,uv).rgb*.8)*tint+vec3(1.,.34,.09)*uE.z*1.3/(1.+r2/2600.)+uFc*uFI*.9/(1.+dot(p-uFs.xy,p-uFs.xy)/14000.);
   w=1.-exp(-w*1.15); c=c*(1.-w*.55)+wl*w;
-  if(uLt>.5){ vec4 l=fine(); c=c*(1.-l.a)+l.rgb; }
-  vec3 fl=uFI>.003?flame(p):vec3(0.); c+=fl;
-  vec4 b=texture(obj,uv); c=c*(1.-b.a)+b.rgb;
+  float hush=0.; if(uLt>.5){ vec4 l=fine(); c=c*(1.-l.a)+l.rgb; hush=.72*l.a*smoothstep(2.4,1.,max(l.r,max(l.g,l.b))); }
+  vec3 fl=uFI>.003?flame(p):vec3(0.); c+=fl; hush*=smoothstep(.8,.0,fl.r+fl.g+fl.b);
+  vec4 b=texture(obj,uv); c=c*(1.-b.a)+b.rgb; hush*=1.-b.a;
   float near=exp(-dot(p-uTipS.xy,p-uTipS.xy)/900.); c+=fl*b.a*.42*near;
-  return vec4(mix(c,sc,a2),1.); }
+  return vec4(mix(c,sc,a2),1.-hush*(1.-a2)); }
 
 @sprite spark
 vary vec2 q; vary vec4 c;
@@ -692,7 +693,7 @@ vec4 shade(vec2 p){ vec4 s=texture(src,(uv-.5)/uZm+.5); if(s.a<.002) return vec4
 
 @frag down src
 uniform vec2 uTx;
-vec4 shade(vec2 p){ vec3 s=vec3(0.); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ float w=(i==0?2.:1.)*(j==0?2.:1.); s+=min(texture(src,uv+vec2(float(i),float(j))*uTx).rgb,vec3(14.))*w; } return vec4(s/16.,1.); }
+vec4 shade(vec2 p){ vec3 s=vec3(0.); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ float w=(i==0?2.:1.)*(j==0?2.:1.); vec4 v=texture(src,uv+vec2(float(i),float(j))*uTx); s+=min(v.rgb*v.a,vec3(14.))*w; } return vec4(s/16.,1.); }
 
 @frag up src
 uniform vec2 uTx;
@@ -701,7 +702,7 @@ vec4 shade(vec2 p){ vec3 s=vec3(0.); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i+
 @frag out src blm noi
 // 收尾：曝光、胶片的曲线、暗角、颗粒
 uniform float uExp,uT,uVig,uBlm; uniform vec3 uE2;
-vec4 shade(vec2 p){ vec3 c=texture(src,uv).rgb+texture(blm,uv).rgb*uBlm; vec2 q=uv-.5; c*=uExp*mix(1.,smoothstep(1.02,.22,length(q*vec2(.86,1.))),uVig);
+vec4 shade(vec2 p){ vec4 s=texture(src,uv); vec3 c=s.rgb+texture(blm,uv).rgb*uBlm*s.a; vec2 q=uv-.5; c*=uExp*mix(1.,smoothstep(1.02,.22,length(q*vec2(.86,1.))),uVig);
   if(uE2.z>0.){ float r=length(p-uE2.xy); c*=1.-uE2.z*smoothstep(30.,150.,r); }   // 隧道里灯全灭了：只剩火头照着的那一圈
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,vec3(0.),vec3(1.)),vec3(1./2.2));
   float l=dot(c,vec3(.3,.6,.1)); c=mix(c,c*vec3(.96,1.,1.06),smoothstep(.45,.0,l)*.7);

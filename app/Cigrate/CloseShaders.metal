@@ -1629,7 +1629,8 @@ fragment float4 flipPixel(ScreenOut in [[stage_in]], constant U_flip &u [[buffer
 
 // ---- mix
 struct U_mix { float4 uE; float3 uTipS; float3 uFc; float3 uSm; float3 uSky; float3 uGl; float uT; float uLt; float uRf; float uRb; float2 uTx; float4 uFs; float uBend; float uFI; float uFt; float3 uF0; float3 uF1; float3 uF2; float uW; };
-// 合到一起：窗外、玻璃上的倒影、远处的烟、细烟、打火机、火、烟、近处的烟
+// 合到一起：窗外、玻璃上的倒影、远处的烟、细烟、打火机、火、烟、近处的烟。
+// 透明度那一格平常是 1；打火机盖住的地方小一些：那儿少蒙一层泛光（黑的才黑得下去，料子才看得清），自己也少往外泛（白漆的不像灯管）
 #define uE (U_->uE)
 #define uTipS (U_->uTipS)
 #define uFc (U_->uFc)
@@ -1688,11 +1689,11 @@ float4 shade(float2 p){ float3 c=atEdged(bg,uv).rgb;
   float w=atEdged(wsp,uv).r; float2 e=p-uE.xy; float r2=dot(e,e); float3 tint=uSm; if(uRb>.01) tint=mix(tint,1.35*(.58+.42*cos(TAU*(p.y*.0024+p.x*.0007-uT*.07)+float3(0.,2.1,4.2))),uRb);
   float3 wl=(uSky*float3(2.7,2.64,2.43)+atEdged(bgs,uv).rgb*.8)*tint+float3(1.,.34,.09)*uE.z*1.3/(1.+r2/2600.)+uFc*uFI*.9/(1.+dot(p-uFs.xy,p-uFs.xy)/14000.);
   w=1.-exp(-w*1.15); c=c*(1.-w*.55)+wl*w;
-  if(uLt>.5){ float4 l=fine(); c=c*(1.-l.a)+l.rgb; }
-  float3 fl=uFI>.003?flame(p):float3(0.); c+=fl;
-  float4 b=atEdged(obj,uv); c=c*(1.-b.a)+b.rgb;
+  float hush=0.; if(uLt>.5){ float4 l=fine(); c=c*(1.-l.a)+l.rgb; hush=.72*l.a*sstep(2.4,1.,max(l.r,max(l.g,l.b))); }
+  float3 fl=uFI>.003?flame(p):float3(0.); c+=fl; hush*=sstep(.8,.0,fl.r+fl.g+fl.b);
+  float4 b=atEdged(obj,uv); c=c*(1.-b.a)+b.rgb; hush*=1.-b.a;
   float near=exp(-dot(p-uTipS.xy,p-uTipS.xy)/900.); c+=fl*b.a*.42*near;
-  return float4(mix(c,sc,a2),1.); }
+  return float4(mix(c,sc,a2),1.-hush*(1.-a2)); }
 };
 #undef uE
 #undef uTipS
@@ -1788,7 +1789,7 @@ struct P_down {
     float2 FC;
 float2 U(float2 p){ return float2(p.x/uW+.5,p.y/H); }
 float2 UC(float2 p){ return float2(p.x/620.+.5,p.y/H); }
-float4 shade(float2 p){ float3 s=float3(0.); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ float w=(i==0?2.:1.)*(j==0?2.:1.); s+=min(atEdged(src,uv+float2(float(i),float(j))*uTx).rgb,float3(14.))*w; } return float4(s/16.,1.); }
+float4 shade(float2 p){ float3 s=float3(0.); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ float w=(i==0?2.:1.)*(j==0?2.:1.); float4 v=atEdged(src,uv+float2(float(i),float(j))*uTx); s+=min(v.rgb*v.a,float3(14.))*w; } return float4(s/16.,1.); }
 };
 #undef uTx
 #undef uW
@@ -1835,7 +1836,7 @@ struct P_out {
     float2 FC;
 float2 U(float2 p){ return float2(p.x/uW+.5,p.y/H); }
 float2 UC(float2 p){ return float2(p.x/620.+.5,p.y/H); }
-float4 shade(float2 p){ float3 c=atEdged(src,uv).rgb+atEdged(blm,uv).rgb*uBlm; float2 q=uv-.5; c*=uExp*mix(1.,sstep(1.02,.22,length(q*float2(.86,1.))),uVig);
+float4 shade(float2 p){ float4 s=atEdged(src,uv); float3 c=s.rgb+atEdged(blm,uv).rgb*uBlm*s.a; float2 q=uv-.5; c*=uExp*mix(1.,sstep(1.02,.22,length(q*float2(.86,1.))),uVig);
   if(uE2.z>0.){ float r=length(p-uE2.xy); c*=1.-uE2.z*sstep(30.,150.,r); }   // 隧道里灯全灭了：只剩火头照着的那一圈
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,float3(0.),float3(1.)),float3(1./2.2));
   float l=dot(c,float3(.3,.6,.1)); c=mix(c,c*float3(.96,1.,1.06),sstep(.45,.0,l)*.7);
