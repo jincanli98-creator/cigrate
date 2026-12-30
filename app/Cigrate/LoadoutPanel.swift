@@ -287,18 +287,18 @@ struct LoadoutPanel: View {
     /// 写在画面上的一个大名字、一句短话。字不挡手指：按在上面，照样拨得动举着的那样。
     /// 选中的是自己做的，右边能改、能删。
     private var caption: some View {
-        let words = self.words
+        let words = self.words, title = laidOut(words.name)
         return HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 7 * unit) {
-                Text(words.name)
+                Text(title.text)
                     .font(TitleFont.font(for: words.name, size: 32 * letter))
                     .tracking(Ink.tracking(32 * letter, 0.06))
                     .foregroundStyle(PageLook.ink)
                     .shadow(color: .black.opacity(0.6), radius: 9, y: 2)
                     .minimumScaleFactor(0.6)
-                    // 打火机那一页，右边就是机身：长的名字折成两行，不压在上面
-                    .lineLimit(page == .lighter ? 2 : 1)
-                    .frame(maxWidth: page == .lighter ? 176 * wide : nil, alignment: .leading)
+                    .lineLimit(title.lines)
+                    .frame(maxWidth: page == .lighter ? 140 * wide : nil, alignment: .leading)
+                    .accessibilityLabel(words.name)
                     .accessibilityAddTraits(.isHeader)
                 Text(words.line)
                     .font(.system(size: 13 * letter))
@@ -329,6 +329,15 @@ struct LoadoutPanel: View {
         }
         .padding(.leading, 22 * wide)
         .padding(.trailing, 18 * wide)
+    }
+
+    /// 大名字怎么排。打火机那一页右边就是机身，名字只有它左边那一块地方：长的折成两行，再放不下整个缩小一点。
+    /// 英文先照词断好：不然一个长的词会从当中折断。
+    private func laidOut(_ name: String) -> (text: String, lines: Int) {
+        guard page == .lighter else { return (name, 1) }
+        let parts = name.split(separator: " ")
+        guard name.allSatisfy(\.isASCII), parts.count < 3 else { return (name, 2) }
+        return (parts.joined(separator: "\n"), max(1, parts.count))
     }
 
     private var words: (name: String, line: String) {
