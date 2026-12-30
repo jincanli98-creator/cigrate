@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       shots:
-        description: "每行一张：名字|启动参数"
+        description: "每行一张：名字|启动参数（后面再加 |20 是这一行接着截二十张，见 frames）"
         required: true
         type: string
       wait:
@@ -86,7 +86,9 @@ jobs:
         run: |
           case "$WAIT" in ''|*[!0-9]*) WAIT=6 ;; esac
           case "$FRAMES" in ''|*[!0-9]*) FRAMES=0 ;; esac
-          printf '%s\n' "$SHOTS" | while IFS='|' read -r name args; do
+          printf '%s\n' "$SHOTS" | while IFS='|' read -r name args many; do
+            # 这一行自己写了接着截几张的，照它的来
+            case "$many" in ''|*[!0-9]*) many=$FRAMES ;; esac
             # 名字只留字母、数字、点、横线、下划线；空行跳过
             name=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')
             [ -n "$name" ] || continue
@@ -103,17 +105,28 @@ jobs:
             echo "$opened"
             sleep "$WAIT"
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null
-            # 整张是黑的（图特别小）：App 还没画出东西来。记下它正停在哪（名字.txt），再补两张，看后来出没出来
+            # 整张是黑的（图特别小）：App 还没画出东西来。接着一秒补一张，看它到底黑了多久；
+            # 再把这一阵系统日志里跟它有关的留下来（名字.log），头一回黑的还记下它正停在哪（名字.txt，这一样要好几分钟，只记一回）
             if [ "$(stat -f %z "$RUNNER_TEMP/shots/$name.png")" -lt 200000 ]; then
               echo "::warning::$name 截到的是黑的"
-              sudo sample "${opened##*: }" 2 -mayDie -file "$RUNNER_TEMP/shots/$name.txt" < /dev/null > /dev/null 2>&1 || true
-              for late in 1 2; do
-                sleep 3
+              late=1
+              while [ "$late" -le 12 ]; do
+                sleep 1
                 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name-late$late.png" < /dev/null
+                [ "$(stat -f %z "$RUNNER_TEMP/shots/$name-late$late.png")" -lt 200000 ] || break
+                late=$((late + 1))
               done
+              echo "$name: 又过了 $late 秒左右（12 秒以上算一直黑着）"
+              xcrun simctl spawn "$SIM_UDID" log show --last 40s --style compact --info \
+                --predicate 'process == "Cigrate" OR eventMessage CONTAINS "com.notacig.app"' \
+                > "$RUNNER_TEMP/shots/$name.log" 2>/dev/null < /dev/null || true
+              if [ "$late" -gt 12 ] && [ ! -e "$RUNNER_TEMP/sampled" ]; then
+                touch "$RUNNER_TEMP/sampled"
+                sudo sample "${opened##*: }" 1 -mayDie -file "$RUNNER_TEMP/shots/$name.txt" < /dev/null > /dev/null 2>&1 || true
+              fi
             fi
             frame=1
-            while [ "$frame" -le "$FRAMES" ]; do
+            while [ "$frame" -le "$many" ]; do
               sleep 1
               xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name-$frame.png" < /dev/null
               frame=$((frame + 1))

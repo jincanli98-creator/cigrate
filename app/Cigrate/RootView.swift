@@ -40,7 +40,22 @@ struct RootView: View {
         // 设置里换了语言：整个界面重建一遍，tr() 重新查
         .id(language)
         .environment(\.locale, AppLanguage.locale)
+        #if DEBUG
+        .task { await tour() }
+        #endif
     }
+
+    #if DEBUG
+    /// 云端截图：「-tour YES」自己在三页之间来回切，隔三秒换一页，看真的切过去的时候每一页出不出得来
+    /// （-previewScreen 是跳过淡入直接摆好的，走不到这条路）。配「-welcomed YES」用，不然开头那一页盖在上面。
+    private func tour() async {
+        guard UserDefaults.standard.bool(forKey: "tour") else { return }
+        for next in [RootTab.stats, .settings, .ritual, .settings, .stats, .ritual] {
+            try? await Task.sleep(for: .seconds(3))
+            tab = next
+        }
+    }
+    #endif
 
     private static var initialTab: RootTab {
         switch PreviewScreen.requested {
