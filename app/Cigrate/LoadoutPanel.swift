@@ -1239,9 +1239,9 @@ private struct CaptionButtonStyle: ButtonStyle {
 }
 
 /// 上半截那个大名字用什么字。中文是宋体：iPhone 没有自带的，gen_title_font.py 从思源宋体里抠了名字用得着的那几十个字。
-/// 英文、自己起的名字（什么字都可能有）还用系统的衬线字。
+/// 英文、自己起的名字（什么字都可能有）还用系统的衬线字。购买那一层的「全套」两个字也用它（FullSetView）。
 @MainActor
-private enum TitleFont {
+enum TitleFont {
     private static let face: CTFontDescriptor? = {
         guard let data = NSDataAsset(name: "TitleFont")?.data else { return nil }
         return CTFontManagerCreateFontDescriptorFromData(data as CFData)

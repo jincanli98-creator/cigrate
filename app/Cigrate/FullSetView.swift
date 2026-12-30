@@ -31,8 +31,9 @@ struct FullSetOffer<Strip: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // 跟「换一款」上那个大名字一个字体（中文是宋体）：从「龙鳞」换到这一层，字不跟着变
             Text(tr("全套"))
-                .font(Theme.serif(34, .semibold))
+                .font(TitleFont.font(for: tr("全套"), size: 34))
                 .tracking(Ink.tracking(34, 0.1))
                 .foregroundStyle(PageLook.ink)
                 .accessibilityAddTraits(.isHeader)
