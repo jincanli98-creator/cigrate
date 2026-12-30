@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>「换一款」的下一版</title>
+<!--
+  2026-12-30：用户在真机上试了 0.2 (22)，说「选烟和在哪抽，这个 UI 做的很难看」，发来一张别的打火机 App 的图（两列大图、黑底、没几个字）。
+  早先他还说过这一页「完全就是一个文字堆叠一样」。这一张是照着改的效果图，图都是小样里真画出来的，不是示意：
+    · 上半截还是真的画面，挑什么举什么；名字一个大字写在画面上，别的说明都不要了。每一排头一格是「自己做」。
+    · 三页，切换的挪到最底下，跟系统底栏一个样子；「火苗」并进「打火机」，一排六种颜色、三种大小，不写字。
+    · 烟：八种一根一根立着，粗细长短一眼看得出；选中的那根提起来一点，脚下一片金光。
+    · 打火机：一格一个大图，选中的一圈金边。
+    · 在哪抽：十张真的窗外，点哪张上面就变成哪儿；高铁、飞机的几个位子直接是几张图。
+  还只是效果图：用户点头以前不要照着改 Swift。打开：index.html?p=cig（lighter、place）。
+-->
+<style>
+  :root {
+    --ink: #F6F0E5; --dim: rgba(246,240,229,.64); --faint: rgba(246,240,229,.36); --gold: #F3BC6B; --glow: #FFDDA6;
+    --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STZhongsong", "SimSun", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05060C; }
+  i { font-style: normal; }
+  body { width: 390px; height: 844px; overflow: hidden; position: relative; color: var(--ink); font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+
+  .status { position: absolute; z-index: 9; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between; font: 600 16px "Segoe UI", sans-serif; }
+
+  /* 上半截：真的画面 */
+  .stage { position: absolute; inset: 0 0 auto 0; height: 844px; overflow: hidden; }
+  .stage .bg { position: absolute; left: 0; top: 0; width: 390px; -webkit-mask-image: linear-gradient(180deg, #000 380px, transparent 462px); }
+  .stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,9,18,.42) 0, rgba(6,9,18,0) 12%, rgba(6,9,18,0) 34%, rgba(7,11,22,.62) 45%, rgba(8,12,25,.95) 53%, #080C19 60%); }
+  .held { position: absolute; z-index: 1; left: 92px; top: 62px; width: 213px; filter: drop-shadow(0 12px 26px rgba(0,0,0,.45)); }
+
+  .name { position: absolute; z-index: 3; left: 22px; right: 18px; top: 318px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .name b { font: 600 32px/1.1 var(--serif); letter-spacing: .06em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .name small { display: block; margin-top: 7px; font-size: 13px; letter-spacing: .04em; color: rgba(246,240,229,.74); text-shadow: 0 1px 10px rgba(0,0,0,.7); }
+
+  /* 最底下：跟系统的底栏一个样子 */
+  .foot { position: absolute; z-index: 8; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; gap: 10px; }
+  .foot::before { content: ""; position: absolute; left: 0; right: 0; bottom: -26px; height: 132px; background: linear-gradient(180deg, rgba(8,12,25,0), rgba(8,12,25,.86) 52%, #080C19); }
+  .bar { position: relative; height: 58px; padding: 5px; display: flex; border-radius: 29px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(180deg, rgba(74,82,118,.52), rgba(24,28,46,.70));
+         backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.45); }
+  .bar a { width: 80px; border-radius: 24px; display: grid; place-items: center; font-size: 15px; letter-spacing: .08em; color: rgba(246,240,229,.7); }
+  .bar a.on { color: var(--glow); background: rgba(255,255,255,.12); font-weight: 600; }
+  .ok { position: relative; width: 58px; height: 58px; border-radius: 29px; display: grid; place-items: center; background: linear-gradient(180deg, #FFD08A, #E9A24B); box-shadow: 0 10px 28px rgba(233,162,75,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+  .ok svg { width: 24px; height: 24px; stroke: #22150A; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .page { display: none; position: absolute; z-index: 4; left: 0; right: 0; top: 398px; bottom: 0; }
+
+  /* 烟：一根一根立着 */
+  .shelf { position: absolute; left: 14px; right: 14px; top: 2px; height: 256px; display: flex; align-items: flex-end; }
+  .shelf i { position: relative; flex: 1; height: 100%; }
+  .shelf img { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: 38px; }
+  .shelf .mirror { bottom: auto; top: calc(100% - 13px); transform: translateX(-50%) scaleY(-1); opacity: .17; -webkit-mask-image: linear-gradient(to top, #000, transparent 12%); }
+  .shelf .on img { bottom: 32px; filter: drop-shadow(0 0 12px rgba(255,196,112,.55)); }
+  .shelf .on .mirror { display: none; }
+  .shelf .on::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 74px; height: 20px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,210,140,.95), rgba(243,170,90,.38) 45%, rgba(243,170,90,0)); }
+  .shelf .make::before { content: ""; position: absolute; left: 50%; bottom: 14px; width: 21px; height: 214px; transform: translateX(-50%); border-radius: 5px; border: 1.3px dashed rgba(243,188,107,.62); background: linear-gradient(180deg, transparent 148px, rgba(243,188,107,.5) 148px, rgba(243,188,107,.5) 149px, transparent 149px); }
+  .shelf .make::after { content: "+"; position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; font: 300 25px/1 var(--sans); color: var(--glow); }
+  .floor { position: absolute; left: 0; right: 0; top: 244px; height: 1px; background: linear-gradient(90deg, rgba(255,221,166,0), rgba(255,221,166,.34) 20%, rgba(255,221,166,.34) 80%, rgba(255,221,166,0)); }
+
+  .smoke { position: absolute; left: 14px; right: 18px; top: 292px; display: flex; align-items: center; justify-content: space-between; }
+  .puffs { display: flex; gap: 1px; }
+  .puffs i { width: 41px; height: 50px; border-radius: 15px; display: grid; place-items: center; }
+  .puffs i.on { background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .puffs i { overflow: hidden; }
+  .puffs img { width: 41px; }
+  .bead { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px 0 11px; border-radius: 23px; font-size: 14px; letter-spacing: .06em; background: rgba(110,206,176,.13); box-shadow: inset 0 0 0 1.5px rgba(126,224,192,.55); }
+  .bead::before { content: ""; width: 20px; height: 20px; border-radius: 10px; background: radial-gradient(circle at 35% 30%, #E9FFF7, #7FE3C4 38%, #2F9C7E 78%, #1B6B56); box-shadow: 0 0 12px rgba(110,220,184,.6); }
+
+  /* 打火机 */
+  .fire { position: absolute; left: 14px; right: 16px; top: 2px; display: flex; align-items: center; justify-content: space-between; }
+  .fire div { display: flex; align-items: flex-end; }
+  .fire i { width: 38px; height: 50px; border-radius: 15px; display: grid; place-items: center; }
+  .fire i.on { background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .fire img { display: block; }
+  .fire .size i { width: 31px; align-items: end; padding-bottom: 2px; }
+  .fire .cut { width: 1px; height: 26px; background: rgba(255,255,255,.14); align-self: center; }
+  .grid { position: absolute; left: 14px; right: 14px; top: 62px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+  .grid i { position: relative; height: 162px; border-radius: 20px; display: grid; place-items: center; }
+  .grid img { width: 99px; filter: drop-shadow(0 10px 16px rgba(0,0,0,.5)); }
+  .grid .on { background: radial-gradient(120% 90% at 50% 60%, rgba(255,190,110,.24), rgba(255,190,110,.05) 70%); box-shadow: inset 0 0 0 1.6px var(--gold), 0 0 26px rgba(243,188,107,.16); }
+  .grid .make { flex-direction: column; }
+  .grid .make::before { content: ""; position: absolute; left: 50%; top: 14px; width: 92px; height: 134px; transform: translateX(-50%); border-radius: 13px 13px 11px 11px; border: 1.4px dashed rgba(243,188,107,.62); background: linear-gradient(180deg, transparent 47px, rgba(243,188,107,.5) 47px, rgba(243,188,107,.5) 48px, transparent 48px); }
+  .grid .make span { position: relative; text-align: center; font-size: 13px; letter-spacing: .08em; color: var(--glow); padding-top: 34px; }
+  .grid .make span::before { content: "+"; display: block; font: 300 30px/1 var(--sans); margin-bottom: 4px; }
+
+  /* 在哪抽 */
+  .walls { position: absolute; left: 14px; right: 14px; top: 0; display: grid; gap: 8px; }
+  .walls div { display: grid; gap: 8px; }
+  .walls .four { grid-template-columns: repeat(4, 1fr); } .walls .four i { height: 116px; }
+  .walls .three { grid-template-columns: repeat(3, 1fr); } .walls .three i { height: 103px; }
+  .walls i { position: relative; border-radius: 17px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .walls img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .walls i::after { content: ""; position: absolute; inset: 0; border-radius: 17px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(5,8,16,0) 52%, rgba(5,8,16,.74)); }
+  .walls i.on::after { box-shadow: inset 0 0 0 2.4px var(--gold); }
+  .walls span { position: absolute; z-index: 1; left: 10px; bottom: 7px; font-size: 13px; font-weight: 500; letter-spacing: .05em; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .walls .on span { color: var(--glow); }
+
+  [data-p=place] .foot::before { height: 100px; }
+  [data-p=cig] .cig, [data-p=lighter] .lighter, [data-p=place] .place { display: block; }
+  [data-p=cig] .a1, [data-p=lighter] .a2, [data-p=place] .a3 { color: var(--glow); background: rgba(255,255,255,.12); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="status"><span>22:47</span><span>100%</span></div>
+  <div class="stage" id="stage"></div>
+  <div class="name"><div><b id="n"></b><small id="s"></small></div></div>
+
+  <div class="page cig">
+    <div class="shelf" id="shelf"></div><div class="floor"></div>
+    <div class="smoke"><div class="puffs" id="puffs"></div><div class="bead">爆珠</div></div>
+  </div>
+  <div class="page lighter">
+    <div class="fire"><div id="tints"></div><div class="cut"></div><div class="size" id="sizes"></div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="page place"><div class="walls" id="walls"></div></div>
+
+  <div class="foot"><div class="bar"><a class="a1">烟</a><a class="a2">打火机</a><a class="a3">在哪抽</a></div><div class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.6L19 7.6"/></svg></div></div>
+
+<script>
+  const q = new URLSearchParams(location.search), p = q.get('p') || 'cig', $ = (id) => document.getElementById(id);
+  document.body.dataset.p = p;
+  const stage = { cig: '<img class="bg" src="img/stage-soft.webp"><img class="held" src="img/held.webp">', lighter: '<img class="bg" src="img/stage-lighter.webp">', place: '<img class="bg" src="img/stage-place.webp">' };
+  const says = { cig: ['黑纸', '黑纸黑滤嘴，一道金线'], lighter: ['龙鳞', '点一下合上，手指拨着转'], place: ['雨夜', '同一扇窗，下着大雨'] };
+  $('stage').innerHTML = stage[p]; $('n').textContent = says[p][0]; $('s').textContent = says[p][1];
+
+  $('shelf').innerHTML = '<i class="make"></i>' + ['regular', 'slim', 'superslim', 'wide', 'black', 'rolled', 'cigarillo', 'cigar'].map((n) => `<i class="${n === 'black' ? 'on' : ''}"><img src="img/cg-${n}.webp"><img class="mirror" src="img/cg-${n}.webp"></i>`).join('');
+  // 烟雾：一小团，六种颜色
+  $('puffs').innerHTML = ['natural', 'ice', 'violet', 'rose', 'gold', 'rainbow'].map((n, i) => `<i class="${i === 0 ? 'on' : ''}"><img src="img/sm-${n}.webp"></i>`).join('');
+
+  // 火：形状是真打着了截下来的，颜色照每一种重新上
+  const flame = (n, h) => `<img src="img/fl-${n}.webp" style="height:${h}px">`;
+  $('tints').innerHTML = ['natural', 'ice', 'emerald', 'violet', 'crimson', 'rainbow'].map((n, i) => `<i class="${i === 0 ? 'on' : ''}">${flame(n, 45)}</i>`).join('');
+  $('sizes').innerHTML = [25, 35, 47].map((h, i) => `<i class="${i === 1 ? 'on' : ''}">${flame('natural', h)}</i>`).join('');
+  $('grid').innerHTML = `<i class="make"><span>自己做</span></i>` + ['dragon', 'spectrum', 'moss', 'resin', 'steel', 'lava', 'brass', 'dew', 'mended', 'waves', 'folded'].map((n) => `<i class="${n === 'dragon' ? 'on' : ''}"><img src="img/lt-${n}.webp"></i>`).join('');
+
+  const W = (n, t, on) => `<i class="${on ? 'on' : ''}"><img src="img/pl-${n}.webp"><span>${t}</span></i>`;
+  $('walls').innerHTML = `<div class="four">${W('window', '窗边')}${W('rain', '雨夜', 1)}${W('sea', '海边')}${W('dark', '暗处')}</div><div class="three">${W('train', '高铁')}${W('train-front', '司机位')}${W('train-back', '车尾')}</div><div class="three">${W('plane', '飞机')}${W('plane-front', '驾驶舱')}${W('plane-below', '往下看')}</div>`;
+</script>
+</body>
+</html>
