@@ -42,7 +42,8 @@ enum Move: Sendable {
 struct Shot: Sendable {
     var name: String
     var scenery = Scenery.at(.rooftop)
-    var kit = Kit()
+    /// 没另说的，跟第一次打开 App 看见的一样：普通的烟、雾面钢。
+    var kit = Kit.of(.regular, .chrome)
     /// 含着等人吹。
     var listens = false
     var moves: [Move]
@@ -171,7 +172,7 @@ extension Scenery {
 extension Kit {
     /// 有爆珠的那一根。
     static var withCapsule: Kit {
-        var kit = Kit()
+        var kit = Kit.of(.regular, .chrome)
         kit.cigarette.hasCapsule = true
         return kit
     }
