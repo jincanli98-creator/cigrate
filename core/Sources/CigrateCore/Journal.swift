@@ -228,11 +228,14 @@ extension Journal {
     }
 
     /// 这七天（今天和前六天）比再往前的七天少抽了几根真烟；多了是负的。
+    /// 今天还没过完，所以再往前那七天的最后一天（上星期的今天）也只算到现在这个钟点：
+    /// 整天去比的话，抽得跟以前一样多的人每天一早都显得「少了」一天的量。
     /// 再往前的七天还没全在记（开始用不到十四天）是 nil：拿没记的日子去比，比出来的不算数。
     func weekChange(now: Date, calendar: Calendar = .current) -> Int? {
         let days = recentDays(14, now: now, calendar: calendar)
-        guard days.count == 14, days[0].isTracked else { return nil }
-        let before = days[..<7].reduce(0) { $0 + $1.realSmokes }
+        guard days.count == 14, days[0].isTracked,
+              let cut = calendar.date(byAdding: .day, value: -7, to: now) else { return nil }
+        let before = realSmokes.filter { $0.date >= days[0].date && $0.date <= cut }.count
         let lately = days[7...].reduce(0) { $0 + $1.realSmokes }
         return before - lately
     }

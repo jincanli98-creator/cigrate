@@ -2675,23 +2675,6 @@
         }
       }
     },
-    "少抽的烟，照一包的价钱算" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Those cigarettes, at your pack price"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "少抽的烟，照一包的价钱算"
-          }
-        }
-      }
-    },
     "少花的钱" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4822,6 +4805,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "烫金，会反光"
+          }
+        }
+      }
+    },
+    "照一包的价钱算" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At your pack price"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照一包的价钱算"
           }
         }
       }

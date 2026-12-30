@@ -55,8 +55,8 @@ struct StatsView: View {
         HStack(alignment: .top, spacing: PageLook.gap) {
             SumTile(title: tr("少抽的烟"), value: String(Int(journal.cigarettesAvoided(now: now))),
                     note: tr("照以前一天 %@ 根算", String(journal.profile.perDay)))
-            SumTile(title: tr("少花的钱"), value: Money.text(journal.moneySaved(now: now), currency),
-                    note: tr("少抽的烟，照一包的价钱算"))
+            SumTile(title: tr("少花的钱"), value: StatsView.money(journal.moneySaved(now: now), currency),
+                    note: tr("照一包的价钱算"))
         }
         .fixedSize(horizontal: false, vertical: true)
         MonthTile(journal: journal, now: now, currency: currency)
@@ -70,6 +70,16 @@ struct StatsView: View {
         }
         Shelves(journal: journal, open: $shelf)
         RecoveryTile(elapsed: journal.sinceLastSmoke(now: now))
+    }
+
+    /// 半块里的钱数：过了一百就不带小数（地方小，零头也不要紧）。
+    fileprivate nonisolated static func money(_ amount: Double, _ currency: String) -> String {
+        Money.text(amount, currency, isWhole: amount >= 100)
+    }
+
+    /// 云端截图时「这七天」和月历里先点好一天（四天前），看底下那一行：「-previewScreen stats -statsPick YES」。
+    fileprivate nonisolated static var previewPick: Bool {
+        PreviewScreen.requested == .stats && UserDefaults.standard.bool(forKey: "statsPick")
     }
 
     /// 云端截图时这一页一打开停在哪：平时是 nil（从顶上开始）。
@@ -641,7 +651,7 @@ private struct WeekTile: View {
     /// 比再往前的七天少了几根（多了是负的）；没得比是 nil。
     let change: Int?
     /// 点了哪一天（days 的下标）。
-    @State private var picked: Int?
+    @State private var picked: Int? = StatsView.previewPick ? 2 : nil
 
     private static let real = Color(hex: 0xD6684A).opacity(0.62)
     private static let blank = Color(hex: 0xFFD58E)
@@ -838,7 +848,8 @@ private struct MonthTile: View {
     /// 往前翻了几个月。
     @State private var back = 0
     /// 点了哪一天（那天的零点）。
-    @State private var picked: Date?
+    @State private var picked: Date? = StatsView.previewPick
+        ? Calendar.current.date(byAdding: .day, value: -4, to: Calendar.current.startOfDay(for: .now)) : nil
 
     var body: some View {
         let calendar = Calendar.current
@@ -997,7 +1008,7 @@ private struct MonthTile: View {
         let blank = days.reduce(0) { $0 + $1.resisted }
         let items: [(String, String)] = [
             (tr("抽的真烟"), String(real)),
-            (tr("花在烟上的钱"), Money.text(Double(real) * journal.profile.pricePerCigarette, currency)),
+            (tr("花在烟上的钱"), StatsView.money(Double(real) * journal.profile.pricePerCigarette, currency)),
             (tr("点的空烟"), String(blank)),
         ]
         return HStack(alignment: .top, spacing: 10) {

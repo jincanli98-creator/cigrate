@@ -353,6 +353,21 @@ struct JournalTests {
         #expect(journal.weekChange(now: date(12, 21), calendar: calendar) == 21 - 30)
     }
 
+    @Test func theWeekBeforeStopsAtTheSameHour() {
+        // 每天 9 点、15 点、21 点各一根，一直没变。14 日下午四点看：今天才抽了两根，
+        // 上星期的今天也只算到下午四点，所以是「一样多」，不是「少了一根」
+        var journal = Journal(startDate: date(12, 1, 8))
+        for day in 1...14 {
+            for hour in [9, 15, 21] where day < 14 || hour <= 15 {
+                journal.realSmokes.append(RealSmoke(date: date(12, day, hour)))
+            }
+        }
+        #expect(journal.weekChange(now: date(12, 14, 16), calendar: calendar) == 0)
+        // 夜里十点看，两边都是整天
+        journal.realSmokes.append(RealSmoke(date: date(12, 14, 21)))
+        #expect(journal.weekChange(now: date(12, 14, 22), calendar: calendar) == 0)
+    }
+
     @Test func aMonthLaysOutDayByDay() {
         var journal = Journal(startDate: date(12, 13, 8))
         journal.realSmokes = [RealSmoke(date: date(12, 13, 9)), RealSmoke(date: date(12, 13, 23)),
