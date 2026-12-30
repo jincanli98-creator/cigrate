@@ -139,9 +139,7 @@ struct WindowNote: View {
                     .foregroundStyle(Theme.amber)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .card()
+        .pageCard(padding: 18)
     }
 
     private var oddity: Oddity? {

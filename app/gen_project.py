@@ -23,7 +23,7 @@ APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift
              "CloseModel.swift", "CloseView.swift", "CloseGPU.swift", "CloseArt.swift", "CloseRenderer.swift",
              "CloseShaders.swift", "CloseShaders.metal",
              "CityPicture.swift", "SkylineView.swift", "SmokeNoteView.swift", "WidgetFace.swift", "WidgetGallery.swift",
-             "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
+             "PageStyle.swift", "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
 # 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
 WIDGET_FILES = ["CigrateWidget.swift"]
