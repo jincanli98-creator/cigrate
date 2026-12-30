@@ -68,7 +68,7 @@ struct Shot: Sendable {
     static var all: [Shot] {
         var all = [
             Shot(name: "town", moves: lightUp + finish),
-            Shot(name: "by-hand", moves: byHand),
+            Shot(name: "by-hand", kit: .withCapsule, moves: byHand),
             Shot(name: "town-rain", scenery: .at(.rooftop, days: 1, raining: true), moves: look),
             Shot(name: "town-snow", scenery: .at(.rooftop, christmas: true, festive: [0, 3, 5]), moves: look),
             Shot(name: "town-22", scenery: .at(.rooftop, days: 22), moves: look),
@@ -158,6 +158,13 @@ extension Scenery {
 }
 
 extension Kit {
+    /// 有爆珠的那一根。
+    static var withCapsule: Kit {
+        var kit = Kit()
+        kit.cigarette.hasCapsule = true
+        return kit
+    }
+
     static func of(_ cigarette: CigaretteKind, _ lighter: LighterSkin, tint: FlameTint = .natural,
                    smoke: SmokeTint = .natural) -> Kit {
         Kit(cigarette: cigarette.shape, lighter: lighter.shape, flameTint: tint, smokeTint: smoke)

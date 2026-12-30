@@ -1616,7 +1616,7 @@ struct CloseScene: Sendable {
         // 点着以后再停一秒；没点着的时候一直歇在右下角，举着东西看的时候先收下去
         var isUp = isLit ? time < litTime + 1.1 || strangeAt != nil : false
         if isOffering {
-            isUp = show > 0.55 && !isSpent && stand == nil && raised.y <= 0
+            isUp = show > 0.2 && !isSpent && stand == nil && raised.y <= 0
             if lifted <= 0, raised.y <= 0, flameTo <= 0 {
                 // 收到底下去了：再上来的是一根新的火柴
                 isSpent = false

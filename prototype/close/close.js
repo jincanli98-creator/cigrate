@@ -227,7 +227,7 @@
     }
     if (S.mode === 'light' && S.lit) { if (T > S.doneAt + .7) S.flameTo = 0; if (T > S.doneAt + .95) lidDown(); if (!S.press && T > S.doneAt + .9) { S.mode = 'smoke'; S.t = 0; breathe(); } }
     else if (S.lit) { S.flameTo = 0; if (S.lidTo && T > S.doneAt + .95) lidDown(); }
-    const lighterUp = (here() && S.show > .55 && !S.spent || S.lit && T < S.doneAt + 1.1) && S.mode !== 'door' && !(S.lit && T > S.doneAt + 1.1) ? 1 : 0;
+    const lighterUp = (here() && S.show > .2 && !S.spent || S.lit && T < S.doneAt + 1.1) && S.mode !== 'door' && !(S.lit && T > S.doneAt + 1.1) ? 1 : 0;
     if (S.spent && S.lt <= 0) { S.spent = false; S.age = 0; S.at = [...rest]; }   // 换一根新的火柴
     S.strip = go(S.strip, kind === 'match' && !S.flameTo && !S.spent && (h || S.auto > .05) ? 1 : 0, S.flameTo ? 9 : 14); if (S.strip < .002) S.strip = 0;
     S.box = go(S.box, kind === 'match' && !S.flameTo && here() && !S.lit ? 1 : 0, 4); S.up = go(S.up, S.mode === 'wait' || S.mode === 'door' ? RAISE : S.lit ? 0 : RAISE * .3, S.lit ? 1.5 : 3.2);

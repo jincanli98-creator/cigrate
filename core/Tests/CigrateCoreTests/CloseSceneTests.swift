@@ -477,7 +477,7 @@ struct CloseSceneTests {
         #expect(!run(&scene, CloseScene.forgotten - 2).contains(.exhale))
         #expect(run(&scene, 4).contains(.exhale))
         #expect(!scene.isHolding)
-        run(&scene, 45)
+        run(&scene, 70)
         #expect(scene.phase == .ending)
     }
 
