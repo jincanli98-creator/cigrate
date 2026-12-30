@@ -1011,7 +1011,7 @@ struct CloseSceneTests {
     @Test func theStrangeFlameChangesColourAndBack() {
         var scene = ready()
         scene.oddityCue = OddityCue(kind: .strangeFlame, after: 4)
-        let usual = Kit().flameTint.fire(.soft, time: 0)
+        let usual = Kit().flameTint.fire(at: 0)
         tapLid(&scene)
         strike(&scene)
         run(&scene, 1.3)
