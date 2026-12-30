@@ -17,13 +17,13 @@ DEPLOYMENT_TARGET = "17.0"
 LANGUAGES = ["en", "zh-Hans"]
 
 APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift", "Theme.swift", "Haptics.swift", "Sounds.swift",
-             "Flashlight.swift", "Motion.swift", "Store.swift", "Photos.swift", "Money.swift",
+             "Flashlight.swift", "Motion.swift", "Store.swift", "Shop.swift", "Photos.swift", "Money.swift",
              "RootView.swift", "WelcomeView.swift", "RitualView.swift", "Guide.swift", "StageStyle.swift", "StageControls.swift",
              "TripSheet.swift", "LoadoutPanel.swift", "OwnEditor.swift", "Thumbs.swift",
              "CloseModel.swift", "CloseView.swift", "CloseGPU.swift", "CloseArt.swift", "CloseRenderer.swift",
              "CloseShaders.swift", "CloseShaders.metal",
              "CityPicture.swift", "SkylineView.swift", "SmokeNoteView.swift", "WidgetFace.swift", "WidgetGallery.swift",
-             "PageStyle.swift", "StatsView.swift", "SettingsView.swift", "PrivacyView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
+             "PageStyle.swift", "StatsView.swift", "SettingsView.swift", "FullSetView.swift", "PrivacyView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
 # 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
 WIDGET_FILES = ["CigrateWidget.swift"]
@@ -35,7 +35,7 @@ CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift",
               "MouthSmoke.swift", "WetGlass.swift", "Storm.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
               "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "SoundSynth.swift",
               "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
-              "Backup.swift", "WidgetDigest.swift"]
+              "Backup.swift", "WidgetDigest.swift", "FullSet.swift"]
 # 窗外那座城的几张底图（怎么来的见 prototype/close/city.html）：记录页和小组件上都有它。App 里一份大的（app/），
 # 小组件自己一份小的（app/CigrateWidget/，gen_widget_city.py 缩出来的）：小组件只给 30 MB 内存。
 CITY = "City.xcassets"

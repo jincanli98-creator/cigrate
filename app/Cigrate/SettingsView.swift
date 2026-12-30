@@ -17,6 +17,7 @@ struct SettingsView: View {
     }
 
     @Environment(Store.self) private var store
+    @Environment(Shop.self) private var shop
     @AppStorage(AppSettings.language) private var language = ""
     @AppStorage(AppSettings.currency) private var currency = ""
     @AppStorage(AppSettings.soften) private var softensWindow = false
@@ -41,6 +42,8 @@ struct SettingsView: View {
     @State private var isConfirmingRestore = false
     /// 选的文件读不出来。
     @State private var backupFailed = false
+    /// 点了「恢复购买」以后那一组底下说的话（没找到买过的）；nil 是平常那一句。
+    @State private var restoreWord: String?
     /// 往上滚了没有：滚了，状态栏那一截盖上。
     @State private var isScrolled = false
     /// 正在哪一处打字。
@@ -67,6 +70,7 @@ struct SettingsView: View {
                             oddities
                             tongue
                             widget
+                            fullSet
                             backups
                             if isTestBuild {
                                 testing
@@ -305,9 +309,46 @@ struct SettingsView: View {
         }
     }
 
+    /// 全套：买没买。没买的点进去看两种买法，买了的写着是哪一种；恢复购买也在这儿（换了手机、重装以后找回来）。
+    private var fullSet: some View {
+        SettingsGroup(note: restoreWord ?? tr("没买的款式，照样能在「换一款」里拿起来看、打着火。记录、小组件、备份一直免费。")) {
+            NavigationLink {
+                FullSetPage()
+            } label: {
+                LinkLabel(icon: "sparkles", title: tr("全套"), value: fullSetValue)
+            }
+            .buttonStyle(.plain)
+            if shop.holding == .none {
+                PageRule()
+                TapRow(icon: "arrow.clockwise", title: tr("恢复购买"), isAction: true) {
+                    restoreWord = nil
+                    Task {
+                        if !(await shop.restore()) {
+                            restoreWord = tr("没找到买过的记录。")
+                        }
+                    }
+                }
+                .disabled(shop.isBusy)
+            }
+        }
+    }
+
+    /// 「全套」那一行右边写的：是哪一种，没买的是「看看」。
+    private var fullSetValue: String {
+        switch shop.holding {
+        case .year: tr("一年")
+        case .forever: tr("永久")
+        case .none: shop.hasFullSet ? tr("测试版") : tr("看看")
+        }
+    }
+
     /// 只有测试版有的那一组。
     private var testing: some View {
         SettingsGroup(title: tr("测试版")) {
+            // 商店里的商品还没建好的时候，测试的人靠它用得上要钱的款式
+            SwitchRow(icon: "key", title: tr("当作买了全套"),
+                      isOn: Binding(get: { shop.pretends }, set: { shop.pretend($0) }))
+            PageRule()
             NavigationLink {
                 OddityPickerView()
             } label: {

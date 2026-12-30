@@ -58,6 +58,11 @@ enum AppSettings {
     static let haptics = "haptics"
     /// 点着火的那一下闪不闪背面的闪光灯（Bool）。没设过算开着。
     static let flashlight = "flashlight"
+    /// 上次问苹果的时候手上有没有全套（Shop：「year」「forever」，没有就没有这个键）。下次一打开先照它摆着。
+    /// 云端截图时也可以当启动参数传（「-fullSet year」）。
+    static let fullSet = "fullSet"
+    /// 只有测试版认：当作买了全套（Bool，设置 → 测试版里的开关）。
+    static let pretendFullSet = "pretendFullSet"
 }
 
 extension AppSettings {
@@ -130,6 +135,8 @@ enum PreviewScreen: String {
     case oddityPicker
     /// 「设置」里只有测试版有的那一页「读数」（模拟器里没有传感器，照样摆几个示例的数）。
     case readings
+    /// 「设置」里点进去的「全套」那一页：两种买法。「-fullSetPlan year」是选着一年的；「-fullSet year」（forever）是已经买了的样子。
+    case fullSet
 
     static let requested: PreviewScreen? = {
         #if DEBUG
