@@ -125,12 +125,12 @@ struct RitualView: View {
         ZStack(alignment: .top) {
             if let words = words(model.line) {
                 VStack(spacing: 8) {
-                    Text(words.title)
+                    OneLine(text: words.title)
                         .font(Theme.serif(19, .regular))
                         .tracking(Ink.tracking(19, 0.16))
                         .foregroundStyle(Ink.line.opacity(0.88))
                     if let small = words.small {
-                        Text(small)
+                        OneLine(text: small)
                             .font(Theme.serif(15, .regular))
                             .tracking(Ink.tracking(15, 0.12))
                             .foregroundStyle(Ink.line.opacity(0.8))
@@ -155,6 +155,34 @@ struct RitualView: View {
     private struct Words {
         var title: String
         var small: String?
+    }
+
+    /// 一句话：放得下就一行；放不下的在句子当中断开，不然末尾常常剩一个字孤零零掉到第二行。
+    private struct OneLine: View {
+        let text: String
+
+        var body: some View {
+            ViewThatFits(in: .horizontal) {
+                Text(text).lineLimit(1)
+                Text(OneLine.broken(text))
+            }
+        }
+
+        /// 从哪断：先找分号、句号、冒号、破折号，再找逗号、顿号，都没有的找空格（英文）；同一种有几处的，挑离当中最近的。
+        private static func broken(_ text: String) -> String {
+            let all = Array(text), middle: Double = Double(all.count) / 2
+            for marks in ["；。：—", "，、", " "] { // 原样显示
+                let cuts = all.indices.dropLast().filter { marks.contains(all[$0]) && !marks.contains(all[$0 + 1]) }
+                let best = cuts.min { one, other in
+                    abs(Double(one + 1) - middle) < abs(Double(other + 1) - middle)
+                }
+                if let best {
+                    let head = String(all[...best]), tail = String(all[(best + 1)...])
+                    return head.trimmingCharacters(in: .whitespaces) + "\n" + tail.trimmingCharacters(in: .whitespaces)
+                }
+            }
+            return text
+        }
     }
 
     private func words(_ line: CloseModel.Line) -> Words? {
