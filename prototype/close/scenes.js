@@ -196,14 +196,10 @@ window.makeScenes = (G, noi) => {
   }
   // ---------- 海边 ----------
   function drawSea(v, dst) {
-    const { T } = v, g = v.dim, s = v.sight, mo = [64, 196, 13], grey = v.sky.cloud * .6, w = wrap(T, 11) / 11, wash = w < .42 ? ss(0, .42, w) : 1 - ss(.42, 1, w);
+    const { T } = v, g = v.dim, s = v.sight, mo = [-78, 196, 13], grey = v.sky.cloud * .6, w = wrap(T, 11) / 11, wash = w < .42 ? ss(0, .42, w) : 1 - ss(.42, 1, w);
     G.pass('bgSea', dst, { noi, uC: v.coc, uT: T, uG: g, uWash: wash, uCloud: grey, uS: v.shift, uMo: mo }); v.pass = [0, 0, 0];
-    for (let i = 0; i < 300; i++) {   // 月亮底下的水面上，一颗一颗闪的光点
-      const q = hash(i * 1.3 + .7), y = 433 + 232 * hash(i * 2.1) ** 1.9, wd = 5 + (y - 430) * .20, a = hash(i * 3.7) + hash(i * 4.9) + hash(i * 6.1) - 1.5, k = Math.max(0, Math.sin(T * (.9 + 2.1 * q) + i * 2.4) * Math.sin(T * (1.7 + q) + i * 5.1)) ** 1.4;
-      L(mo[0] + a * wd * 1.25 + 3 * Math.sin(T * .7 + i), y, .8 + (y - 430) * .003, [1, .95, .84], 34 * k * g * (1 - .6 * grey) * (.5 + .5 * ss(660, 480, y)));
-    }
     const lh = wrap(T, 6.5) - 2, beam = Math.exp(-((lh / .11) ** 2)) + .5 * Math.exp(-(((lh - .55) / .10) ** 2)); L(-152, 425.5, 1.2, [1, .96, .84], (26 + 640 * beam) * g);   // 灯塔
-    L(-60 + 6 * Math.sin(T * .02), 428.5, 1, [1, .86, .60], 44 * g); L(-54 + 6 * Math.sin(T * .02), 427.6, .9, RED, 20 * g); L(128, 428.8, 1, WARM[2], 26 * g); L(136, 429, .9, [.5, 1, .7], 14 * g);
+    L(46 + 6 * Math.sin(T * .02), 428.5, 1, [1, .86, .60], 44 * g); L(52 + 6 * Math.sin(T * .02), 427.6, .9, RED, 20 * g); L(128, 428.8, 1, WARM[2], 26 * g); L(136, 429, .9, [.5, 1, .7], 14 * g);
     if (s && s.kind === 'boat') {   // 一条小渔船，挂着灯，慢慢开过去
       const x = -110 + 150 * hash(s.seed) + 60 * s.t / s.dur, y = 447 + 1.2 * Math.sin(T * 1.1), a = ss(0, 3, s.t) * ss(s.dur, s.dur - 3, s.t), hi = s.tap >= 0 && s.tap < 1.8 ? (Math.sin(s.tap * 12) > 0 ? 2.2 : .3) : 1, d = [.0030, .0036, .0055];
       I(x - 15, y, x + 14, y - .5, d, .96 * a, 2.6, 3.4); I(x + 12, y - 1, x + 21, y - 5, d, .96 * a, 3, 1); I(x - 7, y - 6, x - 1, y - 6, d, .96 * a, 3.4); I(x + 2, y, x + 2, y - 23, d, .9 * a, .6);
@@ -264,7 +260,7 @@ window.makeScenes = (G, noi) => {
     } else if (s.kind === 'cat') cat(v, s);
     else if (s.kind === 'sleigh') {
       // 四头鹿拉着一架雪橇，从月亮前面过去；身后一路碎光，没有月亮的地方也看得见
-      const m = plane ? [62, 215] : v.place === 'sea' ? [64, 196] : v.place === 'train' ? [40, 150] : [112, 96], span = plane ? 170 : W2 + 90, x = mix(-span, span + 40, u), at = (q) => m[1] - (plane ? 52 : 26) * (q - m[0]) / 195 + 3 * Math.sin((q - m[0]) * .034), c = [.0042, .0042, .0056], z = plane ? .72 : 1, ink = (ax, ay, bx, by, r0, r1 = r0, a = .97) => I(ax, ay, bx, by, c, a, r0 * z, r1 * z);
+      const m = plane ? [62, 215] : v.place === 'sea' ? [-78, 196] : v.place === 'train' ? [40, 150] : [112, 96], span = plane ? 170 : W2 + 90, x = mix(-span, span + 40, u), at = (q) => m[1] - (plane ? 52 : 26) * (q - m[0]) / 195 + 3 * Math.sin((q - m[0]) * .034), c = [.0042, .0042, .0056], z = plane ? .72 : 1, ink = (ax, ay, bx, by, r0, r1 = r0, a = .97) => I(ax, ay, bx, by, c, a, r0 * z, r1 * z);
       for (let i = 0; i < 4; i++) { const dx = x - i * 14 * z, y = at(dx), f = Math.sin(T * 9 + i * 1.7) * 2.6 * z; ink(dx - 4 * z, y, dx + 3 * z, y - .6 * z, 1.9, 1.6); ink(dx + 3 * z, y - 1 * z, dx + 6 * z, y - 4.6 * z, 1.1, .9); ink(dx + 6 * z, y - 5 * z, dx + 8.2 * z, y - 4.4 * z, 1.1, .7); ink(dx + 5.6 * z, y - 5.6 * z, dx + 4 * z, y - 10 * z, .5, .3); ink(dx + 5 * z, y - 7.6 * z, dx + 7 * z, y - 10 * z, .4, .25); ink(dx + 3 * z, y + 1 * z, dx + 5 * z + f, y + 6 * z, .7, .4); ink(dx - 3.6 * z, y + 1 * z, dx - 5 * z - f, y + 6 * z, .7, .4); }
       const bx = x - 66 * z, by = at(bx) + 1; ink(x - 46 * z, at(x - 46 * z) - 1, bx + 8 * z, by - 1, .35, .35, .8); ink(bx - 7 * z, by + 1, bx + 6 * z, by + 1, 3.0, 2.4); ink(bx - 8 * z, by - 1, bx - 9 * z, by - 8 * z, 1.6, 1.0); ink(bx - 8 * z, by + 6 * z, bx + 10 * z, by + 6 * z, .55, .5); ink(bx - 1 * z, by - 3 * z, bx - .5 * z, by - 7 * z, 2.6, 1.8); ink(bx - .5 * z, by - 9.5 * z, bx - 2 * z, by - 12.5 * z, 1.5, .6); ink(bx - 5 * z, by - 4 * z, bx - 5 * z, by - 6 * z, 3.2, 2.6);
       const burst = tap >= 0 ? Math.exp(-tap * 1.4) : 0; for (let i = 0; i < 40; i++) { const q = wrap(hash(i * 1.9) + T * .42, 1), sx = bx - 10 * z - q * 92 * z, k = (1 - q) ** 1.6 * (.4 + .6 * Math.abs(Math.sin(T * 7 + i * 4.1))); L(sx, at(sx) + (hash(i * 3.3) - .5) * 14 * q + 9 * q * q, .8, i % 3 ? [1, .78, .40] : [.9, .95, 1], (24 + 90 * burst) * k * g); } v.at = [x - 34 * z, at(x - 34 * z), 62];
