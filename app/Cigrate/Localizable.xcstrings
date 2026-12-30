@@ -239,6 +239,22 @@
         }
       }
     },
+    "Smokefree.gov：想抽的时候怎么办" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smokefree.gov: What To Do When You're Craving a Cigarette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smokefree.gov：想抽的时候怎么办"
+          }
+        }
+      }
+    },
     "「全套」是通过苹果的 App Store 买的。付款的信息在苹果那里，我们看不到；App 只从这台手机上知道你买没买。" : {
       "localizations" : {
         "en" : {
@@ -486,6 +502,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一群鸟飞过去"
+          }
+        }
+      }
+    },
+    "一阵烟瘾几分钟就过去" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A craving passes in minutes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一阵烟瘾几分钟就过去"
           }
         }
       }
@@ -879,6 +911,38 @@
         }
       }
     },
+    "世界卫生组织：戒烟对健康的好处" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World Health Organization: Health benefits of smoking cessation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界卫生组织：戒烟对健康的好处"
+          }
+        }
+      }
+    },
+    "两处都是英文的网页。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both links open the original pages."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两处都是英文的网页。"
+          }
+        }
+      }
+    },
     "中火" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1047,19 +1111,18 @@
         }
       }
     },
-    "从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。" : {
-      "extractionState" : "manual",
+    "从上一根真烟算起。这是一般的情况，不是医疗建议；身体上的事请问医生。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Counted from your last real cigarette. Source: World Health Organization. General information, not medical advice."
+            "value" : "Counted from your last real cigarette. General information, not medical advice; for anything about your health, ask a doctor."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。"
+            "value" : "从上一根真烟算起。这是一般的情况，不是医疗建议；身体上的事请问医生。"
           }
         }
       }
@@ -2172,6 +2235,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在哪抽"
+          }
+        }
+      }
+    },
+    "在浏览器里打开" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens in your browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在浏览器里打开"
           }
         }
       }
@@ -4370,6 +4449,22 @@
         }
       }
     },
+    "来源：世界卫生组织" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source: World Health Organization"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源：世界卫生组织"
+          }
+        }
+      }
+    },
     "松手时往上一划，烟吐得更远" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6027,6 +6122,22 @@
         }
       }
     },
+    "空燃不是医疗手段，也不替代医生。身体上的事、要不要用戒烟的药，请问医生。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotACig is not a medical treatment and doesn't replace a doctor. For anything about your health, or whether to use medication to quit, ask a doctor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空燃不是医疗手段，也不替代医生。身体上的事、要不要用戒烟的药，请问医生。"
+          }
+        }
+      }
+    },
     "空燃不鼓励吸烟，也不是医疗手段：它只陪你熬过想抽的那几分钟。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6156,6 +6267,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "窗边"
+          }
+        }
+      }
+    },
+    "窗边说的「一阵烟瘾通常几分钟就过去」，照的是美国国家癌症研究所的戒烟网站 Smokefree.gov 的说法：烟瘾来的时候可能很凶，但通常几分钟就淡下去。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“A craving usually passes in a few minutes” follows Smokefree.gov, the quit-smoking site of the U.S. National Cancer Institute: cravings might feel intense, but they usually fade in just a few minutes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗边说的「一阵烟瘾通常几分钟就过去」，照的是美国国家癌症研究所的戒烟网站 Smokefree.gov 的说法：烟瘾来的时候可能很凶，但通常几分钟就淡下去。"
           }
         }
       }
@@ -6442,6 +6569,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翠绿"
+          }
+        }
+      }
+    },
+    "联系我们" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact us"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系我们"
           }
         }
       }
@@ -6952,6 +7095,22 @@
         }
       }
     },
+    "记录页上「身体在恢复」的八个时间点，照的是世界卫生组织公布的说法。那是一般的情况，每个人不一样。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The eight points in time under “Your body is recovering” on the Progress page follow what the World Health Organization has published. They describe the general case; everyone is different."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录页上「身体在恢复」的八个时间点，照的是世界卫生组织公布的说法。那是一般的情况，每个人不一样。"
+          }
+        }
+      }
+    },
     "设置" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7218,6 +7377,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身体在恢复"
+          }
+        }
+      }
+    },
+    "身体在恢复的那八步" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The eight recovery steps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体在恢复的那八步"
           }
         }
       }
@@ -7526,6 +7701,22 @@
         }
       }
     },
+    "这些说法的来源" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些说法的来源"
+          }
+        }
+      }
+    },
     "这份备份是从 %@ 开始记的。现在的记录会被换掉。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7793,6 +7984,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "那时候还没开始记"
+          }
+        }
+      }
+    },
+    "邮箱复制好了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email address copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮箱复制好了"
           }
         }
       }

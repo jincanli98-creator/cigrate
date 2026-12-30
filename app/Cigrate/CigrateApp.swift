@@ -36,6 +36,10 @@ struct CigrateApp: App {
                     ReadingsView()
                 }
                 .environment(store)
+            } else if PreviewScreen.requested == .sources {
+                NavigationStack {
+                    SourcesView()
+                }
             } else if PreviewScreen.requested == .fullSet {
                 // 云端截图：设置里点进去的「全套」那一页
                 NavigationStack {

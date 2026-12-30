@@ -1540,8 +1540,22 @@ private struct RecoveryTile: View {
                 .padding(.top, 22)
                 .transition(.opacity)
             }
-            PageNote(tr("从上一根真烟算起。来源：世界卫生组织。这是一般的情况，不是医疗建议。"))
+            PageNote(tr("从上一根真烟算起。这是一般的情况，不是医疗建议；身体上的事请问医生。"))
                 .padding(.top, 14)
+            // 来源要点得开（审核 1.4.1）：只写一句「来源：某某」的，别的 App 被拒过
+            Link(destination: HealthSource.recovery.url) {
+                HStack(spacing: 4) {
+                    Text(tr("来源：世界卫生组织"))
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.caption)
+                .foregroundStyle(PageLook.gold)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .accessibilityHint(tr("在浏览器里打开"))
         }
         .pageCard()
     }

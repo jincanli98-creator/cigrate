@@ -80,10 +80,21 @@ var appVersion: String {
     return "\(short) (\(build))"
 }
 
+/// 怎么找到我们：设置最底下的「联系我们」。给所有人看的公开邮箱，不是私人的；空着的时候没有那一行。
+/// **交给苹果审核以前要填上**（审核 1.5 要求 App 里有联系开发者的地方），商店页的支持网址、隐私说明里也用同一个。
+enum Contact {
+    static let email = ""
+}
+
 enum BuildInfo {
-    /// 是不是测试版：调试编译的，或者 TestFlight 装的（StoreKit 的环境不是正式）。测试版才有「测试版」那一组。
+    /// 是不是测试版：调试编译的，或者 TestFlight 装的（StoreKit 的环境不是正式）。测试版才有「测试版」那一组，
+    /// 「当作买了全套」、没建商品的时候先演一遍（Shop）也只有测试版有。
+    /// 正式包（编译的时候带 STORE，app-testflight.yml 的「store」）里永远不是：苹果的审核员用的也是测试的环境，
+    /// 不这样他会看见「测试版」那一组，而苹果不收测试版（审核 2.2）。
     static func isTestBuild() async -> Bool {
-        #if DEBUG
+        #if STORE
+        return false
+        #elseif DEBUG
         return true
         #else
         guard let transaction = try? await AppTransaction.shared,
@@ -137,6 +148,8 @@ enum PreviewScreen: String {
     case readings
     /// 「设置」里点进去的「全套」那一页：两种买法。「-fullSetPlan year」是选着一年的；「-fullSet year」（forever）是已经买了的样子。
     case fullSet
+    /// 「设置」最底下点进去的「这些说法的来源」。
+    case sources
 
     static let requested: PreviewScreen? = {
         #if DEBUG

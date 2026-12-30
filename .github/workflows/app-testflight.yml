@@ -15,6 +15,11 @@ name: app-testflight
 
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: 正式包：去掉设置里「测试版」那一组（交给苹果审核的那一版勾上；平时试用的不勾）
+        type: boolean
+        default: false
 
 concurrency:
   group: testflight
@@ -45,9 +50,18 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet "pyjwt[crypto]"
           "$RUNNER_TEMP/venv/bin/python" .github/scripts/revoke_dev_certs.py "$RUNNER_TEMP/keys/AuthKey.p8"
 
+      # 正式包多带一个编译条件 STORE：BuildInfo.isTestBuild 永远是 false，「测试版」那一组、「当作买了全套」、
+      # 没建商品的时候先演一遍都没了。审核员用的也是测试的环境，不这样他会看见那一组（苹果不收测试版）
       - name: Archive (automatic signing with the API key)
+        env:
+          STORE: ${{ inputs.store }}
         run: |
           set -o pipefail
+          conditions=""
+          if [ "$STORE" = "true" ]; then
+            conditions="STORE"
+            echo "正式包：不带「测试版」那一组"
+          fi
           xcodebuild archive \
             -project app/Cigrate.xcodeproj \
             -scheme Cigrate \
@@ -59,6 +73,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$conditions" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" 2>&1 | tee archive.log
 
       - name: Export and upload to TestFlight

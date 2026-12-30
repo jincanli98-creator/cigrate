@@ -18,6 +18,7 @@ struct SettingsView: View {
 
     @Environment(Store.self) private var store
     @Environment(Shop.self) private var shop
+    @Environment(\.openURL) private var openURL
     @AppStorage(AppSettings.language) private var language = ""
     @AppStorage(AppSettings.currency) private var currency = ""
     @AppStorage(AppSettings.soften) private var softensWindow = false
@@ -31,6 +32,8 @@ struct SettingsView: View {
     /// 测试版里点名要下一根出的那一样（OddityPick 存的名字），出过就空了。
     @AppStorage(AppSettings.nextOddity) private var nextOddity = ""
     @State private var isTestBuild = false
+    /// 点了「联系我们」可这台手机上没有能发邮件的 App：邮箱复制好了，那一行换成一句话。
+    @State private var didCopyContact = false
     /// 点过「再说一遍怎么抽」了：按钮换成一句话。
     @State private var guideWasReset = false
     /// 要导出的那一份记录；点「导出记录」的时候才编出来。
@@ -374,22 +377,46 @@ struct SettingsView: View {
         }
     }
 
-    /// 隐私说明和版本。
+    /// 说法的来源、隐私说明、联系我们，和版本。
     private var about: some View {
         VStack(spacing: 22) {
             SettingsGroup {
+                NavigationLink {
+                    SourcesView()
+                } label: {
+                    LinkLabel(icon: "text.book.closed", title: tr("这些说法的来源"))
+                }
+                .buttonStyle(.plain)
+                PageRule()
                 NavigationLink {
                     PrivacyView()
                 } label: {
                     LinkLabel(icon: "hand.raised", title: tr("隐私说明"))
                 }
                 .buttonStyle(.plain)
+                // 苹果要求 App 里有找得到开发者的地方（审核 1.5）。邮箱还没定的时候没有这一行
+                if !Contact.email.isEmpty {
+                    PageRule()
+                    TapRow(icon: "envelope", title: didCopyContact ? tr("邮箱复制好了") : tr("联系我们")) {
+                        writeToUs()
+                    }
+                }
             }
             Text(tr("版本") + " " + appVersion)
                 .font(.caption)
                 .foregroundStyle(PageLook.faint)
                 .frame(maxWidth: .infinity)
                 .id(SettingsView.bottomRow)
+        }
+    }
+
+    /// 联系我们：打开写邮件的界面；这台手机上没有能发邮件的 App，就把邮箱复制下来。
+    private func writeToUs() {
+        guard let url = URL(string: "mailto:" + Contact.email) else { return }
+        openURL(url) { accepted in
+            guard !accepted else { return }
+            UIPasteboard.general.string = Contact.email
+            didCopyContact = true
         }
     }
 
