@@ -113,6 +113,8 @@ SwiftUI + Swift 6，「窗边」的画面是 Metal；只用系统框架，不加
     （点了，举着的那根就冒这种颜色的烟）、一颗爆珠。
   - 打火机：一进来就打着火举着。火苗并进来了，上面一排六种颜色、三种大小（`Loadout.flameSteps`）；底下一格一个，往下滚，先后看 `LighterSkin.rack`。
   - 在哪抽：十张真的窗外，高铁、飞机的几个位子直接就是几张图；手上的烟和打火机都收下去，只看窗外。在路上的时候没有这一页。
+    面板挡着画面的底下半截，海、高铁的灯、机翼和云海正好在那儿，所以镜头往下看一点（`Outside.glance`，窗框跟着走）；
+    雨夜不动，跟效果图上一样；暗处没有窗外，举一根点着的（手里什么都没有的话就是一片全黑，像坏了）。
 
   烟和打火机的头一格是「自己做」；选中的是自己做的，名字右边能改、能删。选了马上换，下次打开还是这一套。现在都是免费的。
   它是画在同一页上的一层，不是系统的面板（`.sheet`）：同一个画面、同一个渲染器，换什么马上看得见。
@@ -528,7 +530,7 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   再补名字、图标和测试；没安排的时候（`oddityCue` 是 nil）什么都不能变（`withoutACueNothingOddHappens`）。
 - **加一个视角**：`Seat` 往后加一项、写进 `Backdrop.seats`，`Outside.look` 里分一路画，再补上近处的框（`CloseRenderer.frame`）、
   抽完远处那盏灯在哪（`Outside.home`）、碰得上哪几样见闻（`Sighting.canHappen`、`delay`）、「在哪抽」里的那张图和一句短话（`LoadoutPanel` 的 `Spot`）、
-  别的几句话（`Names`、`RitualView.afar`）。
+  挑它的时候镜头往下看多少（`Outside.glance`）、别的几句话（`Names`、`RitualView.afar`）。
   名字（rawValue）存在设置和记录里，别改。
 - **举起来看**（`CloseScene.raise(Stand)`）：换一款、自己做的时候把烟或打火机举到眼前；只在没点着的时候有用，拿同样的 `Stand` 再叫一次不做事。
   举着打火机的时候摆着的那根烟收到屏幕底下去，举着的烟整根看得见（最长的也是，不然改长短看不出来）。
