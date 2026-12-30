@@ -19,7 +19,7 @@ final class CloseCanvas: MTKView {
     private let model: CloseModel
     /// 画多少个点。画面本来就是虚的、暗的，比屏幕细看不出来；手机吃不消的时候再少画一点。
     private var dots = CloseRenderer.most
-    /// 正在哪抽、坐在哪：雨夜画起来比窗边重一倍，所以画多少个点一处记一处的。
+    /// 正在哪抽、坐在哪：雨夜画起来比窗边重，所以画多少个点一处记一处的。
     private var spot = ""
     /// 再少就看得出糊了。
     private static let fewest = 8e5
