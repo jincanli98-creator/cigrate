@@ -135,13 +135,13 @@ extension CloseScene {
         tip = K.add(tip, V3(sx, sy, 0), w)
         tip += V3(look.x * 0.10, gone * 6 + jerk * 0.22, 0)
         if near < 1 {
-            // 刚打开的时候从底下拿上来；举着打火机看、只看窗外的时候收下去，不挡在前头
+            // 刚打开的时候从底下拿上来；举着打火机看、只看窗外的时候收下去，整根都到屏幕底边以下
             let z = Self.tipPlace.z, away: Double = K.ss(0, 1, max(raised.y, stowed))
             let low: Double = min(1, 1 - K.ss(0, 1, show) + away)
             let px: Double = (Self.tipPlace.x + moved.x) / K.focal * z
             let py: Double = (Self.tipPlace.y + moved.y - 422) / K.focal * z
             let x: Double = px + sx * 0.6 * calm + low * 4
-            let y: Double = py + sy * 0.6 * calm + low * 13 + jerk * 0.10
+            let y: Double = py + sy * 0.6 * calm + low * 13 + away * 3 + jerk * 0.10
             let slant = K.norm(Self.across + V3(sx * 0.12 * calm, 0, sy * 0.3 * calm))
             tip = K.mix(V3(x, y, z), tip, near)
             axis = K.norm(K.mix(slant, axis, near))

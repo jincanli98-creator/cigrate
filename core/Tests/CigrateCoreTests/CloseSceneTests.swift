@@ -1202,8 +1202,8 @@ struct CloseSceneTests {
         let frame = scene.frame()
         #expect(scene.stowed == 1 && scene.raised == .zero && scene.lifted == 0)
         #expect(!frame.hasLighter && frame.view.focus < 0.05)
-        // 整根烟都收到面板后面去了，上半截只有窗外
-        #expect(K.screen(frame.hold.tip).y > 780)
+        // 整根烟都收到屏幕底下去了，只剩窗外
+        #expect(K.screen(frame.hold.tip).y > K.height + 30)
         scene.touchBegan(at: V2(0, 200))
         run(&scene, 0.1)
         scene.touchEnded()
