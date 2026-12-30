@@ -7,6 +7,7 @@
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -34,6 +35,13 @@ TESTING = {
     "EXPIRED": "过期了",
     "IN_EXPORT_COMPLIANCE_REVIEW": "出口合规审核中",
 }
+# 每次上传本身的状态。刚传上去的要过一阵才出现在版本列表里，这个更早：看得出是还在处理，还是被退回来了
+UPLOADS = {
+    "AWAITING_UPLOAD": "还没传完",
+    "PROCESSING": "苹果收到了，还在处理",
+    "FAILED": "被退回来了",
+    "COMPLETE": "收下了",
+}
 
 
 def make_token(key_path, key_id, issuer):
@@ -44,7 +52,7 @@ def make_token(key_path, key_id, issuer):
                       key, algorithm="ES256", headers={"kid": key_id, "typ": "JWT"})
 
 
-def get(path, query, token):
+def get(path, query, token, needed=True):
     url = f"{API}/{path}?{urllib.parse.urlencode(query)}"
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     try:
@@ -56,7 +64,27 @@ def get(path, query, token):
             details = "；".join(e.get("detail") or e.get("title") or "" for e in json.loads(body)["errors"])
         except (ValueError, KeyError, TypeError):
             details = body[:300]
+        if not needed:
+            print(f"（{path.split('/')[-1]} 没查到，返回 {error.code}：{details}）")
+            return {"data": []}
         sys.exit(f"::error::App Store Connect 返回 {error.code}：{details}")
+
+
+def show_uploads(app_id, token):
+    """最近几次上传，苹果收到以后怎么样了。查不到就算了，不耽误后面的。"""
+    uploads = get(f"apps/{app_id}/buildUploads", {"limit": 50}, token, needed=False)["data"]
+    when = lambda item: item["attributes"].get("uploadedDate") or item["attributes"].get("createdDate") or ""
+    print("== 最近几次上传")
+    for item in sorted(uploads, key=when, reverse=True)[:3]:
+        a = item["attributes"]
+        state = a.get("state") or {}
+        name = state.get("state") if isinstance(state, dict) else state
+        print(f"  {a.get('cfBundleShortVersionString')} ({a.get('cfBundleVersion')})  {UPLOADS.get(name, name)}  [{when(item)}，{name}]")
+        for kind, title in (("errors", "错误"), ("warnings", "警告"), ("infos", "说明")):
+            for note in (state.get(kind) or [] if isinstance(state, dict) else []):
+                # 日志是公开的：团队编号（十位大写字母和数字）抹掉
+                text = re.sub(r"\b[A-Z0-9]{10}\b", "……", f"{note.get('code')} {note.get('description')}")
+                print(f"    {title}：{text}")
 
 
 def main():
@@ -69,6 +97,8 @@ def main():
         sys.exit(f"::error::App Store Connect 里没有 bundle ID 是 {bundle_id} 的 App")
     app = apps[0]
     print(f"App：{app['attributes'].get('name')}（{bundle_id}）")
+    show_uploads(app["id"], token)
+    print("== 版本列表")
 
     result = get("builds", {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": 10,
                             "include": "buildBetaDetail,preReleaseVersion"}, token)
