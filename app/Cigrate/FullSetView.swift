@@ -277,27 +277,57 @@ enum FullSetLook {
     }
 }
 
-/// 全套里的那几处窗外：六张真的图排一排（设置里那一页用；「换一款」里那一层另摆烟和打火机）。
+/// 全套里的那几处窗外：六张真的图，两排，每张左下角写着是哪儿（设置里那一页用；「换一款」里那一层另摆烟和打火机）。
+/// 跟「换一款」里「在哪抽」那一页的格子一个样子。
 struct FullSetPlaces: View {
-    private static let names = ["rain", "sea", "train-front", "train-back", "plane-front", "plane-below"]
+    /// 图的名字（Assets 里 Loadout 那一组）、底下写的字。每次画的时候现取，换了语言跟着换。
+    private var places: [(picture: String, title: String)] {
+        [("rain", tr("雨夜")), ("sea", tr("海边")), ("train-front", tr("司机位")),
+         ("train-back", tr("车尾")), ("plane-front", tr("驾驶舱")), ("plane-below", tr("往下看"))]
+    }
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(FullSetPlaces.names, id: \.self) { name in
-                let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 78)
-                    .overlay {
-                        Image("place-" + name)
-                            .resizable()
-                            .scaledToFill()
+        let places = self.places
+        VStack(spacing: 8) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { column in
+                        tile(places[row * 3 + column])
                     }
-                    .clipShape(shape)
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                }
             }
         }
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(places.map(\.title).joined(separator: "、"))
+    }
+
+    private func tile(_ place: (picture: String, title: String)) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: 98)
+            .overlay {
+                Image("place-" + place.picture)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .overlay {
+                LinearGradient(colors: [PageLook.night.opacity(0), PageLook.night.opacity(0.74)],
+                               startPoint: UnitPoint(x: 0.5, y: 0.52), endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(place.title)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(PageLook.ink)
+                    .shadow(color: .black.opacity(0.8), radius: 3, y: 1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.leading, 10)
+                    .padding(.trailing, 6)
+                    .padding(.bottom, 7)
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 }
 
