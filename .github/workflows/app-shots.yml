@@ -24,7 +24,7 @@ on:
         default: "0"
         type: string
       phone:
-        description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下；iPad.* 是审核员拿 iPad 开的样子）；空着、找不到就用普通的"
+        description: "用哪种手机（名字的正则，比如 iPhone SE.*，看小屏放不放得下；iPad.* 是审核员拿 iPad 开的样子）；没有现成的就照机型新建一台；空着、建不了就用普通的"
         required: false
         default: ""
         type: string
@@ -59,6 +59,21 @@ jobs:
           PHONE: ${{ inputs.phone }}
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
+          # 点名的那种云端没有现成的（比如 iPhone SE）：系统还认这种机型的话，照着新建一台
+          if [ -n "$PHONE" ]; then
+            xcrun simctl list -j | python3 -c 'import json,os,re,sys
+          d, want = json.load(sys.stdin), os.environ["PHONE"]
+          have = [x["name"] for k in d["devices"] if "iOS" in k for x in d["devices"][k] if x.get("isAvailable")]
+          if not any(re.fullmatch(want, n) for n in have):
+              runs = [r for r in d["runtimes"] if r.get("isAvailable") and "iOS" in r["identifier"]]
+              for r in sorted(runs, key=lambda r: [int(n) for n in r["version"].split(".")], reverse=True):
+                  kinds = [t for t in r.get("supportedDeviceTypes", []) if re.fullmatch(want, t["name"])]
+                  if kinds:
+                      print(kinds[-1]["name"], kinds[-1]["identifier"], r["identifier"], sep="|")
+                      break' > "$RUNNER_TEMP/new-phone"
+            IFS='|' read -r name kind system < "$RUNNER_TEMP/new-phone" || true
+            [ -z "$name" ] || xcrun simctl create "$name" "$kind" "$system"
+          fi
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,os,re,sys
           d = json.load(sys.stdin)["devices"]
           devices = [x for k in sorted(d, reverse=True) if "iOS" in k for x in d[k]]
