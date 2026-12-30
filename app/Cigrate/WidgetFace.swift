@@ -242,15 +242,26 @@ struct WidgetFace: View {
     // MARK: - 小部件
 
     /// 比以前少了百分之几：前面的小图标是天色走到哪了（下雨、多云、月亮出来、天边变白、日出）。
+    /// 一点没少的时候只留图标，不写「少 0%」。桌面上的垫一小块暗的：天亮了以后顶上那片天是白的，字压不住。
     private var skyBadge: some View {
         HStack(spacing: 4) {
             Image(systemName: skyIcon)
                 .foregroundStyle(shape.isOnHomeScreen ? Theme.amber : Color.primary)
-            Text(tr("少 %@", percent))
-                .monospacedDigit()
-                .lineLimit(1)
+            if gone >= 0.005 {
+                Text(tr("少 %@", percent))
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
         }
         .font(.caption.weight(.semibold))
+        .padding(.horizontal, shape.isOnHomeScreen ? 7 : 0)
+        .padding(.vertical, shape.isOnHomeScreen ? 3 : 0)
+        .background {
+            if shape.isOnHomeScreen {
+                Capsule().fill(Color.black.opacity(0.3))
+            }
+        }
+        .padding(.leading, shape.isOnHomeScreen ? -4 : 0)
         .accessibilityElement(children: .combine)
     }
 

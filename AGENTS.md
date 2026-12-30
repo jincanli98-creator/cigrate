@@ -479,6 +479,7 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   界面文字一律写 `tr("中文原文", 参数...)`（`Language.swift`）：中文原文就是 `Localizable.xcstrings` 的键，
   要填值的地方在键里写 `%@`，不能用插值。不要写 `Text("中文")`，那样不跟设置里的语言走。
   加新文字时在 catalog 里补上每种语言，跑 `python3 app/check_strings.py`（CI 也跑；不给人看的中文，比如内部的报错，行尾写「// 原样显示」）。
+  两个对话各加了几条字、合并的时候这个文件撞了：别手解，跑 `python3 app/merge_strings.py`（按一条一条的键来合），再跑一遍检查。
   为了不用处理英文单复数，数字单独显示，说明文字里不带数字（「今天抽的真烟」加一个大数字）；非带不可的，英文写成不分单复数的说法
   （「%@ a day」「%@ min」）。
 - 小组件在另一个进程里，读不到 App 的文件和设置：`Store` 启动和每次存盘时把一份摘要（`core/` 的 `WidgetDigest`，

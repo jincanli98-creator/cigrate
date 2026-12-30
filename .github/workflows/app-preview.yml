@@ -86,16 +86,18 @@ jobs:
               shot "$lang-own-$page" "$lang" -previewScreen own -ownPage "$page"
             done
           done
-          # 几处窗外、两种车窗，手上是自己做的那一套（「-own YES」）；天色跟着没抽真烟的日子走
+          # 几处窗外、两种车窗，手上是自己做的那一套（「-own YES」）
           for place in rooftop rain sea dark; do
             shot "scene-$place" zh-Hans -previewScreen ritual -backdrop "$place" -own YES -learned "$KNOWN"
           done
           for trip in train plane; do
             shot "trip-$trip" zh-Hans -previewScreen ritual -trip "$trip" -tripProgress 0.5 -learned "$KNOWN"
           done
-          for days in 0 9 20 30; do
-            shot "dawn-$days-stats" zh-Hans -previewScreen stats -days "$days"
-            shot "dawn-$days-widgets" zh-Hans -previewScreen widgets -days "$days"
+          # 天色跟着比以前少抽了多少走：示例里以前一天 20 根，「-smoke」是这些天每天抽几根真烟
+          # （20 下雨、10 月亮出来、4 天边变白、0 日出）
+          for smoke in 20 10 4 0; do
+            shot "sky-$smoke-stats" zh-Hans -previewScreen stats -smoke "$smoke"
+            shot "sky-$smoke-widgets" zh-Hans -previewScreen widgets -smoke "$smoke"
           done
           shot stats-smoked zh-Hans -previewScreen stats -justSmoked YES
           shot asking-oddity zh-Hans -previewScreen asking -oddity otherBreath -seen shootingStar,cat
