@@ -155,11 +155,13 @@ struct FullSetOffer<Strip: View>: View {
     }
 
     /// 按钮底下平常的那一句：一年的要说清楚会自动续费、怎么停。
+    /// 测试版里先演一遍的时候（Shop.isRehearsal）底下多一行，说明白没有真的付钱。
     private var fine: String {
         if shop.prices[plan] == nil {
             return tr("现在连不上 App Store，过一会儿再试。")
         }
-        return plan == .year ? tr("一年后自动续费，随时能在系统设置里取消。") : tr("只付这一次，不会续费。记录、小组件一直免费。")
+        let line = plan == .year ? tr("一年后自动续费，随时能在系统设置里取消。") : tr("只付这一次，不会续费。记录、小组件一直免费。")
+        return shop.isRehearsal ? line + "\n" + tr("测试版：商店里还没有这两样，点了不花钱，当作买了。") : line
     }
 
     private var canBuy: Bool {

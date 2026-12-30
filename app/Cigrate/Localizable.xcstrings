@@ -4892,6 +4892,23 @@
         }
       }
     },
+    "测试版：商店里还没有这两样，点了不花钱，当作买了。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test build: these aren't in the store yet. Tapping is free and counts as bought."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试版：商店里还没有这两样，点了不花钱，当作买了。"
+          }
+        }
+      }
+    },
     "浪一阵一阵地来" : {
       "extractionState" : "manual",
       "localizations" : {

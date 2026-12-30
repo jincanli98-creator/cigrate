@@ -75,6 +75,9 @@ final class Shop {
     private(set) var isChecked = false
     /// 两种买法的价钱；还没取到的没有。
     private(set) var prices: [Plan: Price] = [:]
+    /// 测试版里先演一遍：连得上 App Store，可商店里还没建这两样商品。价钱照定好的摆着，
+    /// 点「解锁全套」不花钱、当作买了，买的这条路在真机上先走得通。商品建好了、价钱取得到，自己就不演了；正式版里永远不演。
+    private(set) var isRehearsal = false
     /// 正在买、正在恢复：按钮先别让点第二下。
     private(set) var isBusy = false
     /// 是不是测试版（见 BuildInfo）。
@@ -104,8 +107,12 @@ final class Shop {
         self.holding = holding
         isChecked = true
         pretends = false
-        prices = [.year: Price(whole: "¥12", monthly: "¥1"), .forever: Price(whole: "¥28", monthly: nil)]
+        prices = Shop.planned
     }
+
+    /// 定好的价钱（国区）：云端截图照它摆，测试版里先演一遍的时候也是。
+    private static let planned: [Plan: Price] = [.year: Price(whole: "¥12", monthly: "¥1"),
+                                                 .forever: Price(whole: "¥28", monthly: nil)]
 
     /// 云端截图：照启动参数来的那一个。没写的当买了（以前的截图命令照旧看得到要钱的款式），
     /// 「-fullSet none」是没买的样子（「换一款」里有锁）；只有「全套」那一页没写的当没买，好看两种买法。
@@ -162,6 +169,10 @@ final class Shop {
         if products[plan] == nil {
             await loadPrices()
         }
+        if isRehearsal {
+            pretend(true)
+            return .bought
+        }
         guard let product = products[plan] else { return .failed }
         do {
             switch try await purchase(product) {
@@ -204,6 +215,11 @@ final class Shop {
             let style = product.priceFormatStyle.precision(.fractionLength(0...2))
             prices[plan] = Price(whole: product.price.formatted(style),
                                  monthly: plan == .year ? (product.price / 12).formatted(style) : nil)
+        }
+        // 连不上的话上面就回去了（那是报错）；走到这儿一样都没有，是商店里还没建
+        isRehearsal = isTestBuild && products.isEmpty
+        if isRehearsal {
+            prices = Shop.planned
         }
     }
 
