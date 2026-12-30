@@ -270,7 +270,8 @@ struct LoadoutPanel: View {
         Capsule()
             .fill(.ultraThinMaterial)
             .overlay {
-                Capsule().fill(LinearGradient(colors: [Color(hex: 0x4A5276).opacity(0.52), Color(hex: 0x181C2E).opacity(0.7)],
+                // 系统的材质自己带一层灰，这里比效果图上写的再蓝一点，合起来才是那个颜色
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0x313A6C).opacity(0.52), Color(hex: 0x10162F).opacity(0.7)],
                                               startPoint: .top, endPoint: .bottom))
             }
             .overlay { Capsule().strokeBorder(Color.white.opacity(0.13), lineWidth: 1) }
@@ -291,28 +292,35 @@ struct LoadoutPanel: View {
                     .foregroundStyle(PageLook.ink)
                     .shadow(color: .black.opacity(0.6), radius: 9, y: 2)
                     .minimumScaleFactor(0.6)
+                    // 打火机那一页，右边就是机身：长的名字折成两行，不压在上面
+                    .lineLimit(page == .lighter ? 2 : 1)
+                    .frame(maxWidth: page == .lighter ? 176 * wide : nil, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 Text(words.line)
                     .font(.system(size: 13 * letter))
                     .tracking(Ink.tracking(13 * letter, 0.04))
                     .foregroundStyle(PageLook.ink.opacity(0.74))
                     .shadow(color: .black.opacity(0.7), radius: 5, y: 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .lineLimit(1)
             .contentTransition(.opacity)
             .animation(.easeOut(duration: 0.2), value: words.name + words.line)
             .allowsHitTesting(false)
             Spacer(minLength: 0)
             if let mine {
-                Button(tr("改一改")) {
-                    isNew = false
-                    making = mine
+                HStack(spacing: 8) {
+                    Button(tr("改一改")) {
+                        isNew = false
+                        making = mine
+                    }
+                    .buttonStyle(CaptionButtonStyle())
+                    Button { dropping = mine } label: { Image(systemName: "trash") }
+                        .buttonStyle(CaptionButtonStyle(isRound: true))
+                        .accessibilityLabel(tr("删掉"))
                 }
-                .buttonStyle(CaptionButtonStyle())
-                Button { dropping = mine } label: { Image(systemName: "trash") }
-                    .buttonStyle(CaptionButtonStyle(isRound: true))
-                    .accessibilityLabel(tr("删掉"))
+                // 跟那句短话排在一条线上，不压着机身
+                .offset(y: 14)
             }
         }
         .padding(.leading, 22 * wide)
@@ -407,7 +415,10 @@ struct LoadoutPanel: View {
             .scrollClipDisabled()
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .onAppear {
-                reader.scrollTo(selected, anchor: .center)
+                // 头九格一打开就看得见，不用动（「自己做」也露着）；排在后头的滑到中间来
+                if order(of: selected, own: made.map(\.id), ready: CigaretteKind.allCases.map(\.rawValue)) > 8 {
+                    reader.scrollTo(selected, anchor: .center)
+                }
             }
             .onChange(of: selected) { _, now in
                 withAnimation(.easeOut(duration: 0.25)) {
@@ -416,6 +427,12 @@ struct LoadoutPanel: View {
             }
         }
         .frame(height: 256 * unit)
+    }
+
+    /// 排在第几格（从 0 数）：头一格是「自己做」（做满了就没有），再是自己做的，再是现成的。
+    private func order(of id: String, own: [UUID], ready: [String]) -> Int {
+        let all = (own.count < OwnThings.limit ? [""] : []) + own.map(\.uuidString) + ready
+        return all.firstIndex(of: id) ?? 0
     }
 
     /// 爆珠画在滤嘴上：开着、关着是两张小样。
@@ -586,7 +603,7 @@ struct LoadoutPanel: View {
             .scrollIndicators(.hidden)
             .onAppear {
                 // 头两行一打开就看得见，不用动；排在后头的滚到中间来
-                if row(of: selected) > 1 {
+                if order(of: selected, own: made.map(\.id), ready: LighterSkin.rack.map(\.rawValue)) >= 6 {
                     reader.scrollTo(selected, anchor: .center)
                 }
             }
@@ -602,13 +619,6 @@ struct LoadoutPanel: View {
                 .frame(height: 10 * unit)
                 .allowsHitTesting(false)
         }
-    }
-
-    /// 在第几行（从 0 数）。
-    private func row(of id: String) -> Int {
-        let made = store.own.lighters.map(\.id.uuidString)
-        let all = (made.count < OwnThings.limit ? [""] : []) + made + LighterSkin.rack.map(\.rawValue)
-        return (all.firstIndex(of: id) ?? 0) / 3
     }
 
     private func tile(_ id: String, _ title: String, _ shape: LighterShape, isOn: Bool,
