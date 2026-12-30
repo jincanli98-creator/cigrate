@@ -141,6 +141,8 @@ window.makeMouth = (air) => {
     list, rings, clear() { list.length = 0; rings.length = 0; },
     /// 吐一个烟圈：much 有多浓，side 往哪边偏一点
     ring(much = 1, side = 0) { if (rings.length > 4) rings.shift(); const n = 84, w = [r() * TAU, r() * TAU, r() * TAU]; rings.push({ t: 0, much, x: side, w, life: 5.2, dots: Array.from({ length: n }, (_, i) => ({ a: (i + r() * .7) / n * TAU, ox: 0, oy: 0, rot: r() * TAU, u: r(), v: r(), k: .7 + .6 * r() })) }); },
+    /// 一小团：火柴着起来、灭掉的时候冒的
+    whiff(x, y, much = 1) { const a = (r() - .5) * 1.4, v = 14 + 26 * r(); list.push({ x: x + (r() - .5) * 6, y: y + (r() - .5) * 4, vx: Math.sin(a) * v, vy: -Math.cos(a) * v - 20, t: 0, life: .9 + .9 * r(), r0: 5 + 3 * r(), grow: 14 + 16 * r(), rot: r() * TAU, w: (r() - .5) * .7, u: r(), v: r(), m: 1.3 * much * (.6 + .8 * r()), drag: 1.2 }); },
     /// puff：这一刻吐得多浓；hard：吹得多使劲；from：从哪来（1 底下的嘴，-1 对面）；back：正往回收
     step(dt, puff, hard, wide = 1, from = 1, back = 0, long = 1) {
       if (puff > .02) for (due += dt * (26 + 60 * puff); due >= 1; due--) {

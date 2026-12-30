@@ -93,6 +93,9 @@ final class CloseModel {
     /// 要换上的那一套、身上这一套。
     @ObservationIgnored private var wanted: Kit?
     @ObservationIgnored private var worn: Kit?
+    /// 画好了、正穿在身上的是哪个打火机（手上换成火柴了也还留着，换回来不用重画）；火柴盒的纸画过没有。
+    @ObservationIgnored private var shell: LighterShape?
+    @ObservationIgnored private var hasBox = false
     @ObservationIgnored private var dressing: Task<Void, Never>?
     /// 窗外正碰上的那一件；它到跟前了没有（坐在最前头的，先远远看见）；这一根里碰上过的几件。
     @ObservationIgnored private var current: Sighting?
@@ -296,15 +299,23 @@ extension CloseModel {
     @discardableResult
     private func dress(_ kit: Kit) async -> Bool {
         guard let renderer else { return false }
-        let newCigarette = worn?.cigarette != kit.cigarette, newLighter = worn?.lighter != kit.lighter
-        if newCigarette || newLighter {
-            let (paper, shell) = await Task.detached(priority: .userInitiated) { () -> (CloseArt.Pair?, CloseArt.Pair?) in
+        let newCigarette = worn?.cigarette != kit.cigarette
+        let newLighter = !kit.isMatch && shell != kit.lighter, newBox = kit.isMatch && !hasBox
+        if newCigarette || newLighter || newBox {
+            typealias Pairs = (paper: CloseArt.Pair?, metal: CloseArt.Pair?, box: CloseArt.Pair?)
+            let made = await Task.detached(priority: .userInitiated) { () -> Pairs in
                 (newCigarette ? CloseArt.cigarette(kit.cigarette, photo: Photos.load(kit.cigarette.print.photo)) : nil,
-                 newLighter ? CloseArt.lighter(kit.lighter, photo: Photos.load(kit.lighter.print.photo)) : nil)
+                 newLighter ? CloseArt.lighter(kit.lighter, photo: Photos.load(kit.lighter.print.photo)) : nil,
+                 newBox ? CloseArt.box() : nil)
             }.value
             guard scene.phase == .waiting || scene.phase == .closed else { return false }
-            renderer.wear(cigarette: paper.map { renderer.skins($0) },
-                          lighter: shell.map { renderer.shell(kit.lighter, $0) })
+            renderer.wear(cigarette: made.paper.map { renderer.skins($0) },
+                          lighter: made.metal.map { renderer.shell(kit.lighter, $0) },
+                          box: made.box.map { renderer.skins($0) })
+            if newLighter {
+                shell = kit.lighter
+            }
+            hasBox = hasBox || newBox
         }
         worn = kit
         scene.change(kit: kit, scenery: store?.scenery() ?? scene.scenery)
@@ -556,7 +567,7 @@ extension CloseModel {
         var done = scene.learned
         for event in events {
             switch event {
-            case .cigLit: done.insert(.wheel)
+            case .cigLit: done.insert(scene.kit.isMatch ? .match : .wheel)
             case .ash: done.insert(.ash)
             case .capsule: done.insert(.capsule)
             default: break

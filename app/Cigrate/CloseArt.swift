@@ -2,8 +2,8 @@ import CoreGraphics
 import CoreText
 import Foundation
 
-/// 把一根烟、一个打火机的外皮画成两张图，再由着色器包到东西上：一张是颜色，一张说明这块是什么料。
-/// 照小样写（prototype/close/kit.js 的 art、pattern、paintCig、paintLighter）：改一边要改另一边。
+/// 把一根烟、一个打火机、一盒火柴的外皮画成两张图，再由着色器包到东西上：一张是颜色，一张说明这块是什么料。
+/// 照小样写（prototype/close/kit.js 的 art、pattern、paintCig、paintLighter、paintBox）：改一边要改另一边。
 /// 不碰 UIKit：云端的命令行小工具也编这个文件（tools/shoot）。
 enum CloseArt {
     /// 画好的两张，一个点四个字节，头一行在上。
@@ -300,6 +300,151 @@ enum CloseArt {
     private static func isEastern(_ text: String) -> Bool {
         text.unicodeScalars.contains {
             (0x3040...0x30FF).contains($0.value) || (0x3400...0x9FFF).contains($0.value) || (0xAC00...0xD7AF).contains($0.value)
+        }
+    }
+
+    // MARK: - 火柴盒
+
+    private static let gold: UInt32 = 0xE9C47C
+    private static let gilt = Stuff(1, 0.22, 1)
+    private static let paper = Stuff(0, 0.9, 0)
+    private static let night: UInt32 = 0x080D22
+
+    /// 火柴盒外面的纸：左边是正面（夜里的城上一弯烫金的月亮），右边多出来一条是侧面的擦皮。
+    static func box() -> Pair {
+        let w: Double = Matchbox.half.x * 2, h: Double = Matchbox.half.y * 2, d: Double = Matchbox.half.z * 2
+        let board = Board(1224, 1344, w + d, h, isUpward: false), mid: Double = w / 2
+        board.fade(0, 0, w + d, h, [0x0A0F28, 0x0F183A, 0x19254E, 0x2D3F70], paper)
+        moon(board, V2(mid, 1.70))
+        for s in [V3(0.66, 0.84, 0.15), V3(2.98, 2.62, 0.13), V3(0.70, 2.86, 0.09), V3(2.90, 0.72, 0.08)] {
+            let x = s.x, y = s.y, r = s.z, q: Double = s.z * 0.14
+            board.shape([V2(x, y - r), V2(x + q, y - q), V2(x + r, y), V2(x + q, y + q), V2(x, y + r), V2(x - q, y + q),
+                         V2(x - r, y), V2(x - q, y - q)], gold, gilt)
+        }
+        for i in 0..<26 {
+            let n = Double(i), x: Double = 0.45 + K.hash(n * 3.3 + 1) * (w - 0.9), y: Double = 0.45 + K.hash(n * 5.7 + 2) * 2.9
+            if K.hypot(x - mid, y - 1.70) > 1.12 {
+                board.dot(x, y, 0.010 + 0.012 * K.hash(n * 7.9), gold, gilt)
+            }
+        }
+        let foot = 4.76
+        skyline(board, foot)
+
+        // 底下一条，印着名字
+        let inner = notched(w, h, 0.25), outer = notched(w, h, 0.16)
+        board.shape([V2(0.25, foot), V2(w - 0.25, foot)] + inner[22..<44], night, paper)
+        board.rect(0.25, foot - 0.012, w - 0.5, 0.024, gold, gilt)
+        board.text("N O T   A   C I G", mid, (foot + h - 0.25) / 2, 0.215, gold, gilt, most: w - 1)
+        board.line(outer, 0.048, gold, gilt, isClosed: true)
+        board.line(inner, 0.014, gold, gilt, isClosed: true)
+        strip(board, w, d, h)
+        return board.pair
+    }
+
+    /// 烫金的一弯月亮：两个圆叠着，大的减去小的；外面一圈细线、一圈小点。
+    private static func moon(_ board: Board, _ at: V2) {
+        let big = 0.60, small = 0.50, off = V2(0.20, -0.13), far = K.hypot(off.x, off.y), way: Double = atan2(off.y, off.x)
+        let q: Double = (big * big - small * small + far * far) / (2 * far)
+        let a: Double = acos(q / big), b: Double = acos((far - q) / small)
+        var points: [V2] = []
+        for i in 0...60 {
+            let t: Double = way + a + (K.tau - 2 * a) * Double(i) / 60
+            points.append(V2(at.x + cos(t) * big, at.y + sin(t) * big))
+        }
+        for i in 0...40 {
+            let t: Double = way + .pi + b - 2 * b * Double(i) / 40
+            points.append(V2(at.x + off.x + cos(t) * small, at.y + off.y + sin(t) * small))
+        }
+        board.shape(points, gold, gilt)
+        board.ring(at.x, at.y, 0.86, 0.014, gold, gilt)
+        for i in 0..<40 {
+            let t: Double = Double(i) / 40 * K.tau
+            board.dot(at.x + cos(t), at.y + sin(t), i % 5 == 0 ? 0.026 : 0.013, gold, gilt)
+        }
+    }
+
+    /// 一栋楼：左边在哪、楼顶在哪、多宽；顶上什么都没有、一根天线、一个水箱加天线。
+    private typealias Tower = (x: Double, top: Double, wide: Double, crown: Int)
+
+    /// 城：远的一排浅，近的一排深，亮着烫金的灯；有一扇大一点、暖一点，是你的那扇。
+    private static func skyline(_ board: Board, _ foot: Double) {
+        let far: [Tower] = [
+            (0.25, 3.74, 0.40, 0), (0.65, 3.42, 0.26, 1), (0.91, 3.82, 0.36, 0), (1.27, 3.32, 0.30, 1), (1.57, 3.70, 0.42, 0),
+            (1.99, 3.40, 0.28, 0), (2.27, 3.76, 0.34, 0), (2.61, 3.24, 0.26, 1), (2.87, 3.62, 0.48, 0),
+        ]
+        let near: [Tower] = [
+            (0.25, 4.28, 0.32, 0), (0.57, 3.98, 0.32, 1), (0.89, 4.36, 0.24, 0), (1.13, 3.74, 0.38, 2), (1.51, 4.12, 0.30, 0),
+            (1.81, 4.40, 0.24, 0), (2.05, 3.86, 0.34, 1), (2.39, 4.20, 0.30, 0), (2.69, 3.66, 0.32, 2), (3.01, 4.10, 0.34, 0),
+        ]
+        func raise(_ t: Tower, _ color: UInt32) {
+            board.rect(t.x, t.top, t.wide + 0.01, foot - t.top, color, paper)
+            if t.crown == 2 {
+                board.rect(t.x + t.wide * 0.22, t.top - 0.09, t.wide * 0.56, 0.10, color, paper)
+            }
+            if t.crown > 0 {
+                board.rect(t.x + t.wide * 0.5 - 0.011, t.top - 0.30, 0.022, 0.3, color, paper)
+            }
+        }
+        for (i, t) in far.enumerated() {
+            raise(t, 0x3A4C80)
+            var y: Double = t.top + 0.10
+            while y < foot {
+                var x: Double = t.x + 0.06
+                while x < t.x + t.wide - 0.07 {
+                    if K.hash(Double(i) * 7.7 + y * 31 + x * 17) > 0.55 {
+                        board.rect(x, y, 0.035, 0.055, 0x7688BC, paper)
+                    }
+                    x += 0.11
+                }
+                y += 0.15
+            }
+        }
+        for (i, t) in near.enumerated() {
+            raise(t, night)
+            var y: Double = t.top + 0.11
+            while y < foot - 0.10 {
+                var x: Double = t.x + 0.055
+                while x < t.x + t.wide - 0.07 {
+                    if K.hash(Double(i) * 3.1 + y * 23 + x * 41) > 0.46 {
+                        board.rect(x, y, 0.048, 0.070, gold, gilt)
+                    }
+                    x += 0.095
+                }
+                y += 0.138
+            }
+        }
+        board.rect(2.09, 4.22, 0.175, 0.25, night, paper)
+        board.rect(2.105, 4.246, 0.143, 0.208, 0xFF9E3D, Stuff(0.5, 0.3, 1))
+    }
+
+    /// 四角往里收的一道框：离边 o，角上缺一块四分之一圆。从左上角起，一个角十一个点。
+    private static func notched(_ w: Double, _ h: Double, _ o: Double) -> [V2] {
+        let corners: [(V2, Double)] = [(V2(o, o), 0.25), (V2(w - o, o), 0.5), (V2(w - o, h - o), 0.75), (V2(o, h - o), 1)]
+        return corners.flatMap { at, from in
+            (0...10).map { i -> V2 in
+                let t: Double = (from - Double(i) / 40) * K.tau
+                return V2(at.x + cos(t) * 0.26, at.y + sin(t) * 0.26)
+            }
+        }
+    }
+
+    /// 侧面的擦皮：一格一格的小点，划过的地方留着几道白印子。
+    private static func strip(_ board: Board, _ w: Double, _ d: Double, _ h: Double) {
+        let rough = Stuff(0, 1, 1)
+        board.rect(w + 0.16, 0, d - 0.32, h, 0x3A211C, rough)
+        var row = 0
+        while Double(row) * 0.085 < h {
+            for i in 0..<11 {
+                let x: Double = w + 0.225 + (Double(i) + (row % 2 == 1 ? 0.5 : 0)) * 0.10
+                board.dot(x, 0.03 + Double(row) * 0.085, 0.030, 0x6A4236, rough)
+            }
+            row += 1
+        }
+        for i in 0..<16 {
+            let n = Double(i), x: Double = w + 0.3 + K.hash(n * 2.9) * (d - 0.6), y: Double = 0.5 + K.hash(n * 4.3) * (h - 2.6)
+            let long: Double = 0.5 + K.hash(n * 6.1) * 1.6, aside: Double = (K.hash(n * 8.7) - 0.5) * 0.12
+            board.line([V2(x, y), V2(x + aside, y + long)], 0.012 + 0.02 * K.hash(n * 9.9),
+                       i % 3 == 0 ? 0xB49488 : 0x8A6458, rough)
         }
     }
 

@@ -34,6 +34,35 @@ enum Lighter {
     static let showLights = 1.12
 }
 
+/// 火柴：一个立着的盒子，里头一根根红头的。照小样写（kit.js 的 MATCH、close.js 的 BOX、SLOT、HOLD、UPRIGHT）：改一边要改另一边。
+/// 跟打火机排在一起选，状态也跟打火机用同一套（CloseScene 里 lid 是抽屉推开几成，at 是火柴头在画面上哪）。
+enum Matchbox {
+    /// 盒子的半宽、半高、半厚（厘米）；抽屉往上推出来多少；一根火柴多长。
+    static let half = V3(1.8, 2.8, 0.75)
+    static let slide = 1.75
+    static let stick = 4.6
+    /// 右边侧面那条擦皮划得着的一段：从盒子正中往上量，上头、下头。
+    static let strip = V2(2.25, -2.2)
+    /// 画成真的几成大。
+    static let big = 0.86
+    /// 盒子正中在画面上哪、侧过来多少：侧着一点，才看得见右边的擦皮。
+    static let place = V3(-72, 636, 0.36)
+    /// 抽的是抽屉里哪一根（离盒子上沿的正中多远）；前排抽走了第几根（着色器 box 的 uGap）。
+    static let slot = V3(0.703, -0.428, 0.207)
+    static let gap = 2.0
+    /// 捏在手上歪多少：没着的斜着，头挨着擦皮；着了就竖起来。
+    static let lean = -0.52
+    static let upright = 0.06
+    /// 火多高（跟 Lighter.flame 一样量）；一根烧多久（秒）；一秒往下烧几厘米、最多烧到哪。
+    static let flame = 150.0
+    static let lasts = 15.0
+    static let burn = 0.115
+    static let burnt = 1.75
+    /// 挨着擦皮划过这么长（画面的单位）算擦一下；离擦皮这么近才算挨着。
+    static let stroke = 34.0
+    static let near = 36.0
+}
+
 /// 打火机的料子。画法在着色器的 stuff（颜色、高低）、relief（凹凸）、flip（打光）里，换款的时候算一遍存着。
 /// 名字存在自己做的打火机里（LighterShape.stuff），别改；新的只往后加。
 enum LighterStuff: String, Codable, CaseIterable, Sendable {

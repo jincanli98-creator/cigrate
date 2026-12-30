@@ -446,7 +446,10 @@ struct OwnEditor: View {
         var kit = store.kit
         switch thing {
         case .cigarette(let made): kit.cigarette = made.shape
-        case .lighter(let made): kit.lighter = made.shape
+        case .lighter(let made):
+            // 手上是火柴的，做打火机的时候举着的是正在做的这一个
+            kit.lighter = made.shape
+            kit.isMatch = false
         }
         return kit
     }

@@ -20,9 +20,10 @@ struct KitTests {
         }
     }
 
-    /// 十二种打火机一种一样料子，没有两个长得一样；光面的是自己做的时候用的。
+    /// 十二种打火机一种一样料子，没有两个长得一样；光面的是自己做的时候用的。火柴没有自己的料子。
     @Test func everySkinIsMadeOfSomethingElse() {
-        let shapes = LighterSkin.allCases.map(\.shape)
+        let shapes = LighterSkin.allCases.filter { $0 != .match }.map(\.shape)
+        #expect(LighterSkin.match.shape == LighterSkin.chrome.shape)
         #expect(Set(shapes.map(\.stuff)) == Set(LighterStuff.allCases).subtracting([.plain]))
         #expect(shapes.count == LighterStuff.allCases.count - 1)
         for shape in shapes {

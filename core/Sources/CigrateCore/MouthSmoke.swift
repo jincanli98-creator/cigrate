@@ -87,6 +87,17 @@ struct MouthSmoke: Sendable {
         rings.append(Ring(much: much, side: side, waves: waves, beads: beads))
     }
 
+    /// 一小团：火柴着起来、灭掉的时候冒的。
+    mutating func whiff(at p: V2, much: Double = 1) {
+        let way: Double = (r() - 0.5) * 1.4, power: Double = 14 + 26 * r()
+        let x: Double = p.x + (r() - 0.5) * 6, y: Double = p.y + (r() - 0.5) * 4
+        let life: Double = 0.9 + 0.9 * r(), small: Double = 5 + 3 * r(), grow: Double = 14 + 16 * r()
+        let turn: Double = r() * K.tau, spin: Double = (r() - 0.5) * 0.7, u = r(), v = r()
+        let dense: Double = 1.3 * much * (0.6 + 0.8 * r())
+        puffs.append(Puff(x: x, y: y, vx: sin(way) * power, vy: -cos(way) * power - 20, life: life, small: small,
+                          grow: grow, turn: turn, spin: spin, u: u, v: v, dense: dense, drag: 1.2))
+    }
+
     /// 这一口是怎么吐的。
     struct Breath: Sendable {
         /// 这一刻吐得多浓，0...1 上下。

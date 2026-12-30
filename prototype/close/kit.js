@@ -125,6 +125,40 @@ window.KIT = (() => {
   }
   /// 这一个的料子怎么画：号码、起伏、几样光、三样颜色
   function stuffOf(s) { const [k, rel, fin] = STUFFS[s.stuff || 'plain'], g = (v) => lin(v || '#000000'); return { k, rel, fin: k ? fin : [0, (s.metal || 0) < .5 && !(s.matte > .5) ? .8 : 0, 0, 0], c: [g(s.base), g(s.color2), g(s.color3)] }; }
+  // ---------- 火柴 ----------
+  // 跟打火机排在一起（pick.skin 也能是它），一个立着的盒子加一根根火柴。half：盒子的半宽、半高、半厚；slide：抽屉往上推出来多少；stick：一根多长；
+  // strip：右边侧面那条擦皮划得着的一段（从盒子正中量，上到下）；big：画成真的几成大；flame：火多高；lasts：一根烧多久（秒），burn：一秒往下烧几厘米
+  const MATCH = { name: '火柴', half: [1.8, 2.8, .75], slide: 1.75, stick: 4.6, strip: [2.25, -2.2], big: .86, flame: 150, lasts: 15, burn: .115 };
+  /// 盒子外面的纸：左边是正面，右边多出来一条是侧面（擦皮）。料：[金属, 糙, 印上去的]
+  function paintBox() {
+    const [a, b, c] = MATCH.half, w = a * 2, h = b * 2, d = c * 2, A = art(1224, 1344, w + d, h), mid = w / 2, GOLD = '#E9C47C', GILT = [1, .22, 1], PAPER = [0, .9, 0];
+    A.fade(0, 0, w + d, h, ['#0A0F28', '#0F183A', '#19254E', '#2D3F70'], PAPER);
+    // 月亮：烫金的一弯，外面一圈细线、一圈小点
+    const [mx, my, R, r, ox, oy] = [mid, 1.70, .60, .50, .20, -.13], far = Math.hypot(ox, oy), way = Math.atan2(oy, ox), q = (R * R - r * r + far * far) / (2 * far), al = Math.acos(q / R), be = Math.acos((far - q) / r), moon = [];
+    for (let i = 0; i <= 60; i++) { const t = way + al + (TAU - 2 * al) * i / 60; moon.push([mx + Math.cos(t) * R, my + Math.sin(t) * R]); }
+    for (let i = 0; i <= 40; i++) { const t = way + Math.PI + be - 2 * be * i / 40; moon.push([mx + ox + Math.cos(t) * r, my + oy + Math.sin(t) * r]); }
+    A.shape(moon, GOLD, GILT); A.ring(mx, my, .86, .014, GOLD, GILT); for (let i = 0; i < 40; i++) A.dot(mx + Math.cos(i / 40 * TAU) * 1.0, my + Math.sin(i / 40 * TAU) * 1.0, i % 5 ? .013 : .026, GOLD, GILT);
+    // 星星：几颗四角的，别的是小点
+    const star = (x, y, s) => A.shape([[x, y - s], [x + s * .14, y - s * .14], [x + s, y], [x + s * .14, y + s * .14], [x, y + s], [x - s * .14, y + s * .14], [x - s, y], [x - s * .14, y - s * .14]], GOLD, GILT);
+    star(.66, .84, .15); star(2.98, 2.62, .13); star(.70, 2.86, .09); star(2.90, .72, .08);
+    for (let i = 0; i < 26; i++) { const x = .45 + hash(i * 3.3 + 1) * (w - .9), y = .45 + hash(i * 5.7 + 2) * 2.9; if (Math.hypot(x - mx, y - my) > 1.12) A.dot(x, y, .010 + .012 * hash(i * 7.9), GOLD, GILT); }
+    // 四角往里收的一道框：离边 o，角上缺一块半径 k 的
+    const notched = (o, k) => { const p = [], corner = (x, y, from) => { for (let i = 0; i <= 10; i++) { const t = from - i / 10 * TAU / 4; p.push([x + Math.cos(t) * k, y + Math.sin(t) * k]); } }; corner(o, o, TAU / 4); corner(w - o, o, TAU / 2); corner(w - o, h - o, TAU * .75); corner(o, h - o, TAU); return p; };
+    // 城：远的一排浅，近的一排深，近的亮着灯（有一扇暖一点、大一点的，是你的那扇）。[左边, 楼顶, 宽, 顶上立着什么]
+    const FAR = [[.25, 3.74, .40], [.65, 3.42, .26, 1], [.91, 3.82, .36], [1.27, 3.32, .30, 1], [1.57, 3.70, .42], [1.99, 3.40, .28], [2.27, 3.76, .34], [2.61, 3.24, .26, 1], [2.87, 3.62, .48]], NEAR = [[.25, 4.28, .32], [.57, 3.98, .32, 1], [.89, 4.36, .24], [1.13, 3.74, .38, 2], [1.51, 4.12, .30], [1.81, 4.40, .24], [2.05, 3.86, .34, 1], [2.39, 4.20, .30], [2.69, 3.66, .32, 2], [3.01, 4.10, .34]], foot = 4.76;
+    const tower = ([x, t, bw, on], color) => { A.rect(x, t, bw + .01, foot - t, color, PAPER); if (on === 2) A.rect(x + bw * .22, t - .09, bw * .56, .10, color, PAPER); if (on) A.rect(x + bw * .5 - .011, t - .30, .022, .3, color, PAPER); };
+    FAR.forEach((q, i) => { tower(q, '#3A4C80'); for (let y = q[1] + .10; y < foot; y += .15) for (let u = q[0] + .06; u < q[0] + q[2] - .07; u += .11) if (hash(i * 7.7 + y * 31 + u * 17) > .55) A.rect(u, y, .035, .055, '#7688BC', PAPER); });
+    NEAR.forEach((q, i) => { tower(q, '#080D22'); for (let y = q[1] + .11; y < foot - .10; y += .138) for (let u = q[0] + .055; u < q[0] + q[2] - .07; u += .095) if (hash(i * 3.1 + y * 23 + u * 41) > .46) A.rect(u, y, .048, .070, GOLD, GILT); });
+    A.rect(2.09, 4.22, .175, .25, '#080D22', PAPER); A.rect(2.105, 4.246, .143, .208, '#FF9E3D', [.5, .3, 1]);
+    // 底下一条，印着名字
+    A.shape([[.25, foot], [w - .25, foot], ...notched(.25, .26).slice(22, 44)], '#080D22', PAPER); A.rect(.25, foot - .012, w - .5, .024, GOLD, GILT); A.text('N O T   A   C I G', mid, (foot + h - .25) / 2, .215, GOLD, GILT, 0, w - 1.0);
+    A.line(notched(.16, .26), .048, GOLD, GILT, true); A.line(notched(.25, .26), .014, GOLD, GILT, true);
+    // 侧面：一条擦皮，一格一格的小点；划过的地方留着几道白印子
+    A.rect(w + .16, 0, d - .32, h, '#3A211C', [0, 1, 1]);
+    for (let j = 0; j * .085 < h; j++) for (let i = 0; i < 11; i++) A.dot(w + .225 + (i + (j % 2 ? .5 : 0)) * .10, .03 + j * .085, .030, '#6A4236', [0, 1, 1]);
+    for (let i = 0; i < 16; i++) { const x = w + .3 + hash(i * 2.9) * (d - .6), y = .5 + hash(i * 4.3) * (h - 2.6), l = .5 + hash(i * 6.1) * 1.6; A.line([[x, y], [x + (hash(i * 8.7) - .5) * .12, y + l]], .012 + .02 * hash(i * 9.9), i % 3 ? '#8A6458' : '#B49488', [0, 1, 1]); }
+    return A;
+  }
   // ---------- 火和烟的颜色（都是线性的） ----------
   const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), up = (c) => { const m = Math.max(...c); return c.map((v) => v / m); }, WHITE = [1, 1, 1];
   const FIRES = { natural: null, ice: ['#5FB9FF', '#285AFF'], emerald: ['#3CEB96', '#149678'], violet: ['#B969FF', '#6E32E6'], crimson: ['#FF485C', '#BE1446'], rainbow: 'rainbow' };
@@ -136,5 +170,5 @@ window.KIT = (() => {
     return [mixc(deep, main, .35), mixc(main, WHITE, .42), deep, up(mixc(main, WHITE, .18))];
   }
   const SMOKES = { natural: [1, 1, 1], ice: [.60, .86, 1.22], violet: [.90, .70, 1.30], rose: [1.25, .72, .94], gold: [1.24, .94, .52], rainbow: [1, 1, 1] };
-  return { lin, art, PATTERNS, CIGS, LIGHTER, STUFFS, SKINS, FIRES, SMOKES, paintCig, paintLighter, stuffOf, fireColors };
+  return { lin, art, PATTERNS, CIGS, LIGHTER, STUFFS, SKINS, MATCH, FIRES, SMOKES, paintCig, paintLighter, paintBox, stuffOf, fireColors };
 })();

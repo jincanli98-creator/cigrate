@@ -7,7 +7,7 @@ import UIKit
 /// （往下看一点，海、远处的灯才不让面板挡住：Outside.glance；暗处没有窗外，举一根点着的）。
 /// 手指拨着转，点一下打着，再点一下灭。画面上只有一个大名字、一句短话，挑的东西全是真的样子：
 /// - 烟：一根一根立在架子上，长短粗细一眼比得出来，选中的提起来一点、脚下一片金光。底下是烟雾的颜色、要不要爆珠。
-/// - 打火机：上面一排火的颜色和三种大小；底下一格一个，往下滚。
+/// - 打火机：上面一排火的颜色和三种大小；底下一格一个，往下滚。火柴也在里头，排在头一个。
 /// - 在哪抽：一张一张真的窗外，高铁、飞机的几个位子直接就是几张图。
 /// 烟和打火机的头一格都是「自己做」（OwnEditor）。选了马上换，下次打开还是这一套。
 /// 尺寸都照效果图写（390 宽、844 高），乘上 unit 就是这台手机上的大小。
@@ -347,11 +347,18 @@ struct LoadoutPanel: View {
             guard let made = myCigarette else { return (store.loadout.kind.title, store.loadout.kind.line) }
             return (name(made.name), made.name.isEmpty ? tr("手指拨着，转着看") : tr("自己做的"))
         case .lighter:
-            return (myLighter.map { name($0.name) } ?? store.loadout.skin.title,
-                    model.isShownBurning ? tr("点一下合上，手指拨着转") : tr("点一下打着，手指拨着转"))
+            return (myLighter.map { name($0.name) } ?? store.loadout.skin.title, lighterLine)
         case .place:
             return (spot.title, spot.line)
         }
+    }
+
+    /// 打火机是合上、打着，火柴是甩灭、划着。
+    private var lighterLine: String {
+        if store.kit.isMatch {
+            return model.isShownBurning ? tr("点一下甩灭，手指拨着转") : tr("点一下划着，手指拨着转")
+        }
+        return model.isShownBurning ? tr("点一下合上，手指拨着转") : tr("点一下打着，手指拨着转")
     }
 
     private var myCigarette: OwnCigarette? {
@@ -599,12 +606,13 @@ struct LoadoutPanel: View {
                     }
                     ForEach(made) { one in
                         let id = one.id.uuidString
-                        tile(id, name(one.name), one.shape, isOn: id == selected) {
+                        tile(id, name(one.name), .lighter(one.shape), isOn: id == selected) {
                             $0.ownLighter = one.id
                         }
                     }
                     ForEach(LighterSkin.rack, id: \.rawValue) { skin in
-                        tile(skin.rawValue, skin.title, skin.shape, isOn: skin.rawValue == selected) {
+                        tile(skin.rawValue, skin.title, skin == .match ? .match : .lighter(skin.shape),
+                             isOn: skin.rawValue == selected) {
                             $0.ownLighter = nil
                             $0.skin = skin
                         }
@@ -635,13 +643,13 @@ struct LoadoutPanel: View {
         }
     }
 
-    private func tile(_ id: String, _ title: String, _ shape: LighterShape, isOn: Bool,
+    private func tile(_ id: String, _ title: String, _ item: Thumbs.Item, isOn: Bool,
                       change: @escaping (inout Loadout) -> Void) -> some View {
         let edge = RoundedRectangle(cornerRadius: 20 * unit, style: .continuous)
         return Button {
             choose(change)
         } label: {
-            Thumb(model: model, key: id, item: .lighter(shape), width: 112 * unit)
+            Thumb(model: model, key: id, item: item, width: 112 * unit)
                 .frame(maxWidth: .infinity)
                 .frame(height: 162 * unit)
                 .background {
