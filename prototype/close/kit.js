@@ -62,10 +62,10 @@ window.KIT = (() => {
     cigar: { name: '雪茄', R: .64, len: 8.6, filt: 2.9, paper: '#6B4426', leaf: 1, band: '#A3221E', wisp: 1.6, puff: 1.4, burn: .86, light: 1.7 },
   };
   const FOIL = [1, 0, 1];
-  /// 印在烟上的字怎么分行：中日韩的字四个以内一行、八个以内两行、再多三行；别的长了就在最靠中间的空格那里断开。回来的是 [一行一行, 最宽的一行有几个字高那么宽]
+  /// 印在烟上的字怎么分行：中日韩的字三个以内一行，四到六个两行（四个字是两行两列，像盖了个章），再多三行；别的长了就在最靠中间的空格那里断开。回来的是 [一行一行, 最宽的一行有几个字高那么宽]
   function rows(text) {
     const cs = [...text.trim()], n = cs.length;
-    if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text)) { const each = Math.ceil(n / (n <= 4 ? 1 : n <= 8 ? 2 : 3)), out = []; for (let i = 0; i < n; i += each) out.push(cs.slice(i, i + each).join('')); return [out, each]; }
+    if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text)) { const each = Math.ceil(n / (n <= 3 ? 1 : n <= 6 ? 2 : 3)), out = []; for (let i = 0; i < n; i += each) out.push(cs.slice(i, i + each).join('')); return [out, each]; }
     let cut = -1; if (n > 6) cs.forEach((c, i) => { if (c === ' ' && (cut < 0 || Math.abs(i - (n - 1) / 2) < Math.abs(cut - (n - 1) / 2))) cut = i; });
     const out = cut < 0 ? [cs.join('')] : [cs.slice(0, cut).join(''), cs.slice(cut + 1).join('')]; return [out, Math.max(...out.map((r) => [...r].length)) * .66];
   }

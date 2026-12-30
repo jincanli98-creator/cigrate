@@ -90,13 +90,13 @@ enum CloseArt {
         return board.pair
     }
 
-    /// 印在烟上的字怎么分行：中日韩的字四个以内一行、八个以内两行、再多三行；别的长了就在最靠中间的空格那里断开。
+    /// 印在烟上的字怎么分行：中日韩的字三个以内一行，四到六个两行（四个字是两行两列，像盖了个章），再多三行；别的长了就在最靠中间的空格那里断开。
     /// wide 是最宽的一行有几个字高那么宽。
     static func rows(_ text: String) -> (rows: [String], wide: Double) {
         let letters = Array(text.trimmingCharacters(in: .whitespaces)), n = letters.count
         guard n > 0 else { return ([], 1) }
         if isEastern(text) {
-            let lines: Double = n <= 4 ? 1 : n <= 8 ? 2 : 3, each = Int((Double(n) / lines).rounded(.up))
+            let lines: Double = n <= 3 ? 1 : n <= 6 ? 2 : 3, each = Int((Double(n) / lines).rounded(.up))
             return (stride(from: 0, to: n, by: each).map { String(letters[$0..<min($0 + each, n)]) }, Double(each))
         }
         let middle: Double = Double(n - 1) / 2, gaps = letters.indices.filter { letters[$0] == " " }
