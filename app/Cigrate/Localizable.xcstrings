@@ -803,7 +803,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ cigarettes a day before"
+            "value" : "Used to smoke %@ a day"
           }
         },
         "zh-Hans" : {
@@ -6047,7 +6047,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Same as phone (%@)"
+            "value" : "Automatic (%@)"
           }
         },
         "zh-Hans" : {

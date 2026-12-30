@@ -86,7 +86,8 @@ jobs:
         run: |
           case "$WAIT" in ''|*[!0-9]*) WAIT=6 ;; esac
           case "$FRAMES" in ''|*[!0-9]*) FRAMES=0 ;; esac
-          printf '%s\n' "$SHOTS" | while IFS='|' read -r name args many; do
+          # 从 Windows 上传来的，每行末尾会多一个看不见的回车，不去掉的话最后一个参数就不认了
+          printf '%s\n' "$SHOTS" | tr -d '\r' | while IFS='|' read -r name args many; do
             # 这一行自己写了接着截几张的，照它的来
             case "$many" in ''|*[!0-9]*) many=$FRAMES ;; esac
             # 名字只留字母、数字、点、横线、下划线；空行跳过
@@ -105,8 +106,9 @@ jobs:
             echo "$opened"
             sleep "$WAIT"
             xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/$name.png" < /dev/null
+            echo "$name: 截好了"
             # 整张是黑的（图特别小）：App 还没画出东西来。接着一秒补一张，看它到底黑了多久；
-            # 再把这一阵系统日志里跟它有关的留下来（名字.log），头一回黑的还记下它正停在哪（名字.txt，这一样要好几分钟，只记一回）
+            # 十二秒还不出来的，头一回把系统日志里跟它有关的留下来（名字.log），再记下它正停在哪（名字.txt，这一样要好几分钟）
             if [ "$(stat -f %z "$RUNNER_TEMP/shots/$name.png")" -lt 200000 ]; then
               echo "::warning::$name 截到的是黑的"
               late=1
@@ -116,12 +118,12 @@ jobs:
                 [ "$(stat -f %z "$RUNNER_TEMP/shots/$name-late$late.png")" -lt 200000 ] || break
                 late=$((late + 1))
               done
-              echo "$name: 又过了 $late 秒左右（12 秒以上算一直黑着）"
-              xcrun simctl spawn "$SIM_UDID" log show --last 40s --style compact --info \
-                --predicate 'process == "Cigrate" OR eventMessage CONTAINS "com.notacig.app"' \
-                > "$RUNNER_TEMP/shots/$name.log" 2>/dev/null < /dev/null || true
+              echo "$name: 又补了 $late 张才出来（13 是一直黑着）"
               if [ "$late" -gt 12 ] && [ ! -e "$RUNNER_TEMP/sampled" ]; then
                 touch "$RUNNER_TEMP/sampled"
+                xcrun simctl spawn "$SIM_UDID" log show --last 40s --style compact --info \
+                  --predicate 'process == "Cigrate" OR eventMessage CONTAINS "com.notacig.app"' \
+                  > "$RUNNER_TEMP/shots/$name.log" 2>/dev/null < /dev/null || true
                 sudo sample "${opened##*: }" 1 -mayDie -file "$RUNNER_TEMP/shots/$name.txt" < /dev/null > /dev/null 2>&1 || true
               fi
             fi
