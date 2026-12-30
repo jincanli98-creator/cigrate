@@ -4147,19 +4147,19 @@
         }
       }
     },
-    "江对岸就是那座城。没抽真烟的日子一天天过去，天会亮；你的那些窗都在里面。" : {
+    "江对岸就是那座城。真烟抽得比以前少，天会一点点亮；你的那些窗都在里面。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The city is across the river. Day by day without a real cigarette, the sky gets lighter, and your windows are all in there."
+            "value" : "The city across the river. Smoke fewer real ones than before and the sky slowly brightens; your windows are all in there."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "江对岸就是那座城。没抽真烟的日子一天天过去，天会亮；你的那些窗都在里面。"
+            "value" : "江对岸就是那座城。真烟抽得比以前少，天会一点点亮；你的那些窗都在里面。"
           }
         }
       }
