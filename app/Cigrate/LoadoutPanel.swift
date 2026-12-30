@@ -19,8 +19,8 @@ struct LoadoutPanel: View {
     @State private var page = Page.initial
     /// 打开面板的时候手上的那一套：挑了没买的又不买，要钱的那几样换回它上面的。
     @State private var before: Loadout?
-    /// 购买「全套」那一层开着。
-    @State private var isBuying = false
+    /// 购买「全套」那一层开着。云端截图的时候可以用启动参数「-fullSetOffer YES」一打开就开着。
+    @State private var isBuying = LoadoutPanel.opensOffer
     /// 那一层是点右下角的勾出来的：买了、不买，接着都是收起面板。
     @State private var isLeaving = false
     @State private var showsPrivacy = false
@@ -47,6 +47,14 @@ struct LoadoutPanel: View {
             case .place: tr("在哪抽")
             }
         }
+    }
+
+    private static var opensOffer: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "fullSetOffer")
+        #else
+        return false
+        #endif
     }
 
     /// 底下那块的夜色：画面往下慢慢暗成它。
