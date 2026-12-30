@@ -105,12 +105,17 @@ SwiftUI + Swift 6，「窗边」的画面是 Metal；只用系统框架，不加
   自己做的烟和打火机、上面印的照片都带着（core 的 `Backup`：照片是旁边多出来的一个键，新旧版本的 App 互相读得出来）。
   记录在 Application Support 里，系统备份换手机时会跟着走；删掉 App 就没了，所以给了导出。
 - 爆珠：点一下滤嘴捏破，震一下，之后的烟带薄荷色；不捏就是普通的烟。
-- **换一款**（`LoadoutPanel`）：从底下升上来半截，上半截就是真的画面：挑什么就把什么举到眼前（`CloseScene.raise`、`Stand`），
-  手指拨着转，点一下打火机打着、再点一下灭。四页：烟（八种、烟雾的颜色、要不要爆珠）、打火机（十二种）、
-  火苗（六种颜色、大小）、在哪抽（高铁、飞机多一排「视角」）。选了马上换，下次打开还是这一套。现在都是免费的。
+- **换一款**（`LoadoutPanel`，2026-12-30 照效果图 `prototype/loadout/` 重做的：早先是几排小字按钮加一段说明、底下空一大片，
+  用户说「完全就是一个文字堆叠」「这个UI做的很难看」，看了效果图说「就按这个改」）：上半截就是真的画面，挑什么举什么
+  （`CloseScene.raise`、`Stand`），手指拨着转，点一下打着、再点一下灭；画面上只写一个大名字、一句短话。
+  **挑的东西全是真的样子，几乎没有字，别往里加说明文字。** 最底下一条跟系统底栏一个样子，切三页，右边一个金色的勾收起来：
+  - 烟：八种一根根立在架子上，长短粗细一眼比得出来，选中的提起来一点、脚下一片金光。底下一排烟雾的颜色
+    （点了，举着的那根就冒这种颜色的烟）、一颗爆珠。
+  - 打火机：一进来就打着火举着。火苗并进来了，上面一排六种颜色、三种大小（`Loadout.flameSteps`）；底下一格一个，往下滚，先后看 `LighterSkin.rack`。
+  - 在哪抽：十张真的窗外，高铁、飞机的几个位子直接就是几张图；手上的烟和打火机都收下去，只看窗外。在路上的时候没有这一页。
+
+  烟和打火机的头一格是「自己做」；选中的是自己做的，名字右边能改、能删。选了马上换，下次打开还是这一套。现在都是免费的。
   它是画在同一页上的一层，不是系统的面板（`.sheet`）：同一个画面、同一个渲染器，换什么马上看得见。
-  **下半截的排法要重做**（2026-12-30 用户说「选烟和在哪抽，这个UI做的很难看」：几排小字按钮加一段说明，底下空一大片）：
-  效果图在 `prototype/loadout/`，三页（火苗并进打火机），挑的东西都是真的样子、几乎没有字，**他点了头再改 App**。
 - **打火机只有翻盖的，靠料子分**（2026-12-30 用户定的：「把塑料盒防风的不要。全部变成翻盖的」「做成这种好看的，给它来一个3D」，
   发来别人 App 的截图当参考：只学那种质感，自己重做，不照抄、不出现真实的牌子；电弧、火柴一起拿掉了）。
   十二种：雾面钢（没选过就是它）、幻彩、龙鳞、熔岩、锤纹金、雨滴、金缮、苔藓、流彩、海浪纹、花纹钢、冰裂。
@@ -321,7 +326,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
     这是第一个地方」。改回有月亮的夜里了（见「故事」里那一条）。
     接着说了五处：一支烟要抽三分钟左右（实际不到两分钟就没了）；自己做的字要印在滤嘴和烟草之间；高铁、飞机的时间要能自己填；
     「总觉得这个UI还是很丑，特别是打火机的」，塑料、防风的不要，全部做成翻盖的，照他发的图做成立体的、好看的；选烟、在哪抽两页「很难看」。
-    前四处改了（见各自那一条），头一次上真机要等下一版；**第五处先出了效果图（`prototype/loadout/`），等他看**。点火、海边好不好还没听到。
+    五处都改了（见各自那一条；第五处先出的效果图，他看了说「就按这个改」），头一次上真机要等下一版。点火、海边好不好还没听到。
   - 同一天，另一个对话里（管记录、设置两页的那个），还是说 0.2 (21)：「设计的UI还行，可能后续就用你这个」；内容要改（「到底怎么记」「一包多少根完全没必要」），
     商业模式没想好；「最难的是做出吸烟的动画，我可能得想一想再优化」；「打火机啥的东西可能做的太多了，没有什么主次」
     （**别再往「换一款」里加款式**，等他说怎么分主次）。随后发来「今日抽烟」当记录的参考，看了效果图说「先按这个改吧，
@@ -329,7 +334,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
     改完的记录页（记每一根真烟）跟着 0.2 (22) 头一次上真机，以前只在云端截图里看过。用户看了真截图说「并进主线」，同一天并了（早先在分支 `records-next` 上）。
   - 同一天，第三个对话里：海边「太假了」，重画了（见「在哪抽」那一条）；「换一款」「完全就是一个文字堆叠一样」，出了效果图，
     他看了说「只能说比之前好那么一点点。这打火机还是很丑。罢了」，**没照它改 App**（那一版只在分支 `seaside` 上；
-    打火机重做以后另出的一版在主线的 `prototype/loadout/`，见上面 0.2 (22) 那一条）。
+    打火机重做以后另出的一版他点了头，见上面 0.2 (22) 那一条）。
   - 0.1 (14) 到 (19) 带的那些（吹气不吹不吐、圣诞、各处的风、吹气的轻重、记录卡、不对劲）没有单独的反馈。每一版带了什么看 git 历史。
   - 给用户的真机清单在 `reports/真机清单.md`（只在本机），2026-12-30 照新的点火又改了一遍，头几条最要紧。
 - **小组件怎么拿到数据**：两边共用钥匙串里的一个组，不用 App Group（要在苹果的开发者网站上登记，云端的自动签名只会登记扩展的 ID
@@ -360,14 +365,16 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   运行：`python -m http.server 8765 --bind 127.0.0.1 --directory prototype`，打开 http://127.0.0.1:8765/close/ 。
   地址后面加 `#shot` 会多一个 `window.__shot`，能停住、照剧本往前走几秒再画，截图用。
   `close.js` 是一根烟的状态和手感，`scenes.js` 窗外、雨夜的玻璃，`shaders.js` 着色器，`kit.js` 烟和打火机的样子，`smoke.js` 气流和烟，`town.js` 那座城。
-  另有两个小工具：`city.html` 画记录页、小组件用的城市底图，`windows.js` 写「你的窗」的表（见「写代码」）。
+  另有三个小工具：`city.html` 画记录页、小组件用的城市底图，`places.html` 画「换一款」里「在哪抽」的十张图，
+  `windows.js` 写「你的窗」的表（见「写代码」）。
 - `prototype/pages/`：「记录」「设置」两页的效果图（一张静止的网页，示例数据，不接任何东西）。改这两页的版式先改这里，
   给用户看过了再照着改 `StatsView`、`SettingsView`。不用起服务，浏览器直接打开。
   `next.html` 是现在的记录页（记每一根真烟；`?scroll=470` 是往上划了多少，`&just=1` 是刚记了一根）；
   `index.html?p=settings` 是设置，`index.html?p=stats` 是 0.2 (21) 里的那一版记录页（留着对照）。
   **效果图里的底栏只是个样子**：App 里用系统那条，图标是火苗、柱状图、齿轮，用户说了不要改。
 - `prototype/loadout/`：「换一款」三页的效果图（静止的网页，`?p=cig`、`?p=lighter`、`?p=place`；要起上面那个服务才看得到图）。
-  图都是小样里画出来的真东西，在 `img/`。**还没照它改 App。**
+  图都是小样里画出来的真东西，在 `img/`。App 里就是照它排的（390 宽、844 高，`LoadoutPanel` 里的尺寸跟它一个数）：
+  **改版式先改这里，给用户看过再动 App。**
 - `prototype/`、`prototype/rain/`：早先的两个小样（Canvas 2D 的旧画面、雨夜），App 里已经不照它们了，留着参考。
 - `core/`：Swift 包 `CigrateCore`，只有数值和记录的逻辑，不碰界面，有测试。源码直接编进 App 和小组件，不走 SPM。
   - 窗边：`CloseScene`（一根烟从自己打火到窗亮起来的整套状态；`CloseScene+Picture` 是这一帧要画什么）、`Kit`（烟和打火机长什么样、
@@ -409,7 +416,7 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   `gh workflow run app-shots.yml -f shots=$'名字|启动参数\n名字|启动参数'`，图在附件 `app-shots` 里。
   画面名见 `AppInfo.swift` 的 `PreviewScreen`；新加画面时在那里加一项。常用的启动参数：
   - `-previewScreen ritual`（没点着）、`asking`（抽完的记录）、`stats`、`settings`、`readings`（读数）、`welcome`、`trip`、`arrival`、`widgets`……
-  - `-previewScreen picker -loadoutPage flame`（换一款：`cigarette`、`lighter`、`flame`、`place`）；
+  - `-previewScreen picker -loadoutPage lighter`（换一款：`cigarette`、`lighter`、`place`）；
     `-previewScreen own -ownPage pattern`（自己做：`shape`、`color`、`pattern`、`text`、`photo`；加 `-loadoutPage lighter` 是做打火机）。
   - 手上换一样：`-cigaretteKind cigar -lighterSkin dragon -flameTint rainbow -flameSize 1.6 -smokeTint pink`，`-own YES` 是自己做的那一套；
     在哪：`-backdrop rain`、`-trip train -tripProgress 0.3`；坐哪个位子：`-trainSeat front`（`back`）、`-planeSeat front`（`below`）；用了几天：`-days 30`；这些天每天抽几根真烟：`-smoke 4`（看记录页、小组件的天色，窗边的不变：示例里以前一天 20 根，20 下雨、10 月亮出来、4 天边变白、0 是一根没抽）；`-christmas YES`（`NO`、`eve`、`day`）。
@@ -491,11 +498,18 @@ have failed or your spending limit needs to be increased`：这不是代码的�
 - **记录页、开头、小组件上的城市是八张画好的底图**（`app/City.xcassets`：下雨、阴天、有月亮、天亮的四步、圣诞的雪），上面再画你的窗（`CityPicture`）。
   改了城的样子要重画：开着小样的预览打开 `/close/city.html`，等八张都出来，存下来换掉同名的那几张，
   再跑 `python3 app/gen_widget_city.py`（小组件自己有一份小的，在 `app/CigrateWidget/City.xcassets`）。
+- **「换一款」里的小图**（`app/Cigrate/Assets.xcassets/Loadout`）：在哪抽的十张、六种颜色的火苗和烟雾，都是从「窗边」真画出来的画面里截的。
+  改了窗外的样子，打开 `/close/places.html` 把那十张重画一遍，换掉同名的（App 里现在这十张是用户看过的效果图上的那几张，
+  没改窗外就别换）。架子上的烟、格子里的打火机不是图，是 `Thumbs` 当场画的。
+- **「换一款」上那个大名字是宋体**：系统的衬线字没有中文，碰到中文会变回黑体，所以从思源宋体（SIL 开源字体许可，
+  允许抠一部分、嵌进 App；版权和许可留在字体自己的名称表里）里只抠了用得着的几十个字，存成一个二十几 KB 的小字体
+  （`Loadout/TitleFont.dataset`）。**加了新的款式、改了名字，要在 Windows 上再跑一遍 `python app/gen_title_font.py`**
+  （照 `Names.swift` 里的名字抠）；忘了也不会缺字，那个名字整个换成系统的字。
 - **画的那一层（`CloseGPU`、`CloseArt`、`CloseRenderer`、`CloseShaders`）不碰 UIKit**：云端的 `tools/shoot` 编的是同样几个文件。
 - **一根烟、一个打火机是一份数据**（`Kit.swift` 的 `CigaretteShape`、`LighterShape`，尺寸是厘米）：现成的几种和自己做的是同一种数据，
   画法只看数据，不看款式的名字。能选的几种在 `Catalog.swift` 列着，长什么样在 `Kit.swift`（`CigaretteKind.shape`、`LighterSkin.shape`）；
   打火机多大、火从哪冒、没点着的时候站在哪、几成着，在 `Lighter`（`Lighters.swift`）。
-  加一款打火机：挑一种料子、配颜色，在 `LighterSkin` 里加一项，再补名字（`Names`、文字表）和小样 `kit.js` 里那一行。
+  加一款打火机：挑一种料子、配颜色，在 `LighterSkin` 里加一项（面板上的先后在 `rack` 里），再补名字（`Names`、文字表）和小样 `kit.js` 里那一行。
   **打火机的料子**（`LighterStuff`）是着色器算出来的，分三段（`shaders.js`）：`stuff` 画颜色和高低，`relief` 摊成斜面、把凹处压暗，
   `flip` 打光（有起伏的，光一步一步走上去，边上也看得出不平）。前两段换款的时候算一遍存着（`CloseRenderer.shell`），不是每一帧算。
   加一种料子：`LighterStuff` 往后加一项（第几号、几样颜色、鼓多高、几样光），`stuff` 里加一段画法，`kit.js` 的 `STUFFS` 里也加；
@@ -512,10 +526,12 @@ have failed or your spending limit needs to be increased`：这不是代码的�
   加一样新的「不对劲」：`Oddity` 里往后加一项、写上哪里出得来（`canHappen`），在 `CloseScene` 里写到时候怎么出来，
   再补名字、图标和测试；没安排的时候（`oddityCue` 是 nil）什么都不能变（`withoutACueNothingOddHappens`）。
 - **加一个视角**：`Seat` 往后加一项、写进 `Backdrop.seats`，`Outside.look` 里分一路画，再补上近处的框（`CloseRenderer.frame`）、
-  抽完远处那盏灯在哪（`Outside.home`）、碰得上哪几样见闻（`Sighting.canHappen`、`delay`）、几句话（`Names`、`LoadoutPanel.about`、`RitualView.afar`）。
+  抽完远处那盏灯在哪（`Outside.home`）、碰得上哪几样见闻（`Sighting.canHappen`、`delay`）、「在哪抽」里的那张图和一句短话（`LoadoutPanel` 的 `Spot`）、
+  别的几句话（`Names`、`RitualView.afar`）。
   名字（rawValue）存在设置和记录里，别改。
 - **举起来看**（`CloseScene.raise(Stand)`）：换一款、自己做的时候把烟或打火机举到眼前；只在没点着的时候有用，拿同样的 `Stand` 再叫一次不做事。
   举着打火机的时候摆着的那根烟收到屏幕底下去，举着的烟整根看得见（最长的也是，不然改长短看不出来）。
+  `Stand.item` 是 `.nothing` 就什么都不举：烟和打火机都收下去，只看窗外（挑「在哪抽」）。
   小样图（`Thumbs`）和它共用一个渲染器，一张一张画，不卡底下的画面。
 - **「记录」「设置」两页的样子在 `PageStyle`**：一页的架子是 `PageFrame`（最底下是虚掉的那座城 `CityHaze`，上面是这一页自己能滚的内容；
   内容滚上去了，状态栏那一截盖一层同样的虚光，`ScrollMark` 量的；底栏后面也压一层），一块玻璃是 `pageCard`（底是 `GlassPane`），

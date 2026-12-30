@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>「在哪抽」的十张小图</title>
+<!--
+  「换一款」里「在哪抽」那十张图：跟「窗边」同一套画法，没有烟、没有打火机的一整张（暗处是一根点着的），各截一块。
+  怎么用：跑着本机的预览，打开 /close/places.html，等十张都出来，一张一张存下来，换掉 app/Cigrate/Assets.xcassets/Loadout 里同名的那一张。
+  改了窗外的样子（town.js、shaders.js、scenes.js）就重画一遍。旁边的火苗、烟雾是照真打着的火、吐出来的烟另外修的，烟和打火机的小样是 App 里现画的，都不在这儿。
+-->
+</head>
+<body>
+<script>
+(async () => {
+  const get = async (f) => (await fetch(f, { cache: 'no-store' })).text(), page = await get('index.html'), files = {};
+  for (const [, f] of page.matchAll(/<script src="([^"]+)"><\/script>/g)) files[f] = await get(f);
+  location.hash = 'shot'; Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+  document.open();
+  document.write(page.replace(/<script src="([^"]+)"><\/script>/g, (_, f) => '<script>' + files[f] + '<\/script>').replace('</body>', () => '<script>(' + main + ')()<\/script></body>'));
+  document.close();
+
+  async function main() {
+    const s = window.__shot, cv = s.cv, stage = document.getElementById('stage');
+    document.documentElement.style.overflow = document.body.style.overflow = 'auto';
+    Object.assign(stage.style, { width: '390px', height: '844px', aspectRatio: 'auto', position: 'absolute', left: '-9999px' });
+    // 名字、在哪、坐哪；截哪一块（画面 390 宽，左上角和宽）；竖的还是横的；等几秒；这一程走到几成
+    const TALL = [330, 465, 264 / 372], FLAT = [396, 389, 348 / 342];
+    const list = [
+      ['rooftop', 'rooftop', 'window', [10, 85, 350], TALL, 1], ['rain', 'rain', 'window', [40, 95, 310], TALL, 2.6],
+      ['sea', 'sea', 'window', [10, 140, 340], TALL, 1], ['dark', 'dark', 'window', [60, 240, 270], TALL, 0],
+      ['train', 'train', 'window', [20, 280, 350], FLAT, 1.2, .86], ['train-front', 'train', 'front', [10, 345, 370], FLAT, 1],
+      ['train-back', 'train', 'back', [10, 300, 370], FLAT, 1], ['plane', 'plane', 'window', [15, 199, 360], FLAT, 1],
+      ['plane-front', 'plane', 'front', [0, 400, 390], FLAT, 1], ['plane-below', 'plane', 'below', [30, 160, 340], FLAT, 1],
+    ];
+    window.PLACES = {}; document.body.style.display = 'block';
+    for (const [name, place, seat, [x, y, w], [wide, tall, k], sec, progress] of list) {
+      s.reset(false); s.pick.place = place; s.S.where = place; s.pick.seat = seat; s.pick.sc = { days: 9, raining: false, christmas: false, progress }; s.dress();
+      if (place === 'dark') s.play([['auto', 11], ['down', 1.7, 0, 520]]);          // 正吸着的那一下：火头最亮，烟直直地往上
+      else { s.play([['', sec]]); Object.assign(s.S, { show: -.2, lt: 0 }); if (name === 'train') s.S.move = [900, 0]; }
+      if (place === 'rain') s.see('lightning', .07);                                // 打闪的那一下
+      s.paint();
+      const c = document.createElement('canvas'), g = c.getContext('2d'), z = cv.width / 390; c.width = wide; c.height = tall;
+      g.imageSmoothingQuality = 'high'; if (name === 'train') g.filter = 'brightness(1.12)'; g.drawImage(cv, x * z, y * z, w * z, w * z / k, 0, 0, wide, tall);
+      const blob = await new Promise((f) => c.toBlob(f, 'image/jpeg', .9)), a = document.createElement('a'), img = new Image(); window.PLACES[name] = c.toDataURL('image/jpeg', .9);
+      a.href = img.src = URL.createObjectURL(blob); a.download = 'place-' + name + '.jpg'; a.title = name; img.style.cssText = 'width:200px;display:inline-block;margin:8px'; a.append(img); document.body.append(a);
+    }
+    stage.remove(); window.PLACES.done = true;
+  }
+})().catch((e) => { document.body.textContent = e.message; });
+</script>
+</body>
+</html>
