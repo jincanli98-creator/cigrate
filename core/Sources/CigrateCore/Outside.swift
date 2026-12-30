@@ -1199,27 +1199,17 @@ struct Outside: Sendable {
     // MARK: - 海边
 
     private mutating func lookAtSea(_ v: View) {
-        let t = v.time, g = v.dim, moon = V3(64, 196, 13), grey: Double = sky.cloud * 0.6
+        let t = v.time, g = v.dim, moon = V3(-78, 196, 13), grey: Double = sky.cloud * 0.6
         let w: Double = K.wrap(t, 11) / 11
+        // 月光、浪、冲上沙滩的水都在着色器里算（bgSea）
         cloth = .sea(wash: w < 0.42 ? K.ss(0, 0.42, w) : 1 - K.ss(0.42, 1, w), cloud: grey, moon: moon)
-        // 月亮底下的水面上，一颗一颗闪的光点
-        for j in 0..<300 {
-            let i = Double(j), q = K.hash(i * 1.3 + 0.7)
-            let y: Double = 433 + 232 * pow(K.hash(i * 2.1), 1.9), wide: Double = 5 + (y - 430) * 0.20
-            let a: Double = K.hash(i * 3.7) + K.hash(i * 4.9) + K.hash(i * 6.1) - 1.5
-            let s: Double = sin(t * (0.9 + 2.1 * q) + i * 2.4) * sin(t * (1.7 + q) + i * 5.1)
-            let k: Double = pow(max(0, s), 1.4)
-            let x: Double = moon.x + a * wide * 1.25 + 3 * sin(t * 0.7 + i)
-            let e: Double = 34 * k * g * (1 - 0.6 * grey) * (0.5 + 0.5 * K.ss(660, 480, y))
-            lamp(x, y, 0.8 + (y - 430) * 0.003, V3(1, 0.95, 0.84), e)
-        }
         // 灯塔，远处的几点灯
         let lh: Double = K.wrap(t, 6.5) - 2
         let beam: Double = Self.bump(lh, 0, 0.11) + 0.5 * Self.bump(lh, 0.55, 0.10)
         lamp(-152, 425.5, 1.2, V3(1, 0.96, 0.84), (26 + 640 * beam) * g)
         let drift: Double = 6 * sin(t * 0.02)
-        lamp(-60 + drift, 428.5, 1, V3(1, 0.86, 0.60), 44 * g)
-        lamp(-54 + drift, 427.6, 0.9, Self.red, 20 * g)
+        lamp(46 + drift, 428.5, 1, V3(1, 0.86, 0.60), 44 * g)
+        lamp(52 + drift, 427.6, 0.9, Self.red, 20 * g)
         lamp(128, 428.8, 1, Self.warm[2], 26 * g)
         lamp(136, 429, 0.9, V3(0.5, 1, 0.7), 14 * g)
         if let s = v.happening, s.kind == .boat {
@@ -1570,7 +1560,7 @@ struct Outside: Sendable {
         let moon: V2
         switch v.place {
         case .plane: moon = V2(62, 215)
-        case .sea: moon = V2(64, 196)
+        case .sea: moon = V2(-78, 196)
         case .train: moon = V2(40, 150)
         default: moon = V2(112, 96)
         }
