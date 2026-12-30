@@ -1204,6 +1204,8 @@ struct CloseSceneTests {
         #expect(!frame.hasLighter && frame.view.focus < 0.05)
         // 整根烟都收到屏幕底下去了，只剩窗外
         #expect(K.screen(frame.hold.tip).y > K.height + 30)
+        // 往下看了一点点，城多露出来一截；雨夜照效果图，一点不动
+        #expect(abs(frame.view.shift.y + 50) < 8 && Outside.glance(.rain, .window) == 0)
         scene.touchBegan(at: V2(0, 200))
         run(&scene, 0.1)
         scene.touchEnded()
@@ -1222,6 +1224,23 @@ struct CloseSceneTests {
         run(&scene, 3)
         #expect(scene.stowed == 0 && scene.lifted == 1)
         #expect(lightByHand(&scene).contains(.cigLit))
+    }
+
+    /// 挑「在哪抽」的时候底下半截是面板：往下看一点，海平线、远处的灯露在名字上头，窗框跟着走。收了又回原样。
+    @Test(arguments: [(Backdrop.sea, Seat.window, 430.0), (Backdrop.train, Seat.window, 446.0),
+                      (Backdrop.train, Seat.front, 436.0), (Backdrop.train, Seat.back, 436.0),
+                      (Backdrop.plane, Seat.window, 452.0), (Backdrop.plane, Seat.front, 452.0)])
+    func theHorizonShowsAboveThePanel(_ place: Backdrop, _ seat: Seat, _ horizon: Double) {
+        var scene = opened(at: scenery(place, seat))
+        run(&scene, 1)
+        scene.raise(.init(item: .nothing, room: 350))
+        run(&scene, 1.5)
+        let view = scene.frame().view, line: Double = horizon + view.shift.y
+        #expect(line > 270 && line < 330)
+        #expect(abs(view.lean.y - view.shift.y) < 8)
+        scene.raise(nil)
+        run(&scene, 1)
+        #expect(scene.frame().view.lean == .zero)
     }
 
     /// 选款面板上摆的样子（照效果图）：打着火的时候翻开的盖子、火苗、机身都露在名字上头，合上、打着都不出画面。

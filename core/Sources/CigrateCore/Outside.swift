@@ -1157,6 +1157,20 @@ struct Outside: Sendable {
         return bump(q, 0.1, 0.028) + bump(q, 0.26, 0.028)
     }
 
+    // MARK: - 挑「在哪抽」的时候往下看多少
+
+    /// 面板挡着画面的底下半截，海、远处的灯、云海都在那儿：眼睛往下看这么多，才露得出来。
+    /// 窗边只看一点点，月亮还留在画面里；雨夜一点不动（照用户点过头的效果图）；往下看的本来就满是灯，暗处没有窗外。
+    static func glance(_ place: Backdrop, _ seat: Seat) -> Double {
+        switch place {
+        case .rooftop: 50
+        case .sea: 120
+        case .train: 140
+        case .plane: seat == .below ? 0 : 150
+        case .rain, .dark: 0
+        }
+    }
+
     // MARK: - 抽完的时候，远处亮起来的那盏灯
 
     /// 它在哪：天边、云底下、对岸。那座城里不用它，亮的是你的窗（MyWindows）。

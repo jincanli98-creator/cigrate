@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// 「换一款」。照 prototype/loadout 的效果图排的（2026-12-30 用户看了说「就按这个改」）：**改样子先改那里，给他看过再动这边**。
-/// 上半截就是真的画面，挑什么举什么：挑烟，烟举到眼前；挑打火机，打火机举着、打着火；挑在哪抽，手里的都放下去，只看窗外。
+/// 上半截就是真的画面，挑什么举什么：挑烟，烟举到眼前；挑打火机，打火机举着、打着火；挑在哪抽，手里的都放下去，只看窗外
+/// （往下看一点，海、远处的灯才不让面板挡住：Outside.glance；暗处没有窗外，举一根点着的）。
 /// 手指拨着转，点一下打着，再点一下灭。画面上只有一个大名字、一句短话，挑的东西全是真的样子：
 /// - 烟：一根一根立在架子上，长短粗细一眼比得出来，选中的提起来一点、脚下一片金光。底下是烟雾的颜色、要不要爆珠。
 /// - 打火机：上面一排火的颜色和三种大小；底下一格一个，往下滚。
@@ -117,7 +118,10 @@ struct LoadoutPanel: View {
         switch page {
         case .cigarette: return CloseScene.Stand(item: .cigarette, isBurning: isSmoking, room: room)
         case .lighter: return CloseScene.Stand(item: .lighter, isBurning: true, room: room)
-        case .place: return CloseScene.Stand(item: .nothing, room: room)
+        case .place:
+            // 暗处没有窗外可看，只剩手里这一点光：举一根点着的
+            let isDark = store.loadout.backdrop == .dark
+            return CloseScene.Stand(item: isDark ? .cigarette : .nothing, isBurning: isDark, room: room)
         }
     }
 

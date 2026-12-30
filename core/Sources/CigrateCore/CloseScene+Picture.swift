@@ -236,7 +236,12 @@ extension CloseScene {
         let shake = tremble
         x += shake.x * 26
         y += shake.y * 26
-        return V2(x, y)
+        return V2(x, y) + glance
+    }
+
+    /// 挑「在哪抽」的时候往下看（Outside.glance）：手上的东西收下去几成，就看下去几成。
+    private var glance: V2 {
+        V2(0, -Outside.glance(place, seat) * K.ss(0, 1, stowed))
     }
 
     /// 火的几种颜色：变了颜色的时候往另一种走。
@@ -307,7 +312,7 @@ extension CloseScene {
         v.blur = blur
         v.focus = blurred
         v.shift = shift
-        v.lean = lean
+        v.lean = lean + glance
         v.zoom = zoom
         // 眼睛在火头上的时候，窗外暗一点（虚着的时候多暗一点）；举着东西看的时候再暗一点
         let shade: Double = softens ? 0.24 : 0.08, inward: Double = softens ? 0.22 : 0.12
