@@ -8,6 +8,7 @@
     index.html            五张并排，缩小了看（中文）
     index.html?lang=en    英文那一套
     index.html?one=2      只画第二张，原大 1179 × 2556：拿无界面的浏览器截下来就是能交的那一张
+  出正式的十张用旁边的 export.py（云端按原大截的图放哪、怎么跑，写在它开头）。
   规矩：截图要老少都能看（审核 2.3.8），所以**里面不放烟**，点着的、没点着的都不放；每一张都是 App 里真有的画面（2.3.3）。
   图在 img/zh、img/en 里，是云端截的真截图（app-shots）。上面两行字在下面的 SHOTS 里改。
 -->
@@ -55,10 +56,12 @@ var SHOTS = [
 var q = new URLSearchParams(location.search);
 var lang = q.get('lang') === 'en' ? 'en' : 'zh';
 var one = parseInt(q.get('one') || '0', 10);
+// 图从哪拿：平时是这里的 img/（缩小过的）；出正式的时候指到原大的那一份（?src=…&ext=jpg，见 export.py）
+var base = q.get('src') || 'img', ext = q.get('ext') || 'webp';
 var row = document.getElementById('row');
 SHOTS.forEach(function (s, i) {
   if (one && one !== i + 1) return;
-  var src = 'img/' + lang + '/' + s.img + '.webp';
+  var src = base + '/' + lang + '/' + s.img + '.' + ext;
   var p = document.createElement('div');
   p.className = 'panel ' + lang;
   p.innerHTML =
