@@ -123,6 +123,12 @@ def main():
         full = get_all(f"v1/inAppPurchasePriceSchedules/{item['id']}/manualPrices", token,
                        include="inAppPurchasePricePoint,territory", limit=50)
         print("    定的价钱：", prices(full, "inAppPurchasePricePoints"))
+        schedule = get_all(f"v2/inAppPurchases/{item['id']}/iapPriceSchedule", token, include="baseTerritory")
+        base = (((schedule.get("data") or {}).get("relationships") or {}).get("baseTerritory") or {}).get("data") or {}
+        print("    照哪个地区换算：", base.get("id") or "?")
+        full = get_all(f"v1/inAppPurchasePriceSchedules/{item['id']}/automaticPrices", token,
+                       **{"filter[territory]": "GBR,DEU,JPN,HKG,TWN,CAN", "include": "inAppPurchasePricePoint,territory"})
+        print("    苹果换算的：", prices(full, "inAppPurchasePricePoints"))
     for group in get(f"v1/apps/{app}/subscriptionGroups", token) or []:
         print(f"  订阅群组 {attributes(group).get('referenceName')}")
         for one in get(f"v1/subscriptionGroups/{group['id']}/subscriptionGroupLocalizations", token) or []:
@@ -137,7 +143,7 @@ def main():
                 b = attributes(one)
                 print(f"      [{b.get('locale')}] {b.get('name')} · 描述 {len(b.get('description') or '')} 个字 · {b.get('state')}")
             full = get_all(f"v1/subscriptions/{sub['id']}/prices", token,
-                           **{"filter[territory]": "CHN,USA", "include": "subscriptionPricePoint,territory"})
+                           **{"filter[territory]": "CHN,USA,GBR,DEU,JPN,HKG,TWN,CAN", "include": "subscriptionPricePoint,territory"})
             print("      价钱：", prices(full, "subscriptionPricePoints"))
     for review in get("v1/reviewSubmissions", token, **{"filter[app]": app, "limit": 3}) or []:
         a = attributes(review)
