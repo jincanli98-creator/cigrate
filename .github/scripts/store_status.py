@@ -2,6 +2,7 @@
 
 仓库是公开的，运行日志谁都能看：所以只写「填了」「还空着」和有几张图，不把填的内容（联系方式、网址这些）打印出来。
 隐私问卷（App Privacy）和欧盟的经营者声明苹果不让从这里读，要到网页上看。
+内购和订阅的显示名称、价钱上了商店谁都看得到，这两样照印。
 
 用法：python store_status.py <AuthKey.p8> <bundle ID>，环境变量 ASC_KEY_ID、ASC_ISSUER_ID。
 """
@@ -28,6 +29,36 @@ def get(path, token, **query):
         if error.code not in (403, 404, 409):
             print(f"  （{path.split('/')[-1]} 读不到：{error.code}）")
         return None
+
+
+def get_all(path, token, **query):
+    """跟 get 一样，只是整份拿回来（价钱在 included 里）；读不到是空的。"""
+    url = API + path + ("?" + urllib.parse.urlencode(query) if query else "")
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        print(f"  （{path.split('/')[-1]} 读不到：{error.code}）")
+        return {}
+
+
+def prices(full, point):
+    """一串价钱里，哪个地区多少钱：「CHN 28.0」。"""
+    worth = {one["id"]: attributes(one).get("customerPrice") for one in full.get("included") or []
+             if one.get("type") == point}
+    words = []
+    for price in full.get("data") or []:
+        links = price.get("relationships") or {}
+        where = ((links.get("territory") or {}).get("data") or {}).get("id")
+        which = ((links.get(point[:-1]) or {}).get("data") or {}).get("id")
+        words.append(f"{where} {worth.get(which)}")
+    return "、".join(words) or "还空着"
+
+
+def shot(path, token):
+    a = attributes(get(path, token))
+    return ((a.get("assetDeliveryState") or {}).get("state") or "还空着") if a else "还空着"
 
 
 def mark(value):
@@ -79,6 +110,40 @@ def main():
                 pictures += len(get(f"v1/appScreenshotSets/{group['id']}/appScreenshots", token) or [])
             print(f"  [{b.get('locale')}] 介绍 {mark(b.get('description'))} · 关键词 {mark(b.get('keywords'))}"
                   f" · 支持网址 {mark(b.get('supportUrl'))} · 截图 {pictures} 张")
+
+    print("== 内购和订阅")
+    for item in get(f"v1/apps/{app}/inAppPurchasesV2", token, limit=50) or []:
+        a = attributes(item)
+        print(f"  {a.get('productId')}：{a.get('inAppPurchaseType')} · {a.get('state')}"
+              f" · 家人共享 {'开着' if a.get('familySharable') else '没开'} · 审核备注 {mark(a.get('reviewNote'))}")
+        print("    审核截图：", shot(f"v2/inAppPurchases/{item['id']}/appStoreReviewScreenshot", token))
+        for one in get(f"v2/inAppPurchases/{item['id']}/inAppPurchaseLocalizations", token) or []:
+            b = attributes(one)
+            print(f"    [{b.get('locale')}] {b.get('name')} · 描述 {len(b.get('description') or '')} 个字 · {b.get('state')}")
+        full = get_all(f"v1/inAppPurchasePriceSchedules/{item['id']}/manualPrices", token,
+                       include="inAppPurchasePricePoint,territory", limit=50)
+        print("    定的价钱：", prices(full, "inAppPurchasePricePoints"))
+    for group in get(f"v1/apps/{app}/subscriptionGroups", token) or []:
+        print(f"  订阅群组 {attributes(group).get('referenceName')}")
+        for one in get(f"v1/subscriptionGroups/{group['id']}/subscriptionGroupLocalizations", token) or []:
+            b = attributes(one)
+            print(f"    [{b.get('locale')}] {b.get('name')} · App 名称 {b.get('customAppName') or '用 App 自己的'} · {b.get('state')}")
+        for sub in get(f"v1/subscriptionGroups/{group['id']}/subscriptions", token) or []:
+            a = attributes(sub)
+            print(f"    {a.get('productId')}：{a.get('subscriptionPeriod')} · {a.get('state')}"
+                  f" · 家人共享 {'开着' if a.get('familySharable') else '没开'} · 审核备注 {mark(a.get('reviewNote'))}")
+            print("      审核截图：", shot(f"v1/subscriptions/{sub['id']}/appStoreReviewScreenshot", token))
+            for one in get(f"v1/subscriptions/{sub['id']}/subscriptionLocalizations", token) or []:
+                b = attributes(one)
+                print(f"      [{b.get('locale')}] {b.get('name')} · 描述 {len(b.get('description') or '')} 个字 · {b.get('state')}")
+            full = get_all(f"v1/subscriptions/{sub['id']}/prices", token,
+                           **{"filter[territory]": "CHN,USA", "include": "subscriptionPricePoint,territory"})
+            print("      价钱：", prices(full, "subscriptionPricePoints"))
+    for review in get("v1/reviewSubmissions", token, **{"filter[app]": app, "limit": 3}) or []:
+        a = attributes(review)
+        items = get(f"v1/reviewSubmissions/{review['id']}/items", token) or []
+        print(f"  交审核：{a.get('state')} · {a.get('submittedDate')} · 里面 {len(items)} 样："
+              + "、".join(attributes(one).get("state") or "?" for one in items))
 
     print("== 价格和地区")
     print("  价格：", mark(get(f"v1/apps/{app}/appPriceSchedule", token)))
