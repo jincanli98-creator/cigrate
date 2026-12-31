@@ -898,11 +898,13 @@ extension CloseModel {
             seen = (defaults.string(forKey: "seen") ?? "").split(separator: ",")
                 .compactMap { Sighting(rawValue: String($0)) }
             light()
-            for _ in 0..<2 {
+            // 「-puffs 8」：吸几口再掐（没写是两口）。口数多的每口之间隔得久一点，卡片上是像样的一根（商店截图用）
+            let puffs = max(2, defaults.integer(forKey: "puffs"))
+            for _ in 0..<puffs {
                 scene.touchBegan(at: V2(0, 520))
                 skip(2.4)
                 scene.touchEnded()
-                skip(5)
+                skip(puffs > 2 ? 14 : 5)
             }
             scene.stub()
             skip(10.5)

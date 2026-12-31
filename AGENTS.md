@@ -540,6 +540,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - `-previewScreen sighting -sighting cat`（`-sightingTap YES` 是点中了以后）；`-previewScreen smoking` 是自己演示的那一根，
     加 `-nextOddity strangeFlame` 这一根里就真的出这一样。
   - 云端每次启动都当成第一次用，那一行字会教人怎么抽；不要它就加「-learned wheel,match,draw,ash,capsule」。
+  - `-previewScreen asking -puffs 8` 是吸了八口再掐的（没写是两口），卡片上是像样的一根；再加 `-seen shootingStar,cat` 是这一根里窗外碰上过这两样。
+  - 出商店截图加 `-f full=true`：图不缩小（原大的 JPEG），状态栏摆成 9:41、满格满电；排版在 `prototype/store/`。
   - 出发的面板直接打开自己填时间的键盘：`-previewScreen trip -tripTyping YES`。
   - 钱算哪一种：`-currency CNY`，自己写的是 `-currency =元`；点着以后窗外虚掉：`-soften YES`。
   - 手机拿歪了：「-previewTilt 35」是右边低 35 度；参数里写不了负号，过了 180 算往左（325 就是左边低 35 度）。
