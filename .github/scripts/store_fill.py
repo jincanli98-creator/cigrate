@@ -1,15 +1,15 @@
 """把商店页要填的东西填进 App Store Connect（手动触发的 store-fill 流程用）。
 
 填的是 store/page.toml 里写了的：两种语言的名称、副标题、介绍、关键词、推广文字、几个网址、截图，
-分类、年龄分级问卷、内容版权、版权、给审核员的说明、在哪些地区上架。
-不建内购商品，不选安装包，不交审核（头一回交审核只能在网页上点）。
+分类、年龄分级问卷、内容版权、版权、给审核员的说明、在哪些地区上架；带 --build=第几版 的话，再给这个版本选上那个安装包。
+不建内购商品，不交审核（头一回交审核只能在网页上点）。
 版权上的名字、审核联系人不写在仓库里：照用户另一个 App（page.toml 的 copy_from）已经填过的抄，
 只在这边还空着的时候抄，抄的内容不打印。
 
 仓库是公开的，运行日志谁都能看：只写「一样」「改了」「新建了」和几张图、几个地区，不打印填的内容。
 苹果退回来的错误：带着联系人、版权的那几次只印错误的代号，别的连苹果给的说明一起印。
 
-用法：python store_fill.py <AuthKey.p8> <bundle ID> <page.toml> [--write]
+用法：python store_fill.py <AuthKey.p8> <bundle ID> <page.toml> [--write] [--build=第几版]
 不带 --write 只比不写。环境变量 ASC_KEY_ID、ASC_ISSUER_ID。
 """
 import hashlib
@@ -368,6 +368,26 @@ class Job:
                 "relationships": {"appStoreVersion": ref("appStoreVersions", version["id"])}}}, secret=secret),
                 new=True, secret=secret)
 
+    def build(self, version, app, number):
+        """给这个版本选安装包（第几版，就是 CFBundleVersion）。苹果还没处理好的不选。"""
+        what = f"安装包（{attrs(version).get('versionString')} ({number})）"
+        found = self.apple.all("v1/builds", **{"filter[app]": app["id"], "filter[version]": number,
+                                               "filter[preReleaseVersion.version]": attrs(version).get("versionString")})
+        if not found:
+            print(f"::warning::{what}：苹果那边还没有这一版（刚传上去的要过一会儿才有）")
+            self.failed += 1
+            return
+        build = found[0]
+        state = attrs(build).get("processingState")
+        if state != "VALID":
+            print(f"::warning::{what}：苹果还没处理好（{state}），先不选")
+            self.failed += 1
+            return
+        current = self.apple.one(f"v1/appStoreVersions/{version['id']}/build")
+        self.put(what, (current or {}).get("id") == build["id"],
+                 lambda: self.apple.call("PATCH", f"v1/appStoreVersions/{version['id']}/relationships/build",
+                                         {"data": {"type": "builds", "id": build["id"]}}))
+
     # ---- 在哪些地区上架
 
     def territories(self, app, want):
@@ -448,6 +468,7 @@ class Job:
 def main():
     key_path, bundle_id, page_path = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
     write = "--write" in sys.argv[4:]
+    number = next((a.split("=", 1)[1] for a in sys.argv[4:] if a.startswith("--build=")), "").strip()
     page = tomllib.loads(page_path.read_text(encoding="utf-8"))
     folder = page_path.parent / "shots"
     apple = Apple(key_path)
@@ -490,6 +511,8 @@ def main():
         if words.get("screenshots"):
             job.screenshots(locale, place, words["screenshots"], folder, version_page.get("display", "APP_IPHONE_61"))
     job.review(version, version_page, other)
+    if number:
+        job.build(version, app, number)
 
     print("== 在哪些地区上架")
     job.territories(app, wanted)
