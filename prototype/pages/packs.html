@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>记录页：买烟的时候记</title>
+<!--
+  2026-12-31：用户说「以前一天抽多少根」没意思，不是每天都平均；又说跟头七天比也不对，人家想知道的是一段时间
+  （比如一年）省了多少钱：「是不是应该设计成买了多少烟吧？不一定非得记多少根，当然两种选项都可以给」。
+  所以真烟有两种记法，自己选：
+    · 买烟的时候记（这一张）：买一包点一下。看省了多少钱、一包能撑几天；
+    · 抽一根记一根：就是 next.html 那一页，不动，只把钱那一块换成这里的。
+  账是这么算的：照以前的买法该买几包（以前一个星期几包 × 过了几个星期）减去真买了几包，乘一包的价钱。
+  不问「一天几根」：一个星期里上班、周末都有，哪天多哪天少都在里面；买几包比抽几根记得准。
+  刚买的先不扣（买一条也一样）：手上的照以前的快慢该抽到哪天，过了那天还没去买，才一点点算成省下；所以这个数只涨不跌。
+  两种记法都用同一个「以前」（一个星期几包），「以前一天几根」整个不要了：按根记的，拿这七天的总数对着以前一个星期的总数。
+  月历上买烟那天只是暗着、画个小烟盒，不发红（不罚老实记的人）；不用买的日子亮着，隔得越久越亮。
+  真烟的盒子画成没有牌子的白盒，别画成深蓝烫金的：那是 App 里自己的火柴盒。
+  用户看了说「就按这个改」，App 照它做好了（StatsView、PackTiles、LogStyleView）：改这几页的版式先改这里，给用户看过再动 App。
+  样子照 next.html 那一套。App 里跟图上不一样的两处：「改价钱」写成「改一下」（一次买两包的，几包也要能改）；
+  挑记法那一页，一包的价钱底下多一行能换货币的小字。
+  打开：packs.html?scroll=0；&just=1 是刚记了一包；?p=choose 是第一次打开、设置里挑哪一种记法；?p=sticks 是抽一根记一根的那一页。
+-->
+<style>
+  :root {
+    --ink: #F6F0E5; --dim: rgba(246,240,229,.64); --faint: rgba(246,240,229,.36); --gold: #F3BC6B; --gold2: #FFDDA6; --real: rgba(214,104,74,.62);
+    --sans: "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    --serif: "New York", "Sitka Display", "Sitka Text", Cambria, serif;
+    --song: "Songti SC", "Noto Serif SC", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05060C; }
+  body { width: 390px; height: 844px; overflow: hidden; position: relative; color: var(--ink); font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; font-weight: 400; }
+  .cap { font-size: 13px; color: var(--dim); letter-spacing: .04em; }
+
+  .back { position: absolute; inset: 0; overflow: hidden; }
+  .back img { position: absolute; height: 1180px; top: -150px; left: 50%; transform: translateX(-53%); filter: blur(30px) saturate(1.3) brightness(.7); }
+  .back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,6,12,.5) 0, rgba(5,6,12,.38) 40%, rgba(5,6,12,.72) 100%); }
+  .scroll { position: absolute; left: 0; right: 0; top: 0; }
+  .clip { position: absolute; inset: 0; overflow: hidden; }
+  .clip.on { -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 40px, #000 84px); }
+  .status { position: absolute; z-index: 9; top: 18px; left: 34px; right: 30px; display: flex; justify-content: space-between; font: 600 16px "Segoe UI", sans-serif; }
+
+  /* 底栏只是个样子：App 里用系统那条，图标用户说了不要改。 */
+  .dock { position: absolute; z-index: 9; left: 50%; bottom: 26px; transform: translateX(-50%); height: 62px; padding: 0 8px; display: flex; align-items: center; gap: 2px;
+          border-radius: 31px; border: 1px solid rgba(255,255,255,.13); background: linear-gradient(180deg, rgba(64,66,92,.5), rgba(20,20,34,.66));
+          backdrop-filter: blur(26px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.45); }
+  .dock a { width: 78px; height: 48px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            font-size: 11px; letter-spacing: .1em; color: rgba(246,240,229,.92); }
+  .dock a svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+  .dock a.on { color: #FF8A52; background: rgba(255,255,255,.1); }
+
+  .hero { position: relative; height: 532px; }
+  .hero .pic { position: absolute; inset: 0 0 -40px 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0,0,0,0) 100%); }
+  .hero .pic::after { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(180deg, rgba(5,6,12,.66) 0, rgba(5,6,12,.12) 17%, rgba(5,6,12,0) 34%, rgba(5,6,12,.34) 68%, rgba(5,6,12,.5) 100%); }
+  .hero .pic img { position: absolute; width: 933.3px; height: 584.9px; left: -271.7px; top: -12px; }
+  .hero .mine { position: absolute; width: 3px; height: 3.4px; background: #FFC470; box-shadow: 0 0 7px 2px rgba(255,196,112,.75); }
+  .hero .foot { position: absolute; left: 24px; right: 24px; bottom: 8px; }
+  .hero .row { display: flex; align-items: flex-end; justify-content: space-between; }
+  .saved .num { font-size: 92px; line-height: .86; letter-spacing: -.035em; font-weight: 300; text-shadow: 0 2px 24px rgba(0,0,0,.55); white-space: nowrap; }
+  .saved .num i { font-style: normal; font-size: 46px; letter-spacing: 0; margin-right: 5px; vertical-align: 30px; color: var(--gold2); }
+  .saved .cap, .days .cap { margin-top: 14px; font-size: 15px; color: rgba(246,240,229,.92); }
+  .days .num { font-size: 132px; line-height: .8; letter-spacing: -.03em; font-weight: 300; text-shadow: 0 2px 24px rgba(0,0,0,.55); }
+  .side { text-align: right; flex: none; }
+  .side .num { font-size: 40px; line-height: 1; color: var(--gold2); text-shadow: 0 0 22px rgba(255,190,110,.45); }
+  .side .cap { margin-top: 6px; }
+  .track { position: relative; height: 34px; margin-top: 16px; }
+  .track .rail { position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.16); }
+  .track .done { position: absolute; left: 0; bottom: 5px; height: 2px; border-radius: 1px; background: linear-gradient(to right, #7E90BE, #C9A985 55%, var(--gold)); }
+  .track .dot { position: absolute; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #FFE8BE; box-shadow: 0 0 12px 4px rgba(255,196,112,.8); }
+  .track svg { position: absolute; bottom: 14px; width: 15px; height: 15px; margin-left: -7.5px; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .track .past { stroke: var(--gold); } .track .ahead { stroke: rgba(255,255,255,.4); }
+  .hint { display: flex; justify-content: space-between; gap: 10px; padding: 12px 2px 0; font-size: 13px; color: var(--dim); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .hint b { font-weight: 400; color: var(--gold); white-space: nowrap; }
+
+  .grid { padding: 14px 16px 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wide { grid-column: 1 / 3; }
+  .tile { position: relative; border-radius: 28px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.1);
+          background: linear-gradient(180deg, rgba(58,60,84,.34), rgba(22,22,36,.46)); backdrop-filter: blur(24px) saturate(1.4);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 32px rgba(0,0,0,.22); }
+  .tile h3 { font-size: 13px; font-weight: 400; letter-spacing: .1em; color: var(--dim); display: flex; justify-content: space-between; align-items: baseline; }
+  .tile h3 em { font-style: normal; color: var(--gold); letter-spacing: .04em; }
+
+  /* 这一包：撑了多久，旁边一个小环是离自己最久的那一包还差多少；底下一点就记上。 */
+  .since .line { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .since .clock { display: flex; align-items: baseline; gap: 4px; }
+  .since .clock .num { font-size: 50px; line-height: 1; color: var(--gold2); text-shadow: 0 0 26px rgba(255,190,110,.35); }
+  .since .clock small { font-size: 14px; color: var(--dim); margin-right: 6px; }
+  .since .next { margin-top: 8px; font-size: 13px; color: var(--dim); }
+  .since .next b { font-weight: 400; color: var(--ink); }
+  .two { display: flex; gap: 10px; margin-top: 14px; }
+  .log { flex: 1; height: 50px; border-radius: 25px; border: 1px solid rgba(255,255,255,.18); background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+         color: var(--ink); font: 16px var(--sans); letter-spacing: .08em; display: flex; align-items: center; justify-content: center; gap: 10px;
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  .log.few { flex: 0 0 96px; font-size: 15px; color: rgba(246,240,229,.82); }
+  .log svg { width: 15px; height: 20px; }
+  .logged { margin-top: 14px; height: 50px; border-radius: 25px; border: 1px solid rgba(255,255,255,.1); background: rgba(10,10,20,.3); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 22px; font-size: 15px; color: var(--dim); }
+  .logged b { font-weight: 400; color: var(--gold); letter-spacing: .08em; margin-left: 22px; }
+  .key { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--dim); align-items: center; }
+  .key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -0.5px; }
+  .key .r { background: rgba(200,112,86,.42); } .key .e { background: #FFD58E; box-shadow: 0 0 8px rgba(255,196,112,.8); }
+  .key span:last-child { margin-left: auto; color: var(--faint); }
+
+  /* 省下的钱：一个月一栋楼，一扇窗一包烟，亮着的是省下的，暗的是买了的。底下像小票一样一行一行减给人看。 */
+  .pick { display: flex; gap: 3px; padding: 3px; border-radius: 16px; background: rgba(8,8,18,.34); border: 1px solid rgba(255,255,255,.07); }
+  .pick i { font-style: normal; font-size: 12.5px; letter-spacing: .04em; padding: 4px 11px; border-radius: 13px; color: var(--dim); }
+  .pick i.on { color: var(--gold2); background: rgba(255,255,255,.12); }
+  .money h3 { align-items: center; }
+  .money svg.city { display: block; margin-top: 14px; }
+  .bill { margin-top: 14px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.09); }
+  .bill div { display: grid; grid-template-columns: 1fr 78px 92px; align-items: baseline; padding: 7px 0; font-size: 14.5px; color: var(--dim); }
+  .bill i { font-style: normal; text-align: right; }
+  .bill .num { text-align: right; font-size: 19px; color: var(--ink); }
+  .bill i.num small { font: 12.5px var(--sans); color: var(--dim); margin-left: 3px; }
+  .bill .sum { margin-top: 5px; padding-top: 11px; border-top: 1px dashed rgba(255,255,255,.17); color: var(--ink); }
+  .bill .sum .num { font-size: 25px; color: var(--gold2); text-shadow: 0 0 22px rgba(255,190,110,.32); }
+  .year { margin-top: 12px; border-radius: 18px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+          background: linear-gradient(100deg, rgba(243,188,107,.17), rgba(243,188,107,.05)); border: 1px solid rgba(243,188,107,.22); font-size: 13.5px; line-height: 1.45; color: rgba(246,240,229,.82); }
+  .year .num { font-size: 29px; color: var(--gold2); text-shadow: 0 0 22px rgba(255,190,110,.4); white-space: nowrap; }
+
+  .month .head { display: flex; align-items: center; margin: -2px -4px 0; }
+  .month .head a { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none;
+                   background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); color: var(--ink); }
+  .month .head a svg { width: 9px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .month .head p { flex: 1; text-align: center; font: 400 20px var(--serif); letter-spacing: .06em; }
+  .month .head p svg { width: 11px; height: 7px; margin-left: 8px; vertical-align: 2px; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wd, .cal { display: grid; grid-template-columns: repeat(7, 38px); justify-content: space-between; }
+  .wd { margin-top: 14px; font-size: 11px; color: var(--faint); text-align: center; }
+  .cal { margin-top: 8px; row-gap: 7px; }
+  .cal div { position: relative; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(120,126,170,.13); }
+  .cal div u { text-decoration: none; font: 12px var(--sans); color: rgba(246,240,229,.42); }
+  .cal .lit u { color: rgba(255,240,214,.9); } .cal .lit.hot u { color: #3A260E; }
+  .cal .buy { background: rgba(10,10,20,.34); border: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+  .cal .buy u { position: absolute; left: 6px; top: 3px; font-size: 9px; color: rgba(246,240,229,.7); }
+  .cal .buy svg { width: 14px; height: 18px; }
+  .cal .now { outline: 1.5px solid rgba(255,255,255,.9); outline-offset: 2px; }
+  .three { display: flex; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.09); }
+  .three div { flex: 1; }
+  .three .num { font-size: 24px; line-height: 1.1; }
+  .three .cap { font-size: 12px; margin-top: 3px; letter-spacing: 0; }
+
+  /* 两种记法在哪选：第一次打开的那一页里、设置里都是这一块。 */
+  .choose { position: absolute; inset: 0; padding: 74px 20px 0; }
+  .choose h1 { font: 600 32px/1.2 var(--song); letter-spacing: .06em; }
+  .choose .lead { margin-top: 8px; font-size: 14.5px; color: var(--dim); }
+  .ways { display: flex; gap: 12px; margin-top: 22px; }
+  .way { position: relative; flex: 1; height: 306px; border-radius: 26px; border: 1px solid rgba(255,255,255,.1); padding: 0 16px 0;
+         background: linear-gradient(180deg, rgba(58,60,84,.3), rgba(22,22,36,.44)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .way.on { border: 1.8px solid var(--gold); background: radial-gradient(120% 62% at 50% 26%, rgba(255,190,110,.24), rgba(255,190,110,.05) 70%), linear-gradient(180deg, rgba(58,60,84,.34), rgba(22,22,36,.5)); }
+  .way .art { height: 148px; display: flex; align-items: flex-end; justify-content: center; }
+  .way b { display: block; margin-top: 18px; font: 600 19px/1.2 var(--song); letter-spacing: .04em; }
+  .way p { margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--dim); }
+  .way p i { font-style: normal; color: var(--gold2); }
+  .way .tick { position: absolute; right: 13px; top: 13px; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(180deg, #FFD08A, #E9A24B); display: flex; align-items: center; justify-content: center; }
+  .way .tick svg { width: 11px; height: 9px; fill: none; stroke: #22150A; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .asks { margin-top: 14px; padding: 4px 18px; }
+  .ask { display: flex; align-items: center; justify-content: space-between; height: 56px; font-size: 15.5px; }
+  .ask + .ask { border-top: 1px solid rgba(255,255,255,.08); }
+  .ask span { display: flex; align-items: center; gap: 12px; }
+  .ask span i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.09); display: flex; align-items: center; justify-content: center; font: 300 20px/1 var(--sans); color: var(--ink); }
+  .ask span b { min-width: 42px; text-align: center; font: 400 23px var(--serif); font-variant-numeric: lining-nums; color: var(--gold2); }
+  .cost { margin-top: 14px; padding: 15px 18px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .cost span { font-size: 14.5px; color: var(--dim); line-height: 1.5; }
+  .cost .num { font-size: 44px; line-height: 1; color: var(--gold2); letter-spacing: -.02em; text-shadow: 0 0 26px rgba(255,190,110,.4); }
+  .later { margin-top: 13px; text-align: center; font-size: 12.5px; color: var(--faint); }
+  .go { position: absolute; left: 20px; right: 20px; bottom: 36px; height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(180deg, #FFD596, #E9A24B); color: #22150A; font-size: 17px; font-weight: 600; letter-spacing: .1em; box-shadow: 0 10px 30px rgba(233,162,75,.28), inset 0 1px 0 rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search), scroll = +(q.get('scroll') || 0), just = q.get('just') === '1';
+const city = '../../app/City.xcassets/CityMoon.imageset/CityMoon.jpg';
+
+// 示例的账：以前一天一包（一个星期 7 包），一包 25 块。6 月 1 日开始用，今天 12 月 31 日，一共 214 天。
+const price = 25, daily = 1, started = 5, months = [30, 31, 31, 30, 31, 30, 31], bought = [29, 27, 25, 21, 18, 14, 12 + (just ? 1 : 0)];
+const buys = [1, 4, 6, 9, 11, 13, 16, 18, 21, 23, 26, 28].concat(just ? [31] : []), today = 31, blanks = 118;
+const add = (list) => list.reduce((a, b) => a + b, 0), yuan = (n) => '¥' + Math.round(n).toLocaleString('en-US');
+// 刚买的那一包照以前的快慢还该抽着，先不从省下的里面扣
+const would = add(months) * daily, really = add(bought), onHand = just ? 1 : 0, less = would - really + onHand;
+// 最近三十天：买了 12 包，以前要 30 包；照这个快慢，一年 365 天能少买多少。
+const lately = 12, gone = 1 - lately / 30, ahead = gone * 365 * daily * price;
+
+const icon = {
+  rain: '<path d="M4.2 9.2a2.6 2.6 0 01.5-5.1 3.3 3.3 0 016.2.9 2.1 2.1 0 01-.3 4.2z"/><path d="M5.5 11.6l-.7 1.8M8 11.6l-.7 1.8M10.5 11.6l-.7 1.8"/>',
+  moon: '<path d="M11.8 9.6A5 5 0 015.6 3 5 5 0 1011.8 9.6z"/>',
+  rise: '<path d="M1.5 12.5h12M4.3 12.5a3.2 3.2 0 016.4 0M7.5 5.2V3.4M3 7l-1.1-1.1M12 7l1.1-1.1"/>',
+  sun: '<circle cx="7.5" cy="7.5" r="2.7"/><path d="M7.5 1.6v1.5M7.5 11.9v1.5M1.6 7.5h1.5M11.9 7.5h1.5M3.3 3.3l1.1 1.1M10.6 10.6l1.1 1.1M3.3 11.7l1.1-1.1M10.6 4.4l1.1-1.1"/>',
+};
+const dockIcon = {
+  ritual: '<path d="M11.6 2.2c.5 2.7-1.1 4.1-2.5 5.8C7.9 9.500 6.800 11 6.800 13.200a4.700 4.700 0 0 0 9.400 0c0-1.800-.800-3.200-1.800-4.300-.200 1.200-.800 1.900-1.600 2.300.400-3.100-.200-6.600-1.200-9z"/>',
+  stats: '<rect x="3.6" y="11" width="4" height="8" rx="1"/><rect x="9" y="7" width="4" height="12" rx="1"/><rect x="14.4" y="3.500" width="4" height="15.500" rx="1"/>',
+  settings: '<circle cx="11" cy="11" r="6.200" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 2v3M11 17v3M2 11h3M17 11h3M4.600 4.600l2.100 2.100M15.300 15.300l2.100 2.100M4.600 17.400l2.100-2.100M15.300 6.700l2.100-2.100" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>',
+};
+// 一包烟的小图标：一个盒子、一道翻盖的缝，盒口冒出三个头。不画任何牌子。
+const pack = (c = 'rgba(246,240,229,.86)') => `<svg viewBox="0 0 15 20" fill="none" stroke="${c}" stroke-width="1.300" stroke-linejoin="round"><path d="M2.900 7V3.700h2.800V7M5.700 7V1h2.800v6M8.500 7V4.700h2.800V7"/><rect x="1" y="7" width="13" height="12.200" rx="1.500"/><path d="M1 11h13"/></svg>`;
+const bar = `<div class="status"><span>9:41</span><span></span></div>
+  <div class="dock">${[['ritual', '窗边'], ['stats', '记录'], ['settings', '设置']].map(([k, t]) =>
+    `<a class="${t === '记录' ? 'on' : ''}"><svg viewBox="0 0 22 22">${dockIcon[k]}</svg>${t}</a>`).join('')}</div>`;
+
+const at = (p) => (p * 100).toFixed(2) + '%';
+const mark = (p, name) => `<svg viewBox="0 0 15 15" class="${p <= gone ? 'past' : 'ahead'}" style="left:${p >= 1 ? 'calc(100% - 7.5px)' : p <= 0 ? '7.5px' : at(p)}">${icon[name]}</svg>`;
+const track = `<div class="track"><div class="rail"></div><div class="done" style="width:${at(gone)}"></div>
+  ${mark(0, 'rain')}${mark(.5, 'moon')}${mark(.8, 'rise')}${mark(1, 'sun')}<div class="dot" style="left:${at(gone)}"></div></div>`;
+
+function ringSvg(size, share, w = 9) {
+  const r = (size - w) / 2 - 6, c = 2 * Math.PI * r, m = size / 2;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <defs><linearGradient id="g${size}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE3AE"/><stop offset="1" stop-color="#EFA94F"/></linearGradient></defs>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="${w}"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="rgba(243,188,107,.16)" stroke-width="${w + 9}" stroke-linecap="round" stroke-dasharray="${c * share} ${c}" transform="rotate(-90 ${m} ${m})"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="url(#g${size})" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c * share} ${c}" transform="rotate(-90 ${m} ${m})"/></svg>`;
+}
+
+// 一年十二栋楼，从开始用的那个月排起：一扇窗一包烟，楼有多高是照以前要买的量；从底下往上先是买了的（暗），上面是省下的（亮）。
+// 还没到的月份只有个影子，照最近这样买会亮到哪；用满一年以后就是最近十二个月。
+function yearCity() {
+  const W = 316, H = 146, slot = W / 12, ground = 122, ww = 5.4, wh = 6, gx = 1.9, step = 8.6;
+  let out = `<svg class="city" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${ground + 2.5}" y2="${ground + 2.5}" stroke="rgba(255,255,255,.14)"/>`;
+  const long = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  for (let k = 0; k < 12; k++) {
+    const m = (started + k) % 12, been = k < months.length, now = k === months.length - 1, cx = slot * (k + .5), wide = ww * 3 + gx * 2, x0 = cx - wide / 2;
+    const all = Math.round((been ? months[k] : long[m]) * daily), real = been ? bought[k] : Math.round(all * (1 - gone)), rows = Math.ceil(all / 3), top = ground - rows * step;
+    out += `<rect x="${x0 - 2.6}" y="${top - 2.6}" width="${wide + 5.2}" height="${ground - top + 5}" rx="2.600" fill="rgba(10,10,20,${been ? .55 : .16})" ${now ? 'stroke="rgba(243,188,107,.6)" stroke-width="1"' : ''}/>`;
+    for (let n = 0; n < all; n++) {
+      const x = x0 + (n % 3) * (ww + gx), y = ground - (Math.floor(n / 3) + 1) * step + (step - wh) / 2, dark = n < real;
+      const fill = been ? (dark ? 'rgba(200,112,86,.36)' : '#FFD58E') : dark ? 'rgba(255,255,255,.035)' : 'rgba(255,213,142,.13)';
+      out += `<rect x="${x}" y="${y}" width="${ww}" height="${wh}" rx="1.200" fill="${fill}"${been && !dark ? ' style="filter:drop-shadow(0 0 2.500px rgba(255,196,112,.85))"' : ''}/>`;
+    }
+    out += `<text x="${cx}" y="${ground + 19}" text-anchor="middle" font-size="10.500" fill="${now ? '#F3BC6B' : been ? 'rgba(246,240,229,.6)' : 'rgba(246,240,229,.26)'}">${m + 1}</text>`;
+  }
+  return out + '</svg>';
+}
+
+const arrow = (d) => `<a><svg viewBox="0 0 9 14">${d < 0 ? '<path d="M7.500 1.500L2 7l5.500 5.500"/>' : '<path d="M1.500 1.500L7 7l-5.500 5.500"/>'}</svg></a>`;
+function calendar() {
+  // 2026 年 12 月 1 日是周二。买烟那天暗着、一个小烟盒；不用买的日子亮着，隔得越久越亮。
+  let out = '<span></span>', since = 0;
+  for (let d = 1; d <= 31; d++) {
+    const now = d === today ? ' now' : '';
+    if (buys.includes(d)) { since = 0; out += `<div class="buy${now}"><u>${d}</u>${pack('rgba(246,240,229,.74)')}</div>`; continue; }
+    const t = [.42, .74, 1][Math.min(++since, 3) - 1], a = .14 + .84 * t, high = Math.round(40 + 105 * t);
+    out += `<div class="lit${t > .6 ? ' hot' : ''}${now}" style="background:linear-gradient(to top, rgba(255,214,150,${a.toFixed(2)}) 0%, rgba(250,186,100,${(a * .62).toFixed(2)}) ${Math.round(high * .6)}%, rgba(250,186,100,0) ${high}%), rgba(120,126,170,.17);${t > .6 ? `box-shadow:0 0 ${Math.round(16 * t)}px rgba(255,190,105,${(.5 * t).toFixed(2)});` : ''}"><u>${d}</u></div>`;
+  }
+  return out;
+}
+
+function stats() {
+  const mine = [[61, 318], [88, 352], [120, 300], [146, 366], [171, 331], [205, 308], [232, 356], [256, 322], [283, 344], [309, 301],
+    [330, 362], [96, 280], [188, 276], [271, 286], [141, 258], [224, 250], [300, 262], [52, 372], [351, 332], [76, 246], [112, 334], [246, 292], [318, 320], [162, 292]]
+    .map(([x, y]) => `<i class="mine" style="left:${x}px;top:${Math.round(y * 1.2) + 30}px"></i>`).join('');
+  const lasted = just ? `<b class="num">0</b><small>分</small>` : `<b class="num">2</b><small>天</small><b class="num">13</b><small>小时</small>`;
+  return `<div class="back"><img src="${city}"></div>${bar}
+  <div class="clip ${scroll ? 'on' : ''}"><div class="scroll" style="transform:translateY(${-scroll}px)">
+    <div class="hero"><div class="pic"><img src="${city}">${mine}</div>
+      <div class="foot"><div class="row">
+        <div class="saved"><div class="num"><i>¥</i>${Math.round(less * price).toLocaleString('en-US')}</div><div class="cap">7 个月省下的，少买了 ${less} 包</div></div>
+        <div class="side"><div class="num">5</div><div class="cap">今天点的空烟</div></div></div>${track}
+        <div class="hint"><span>最近 30 天买了 ${lately} 包；以前要 30 包</span><b>少了 ${Math.round(gone * 100)}%</b></div></div>
+    </div>
+    <div class="grid">
+      <div class="tile wide since"><h3>${just ? '新的一包' : '这一包'}<em>忘了记？补上</em></h3>
+        <div class="line"><div class="clock">${lasted}</div>${ringSvg(58, just ? .004 : .81, 5)}</div>
+        <div class="next">${just ? '上一包撑了 <b>2 天 13 小时</b>；以前一天一包' : '离最久的那一包还差 <b>15 小时</b>；以前一天一包'}</div>
+        ${just ? `<div class="logged"><span>记上了，¥${price}</span><span><b>改价钱</b><b>撤销</b></span></div>`
+               : `<div class="two"><button class="log">${pack()}买了一包</button><button class="log few">一条</button></div>`}</div>
+      <div class="tile wide money"><h3>省下的钱<span class="pick"><i>这个月</i><i class="on">一年</i><i>一共</i></span></h3>
+        ${yearCity()}
+        <div class="key"><span><i class="r"></i>买了的</span><span><i class="e"></i>省下的</span><span>一扇窗是一包</span></div>
+        <div class="bill"><div>照以前的买法<i class="num">${would}<small>包</small></i><span class="num">${yuan(would * price)}</span></div>
+          <div>真的买了<i class="num">${really}<small>包</small></i><span class="num">${yuan(really * price)}</span></div>
+          ${onHand ? `<div>手上还没抽完的<i class="num">${onHand}<small>包</small></i><span style="text-align:right">先不扣</span></div>` : ''}
+          <div class="sum">7 个月省下<i class="num">${less}<small>包</small></i><span class="num">${yuan(less * price)}</span></div></div>
+        <div class="year"><span>照最近 30 天这样买<br>一年能省</span><b class="num">${yuan(ahead)}</b></div></div>
+      <div class="tile wide month"><div class="head">${arrow(-1)}<p>2026 年 12 月<svg viewBox="0 0 11 7"><path d="M1 1l4.500 4.500L10 1"/></svg></p>${arrow(1)}</div>
+        <div class="wd"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="cal">${calendar()}</div>
+        <div class="three"><div><div class="num">${bought[6]}</div><div class="cap">买了几包</div></div><div><div class="num">${yuan(bought[6] * price)}</div><div class="cap">花在烟上的钱</div></div>
+          <div><div class="num">${blanks}</div><div class="cap">点的空烟</div></div></div></div>
+    </div>
+  </div></div>`;
+}
+
+// 真的一包烟：没有牌子的白纸软包，锡纸撕开一个口，露出三根。
+const packArt = `<svg width="112" height="142" viewBox="0 0 112 142">
+  <defs><linearGradient id="face" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9B1A6"/><stop offset=".3" stop-color="#F7F1E6"/><stop offset=".72" stop-color="#DDD5C8"/><stop offset="1" stop-color="#AFA79B"/></linearGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(28,24,44,0)"/><stop offset="1" stop-color="rgba(28,24,44,.42)"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A8277"/><stop offset="1" stop-color="#4E4942"/></linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E95A8"/><stop offset=".3" stop-color="#EDF0F7"/><stop offset=".55" stop-color="#A3AABB"/><stop offset=".8" stop-color="#DDE1EA"/><stop offset="1" stop-color="#7C8396"/></linearGradient>
+    <linearGradient id="tip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A27A44"/><stop offset=".4" stop-color="#E6C084"/><stop offset="1" stop-color="#7E5C30"/></linearGradient></defs>
+  <ellipse cx="58" cy="137" rx="46" ry="4.500" fill="rgba(0,0,0,.42)"/>
+  <path d="M14 44l12-7h70l-12 7z" fill="url(#foil)"/><path d="M19 43.500l8-5h32l-7 5z" fill="#1E1A18"/>
+  ${[[23, 17], [33.500, 6], [44, 22]].map(([x, y]) => `<rect x="${x}" y="${y}" width="9.600" height="34" fill="url(#tip)"/><ellipse cx="${x + 4.800}" cy="${y}" rx="4.800" ry="1.700" fill="#F6EEDF"/><ellipse cx="${x + 4.800}" cy="${y}" rx="3.300" ry="1" fill="#D9CDB6"/>`).join('')}
+  <path d="M84 44l12-7v90l-12 9z" fill="url(#edge)"/>
+  <rect x="14" y="43" width="70" height="93" rx="1.500" fill="url(#face)"/><path d="M14 43h70v7.500l-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400-4 1.400-4-1.400L14 50.500z" fill="url(#foil)"/>
+  <path d="M62 43l3-5.500h10l-2.500 5.500V62H62z" fill="#8FA0BE"/><path d="M62 43h10.500v19H62z" fill="rgba(255,255,255,.12)"/>
+  <path d="M14 74h70M14 78h70" stroke="#B98B49" stroke-width="1.100"/><path d="M14 126h70" stroke="#B98B49" stroke-width="1.100"/>
+  <rect x="14" y="43" width="70" height="93" rx="1.500" fill="url(#dusk)"/>
+</svg>`;
+// 一根烟，立着。
+const cigArt = `<svg width="60" height="142" viewBox="0 0 60 142">
+  <defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BDB9B2"/><stop offset=".38" stop-color="#FFFDF8"/><stop offset="1" stop-color="#8E8A86"/></linearGradient>
+    <linearGradient id="cork" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A87F47"/><stop offset=".4" stop-color="#E3BC7E"/><stop offset="1" stop-color="#7C5A2E"/></linearGradient></defs>
+  <ellipse cx="30" cy="137" rx="20" ry="4" fill="rgba(0,0,0,.4)"/>
+  <rect x="21" y="10" width="18" height="86" rx="2" fill="url(#paper)"/><ellipse cx="30" cy="11.500" rx="9" ry="2.600" fill="#8A6A42"/>
+  <rect x="21" y="94" width="18" height="42" rx="2" fill="url(#cork)"/><rect x="21" y="93" width="18" height="1.600" fill="#C79A4C"/>
+</svg>`;
+
+// 抽一根记一根：还是 next.html 那一页，只是拿来比的不再是「以前一天几根」，换成一个星期对一个星期。
+function sticks() {
+  const week = 54, before = 7 * daily * 20, g = 1 - week / before;
+  const smoke = '<svg style="width:26px;height:12px" viewBox="0 0 26 12" fill="none"><rect x="1" y="3.500" width="19" height="5" rx="1.200" stroke="rgba(246,240,229,.75)" stroke-width="1.200"/><rect x="20" y="3.500" width="5" height="5" rx="1.200" fill="#FF7A45"/><path d="M6 3.500v5" stroke="rgba(246,240,229,.5)" stroke-width="1.200"/></svg>';
+  return stats().replace(/<div class="saved">.*?<\/div><\/div>/, `<div class="days"><div class="num">3</div><div class="cap">今天抽的真烟</div></div>`)
+    .replace(/<div class="hint">.*?<\/div>/, `<div class="hint"><span>最近七天 ${week} 根；以前一个星期 ${before} 根</span><b>少了 ${Math.round(g * 100)}%</b></div>`)
+    .replace(/<div class="tile wide since">[\s\S]*?(?=<div class="tile wide money">)/, `<div class="tile wide since"><h3>离上一根真烟</h3>
+        <div class="line"><div class="clock"><b class="num">2</b><small>小时</small><b class="num">13</b><small>分</small></div>${ringSvg(58, .185, 5)}</div>
+        <div class="next">再过 <b>9 小时 47 分</b>，血液里的一氧化碳降到正常水平</div><div class="two"><button class="log">${smoke}记一根真烟</button></div></div>`);
+}
+
+function choose() {
+  return `<div class="back"><img src="${city}"></div><div class="status"><span>9:41</span><span></span></div>
+  <div class="choose"><h1>真烟怎么记</h1><div class="lead">挑一种顺手的，以后在设置里随时能换。</div>
+    <div class="ways">
+      <div class="way on"><div class="tick"><svg viewBox="0 0 11 9"><path d="M1.200 4.800l3 3L9.800 1.200"/></svg></div><div class="art">${packArt}</div>
+        <b>买烟的时候记</b><p>买一包点一下，<i>一两天一次</i>。看省了多少钱、一包能撑几天。</p></div>
+      <div class="way"><div class="art">${cigArt}</div>
+        <b>抽一根记一根</b><p>抽一根点一下。再多看今天几根、几点抽得最多、身体恢复到哪了。</p></div></div>
+    <div class="tile asks"><div class="ask">以前一个星期买几包<span><i>−</i><b>7</b><i>+</i></span></div>
+      <div class="ask">一包多少钱<span><i>−</i><b>¥25</b><i>+</i></span></div></div>
+    <div class="tile cost"><span>照以前的买法<br>一年要花</span><b class="num">${yuan(365 * daily * price)}</b></div>
+    <div class="later">两种记下的都留着，换来换去不会丢</div><div class="go">就这样</div>
+  </div>`;
+}
+
+const shown = q.get('p');
+document.body.innerHTML = shown === 'choose' ? choose() : shown === 'sticks' ? sticks() : stats();
+</script>
+</body>
+</html>

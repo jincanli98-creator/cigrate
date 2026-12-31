@@ -39,6 +39,40 @@ enum Money {
         return isSign ? mark + number : number + " " + mark
     }
 
+    /// 一笔整钱拆成三截：前头的符号、数字、后头的单位。写成大字的时候用：符号、单位比数字小一号。
+    static func parts(_ amount: Double, _ choice: String) -> (head: String, number: String, tail: String) {
+        let whole = text(amount, choice, isWhole: true)
+        guard let first = whole.firstIndex(where: { $0.isNumber }), let last = whole.lastIndex(where: { $0.isNumber }) else {
+            return ("", whole, "")
+        }
+        return (whole[..<first].trimmingCharacters(in: .whitespaces), String(whole[first...last]),
+                whole[whole.index(after: last)...].trimmingCharacters(in: .whitespaces))
+    }
+
+    /// 符号写在数字前头，还是后头。
+    static func leads(_ choice: String) -> Bool {
+        !parts(1, choice).head.isEmpty
+    }
+
+    /// 几笔钱摆在一起，要不要带小数：全是整的就不带；到了上千，零头也不写了（地方小）。
+    static func isWhole(_ amounts: [Double]) -> Bool {
+        amounts.allSatisfy { abs($0 - $0.rounded()) < 0.005 } || amounts.contains { abs($0) >= 1000 }
+    }
+
+    /// 「一包多少钱」的加减号按一下，到哪个数。走多大一格跟着那种钱：25 块的一块一块走，九美元的半块半块走，日元十块十块走。
+    static func pricier(_ price: Double, _ choice: String, up: Bool) -> Double {
+        let step: Double = switch usualPackPrice(choice) {
+        case ..<20: 0.5
+        case ..<100: 1
+        case ..<200: 5
+        case ..<1000: 10
+        default: 100
+        }
+        let place = price / step
+        // 自己填过零头的，先走到最近的那一格上
+        return max(0, (up ? (place + 1e-6).rounded(.down) + 1 : (place - 1e-6).rounded(.up) - 1) * step)
+    }
+
     private static func style(_ choice: String) -> FloatingPointFormatStyle<Double>.Currency? {
         guard let name = code(choice) else { return nil }
         let usual = FloatingPointFormatStyle<Double>.Currency(code: name)

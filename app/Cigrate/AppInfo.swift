@@ -130,6 +130,8 @@ enum PreviewScreen: String {
     case sighting
     /// 「记录」，顶上那片城里点开了最新亮的那扇窗。
     case statsWindow
+    /// 真烟怎么记：第一次打开的第二页，设置里点进去的也是它。「-logStyle sticks」是选着抽一根记一根。
+    case logStyle
     /// 「设置」里只有测试版有的那一页「下一根出哪样」。再加「-nextOddity lateFlame」是挑好了一样的样子。
     /// （「-previewScreen smoking -nextOddity strangeFlame」是自己演示的那一根里真的出这一样。）
     case oddityPicker

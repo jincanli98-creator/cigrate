@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 「设置」：抽烟习惯和货币（用来算省了多少钱）、窗外虚不虚、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
+/// 「设置」：真烟怎么记、以前是怎么买的和货币（用来算省了多少钱）、窗外虚不虚、声音、震动和闪光灯、用身体来抽的几样、语言、小组件、备份、版本；
 /// 测试版多两样：挑下一根出哪样「不对劲」、几样读数（重力、歪了多少、画面跟不跟得上）。
 /// 样子是 2026-12-30 的第二版（见 PageStyle）：不用系统的灰列表，自己排——后面是虚掉的那座城，一组一块玻璃，
 /// 每一行前面一个金色的小图标，开关是金色的。版式在 prototype/pages/index.html。
@@ -46,6 +46,9 @@ struct SettingsView: View {
     @State private var restoreWord: String?
     /// 往上滚了没有：滚了，状态栏那一截盖上。
     @State private var isScrolled = false
+    /// 点进了「真烟怎么记」。云端截图时「-previewScreen settings -opens logStyle」是一打开就在那一页。
+    @State private var opensLogStyle = PreviewScreen.requested == .settings
+        && UserDefaults.standard.string(forKey: "opens") == "logStyle"
     /// 正在哪一处打字。
     @FocusState private var field: Field?
 
@@ -107,6 +110,9 @@ struct SettingsView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $opensLogStyle) {
+                LogStyleView(style: store.journal.logStyle)
+            }
             .alert(tr("用这份备份换掉现在的记录？"), isPresented: $isConfirmingRestore,
                    presenting: pendingBackup) { backup in
                 Button(tr("换上"), role: .destructive) {
@@ -126,14 +132,25 @@ struct SettingsView: View {
 
     // MARK: - 一组一组的
 
-    /// 抽烟习惯：以前一天几根、一包多少钱（算哪一种钱，也能自己写一个单位）、为什么想少抽。
-    /// 「一包几根」不问了（2026-12-30，用户说完全没必要）：存档里那个数还在，照它算（没改过的是 20），底下那行小字写着。
+    /// 抽烟习惯：真烟怎么记（点进去是 LogStyleView）、以前一个星期买几包、一包多少钱（算哪一种钱，也能自己写一个单位）、为什么想少抽。
+    /// 「以前一天抽几根」2026-12-31 换成了一个星期买几包（用户说不是每天都抽得一样多，见 PackLedger）。
+    /// 「一包几根」不问了（2026-12-30，用户说完全没必要）：存档里那个数还在，照它算（没改过的是 20），一根一根记的底下那行小字写着。
     private var habits: some View {
-        SettingsGroup(title: tr("抽烟习惯"),
-                      note: tr("天色、少抽的烟、少花的钱，都是拿记下的真烟对着以前一天几根算的。一包烟照 %@ 根算。",
-                               String(store.journal.profile.packSize))) {
-            Stepper(value: perDay, in: 1...99) {
-                SettingTitle(icon: "calendar", title: tr("以前一天抽 %@ 根", String(store.journal.profile.perDay)))
+        SettingsGroup(title: tr("抽烟习惯"), note: habitsNote) {
+            Button {
+                opensLogStyle = true
+            } label: {
+                LinkLabel(icon: "square.and.pencil", title: tr("真烟怎么记"), value: store.journal.logStyle.title)
+            }
+            .buttonStyle(.plain)
+            PageRule()
+            Stepper {
+                SettingTitle(icon: "calendar",
+                             title: tr("以前一个星期买 %@ 包", PackCount.number(store.journal.profile.weekly)))
+            } onIncrement: {
+                stepWeekly(up: true)
+            } onDecrement: {
+                stepWeekly(up: false)
             }
             .frame(minHeight: SettingRow.height)
             PageRule()
@@ -271,7 +288,7 @@ struct SettingsView: View {
     private var widget: some View {
         SettingsGroup(title: tr("小组件")) {
             HStack(spacing: 14) {
-                WidgetFace(journal: store.journal, shape: .small, now: .now)
+                WidgetFace(journal: store.journal, shape: .small, now: .now, currency: currency)
                     .frame(width: 158, height: 158)
                     .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
                     .scaleEffect(0.54)
@@ -401,20 +418,28 @@ struct SettingsView: View {
                 set: { store.setReason($0) })
     }
 
-    private var perDay: Binding<Int> {
-        Binding(get: { store.journal.profile.perDay },
-                set: { newValue in
-                    var profile = store.journal.profile
-                    profile.cigarettesPerDay = newValue
-                    store.updateProfile(profile)
-                })
+    /// 「抽烟习惯」底下那段小字：省了多少是怎么算的。
+    private var habitsNote: String {
+        let how = tr("省下的钱和天色都对着它算：以前这样买该花多少，减去真的花了多少。")
+        return how + (store.journal.logStyle == .packs ? tr("刚买的先不扣，照以前的快慢该抽完了才算。")
+            : tr("一包烟照 %@ 根算。", String(store.journal.profile.packSize)))
+    }
+
+    /// 以前一个星期买几包：一格一格走。
+    private func stepWeekly(up: Bool) {
+        var profile = store.journal.profile
+        profile.packsPerWeek = Profile.weeklyStep(from: profile.weekly, up: up)
+        store.updateProfile(profile)
     }
 
     private var packPrice: Binding<Double> {
         Binding(get: { store.journal.profile.packPrice },
                 set: { newValue in
                     var profile = store.journal.profile
+                    guard newValue != profile.packPrice else { return }
                     profile.packPrice = max(0, newValue)
+                    // 下一次记买烟，先照新的价填
+                    profile.buyPrice = nil
                     store.updateProfile(profile)
                 })
     }

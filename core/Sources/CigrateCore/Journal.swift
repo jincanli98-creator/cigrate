@@ -75,25 +75,56 @@ struct RealSmoke: Codable, Equatable, Sendable, Identifiable {
     var date: Date
 }
 
-/// 用户填的抽烟习惯，用来算省了多少钱。
+/// 以前是怎么买烟的：用户自己填的，省了多少都是对着它算。
 struct Profile: Codable, Equatable, Sendable {
-    /// 没填过「以前一天抽几根」的时候按这么多算。
+    /// 什么都没填过的时候按一天这么多根算。
     static let usualPerDay = 20
 
-    /// 一包烟多少钱。
+    /// 以前一包烟多少钱。
     var packPrice: Double = 25
     /// 一包几根。
     var packSize: Int = 20
-    /// 以前一天抽几根。没填过是 nil（早先的存档里没有这一项），按 usualPerDay 算。
+    /// 以前一天抽几根。2026-12-31 以前问的是它，后来改问一个星期买几包（packsPerWeek）；填过的照它推出来。
     var cigarettesPerDay: Int?
+    /// 以前一个星期买几包。没填过是 nil（早先的存档里没有这一项）。
+    var packsPerWeek: Double?
+    /// 下一次记买烟，一包先当是多少钱：改过哪一笔的价钱，就记住那个价。没改过是 nil，跟以前一样（packPrice）。
+    var buyPrice: Double?
 
     var pricePerCigarette: Double {
         packSize > 0 ? packPrice / Double(packSize) : 0
     }
 
-    /// 以前一天抽几根，没填过就按通常的算。
-    var perDay: Int {
-        max(0, cigarettesPerDay ?? Self.usualPerDay)
+    /// 下一次记买烟，一包先填多少钱。
+    var nextPrice: Double {
+        buyPrice ?? packPrice
+    }
+
+    /// 以前一个星期买几包：没填过的照以前一天几根推，那个也没填过就按通常的算。
+    var weekly: Double {
+        let cigarettes = Double(cigarettesPerDay ?? Self.usualPerDay)
+        return max(Self.weeklySteps[0], packsPerWeek ?? cigarettes * 7 / Double(max(1, packSize)))
+    }
+
+    /// 以前一天几包。
+    var rate: Double {
+        weekly / 7
+    }
+
+    /// 照以前的买法，一年要花多少钱。
+    var yearly: Double {
+        rate * 365 * packPrice
+    }
+
+    /// 「以前一个星期买几包」的加减号走的一格一格：三包以下半包一格，再往上一包一格。
+    static let weeklySteps: [Double] = [0.5, 1, 1.5, 2, 2.5] + (3...42).map { Double($0) }
+
+    /// 加减号按一下，到哪一格；到头了就停在那儿。
+    static func weeklyStep(from value: Double, up: Bool) -> Double {
+        if up {
+            return weeklySteps.first(where: { $0 > value + 1e-9 }) ?? weeklySteps[weeklySteps.count - 1]
+        }
+        return weeklySteps.last(where: { $0 < value - 1e-9 }) ?? weeklySteps[0]
     }
 }
 
@@ -154,6 +185,13 @@ struct Journal: Codable, Equatable, Sendable {
     var oddities: [OddityRecord]?
     /// 自己做的烟和打火机。没做过是 nil；早先的存档里没有这一项。
     var own: OwnThings?
+    /// 买烟的时候记下的（PackLedger）。没记过是 nil；早先的存档里没有这一项。
+    var packs: [PackPurchase]?
+    /// 真烟是哪种记法，换过几回，从早到晚，最后一个是现在的。没挑过是 nil，当抽一根记一根。
+    var logging: [LogChoice]?
+    /// 更早的那些买烟的账。App 自己的记录里永远是 nil（一笔一笔都在 packs 里）；小组件手上的那一份（WidgetDigest）
+    /// 只带最近买的，更早的合成了这几个数。
+    var opening: PackBalance?
 }
 
 // MARK: - 统计
@@ -165,18 +203,6 @@ extension Journal {
     /// 某一天忍住了几次。
     func resistedCount(on day: Date, calendar: Calendar = .current) -> Int {
         virtualSmokes.filter { calendar.isDate($0.date, inSameDayAs: day) }.count
-    }
-
-    /// 比以前少抽了几根：从开始戒到现在，照以前的抽法本来会抽的，减去记下的真烟。不会是负的。
-    /// 跟点了多少根虚拟烟没关系：一天点三十根虚拟烟，也不会比原来抽的还多。
-    func cigarettesAvoided(now: Date) -> Double {
-        let days: Double = max(0, now.timeIntervalSince(startDate)) / 86_400
-        return max(0, days * Double(profile.perDay) - Double(realSmokes.count))
-    }
-
-    /// 省了多少钱：少抽的烟按一根的价钱算。
-    func moneySaved(now: Date) -> Double {
-        cigarettesAvoided(now: now) * profile.pricePerCigarette
     }
 
     /// 连续多少天没抽真烟：从最后一根真烟那天（没抽过就从开始戒的那天）数到今天，当天算 0。
@@ -198,49 +224,35 @@ extension Journal {
         realSmokes.map(\.date).max()
     }
 
-    /// 天色看今天以前的这么多天。
+    /// 天色看今天以前的这么多天。买烟的时候记的看得更久一点（lately）。
     static let skySpan = 7
 
-    /// 比以前少抽了几成（0...1）：今天以前的七天里一共抽了几根真烟，对着照以前的抽法这七天会抽的（Profile.perDay）。
+    /// 比以前少抽了几成（0...1）：今天以前的那几天里真的抽了（买了）多少，对着照以前的量该有多少（lately）。
     /// 记录页、小组件上那座城的天色看这个（skyline、Scenery.skyDay）；窗边的不看，总是夜里（scenery）。
     /// 还没开始用的那些天照以前的量算：头一天是 0；一根不抽，也要过满七天才到 1。
-    /// 今天的不算进去：记一根真烟，天不会当场暗下去，过了零点才算；小组件提前排好的后面几天也就对得上。
+    /// 今天的不算进去：记一笔，天不会当场暗下去，过了零点才算；小组件提前排好的后面几天也就对得上。
     /// 抽得比以前还多算 0。
     /// 早先天色跟着「没抽真烟的日子」走（2026-12-30 改的）：只是少抽、没有全停的人一天都算不上，城里永远在下雨。
     func reduction(now: Date, calendar: Calendar = .current) -> Double {
-        let usual = Double(max(1, profile.perDay))
-        let today = calendar.startOfDay(for: now)
-        let first = calendar.startOfDay(for: startDate)
-        // 这七天里从哪一天起是记着的；更早的几天还没开始用
-        var from = today
-        var missing = 0
-        for ago in 1...Self.skySpan {
-            let day = calendar.date(byAdding: .day, value: -ago, to: today) ?? today
-            if day < first {
-                missing += 1
-            } else {
-                from = day
-            }
-        }
-        let logged = realSmokes.filter { $0.date >= from && $0.date < today }.count
-        let smoked = Double(logged) + Double(missing) * usual
-        return Noise.clamp(1 - smoked / (usual * Double(Self.skySpan)), 0, 1)
+        lately(now: now, calendar: calendar).gone
     }
 
     /// 这七天（今天和前六天）比再往前的七天少抽了几根真烟；多了是负的。
     /// 今天还没过完，所以再往前那七天的最后一天（上星期的今天）也只算到现在这个钟点：
     /// 整天去比的话，抽得跟以前一样多的人每天一早都显得「少了」一天的量。
-    /// 再往前的七天还没全在记（开始用不到十四天）是 nil：拿没记的日子去比，比出来的不算数。
+    /// 再往前的七天还没全在记（开始记不到十四天）、这十四天里有几天是买烟的时候记的，都是 nil：
+    /// 拿不知道抽了几根的日子去比，比出来的不算数。
     func weekChange(now: Date, calendar: Calendar = .current) -> Int? {
         let days = recentDays(14, now: now, calendar: calendar)
-        guard days.count == 14, days[0].isTracked,
+        guard days.count == 14, days[0].isTracked, days[0].date >= calendar.startOfDay(for: loggedSince),
+              days.allSatisfy({ $0.light == nil }),
               let cut = calendar.date(byAdding: .day, value: -7, to: now) else { return nil }
         let before = realSmokes.filter { $0.date >= days[0].date && $0.date <= cut }.count
         let lately = days[7...].reduce(0) { $0 + $1.realSmokes }
         return before - lately
     }
 
-    /// 刚记下的那根真烟还能撤销多少秒：记真烟是点一下就记上的，不弹框确认；手滑记错了，身体恢复、省的钱、
+    /// 刚记下的那根真烟（那一包）还能撤销多少秒：点一下就记上的，不弹框确认；手滑记错了，身体恢复、省的钱、
     /// 第二天的天色都跟着变，得有一条退路。
     static let undoWindow = 600.0
 
@@ -382,29 +394,12 @@ extension Journal {
         }
     }
 
-    /// 最近 days 天里每天的情况，从早到晚排，最后一个是今天。
+    /// 最近 days 天里每天的情况，从早到晚排，最后一个是今天。每一份跟 month(containing:) 给的一样。
     func recentDays(_ days: Int, now: Date, calendar: Calendar = .current) -> [DayRecord] {
-        guard days > 0 else { return [] }
         let today = calendar.startOfDay(for: now)
-        let first = calendar.startOfDay(for: startDate)
-        var records: [DayRecord] = []
-        for index in 0..<days {
-            // 那一天离今天几天
-            let ago = days - 1 - index
-            let day = calendar.date(byAdding: .day, value: -ago, to: today) ?? today
-            records.append(DayRecord(isTracked: day >= first, date: day))
-        }
-        for smoke in virtualSmokes {
-            if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
-                records[index].resisted += 1
-            }
-        }
-        for smoke in realSmokes {
-            if let index = Self.slot(of: smoke.date, days: days, today: today, calendar: calendar) {
-                records[index].realSmokes += 1
-            }
-        }
-        return records
+        guard days > 0, let start = calendar.date(byAdding: .day, value: 1 - days, to: today),
+              let end = calendar.date(byAdding: .day, value: 1, to: today) else { return [] }
+        return self.days(from: start, to: end, now: now, calendar: calendar)
     }
 
     /// date 所在的那个月里每天的情况，从 1 号排到月底（记录页的月历）。开始用以前的、还没到的日子 isTracked 是 false。
@@ -446,11 +441,11 @@ extension Journal {
     /// 从 start 那天到 end 前一天，一天一份。
     private func days(from start: Date, to end: Date, now: Date, calendar: Calendar) -> [DayRecord] {
         let today = calendar.startOfDay(for: now)
-        let first = calendar.startOfDay(for: startDate)
+        let first = calendar.startOfDay(for: startDate), logged = calendar.startOfDay(for: loggedSince)
         var records: [DayRecord] = []
         var day = start
         while day < end {
-            records.append(DayRecord(isTracked: day >= first && day <= today, date: day))
+            records.append(DayRecord(isTracked: day >= first && day <= today, isLogged: day >= logged, date: day))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > day else { break }
             day = next
         }
@@ -477,16 +472,33 @@ extension Journal {
         for smoke in realSmokes {
             if let index = slot(smoke.date) {
                 records[index].realSmokes += 1
+                records[index].isLogged = true
             }
         }
+        for purchase in packs ?? [] {
+            if let index = slot(purchase.date) {
+                records[index].bought += max(0, purchase.count)
+            }
+        }
+        // 买烟的时候记的那些日子，没买烟的一天有多亮：看到那天夜里（今天看到现在）
+        var bright: [Int] = [], moments: [Date] = []
+        for index in records.indices where records[index].isTracked {
+            let moment = min(now, index + 1 < starts.count ? starts[index + 1] : end)
+            if logStyle(at: moment) == .packs {
+                bright.append(index)
+                moments.append(moment)
+            }
+        }
+        if !moments.isEmpty {
+            for (index, balance) in zip(bright, balances(at: moments)) {
+                records[index].light = balance.light
+            }
+        }
+        // 开始用了、真烟还没记起来的那些天：不管哪种记法都只是微微亮，不当成一根没抽；零星记过几根的那天照几根写
+        for index in records.indices where records[index].isTracked && records[index].date < logged {
+            records[index].light = records[index].isLogged ? nil : PackBalance.dim
+        }
         return records
-    }
-
-    /// date 落在最近 days 天的第几格（最后一格是今天）；不在这些天里是 nil。
-    private static func slot(of date: Date, days: Int, today: Date, calendar: Calendar) -> Int? {
-        let ago = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? -1
-        guard ago >= 0, ago < days else { return nil }
-        return days - 1 - ago
     }
 
     /// 没抽真烟的天数要过的几道坎。
@@ -511,14 +523,22 @@ extension Journal {
     }
 }
 
-/// 一天的情况（记录页的日历格用）。
+/// 一天的情况（记录页的「这七天」、月历用）。
 struct DayRecord: Equatable, Sendable {
     /// 这一天在开始戒以后（之前的日子没有记录，画成空的）。
     var isTracked: Bool
+    /// 那天真烟在记了没有（Journal.loggedSince，那以前零星记过几根的那天也算）。
+    /// 开始用了、可还没记起真烟来的那些天，只有点的空烟是准的。
+    var isLogged = true
     /// 哪一天（那天的零点）。
     var date = Date.distantPast
     /// 忍住了几次。
     var resisted = 0
     /// 抽了几根真烟。
     var realSmokes = 0
+    /// 买了几包。
+    var bought = 0
+    /// 没买烟的话这一天有多亮（0...1，PackBalance.light）。那天是一根一根记的，是 nil：亮不亮看抽了几根。
+    /// 真烟还没记起来的那些天，两种记法都是微微亮。
+    var light: Double?
 }

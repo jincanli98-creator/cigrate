@@ -31,6 +31,10 @@ struct CigrateApp: App {
                     OddityPickerView()
                 }
                 .environment(store)
+            } else if PreviewScreen.requested == .logStyle {
+                // 云端截图：真烟怎么记（第一次打开的第二页）
+                LogStyleView(style: store.journal.logStyle) {}
+                    .environment(store)
             } else if PreviewScreen.requested == .readings {
                 NavigationStack {
                     ReadingsView()
