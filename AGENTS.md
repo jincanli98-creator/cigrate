@@ -321,13 +321,13 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - （做了）说到身体的话都有点得开的出处、提醒问医生（1.4.1）：记录页「身体在恢复」底下的来源是个链接，
     设置最底下多一页「这些说法的来源」（`SourcesView`、`HealthSource`），「一阵烟瘾通常几分钟就过去」也在里面。两处原文都打开核对过。
   - （写好了，**等邮箱**）联系我们的入口（1.5）：设置最底下的一行，`Contact.email`（`AppInfo.swift`）空着的时候不出来。
-    **用户还没定公开的邮箱**；定了填上，隐私说明、联系我们的网页、商店页的支持网址用同一个。交审核以前一定要填。
+    **用户还没定公开的邮箱**；定了填上，网上帮助页的「联系我们」那一段（`docs/support.html` 里留着位置）、商店页的支持网址用同一个。交审核以前一定要填。
   - （做了）**正式包里不能有「测试版」那一组**：审核员用的多半也是沙盒环境，`BuildInfo.isTestBuild` 在他那边本来会是 true（2.2 不收测试版）。
     传的时候带 `-f store=true`（`app-testflight.yml`），编译多一个条件 `STORE`，`isTestBuild` 永远是 false：
     「测试版」那一组、「当作买了全套」、没建商品的时候先演一遍（`Shop` 也是问它）都跟着没了。平时给用户试的不带。
   - （还没做）版本号改成 1.0（`gen_project.py` 的 `VERSION`）：等用户说什么时候出要交的那一版。
-  还没做的：商店截图（**里面不能有烟**，点着没点着都不放；先出效果图给他看）、隐私说明和联系我们两个网页放到网上
-  （建议另开一个只放这两页的公开小仓库：现在这个仓库以后要转回私有，一转网页就没了；开之前先问他）。
+  还没做的：商店截图（**里面不能有烟**，点着没点着都不放；先出效果图给他看）。
+  网页放到网上了（2026-12-31，见下面「上架前的几样」），网址还没往商店页里填；帮助页没有联系方式以前不能当支持网址填。
   （拿 iPad 打开，顶上的字不会被系统的三个小圆点挡住，2.4.1：
   2026-12-29 新画面用 `app-shots` 加 `-f phone='iPad.*'` 看过了，窗边那一页小圆点不出来，记录页的在标题上面。）
   商店页只填了英文名和价格，中文那一份还没建，**「空燃」这个名字还没占住**。图标和商店截图要老少都能看（2.3.8），不放点着的烟。
@@ -415,7 +415,11 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
     （`SoundSynth.limit`）、刚记的真烟十分钟里能撤销（`Journal.undoableRealSmoke`）、到站三个小时以后才回来的不再弹「到站了」（`Trip.isStale`）；
     「为什么想戒」改成「为什么想少抽」（用户自己说这是个「减少抽烟」的应用）。
 - **上架前的几样（2026-12-20 做的）**：第一页叫「窗边」（英文 Window；审核 1.4.3，跟故事也对得上）；隐私清单（`PrivacyInfo.xcprivacy`）；
-  设置最底下的「隐私说明」一页，同样的话有一份网页（`docs/privacy.html`），**还没有放到网上**（商店页要填一个网址，放哪由用户定）。
+  设置最底下的「隐私说明」一页，同样的话有一份网页（`docs/privacy.html`）。
+  **网页在网上了**（2026-12-31 用户说「开吧」）：另开了一个只放网页的公开小仓库 `notacig`（同一个账号下，GitHub Pages），
+  首页、帮助（`support.html`）、隐私说明三页，地址是 `https://<账号>.github.io/notacig/`。不放在这个仓库里，是因为这个仓库以后要转回私有，
+  一转网页就没了，商店页上的链接就断了。中英文在一页里，右上角切；地址后面带 `#zh`、`#en` 的一打开就是那一种（商店页中英文两份各填各的）。
+  国内打开 github.io 时好时坏：审核员在国外不碍事，以后备案有了域名可以挪。
 - **圣诞的彩色窗**是从那一次的时刻算出来的，所以 `Christmas.firstDay`、`lastDay` 以后别往窄里改：改窄了，人家以前点亮的彩窗会褪色。
 
 ## 目录
@@ -462,7 +466,8 @@ gandli/quit-smoking-dtx（烟瘾来的那几分钟的倒计时）、PavelDoGreat
   - 收费：`Shop`（「全套」买没买、怎么买，StoreKit 2）、`FullSetView`（购买那一层的内容、设置里点进去的那一页）。
   - `Sounds` 放声音，`Haptics` 震动，`Flashlight` 点着时闪一下背面的闪光灯，`Motion` 管甩手机、贴近嘴边、拿歪了，
     `Money` 钱算哪一种、怎么写，`WidgetFace` 小组件长什么样（这两个也编进扩展），`WidgetGallery` 给云端截图看小组件用的一页。
-  - `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/privacy.html` 是隐私说明的网页版。
+  - `PrivacyInfo.xcprivacy` 是隐私清单（当资源编进 App）。仓库根上的 `docs/` 是放到网上的三个网页（首页 `index.html`、帮助 `support.html`、隐私说明 `privacy.html`，共用 `site.css`、`site.js`），
+    `tools/publish_site.py` 把它们推到放网页的那个小仓库。
   - `app/CigrateWidget/` 是小组件扩展：自己只有一个文件（什么时候刷新、从哪读数据）和一份小的城市底图，
     另外编进 `gen_project.py` 的 `SHARED_FILES`（`WidgetFace`、`CityPicture`、`Theme`、`Money`）、`core/` 的全部和两份文字。
 - `tools/shoot/`：命令行小工具，不开模拟器直接把「窗边」画成图（见「编译」的 `close-shots.yml`）。
@@ -678,3 +683,6 @@ have failed or your spending limit needs to be increased`：这不是代码的�
 - **隐私说明要跟 App 真的做的事对得上**：加了联网、统计、新的权限或者新的系统接口，先改 `PrivacyView`、`docs/privacy.html`
   （两处的话一样）和 `PrivacyInfo.xcprivacy`（现在只申报了 UserDefaults，理由 CA92.1；用到文件时间、开机时间、磁盘空间这几类接口要加）。
   小组件扩展现在不用 UserDefaults，所以没有自己的隐私清单。
+- **网页改的是这个仓库的 `docs/`，别去那个小仓库里改**：改完跑 `python tools/publish_site.py` 看网上的差在哪，加 `--push` 推上去
+  （一两分钟以后网上就是新的；那边的提交用 GitHub 的匿名邮箱，不带本机配置的邮箱）。推上去就是公开的，照对外的动作办：
+  用户点过头的改动（比如隐私说明跟着 App 改了）才推。帮助页里说到 App 的话（哪个开关在哪、叫什么）要跟 App 里的字对得上。
