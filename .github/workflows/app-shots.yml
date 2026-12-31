@@ -33,6 +33,11 @@ on:
         required: false
         default: false
         type: boolean
+      full:
+        description: "出商店截图用：图不缩小（原大的 JPEG），状态栏摆成 9:41、满格满电"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   shots:
@@ -70,6 +75,7 @@ jobs:
       - name: Boot a simulator and install the app
         env:
           PHONE: ${{ inputs.phone }}
+          FULL: ${{ inputs.full }}
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app"
           # 点名的那种云端没有现成的（比如 iPhone SE）：系统还认这种机型的话，照着新建一台
@@ -100,6 +106,12 @@ jobs:
           print(pick["udid"])')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
+          # 商店截图：状态栏的钟点、信号、电量每张都一样（苹果自己的宣传图也是 9:41）
+          # 电池写 discharging：写 charged 的话是绿色带闪电的（插着电的样子）
+          if [ "$FULL" = "true" ]; then
+            xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+              --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+          fi
           xcrun simctl install "$udid" "$app"
           mkdir -p "$RUNNER_TEMP/shots"
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
@@ -164,14 +176,21 @@ jobs:
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" < /dev/null || true
           done
 
-      # PNG 一张两三兆，换成 JPEG、长边缩到 1700 再上传：下载快得多，字还看得清
+      # PNG 一张两三兆，换成 JPEG、长边缩到 1700 再上传：下载快得多，字还看得清。
+      # 商店截图不缩（原大、画质调高）：还要拿去排版，排完缩到手机画面那么大，看不出压过
       - name: Shrink the pictures
         if: always()
+        env:
+          FULL: ${{ inputs.full }}
         run: |
           cd "$RUNNER_TEMP/shots"
           for f in *.png; do
             if [ -f "$f" ]; then
-              sips -Z 1700 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+              if [ "$FULL" = "true" ]; then
+                sips -s format jpeg -s formatOptions 92 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+              else
+                sips -Z 1700 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f" || true
+              fi
             fi
           done
           ls -la . || true
