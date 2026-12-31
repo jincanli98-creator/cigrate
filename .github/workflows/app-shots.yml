@@ -107,9 +107,10 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           # 商店截图：状态栏的钟点、信号、电量每张都一样（苹果自己的宣传图也是 9:41）
+          # 电池写 discharging：写 charged 的话是绿色带闪电的（插着电的样子）
           if [ "$FULL" = "true" ]; then
             xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
-              --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+              --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
           fi
           xcrun simctl install "$udid" "$app"
           mkdir -p "$RUNNER_TEMP/shots"
