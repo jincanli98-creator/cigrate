@@ -83,7 +83,7 @@ var appVersion: String {
 /// 怎么找到我们：设置最底下的「联系我们」。给所有人看的公开邮箱，不是私人的；空着的时候没有那一行。
 /// **交给苹果审核以前要填上**（审核 1.5 要求 App 里有联系开发者的地方），商店页的支持网址、隐私说明里也用同一个。
 enum Contact {
-    static let email = ""
+    static let email = "onescroll.help@gmail.com"
 }
 
 enum BuildInfo {

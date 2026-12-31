@@ -9146,18 +9146,19 @@
         }
       }
     },
-    "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以从 App Store 页面上的「App 支持」找到我们。" : {
+    "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以写信到 %@，也可以从 App Store 页面上的「App 支持」找到我们。" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If this notice changes, it will be updated with a new version of the app, with the date below. For questions, reach us through App Support on the app's App Store page."
+            "value" : "If this notice changes, it will be updated with a new version of the app, with the date below. For questions, write to %@, or reach us through App Support on the app's App Store page."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以从 App Store 页面上的「App 支持」找到我们。"
+            "value" : "这份说明要是改了，会跟着新版本一起更新，日期写在下面。有问题可以写信到 %@，也可以从 App Store 页面上的「App 支持」找到我们。"
           }
         }
       }
