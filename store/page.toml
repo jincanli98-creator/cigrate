@@ -20,7 +20,7 @@ string = "1.0"
 # 这边已经填了的不动。
 copyright_year = "2027"
 # 用户的另一个 App（一滑长图）：版权上的名字、审核联系人照它已经填过的抄
-copy_from = "com.changtu.scrollcapture"
+copy_from = "com.changtu.app"
 # 截图传到哪一档：iPhone with Dynamic Island (medium display)，1179 × 2556，这一档是必交的
 display = "APP_IPHONE_61"
 review_notes = '''
