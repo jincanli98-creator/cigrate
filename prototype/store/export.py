@@ -44,7 +44,8 @@ def main():
                 source = taken / f"{lang}-{shot}.jpg"
                 if not source.exists():
                     sys.exit(f"少一张：{source}")
-                if Image.open(source).size != SIZE:
+                # 云端的模拟器截出来是 1206 × 2622 或者 1179 × 2556（看是哪一种手机），都够；缩过的（长边 1700）不行
+                if Image.open(source).width < SIZE[0]:
                     sys.exit(f"{source.name} 不是原大的（{Image.open(source).size}），截的时候带上 -f full=true")
                 shutil.copy(source, work / lang / f"{shot}.jpg")
         out.mkdir(parents=True, exist_ok=True)
