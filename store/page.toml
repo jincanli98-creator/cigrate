@@ -1,0 +1,174 @@
+# 商店页上要填的东西：store-fill 流程（.github/scripts/store_fill.py）照这一份填进 App Store Connect。
+# 字是从本机的「上架材料」里抄的（那一份只在用户电脑上），改商店页先改这里，再跑一遍 store-fill。
+# 推广文字以后随时能改、不用重新审核；别的要跟着下一个版本一起交。
+# 写上就是要填；不想让脚本动的格子，整行删掉（脚本只管这里写了的）。
+
+[app]
+# 不含第三方内容（App 里那个宋体是开源字体，许可允许嵌进 App）
+content_rights = "DOES_NOT_USE_THIRD_PARTY_CONTENT"
+primary_category = "HEALTH_AND_FITNESS"
+secondary_category = "LIFESTYLE"
+# 在哪些地区上架：除了这几个，别的都上。中国大陆要先有备案号（2026-12-31 用户说「大陆的后面再说」）；
+# 欧盟各国照上（用户说「我有其他应用，欧盟能直接上」：账号的交易商声明在别的 App 上就办过了）。
+leave_out = ["CHN"]
+# 苹果以后新开的地区也自动上
+available_in_new_territories = true
+
+[version]
+string = "1.0"
+# 版权那一行：年份 + 用户另一个 App 版权上的名字（名字不写在公开的仓库里，脚本从苹果那边照抄，不打印）。
+# 这边已经填了的不动。
+copyright_year = "2027"
+# 用户的另一个 App（一滑长图）：版权上的名字、审核联系人照它已经填过的抄
+copy_from = "com.changtu.scrollcapture"
+# 截图传到哪一档：iPhone with Dynamic Island (medium display)，1179 × 2556，这一档是必交的
+display = "APP_IPHONE_61"
+review_notes = '''
+NotACig is a craving companion and tracker for adults who already smoke and want to cut down. It does not sell, promote or link to any tobacco or vape product, shows no real brands, and has no ads, accounts or user-to-user features.
+
+WHAT IT DOES
+1. "Window" tab. When a craving comes, the user goes through the motions with a virtual cigarette instead of a real one: tap the lighter to open it, swipe down on the wheel to strike it, drag the flame to the tip, then hold the screen to draw and release to exhale. After about three minutes it burns out and the app records one craving ridden out (a window lights up in the city outside). The message throughout is that a craving passes in a few minutes.
+2. "Progress" tab. The user logs REAL tobacco use in one of two ways, their choice: one tap whenever they buy a pack (or a carton), or one tap per cigarette. The app compares this with how many packs a week they used to buy and shows the money saved, how much less they smoke than before, and a month calendar; with per-cigarette logging it also shows the time since the last one. The goal shown is always less real smoking. Virtual ones are never scored or ranked.
+3. "Settings" tab. Habits, sound and haptics, widgets, backup (export/import a file), Full Set, Sources, Privacy, Contact.
+
+HEALTH INFORMATION
+- The recovery timeline follows the World Health Organization page "Tobacco: Health benefits of smoking cessation". The card links to it, and Settings > Sources lists every source with a link.
+- The app states that it is not a medical treatment and tells users to ask a doctor. The first-launch screen says: "NotACig doesn't encourage smoking and isn't a medical treatment."
+
+IN-APP PURCHASES
+- "Full Set" unlocks extra cosmetic styles, colors, scenes and the make-your-own editor. Two options side by side: a one-year auto-renewable subscription (com.notacig.app.fullset.year) and a one-time non-consumable (com.notacig.app.fullset.forever).
+- Where: Settings > Full Set. Or Window > "Styles" (top right) > pick any item with a small lock > tap the gold check mark.
+- Restore Purchases, Terms of Use (Apple's standard EULA) and Privacy are on the purchase sheet.
+- The window scene, three cigarette styles, a lighter and matches, all tracking, widgets and backup are free.
+
+OTHER NOTES
+- No login. All data stays on the device. The app makes no network requests of its own (StoreKit only).
+- The flashlight flashes briefly when the lighter is struck; this can be turned off in Settings. No camera, microphone or location access. Photos are chosen with the system picker, only when the user decorates their own item.
+- Age rating: 18+ (frequent tobacco references).
+'''
+
+# 年龄分级问卷：照实答，结果应该是 18+（烟草那一题定的：主画面就是一根点着的烟，不能往轻里选）。
+# 字段名照苹果接口的 AgeRatingDeclaration；苹果不收 INFREQUENT / FREQUENT 的话，脚本换成老的写法再试一次。
+[age_rating]
+alcoholTobaccoOrDrugUseOrReferences = "FREQUENT"
+medicalOrTreatmentInformation = "INFREQUENT"   # 身体恢复的那张时间线
+healthOrWellnessTopics = true
+advertising = false
+ageAssurance = false
+contests = "NONE"
+datingAndRelationships = false
+gambling = false
+gamblingSimulated = "NONE"
+gunsOrOtherWeapons = "NONE"
+horrorOrFearThemes = "NONE"
+lootBox = false
+matureOrSuggestiveThemes = "NONE"
+messagingAndChat = false
+parentalControls = false
+profanityOrCrudeHumor = "NONE"
+sexualContentGraphicAndNudity = "NONE"
+sexualContentOrNudity = "NONE"
+sharedLocation = false
+socialMedia = false
+unrestrictedWebAccess = false   # 来源那两处是跳到浏览器里开的
+userGeneratedContent = false    # 自己做的烟只在自己手机上，不给别人看
+violenceCartoonOrFantasy = "NONE"
+violenceRealistic = "NONE"
+violenceRealisticProlongedGraphicOrSadistic = "NONE"
+
+[locale."zh-Hans"]
+# 中文名只写「空燃」两个字：以后大陆区备案的名字要跟它一模一样
+name = "空燃"
+subtitle = "想抽的时候，先点一根空的"
+privacy_url = "https://jincanli98-creator.github.io/notacig/privacy.html#zh"
+support_url = "https://jincanli98-creator.github.io/notacig/support.html#zh"
+marketing_url = "https://jincanli98-creator.github.io/notacig/#zh"
+keywords = "戒烟,少抽,控烟,烟瘾,减烟,戒烟打卡,抽烟记录,吸烟记录,戒烟日记,省钱,打火机,火柴,解压,高铁,飞机,小组件,习惯,尼古丁,戒断,自律,香烟,吸烟"
+screenshots = ["zh-1-calm.png", "zh-2-top.png", "zh-3-ledger.png", "zh-4-trip.png", "zh-5-widgets.png"]
+promotional_text = '''
+想抽的时候，来窗边点一根空的：自己打火，吸一口，看它慢慢烧完，这一阵也就过去了。买了烟照实记一笔，看省下的钱一点点多起来。不用注册，没有广告。
+'''
+description = '''
+想抽的时候，先来窗边待一根烟的时间。
+
+空燃是给已经在抽烟、想少抽一点的成年人用的。一阵烟瘾通常只有几分钟：打开空燃，自己打着火，点一根什么都没烧的烟，按住吸一口，松手吐出去，看它慢慢烧到头。等它烧完，这一阵多半也过去了。
+
+【窗边】
+· 自己点火：翻开盖子，搓火轮，把火凑到烟头上。
+· 按住是吸，松手是吐；点一下弹灰，手指划过去能把烟搅散。
+· 火光是算出来的：照着烟，照着打火机，照着吐出来的烟。
+· 窗外是一座夜里的城。每熬过一次，城里就为你亮起一扇窗，亮过的不会灭。
+
+【一程】
+高铁上、飞机上，几个小时不能抽。选好多久到，窗外换成夜里的车窗、舷窗，陪你撑到到站。
+
+【真烟照实记】
+· 两种记法自己挑：买烟的时候记一笔（一包、一条都是点一下），或者抽一根记一根。随时能换，不用填表。
+· 省下多少钱一眼看得见：照你以前一个星期买几包来比，账一行一行列给你看。
+· 月历上看得出哪天买了烟、隔了多久没买；一天二十四小时的钟面，看得出烟瘾爱在哪个钟点来。
+· 抽一根记一根的话，还有身体恢复的时间线，照世界卫生组织公布的说法，从你上一根真烟算起。
+· 桌面和锁屏的小组件：省下的钱，比以前少了多少。
+
+【只在你的手机上】
+· 不用注册，没有广告。
+· 记录只存在这台手机上，不上传；可以导出成一个文件自己留着，换手机再恢复。
+
+【全套】
+窗边、三种烟、一个打火机和一盒火柴、记录、小组件、备份，一直免费。
+更多的烟和打火机、火苗和烟雾的颜色、雨夜和海边、高铁和飞机上别的座位、自己做一根烟或一个打火机，在「全套」里。可以买一年（到期自动续，随时能取消），也可以一次买断。
+
+【要说明的】
+空燃不鼓励吸烟，也不是医疗手段，不能代替医生的建议或者戒烟的治疗。它只陪你熬过想抽的那几分钟。未满 18 岁请不要使用。
+
+订阅说明：「全套 · 一年」是自动续期的订阅，为期一年。确认购买时从你的 Apple 账户扣款；到期前 24 小时内没有取消的，会按同样的价格自动续一年。可以随时在系统设置的「订阅」里管理或取消。
+使用条款：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+隐私说明：https://jincanli98-creator.github.io/notacig/privacy.html#zh
+'''
+
+[locale."en-US"]
+name = "NotACig"
+subtitle = "Ride out the craving"
+privacy_url = "https://jincanli98-creator.github.io/notacig/privacy.html#en"
+support_url = "https://jincanli98-creator.github.io/notacig/support.html#en"
+marketing_url = "https://jincanli98-creator.github.io/notacig/#en"
+keywords = "quit smoking,smoke less,craving,stop smoking,cigarette tracker,nicotine,lighter,urge,smoke free"
+screenshots = ["en-1-calm.png", "en-2-top.png", "en-3-ledger.png", "en-4-trip.png", "en-5-widgets.png"]
+promotional_text = '''
+When the urge hits, light an empty one by the window. A few minutes later the craving has passed. Log the packs you buy and watch the savings add up. No account, no ads.
+'''
+description = '''
+When the urge hits, spend one cigarette's worth of time by the window instead.
+
+NotACig is for adults who already smoke and want to smoke less. A craving usually lasts only a few minutes. Open NotACig, strike the lighter yourself, light a cigarette that burns nothing, hold to draw, let go to breathe out, and watch it burn down. By the time it's done, the craving has usually passed.
+
+BY THE WINDOW
+• Light it yourself: flip the lid, strike the wheel, bring the flame to the tip.
+• Hold to draw, release to exhale. Tap to ash. Swipe to stir the smoke.
+• The light is computed: the flame lights the paper, the lighter and the smoke.
+• Outside is a city at night. Every craving you ride out lights one more window there, and it stays lit.
+
+A RIDE
+On a train or a plane, hours without a smoke. Set how long until you arrive, and the view becomes a night train window or a cabin window that keeps you company until you get there.
+
+LOG THE REAL ONES, HONESTLY
+• Two ways to log, your choice: one tap when you buy a pack (or a carton), or one tap for each cigarette. Switch any time. No forms.
+• See the money you've saved at a glance, measured against how many packs a week you used to buy, with the math shown line by line.
+• A month calendar shows the days you bought and how long you went without. A 24-hour dial shows when cravings tend to come.
+• If you log each cigarette, there is also a recovery timeline based on what the World Health Organization has published, counted from your last real cigarette.
+• Home Screen and Lock Screen widgets: money saved, and how much less than before.
+
+ONLY ON YOUR PHONE
+• No account. No ads.
+• Your records stay on this iPhone and are never uploaded. Export them to a file and restore them later.
+
+THE FULL SET
+The window, three cigarettes, a lighter and a box of matches, records, widgets and backup are free, always.
+More cigarettes and lighters, flame and smoke colors, a rainy night and a glowing sea, other seats on the train and plane, and making your own are in the Full Set: for one year (renews automatically, cancel anytime) or as a one-time purchase.
+
+PLEASE NOTE
+NotACig does not encourage smoking and is not a medical treatment. It does not replace a doctor's advice or any treatment to quit. It simply keeps you company through the few minutes of a craving. Not for anyone under 18.
+
+Subscription: "Full Set – 1 Year" is an auto-renewing subscription lasting one year. Payment is charged to your Apple Account at confirmation of purchase. It renews automatically at the same price unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in Settings > Subscriptions.
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://jincanli98-creator.github.io/notacig/privacy.html#en
+'''

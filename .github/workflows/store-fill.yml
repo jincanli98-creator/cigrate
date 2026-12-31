@@ -1,0 +1,36 @@
+# 把商店页要填的东西填进 App Store Connect（手动触发）：两种语言的文字和截图、分类、年龄分级问卷、版权、
+# 给审核员的说明、在哪些地区上架。填什么写在 store/page.toml，截图在 store/shots/。
+# 不建内购商品、不选安装包、不交审核（头一回交审核只能在网页上点）。
+# 默认只比不写：日志里列出哪些一样、哪些要改。勾上 write 才真的写进去：那是往用户的苹果账号里写东西，用户点过头才勾。
+# 用的是上传 TestFlight 的那一套密钥。日志是公开的：只写一样不一样，不印填的内容。不用 Mac，在 Linux 上跑，一两分钟。
+#   gh workflow run store-fill.yml               只比不写
+#   gh workflow run store-fill.yml -f write=true 真的写进去
+name: store-fill
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "真的写进去（不勾只比不写）"
+        type: boolean
+        default: false
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      WRITE: ${{ inputs.write && '--write' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fill the App Store page
+        run: |
+          python3 .github/scripts/write_api_key.py "$RUNNER_TEMP/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pyjwt[crypto]"
+          bundle=$(sed -n 's/^BUNDLE_ID = "\(.*\)"$/\1/p' app/gen_project.py)
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/store_fill.py "$RUNNER_TEMP/AuthKey.p8" "$bundle" store/page.toml $WRITE
