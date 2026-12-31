@@ -1,0 +1,96 @@
+/* 三个网页共用的样子：跟 App 里「记录」「设置」两页一个路子，深蓝的夜、金色的灯、一块玻璃。 */
+:root {
+  --night: #05060C;
+  --ink: #F6F0E5;
+  --dim: rgba(246, 240, 229, 0.70);
+  --faint: rgba(246, 240, 229, 0.42);
+  --gold: #F3BC6B;
+  --rule: rgba(255, 255, 255, 0.10);
+  --serif: ui-serif, "New York", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--night); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; position: relative; color: var(--dim);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+}
+/* 顶上那座城，往下化进夜色里 */
+body::before {
+  content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 460px;
+  background:
+    linear-gradient(to bottom, rgba(5, 6, 12, 0.30) 0%, rgba(5, 6, 12, 0.50) 45%, var(--night) 100%),
+    url(img/city.jpg) center 34% / cover no-repeat;
+}
+a { color: var(--gold); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* 选了一种语言，另一种收起来；没有脚本的时候两种都在 */
+html[data-lang="zh"] body [lang="en"],
+html[data-lang="en"] body [lang="zh-Hans"] { display: none !important; }
+html[data-lang] main > hr { display: none; }
+
+.top {
+  max-width: 720px; margin: 0 auto; padding: 18px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: var(--serif); font-size: 18px; }
+.brand:hover { text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 22%; display: block; }
+.top nav { display: flex; align-items: center; gap: 18px; font-size: 14px; }
+.top nav a { color: var(--dim); }
+.top nav a[aria-current] { color: var(--ink); }
+.lang {
+  font: inherit; color: var(--gold); cursor: pointer;
+  background: rgba(5, 6, 12, 0.45); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 12px;
+}
+
+main { max-width: 720px; margin: 0 auto; padding: 96px 20px 36px; }
+main > section {
+  background: rgba(13, 16, 28, 0.74); border: 1px solid var(--rule); border-radius: 22px; padding: 30px 28px 28px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+main > hr { border: 0; height: 24px; margin: 0; }
+h1 { font-family: var(--serif); font-weight: 600; color: var(--ink); font-size: 30px; line-height: 1.25; margin: 0 0 14px; }
+h2 { color: var(--gold); font-size: 16px; font-weight: 600; margin: 26px 0 4px; }
+p { margin: 0; }
+p + p { margin-top: 8px; }
+ul { margin: 6px 0 0; padding-left: 1.25em; }
+li { margin: 3px 0; }
+.lead { color: var(--ink); }
+.date { margin-top: 26px; font-size: 13px; color: var(--faint); }
+
+footer { max-width: 720px; margin: 0 auto; padding: 0 28px 56px; font-size: 13px; line-height: 1.7; color: var(--faint); }
+footer a { color: var(--dim); }
+footer p + p { margin-top: 6px; }
+
+/* 首页 */
+.home::before { height: 640px; background-position: center 30%;
+  background-image: linear-gradient(to bottom, rgba(5, 6, 12, 0.18) 0%, rgba(5, 6, 12, 0.38) 50%, var(--night) 100%), url(img/city.jpg); }
+.home main { padding-top: 150px; }
+.hero { padding: 0 8px; }
+.hero .app { width: 92px; height: 92px; border-radius: 22%; display: block; margin-bottom: 22px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); }
+.hero h1 { font-size: 46px; margin-bottom: 6px; }
+.hero .tag { font-family: var(--serif); color: var(--gold); font-size: 21px; margin-bottom: 18px; }
+.hero p { max-width: 34em; }
+.hero .plain { margin-top: 12px; color: var(--ink); }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 40px 0 26px; }
+.links a {
+  display: block; color: var(--dim); padding: 18px 20px 16px;
+  background: rgba(13, 16, 28, 0.74); border: 1px solid var(--rule); border-radius: 18px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.links a:hover { text-decoration: none; border-color: rgba(243, 188, 107, 0.45); }
+.links b { display: block; color: var(--ink); font-family: var(--serif); font-size: 19px; font-weight: 600; }
+.links b::after { content: " →"; color: var(--gold); }
+.links small { font-size: 13px; }
+
+@media (max-width: 520px) {
+  main { padding-left: 14px; padding-right: 14px; padding-top: 72px; }
+  main > section { padding: 24px 20px 22px; border-radius: 18px; }
+  h1 { font-size: 26px; }
+  .home main { padding-top: 110px; }
+  .hero h1 { font-size: 40px; }
+  .links { grid-template-columns: 1fr; }
+  footer { padding-left: 22px; padding-right: 22px; }
+}
