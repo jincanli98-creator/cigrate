@@ -7,116 +7,120 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C10000000000000000000070 /* CigrateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000029 /* CigrateApp.swift */; };
-		C10000000000000000000071 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002A /* AppInfo.swift */; };
-		C10000000000000000000072 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002B /* Language.swift */; };
-		C10000000000000000000073 /* Names.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002C /* Names.swift */; };
-		C10000000000000000000074 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002D /* Theme.swift */; };
-		C10000000000000000000075 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002E /* Haptics.swift */; };
-		C10000000000000000000076 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002F /* Sounds.swift */; };
-		C10000000000000000000077 /* Flashlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000030 /* Flashlight.swift */; };
-		C10000000000000000000078 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000031 /* Motion.swift */; };
-		C10000000000000000000079 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000032 /* Store.swift */; };
-		C1000000000000000000007A /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000033 /* Shop.swift */; };
-		C1000000000000000000007B /* Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000034 /* Photos.swift */; };
-		C1000000000000000000007C /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000035 /* Money.swift */; };
-		C1000000000000000000007D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000036 /* RootView.swift */; };
-		C1000000000000000000007E /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000037 /* WelcomeView.swift */; };
-		C1000000000000000000007F /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000038 /* RitualView.swift */; };
-		C10000000000000000000080 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000039 /* Guide.swift */; };
-		C10000000000000000000081 /* StageStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003A /* StageStyle.swift */; };
-		C10000000000000000000082 /* StageControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003B /* StageControls.swift */; };
-		C10000000000000000000083 /* TripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003C /* TripSheet.swift */; };
-		C10000000000000000000084 /* LoadoutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003D /* LoadoutPanel.swift */; };
-		C10000000000000000000085 /* OwnEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003E /* OwnEditor.swift */; };
-		C10000000000000000000086 /* Thumbs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003F /* Thumbs.swift */; };
-		C10000000000000000000087 /* CloseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000040 /* CloseModel.swift */; };
-		C10000000000000000000088 /* CloseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000041 /* CloseView.swift */; };
-		C10000000000000000000089 /* CloseGPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000042 /* CloseGPU.swift */; };
-		C1000000000000000000008A /* CloseArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000043 /* CloseArt.swift */; };
-		C1000000000000000000008B /* CloseRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000044 /* CloseRenderer.swift */; };
-		C1000000000000000000008C /* CloseShaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000045 /* CloseShaders.swift */; };
-		C1000000000000000000008D /* CloseShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000046 /* CloseShaders.metal */; };
-		C1000000000000000000008E /* CityPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000047 /* CityPicture.swift */; };
-		C1000000000000000000008F /* SkylineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000048 /* SkylineView.swift */; };
-		C10000000000000000000090 /* SmokeNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000049 /* SmokeNoteView.swift */; };
-		C10000000000000000000091 /* WidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004A /* WidgetFace.swift */; };
-		C10000000000000000000092 /* WidgetGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004B /* WidgetGallery.swift */; };
-		C10000000000000000000093 /* PageStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004C /* PageStyle.swift */; };
-		C10000000000000000000094 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004D /* StatsView.swift */; };
-		C10000000000000000000095 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004E /* SettingsView.swift */; };
-		C10000000000000000000096 /* FullSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004F /* FullSetView.swift */; };
-		C10000000000000000000097 /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000050 /* PrivacyView.swift */; };
-		C10000000000000000000098 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000051 /* SourcesView.swift */; };
-		C10000000000000000000099 /* ReadingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000052 /* ReadingsView.swift */; };
-		C1000000000000000000009A /* OddityPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000053 /* OddityPickerView.swift */; };
-		C1000000000000000000009B /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000055 /* Catalog.swift */; };
-		C1000000000000000000009C /* Lighters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000056 /* Lighters.swift */; };
-		C1000000000000000000009D /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000057 /* Kit.swift */; };
-		C1000000000000000000009E /* CloseMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000058 /* CloseMath.swift */; };
-		C1000000000000000000009F /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000059 /* Noise.swift */; };
-		C100000000000000000000A0 /* AirGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005A /* AirGrid.swift */; };
-		C100000000000000000000A1 /* WispSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005B /* WispSheet.swift */; };
-		C100000000000000000000A2 /* MouthSmoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005C /* MouthSmoke.swift */; };
-		C100000000000000000000A3 /* WetGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005D /* WetGlass.swift */; };
-		C100000000000000000000A4 /* Storm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005E /* Storm.swift */; };
-		C100000000000000000000A5 /* Town.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005F /* Town.swift */; };
-		C100000000000000000000A6 /* MyWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000060 /* MyWindows.swift */; };
-		C100000000000000000000A7 /* Outside.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000061 /* Outside.swift */; };
-		C100000000000000000000A8 /* CloseScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000062 /* CloseScene.swift */; };
-		C100000000000000000000A9 /* CloseScene+Picture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000063 /* CloseScene+Picture.swift */; };
-		C100000000000000000000AA /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000064 /* Lesson.swift */; };
-		C100000000000000000000AB /* Breeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000065 /* Breeze.swift */; };
-		C100000000000000000000AC /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000066 /* SoundSynth.swift */; };
-		C100000000000000000000AD /* Sighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000067 /* Sighting.swift */; };
-		C100000000000000000000AE /* Oddity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000068 /* Oddity.swift */; };
-		C100000000000000000000AF /* Christmas.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000069 /* Christmas.swift */; };
-		C100000000000000000000B0 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006A /* Journal.swift */; };
-		C100000000000000000000B1 /* Journey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006B /* Journey.swift */; };
-		C100000000000000000000B2 /* Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006C /* Recovery.swift */; };
-		C100000000000000000000B3 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006D /* Backup.swift */; };
-		C100000000000000000000B4 /* WidgetDigest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006E /* WidgetDigest.swift */; };
-		C100000000000000000000B5 /* FullSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006F /* FullSet.swift */; };
+		C10000000000000000000073 /* CigrateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000029 /* CigrateApp.swift */; };
+		C10000000000000000000074 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002A /* AppInfo.swift */; };
+		C10000000000000000000075 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002B /* Language.swift */; };
+		C10000000000000000000076 /* Names.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002C /* Names.swift */; };
+		C10000000000000000000077 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002D /* Theme.swift */; };
+		C10000000000000000000078 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002E /* Haptics.swift */; };
+		C10000000000000000000079 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002F /* Sounds.swift */; };
+		C1000000000000000000007A /* Flashlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000030 /* Flashlight.swift */; };
+		C1000000000000000000007B /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000031 /* Motion.swift */; };
+		C1000000000000000000007C /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000032 /* Store.swift */; };
+		C1000000000000000000007D /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000033 /* Shop.swift */; };
+		C1000000000000000000007E /* Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000034 /* Photos.swift */; };
+		C1000000000000000000007F /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000035 /* Money.swift */; };
+		C10000000000000000000080 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000036 /* RootView.swift */; };
+		C10000000000000000000081 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000037 /* WelcomeView.swift */; };
+		C10000000000000000000082 /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000038 /* RitualView.swift */; };
+		C10000000000000000000083 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000039 /* Guide.swift */; };
+		C10000000000000000000084 /* StageStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003A /* StageStyle.swift */; };
+		C10000000000000000000085 /* StageControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003B /* StageControls.swift */; };
+		C10000000000000000000086 /* TripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003C /* TripSheet.swift */; };
+		C10000000000000000000087 /* LoadoutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003D /* LoadoutPanel.swift */; };
+		C10000000000000000000088 /* OwnEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003E /* OwnEditor.swift */; };
+		C10000000000000000000089 /* Thumbs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000003F /* Thumbs.swift */; };
+		C1000000000000000000008A /* CloseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000040 /* CloseModel.swift */; };
+		C1000000000000000000008B /* CloseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000041 /* CloseView.swift */; };
+		C1000000000000000000008C /* CloseGPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000042 /* CloseGPU.swift */; };
+		C1000000000000000000008D /* CloseArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000043 /* CloseArt.swift */; };
+		C1000000000000000000008E /* CloseRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000044 /* CloseRenderer.swift */; };
+		C1000000000000000000008F /* CloseShaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000045 /* CloseShaders.swift */; };
+		C10000000000000000000090 /* CloseShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000046 /* CloseShaders.metal */; };
+		C10000000000000000000091 /* CityPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000047 /* CityPicture.swift */; };
+		C10000000000000000000092 /* SkylineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000048 /* SkylineView.swift */; };
+		C10000000000000000000093 /* SmokeNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000049 /* SmokeNoteView.swift */; };
+		C10000000000000000000094 /* PackTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004A /* PackTiles.swift */; };
+		C10000000000000000000095 /* LogStyleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004B /* LogStyleView.swift */; };
+		C10000000000000000000096 /* WidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004C /* WidgetFace.swift */; };
+		C10000000000000000000097 /* WidgetGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004D /* WidgetGallery.swift */; };
+		C10000000000000000000098 /* PageStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004E /* PageStyle.swift */; };
+		C10000000000000000000099 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004F /* StatsView.swift */; };
+		C1000000000000000000009A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000050 /* SettingsView.swift */; };
+		C1000000000000000000009B /* FullSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000051 /* FullSetView.swift */; };
+		C1000000000000000000009C /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000052 /* PrivacyView.swift */; };
+		C1000000000000000000009D /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000053 /* SourcesView.swift */; };
+		C1000000000000000000009E /* ReadingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000054 /* ReadingsView.swift */; };
+		C1000000000000000000009F /* OddityPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000055 /* OddityPickerView.swift */; };
+		C100000000000000000000A0 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000057 /* Catalog.swift */; };
+		C100000000000000000000A1 /* Lighters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000058 /* Lighters.swift */; };
+		C100000000000000000000A2 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000059 /* Kit.swift */; };
+		C100000000000000000000A3 /* CloseMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005A /* CloseMath.swift */; };
+		C100000000000000000000A4 /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005B /* Noise.swift */; };
+		C100000000000000000000A5 /* AirGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005C /* AirGrid.swift */; };
+		C100000000000000000000A6 /* WispSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005D /* WispSheet.swift */; };
+		C100000000000000000000A7 /* MouthSmoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005E /* MouthSmoke.swift */; };
+		C100000000000000000000A8 /* WetGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005F /* WetGlass.swift */; };
+		C100000000000000000000A9 /* Storm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000060 /* Storm.swift */; };
+		C100000000000000000000AA /* Town.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000061 /* Town.swift */; };
+		C100000000000000000000AB /* MyWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000062 /* MyWindows.swift */; };
+		C100000000000000000000AC /* Outside.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000063 /* Outside.swift */; };
+		C100000000000000000000AD /* CloseScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000064 /* CloseScene.swift */; };
+		C100000000000000000000AE /* CloseScene+Picture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000065 /* CloseScene+Picture.swift */; };
+		C100000000000000000000AF /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000066 /* Lesson.swift */; };
+		C100000000000000000000B0 /* Breeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000067 /* Breeze.swift */; };
+		C100000000000000000000B1 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000068 /* SoundSynth.swift */; };
+		C100000000000000000000B2 /* Sighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000069 /* Sighting.swift */; };
+		C100000000000000000000B3 /* Oddity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006A /* Oddity.swift */; };
+		C100000000000000000000B4 /* Christmas.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006B /* Christmas.swift */; };
+		C100000000000000000000B5 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006C /* Journal.swift */; };
+		C100000000000000000000B6 /* PackLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006D /* PackLedger.swift */; };
+		C100000000000000000000B7 /* Journey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006E /* Journey.swift */; };
+		C100000000000000000000B8 /* Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006F /* Recovery.swift */; };
+		C100000000000000000000B9 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000070 /* Backup.swift */; };
+		C100000000000000000000BA /* WidgetDigest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000071 /* WidgetDigest.swift */; };
+		C100000000000000000000BB /* FullSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000072 /* FullSet.swift */; };
 		C10000000000000000000022 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001D /* Assets.xcassets */; };
-		C100000000000000000000D8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000D6 /* Localizable.xcstrings */; };
-		C100000000000000000000D9 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000D7 /* InfoPlist.xcstrings */; };
+		C100000000000000000000DF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000DD /* Localizable.xcstrings */; };
+		C100000000000000000000E0 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000DE /* InfoPlist.xcstrings */; };
 		C10000000000000000000025 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000024 /* PrivacyInfo.xcprivacy */; };
 		C10000000000000000000027 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000026 /* City.xcassets */; };
-		C10000000000000000000028 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000DC /* City.xcassets */; };
-		C100000000000000000000B6 /* CigrateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000054 /* CigrateWidget.swift */; };
-		C100000000000000000000B7 /* WidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004A /* WidgetFace.swift */; };
-		C100000000000000000000B8 /* CityPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000047 /* CityPicture.swift */; };
-		C100000000000000000000B9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002D /* Theme.swift */; };
-		C100000000000000000000BA /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000035 /* Money.swift */; };
-		C100000000000000000000BB /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000055 /* Catalog.swift */; };
-		C100000000000000000000BC /* Lighters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000056 /* Lighters.swift */; };
-		C100000000000000000000BD /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000057 /* Kit.swift */; };
-		C100000000000000000000BE /* CloseMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000058 /* CloseMath.swift */; };
-		C100000000000000000000BF /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000059 /* Noise.swift */; };
-		C100000000000000000000C0 /* AirGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005A /* AirGrid.swift */; };
-		C100000000000000000000C1 /* WispSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005B /* WispSheet.swift */; };
-		C100000000000000000000C2 /* MouthSmoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005C /* MouthSmoke.swift */; };
-		C100000000000000000000C3 /* WetGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005D /* WetGlass.swift */; };
-		C100000000000000000000C4 /* Storm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005E /* Storm.swift */; };
-		C100000000000000000000C5 /* Town.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005F /* Town.swift */; };
-		C100000000000000000000C6 /* MyWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000060 /* MyWindows.swift */; };
-		C100000000000000000000C7 /* Outside.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000061 /* Outside.swift */; };
-		C100000000000000000000C8 /* CloseScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000062 /* CloseScene.swift */; };
-		C100000000000000000000C9 /* CloseScene+Picture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000063 /* CloseScene+Picture.swift */; };
-		C100000000000000000000CA /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000064 /* Lesson.swift */; };
-		C100000000000000000000CB /* Breeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000065 /* Breeze.swift */; };
-		C100000000000000000000CC /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000066 /* SoundSynth.swift */; };
-		C100000000000000000000CD /* Sighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000067 /* Sighting.swift */; };
-		C100000000000000000000CE /* Oddity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000068 /* Oddity.swift */; };
-		C100000000000000000000CF /* Christmas.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000069 /* Christmas.swift */; };
-		C100000000000000000000D0 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006A /* Journal.swift */; };
-		C100000000000000000000D1 /* Journey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006B /* Journey.swift */; };
-		C100000000000000000000D2 /* Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006C /* Recovery.swift */; };
-		C100000000000000000000D3 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006D /* Backup.swift */; };
-		C100000000000000000000D4 /* WidgetDigest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006E /* WidgetDigest.swift */; };
-		C100000000000000000000D5 /* FullSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006F /* FullSet.swift */; };
-		C100000000000000000000DA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000D6 /* Localizable.xcstrings */; };
-		C100000000000000000000DB /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000D7 /* InfoPlist.xcstrings */; };
+		C10000000000000000000028 /* City.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000E3 /* City.xcassets */; };
+		C100000000000000000000BC /* CigrateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000056 /* CigrateWidget.swift */; };
+		C100000000000000000000BD /* WidgetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000004C /* WidgetFace.swift */; };
+		C100000000000000000000BE /* CityPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000047 /* CityPicture.swift */; };
+		C100000000000000000000BF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000002D /* Theme.swift */; };
+		C100000000000000000000C0 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000035 /* Money.swift */; };
+		C100000000000000000000C1 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000057 /* Catalog.swift */; };
+		C100000000000000000000C2 /* Lighters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000058 /* Lighters.swift */; };
+		C100000000000000000000C3 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000059 /* Kit.swift */; };
+		C100000000000000000000C4 /* CloseMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005A /* CloseMath.swift */; };
+		C100000000000000000000C5 /* Noise.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005B /* Noise.swift */; };
+		C100000000000000000000C6 /* AirGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005C /* AirGrid.swift */; };
+		C100000000000000000000C7 /* WispSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005D /* WispSheet.swift */; };
+		C100000000000000000000C8 /* MouthSmoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005E /* MouthSmoke.swift */; };
+		C100000000000000000000C9 /* WetGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000005F /* WetGlass.swift */; };
+		C100000000000000000000CA /* Storm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000060 /* Storm.swift */; };
+		C100000000000000000000CB /* Town.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000061 /* Town.swift */; };
+		C100000000000000000000CC /* MyWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000062 /* MyWindows.swift */; };
+		C100000000000000000000CD /* Outside.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000063 /* Outside.swift */; };
+		C100000000000000000000CE /* CloseScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000064 /* CloseScene.swift */; };
+		C100000000000000000000CF /* CloseScene+Picture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000065 /* CloseScene+Picture.swift */; };
+		C100000000000000000000D0 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000066 /* Lesson.swift */; };
+		C100000000000000000000D1 /* Breeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000067 /* Breeze.swift */; };
+		C100000000000000000000D2 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000068 /* SoundSynth.swift */; };
+		C100000000000000000000D3 /* Sighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000069 /* Sighting.swift */; };
+		C100000000000000000000D4 /* Oddity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006A /* Oddity.swift */; };
+		C100000000000000000000D5 /* Christmas.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006B /* Christmas.swift */; };
+		C100000000000000000000D6 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006C /* Journal.swift */; };
+		C100000000000000000000D7 /* PackLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006D /* PackLedger.swift */; };
+		C100000000000000000000D8 /* Journey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006E /* Journey.swift */; };
+		C100000000000000000000D9 /* Recovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000006F /* Recovery.swift */; };
+		C100000000000000000000DA /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000070 /* Backup.swift */; };
+		C100000000000000000000DB /* WidgetDigest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000071 /* WidgetDigest.swift */; };
+		C100000000000000000000DC /* FullSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000072 /* FullSet.swift */; };
+		C100000000000000000000E1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000DD /* Localizable.xcstrings */; };
+		C100000000000000000000E2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C100000000000000000000DE /* InfoPlist.xcstrings */; };
 		C10000000000000000000023 /* CigrateWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001C /* CigrateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -178,49 +182,52 @@
 		C10000000000000000000047 /* CityPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityPicture.swift; sourceTree = "<group>"; };
 		C10000000000000000000048 /* SkylineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylineView.swift; sourceTree = "<group>"; };
 		C10000000000000000000049 /* SmokeNoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeNoteView.swift; sourceTree = "<group>"; };
-		C1000000000000000000004A /* WidgetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFace.swift; sourceTree = "<group>"; };
-		C1000000000000000000004B /* WidgetGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGallery.swift; sourceTree = "<group>"; };
-		C1000000000000000000004C /* PageStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageStyle.swift; sourceTree = "<group>"; };
-		C1000000000000000000004D /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
-		C1000000000000000000004E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		C1000000000000000000004F /* FullSetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSetView.swift; sourceTree = "<group>"; };
-		C10000000000000000000050 /* PrivacyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyView.swift; sourceTree = "<group>"; };
-		C10000000000000000000051 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
-		C10000000000000000000052 /* ReadingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingsView.swift; sourceTree = "<group>"; };
-		C10000000000000000000053 /* OddityPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OddityPickerView.swift; sourceTree = "<group>"; };
-		C10000000000000000000054 /* CigrateWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CigrateWidget.swift; sourceTree = "<group>"; };
-		C10000000000000000000055 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
-		C10000000000000000000056 /* Lighters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lighters.swift; sourceTree = "<group>"; };
-		C10000000000000000000057 /* Kit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kit.swift; sourceTree = "<group>"; };
-		C10000000000000000000058 /* CloseMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloseMath.swift; sourceTree = "<group>"; };
-		C10000000000000000000059 /* Noise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Noise.swift; sourceTree = "<group>"; };
-		C1000000000000000000005A /* AirGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirGrid.swift; sourceTree = "<group>"; };
-		C1000000000000000000005B /* WispSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WispSheet.swift; sourceTree = "<group>"; };
-		C1000000000000000000005C /* MouthSmoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouthSmoke.swift; sourceTree = "<group>"; };
-		C1000000000000000000005D /* WetGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WetGlass.swift; sourceTree = "<group>"; };
-		C1000000000000000000005E /* Storm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storm.swift; sourceTree = "<group>"; };
-		C1000000000000000000005F /* Town.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Town.swift; sourceTree = "<group>"; };
-		C10000000000000000000060 /* MyWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyWindows.swift; sourceTree = "<group>"; };
-		C10000000000000000000061 /* Outside.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outside.swift; sourceTree = "<group>"; };
-		C10000000000000000000062 /* CloseScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloseScene.swift; sourceTree = "<group>"; };
-		C10000000000000000000063 /* CloseScene+Picture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CloseScene+Picture.swift"; sourceTree = "<group>"; };
-		C10000000000000000000064 /* Lesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lesson.swift; sourceTree = "<group>"; };
-		C10000000000000000000065 /* Breeze.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Breeze.swift; sourceTree = "<group>"; };
-		C10000000000000000000066 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
-		C10000000000000000000067 /* Sighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sighting.swift; sourceTree = "<group>"; };
-		C10000000000000000000068 /* Oddity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Oddity.swift; sourceTree = "<group>"; };
-		C10000000000000000000069 /* Christmas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Christmas.swift; sourceTree = "<group>"; };
-		C1000000000000000000006A /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
-		C1000000000000000000006B /* Journey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journey.swift; sourceTree = "<group>"; };
-		C1000000000000000000006C /* Recovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recovery.swift; sourceTree = "<group>"; };
-		C1000000000000000000006D /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
-		C1000000000000000000006E /* WidgetDigest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDigest.swift; sourceTree = "<group>"; };
-		C1000000000000000000006F /* FullSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSet.swift; sourceTree = "<group>"; };
+		C1000000000000000000004A /* PackTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackTiles.swift; sourceTree = "<group>"; };
+		C1000000000000000000004B /* LogStyleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogStyleView.swift; sourceTree = "<group>"; };
+		C1000000000000000000004C /* WidgetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFace.swift; sourceTree = "<group>"; };
+		C1000000000000000000004D /* WidgetGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGallery.swift; sourceTree = "<group>"; };
+		C1000000000000000000004E /* PageStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageStyle.swift; sourceTree = "<group>"; };
+		C1000000000000000000004F /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000050 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000051 /* FullSetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSetView.swift; sourceTree = "<group>"; };
+		C10000000000000000000052 /* PrivacyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyView.swift; sourceTree = "<group>"; };
+		C10000000000000000000053 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
+		C10000000000000000000054 /* ReadingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000055 /* OddityPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OddityPickerView.swift; sourceTree = "<group>"; };
+		C10000000000000000000056 /* CigrateWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CigrateWidget.swift; sourceTree = "<group>"; };
+		C10000000000000000000057 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		C10000000000000000000058 /* Lighters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lighters.swift; sourceTree = "<group>"; };
+		C10000000000000000000059 /* Kit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kit.swift; sourceTree = "<group>"; };
+		C1000000000000000000005A /* CloseMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloseMath.swift; sourceTree = "<group>"; };
+		C1000000000000000000005B /* Noise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Noise.swift; sourceTree = "<group>"; };
+		C1000000000000000000005C /* AirGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirGrid.swift; sourceTree = "<group>"; };
+		C1000000000000000000005D /* WispSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WispSheet.swift; sourceTree = "<group>"; };
+		C1000000000000000000005E /* MouthSmoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouthSmoke.swift; sourceTree = "<group>"; };
+		C1000000000000000000005F /* WetGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WetGlass.swift; sourceTree = "<group>"; };
+		C10000000000000000000060 /* Storm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storm.swift; sourceTree = "<group>"; };
+		C10000000000000000000061 /* Town.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Town.swift; sourceTree = "<group>"; };
+		C10000000000000000000062 /* MyWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyWindows.swift; sourceTree = "<group>"; };
+		C10000000000000000000063 /* Outside.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outside.swift; sourceTree = "<group>"; };
+		C10000000000000000000064 /* CloseScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloseScene.swift; sourceTree = "<group>"; };
+		C10000000000000000000065 /* CloseScene+Picture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CloseScene+Picture.swift"; sourceTree = "<group>"; };
+		C10000000000000000000066 /* Lesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lesson.swift; sourceTree = "<group>"; };
+		C10000000000000000000067 /* Breeze.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Breeze.swift; sourceTree = "<group>"; };
+		C10000000000000000000068 /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
+		C10000000000000000000069 /* Sighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sighting.swift; sourceTree = "<group>"; };
+		C1000000000000000000006A /* Oddity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Oddity.swift; sourceTree = "<group>"; };
+		C1000000000000000000006B /* Christmas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Christmas.swift; sourceTree = "<group>"; };
+		C1000000000000000000006C /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
+		C1000000000000000000006D /* PackLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackLedger.swift; sourceTree = "<group>"; };
+		C1000000000000000000006E /* Journey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journey.swift; sourceTree = "<group>"; };
+		C1000000000000000000006F /* Recovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recovery.swift; sourceTree = "<group>"; };
+		C10000000000000000000070 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
+		C10000000000000000000071 /* WidgetDigest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDigest.swift; sourceTree = "<group>"; };
+		C10000000000000000000072 /* FullSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSet.swift; sourceTree = "<group>"; };
 		C10000000000000000000026 /* City.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = City.xcassets; sourceTree = "<group>"; };
-		C100000000000000000000DC /* City.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = City.xcassets; sourceTree = "<group>"; };
+		C100000000000000000000E3 /* City.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = City.xcassets; sourceTree = "<group>"; };
 		C1000000000000000000001D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C100000000000000000000D6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		C100000000000000000000D7 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		C100000000000000000000DD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		C100000000000000000000DE /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		C10000000000000000000024 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C1000000000000000000001E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C1000000000000000000001F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -304,19 +311,21 @@
 				C10000000000000000000047 /* CityPicture.swift */,
 				C10000000000000000000048 /* SkylineView.swift */,
 				C10000000000000000000049 /* SmokeNoteView.swift */,
-				C1000000000000000000004A /* WidgetFace.swift */,
-				C1000000000000000000004B /* WidgetGallery.swift */,
-				C1000000000000000000004C /* PageStyle.swift */,
-				C1000000000000000000004D /* StatsView.swift */,
-				C1000000000000000000004E /* SettingsView.swift */,
-				C1000000000000000000004F /* FullSetView.swift */,
-				C10000000000000000000050 /* PrivacyView.swift */,
-				C10000000000000000000051 /* SourcesView.swift */,
-				C10000000000000000000052 /* ReadingsView.swift */,
-				C10000000000000000000053 /* OddityPickerView.swift */,
+				C1000000000000000000004A /* PackTiles.swift */,
+				C1000000000000000000004B /* LogStyleView.swift */,
+				C1000000000000000000004C /* WidgetFace.swift */,
+				C1000000000000000000004D /* WidgetGallery.swift */,
+				C1000000000000000000004E /* PageStyle.swift */,
+				C1000000000000000000004F /* StatsView.swift */,
+				C10000000000000000000050 /* SettingsView.swift */,
+				C10000000000000000000051 /* FullSetView.swift */,
+				C10000000000000000000052 /* PrivacyView.swift */,
+				C10000000000000000000053 /* SourcesView.swift */,
+				C10000000000000000000054 /* ReadingsView.swift */,
+				C10000000000000000000055 /* OddityPickerView.swift */,
 				C1000000000000000000001D /* Assets.xcassets */,
-				C100000000000000000000D6 /* Localizable.xcstrings */,
-				C100000000000000000000D7 /* InfoPlist.xcstrings */,
+				C100000000000000000000DD /* Localizable.xcstrings */,
+				C100000000000000000000DE /* InfoPlist.xcstrings */,
 				C10000000000000000000024 /* PrivacyInfo.xcprivacy */,
 				C1000000000000000000001E /* Info.plist */,
 				C10000000000000000000020 /* Cigrate.entitlements */,
@@ -327,8 +336,8 @@
 		C10000000000000000000010 /* CigrateWidget */ = {
 			isa = PBXGroup;
 			children = (
-				C10000000000000000000054 /* CigrateWidget.swift */,
-				C100000000000000000000DC /* City.xcassets */,
+				C10000000000000000000056 /* CigrateWidget.swift */,
+				C100000000000000000000E3 /* City.xcassets */,
 				C1000000000000000000001F /* Info.plist */,
 				C10000000000000000000021 /* CigrateWidget.entitlements */,
 			);
@@ -338,33 +347,34 @@
 		C10000000000000000000011 /* CigrateCore */ = {
 			isa = PBXGroup;
 			children = (
-				C10000000000000000000055 /* Catalog.swift */,
-				C10000000000000000000056 /* Lighters.swift */,
-				C10000000000000000000057 /* Kit.swift */,
-				C10000000000000000000058 /* CloseMath.swift */,
-				C10000000000000000000059 /* Noise.swift */,
-				C1000000000000000000005A /* AirGrid.swift */,
-				C1000000000000000000005B /* WispSheet.swift */,
-				C1000000000000000000005C /* MouthSmoke.swift */,
-				C1000000000000000000005D /* WetGlass.swift */,
-				C1000000000000000000005E /* Storm.swift */,
-				C1000000000000000000005F /* Town.swift */,
-				C10000000000000000000060 /* MyWindows.swift */,
-				C10000000000000000000061 /* Outside.swift */,
-				C10000000000000000000062 /* CloseScene.swift */,
-				C10000000000000000000063 /* CloseScene+Picture.swift */,
-				C10000000000000000000064 /* Lesson.swift */,
-				C10000000000000000000065 /* Breeze.swift */,
-				C10000000000000000000066 /* SoundSynth.swift */,
-				C10000000000000000000067 /* Sighting.swift */,
-				C10000000000000000000068 /* Oddity.swift */,
-				C10000000000000000000069 /* Christmas.swift */,
-				C1000000000000000000006A /* Journal.swift */,
-				C1000000000000000000006B /* Journey.swift */,
-				C1000000000000000000006C /* Recovery.swift */,
-				C1000000000000000000006D /* Backup.swift */,
-				C1000000000000000000006E /* WidgetDigest.swift */,
-				C1000000000000000000006F /* FullSet.swift */,
+				C10000000000000000000057 /* Catalog.swift */,
+				C10000000000000000000058 /* Lighters.swift */,
+				C10000000000000000000059 /* Kit.swift */,
+				C1000000000000000000005A /* CloseMath.swift */,
+				C1000000000000000000005B /* Noise.swift */,
+				C1000000000000000000005C /* AirGrid.swift */,
+				C1000000000000000000005D /* WispSheet.swift */,
+				C1000000000000000000005E /* MouthSmoke.swift */,
+				C1000000000000000000005F /* WetGlass.swift */,
+				C10000000000000000000060 /* Storm.swift */,
+				C10000000000000000000061 /* Town.swift */,
+				C10000000000000000000062 /* MyWindows.swift */,
+				C10000000000000000000063 /* Outside.swift */,
+				C10000000000000000000064 /* CloseScene.swift */,
+				C10000000000000000000065 /* CloseScene+Picture.swift */,
+				C10000000000000000000066 /* Lesson.swift */,
+				C10000000000000000000067 /* Breeze.swift */,
+				C10000000000000000000068 /* SoundSynth.swift */,
+				C10000000000000000000069 /* Sighting.swift */,
+				C1000000000000000000006A /* Oddity.swift */,
+				C1000000000000000000006B /* Christmas.swift */,
+				C1000000000000000000006C /* Journal.swift */,
+				C1000000000000000000006D /* PackLedger.swift */,
+				C1000000000000000000006E /* Journey.swift */,
+				C1000000000000000000006F /* Recovery.swift */,
+				C10000000000000000000070 /* Backup.swift */,
+				C10000000000000000000071 /* WidgetDigest.swift */,
+				C10000000000000000000072 /* FullSet.swift */,
 			);
 			name = CigrateCore;
 			path = ../core/Sources/CigrateCore;
@@ -454,8 +464,8 @@
 			files = (
 				C10000000000000000000022 /* Assets.xcassets in Resources */,
 				C10000000000000000000027 /* City.xcassets in Resources */,
-				C100000000000000000000D8 /* Localizable.xcstrings in Resources */,
-				C100000000000000000000D9 /* InfoPlist.xcstrings in Resources */,
+				C100000000000000000000DF /* Localizable.xcstrings in Resources */,
+				C100000000000000000000E0 /* InfoPlist.xcstrings in Resources */,
 				C10000000000000000000025 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -465,8 +475,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				C10000000000000000000028 /* City.xcassets in Resources */,
-				C100000000000000000000DA /* Localizable.xcstrings in Resources */,
-				C100000000000000000000DB /* InfoPlist.xcstrings in Resources */,
+				C100000000000000000000E1 /* Localizable.xcstrings in Resources */,
+				C100000000000000000000E2 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -477,76 +487,79 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C10000000000000000000070 /* CigrateApp.swift in Sources */,
-				C10000000000000000000071 /* AppInfo.swift in Sources */,
-				C10000000000000000000072 /* Language.swift in Sources */,
-				C10000000000000000000073 /* Names.swift in Sources */,
-				C10000000000000000000074 /* Theme.swift in Sources */,
-				C10000000000000000000075 /* Haptics.swift in Sources */,
-				C10000000000000000000076 /* Sounds.swift in Sources */,
-				C10000000000000000000077 /* Flashlight.swift in Sources */,
-				C10000000000000000000078 /* Motion.swift in Sources */,
-				C10000000000000000000079 /* Store.swift in Sources */,
-				C1000000000000000000007A /* Shop.swift in Sources */,
-				C1000000000000000000007B /* Photos.swift in Sources */,
-				C1000000000000000000007C /* Money.swift in Sources */,
-				C1000000000000000000007D /* RootView.swift in Sources */,
-				C1000000000000000000007E /* WelcomeView.swift in Sources */,
-				C1000000000000000000007F /* RitualView.swift in Sources */,
-				C10000000000000000000080 /* Guide.swift in Sources */,
-				C10000000000000000000081 /* StageStyle.swift in Sources */,
-				C10000000000000000000082 /* StageControls.swift in Sources */,
-				C10000000000000000000083 /* TripSheet.swift in Sources */,
-				C10000000000000000000084 /* LoadoutPanel.swift in Sources */,
-				C10000000000000000000085 /* OwnEditor.swift in Sources */,
-				C10000000000000000000086 /* Thumbs.swift in Sources */,
-				C10000000000000000000087 /* CloseModel.swift in Sources */,
-				C10000000000000000000088 /* CloseView.swift in Sources */,
-				C10000000000000000000089 /* CloseGPU.swift in Sources */,
-				C1000000000000000000008A /* CloseArt.swift in Sources */,
-				C1000000000000000000008B /* CloseRenderer.swift in Sources */,
-				C1000000000000000000008C /* CloseShaders.swift in Sources */,
-				C1000000000000000000008D /* CloseShaders.metal in Sources */,
-				C1000000000000000000008E /* CityPicture.swift in Sources */,
-				C1000000000000000000008F /* SkylineView.swift in Sources */,
-				C10000000000000000000090 /* SmokeNoteView.swift in Sources */,
-				C10000000000000000000091 /* WidgetFace.swift in Sources */,
-				C10000000000000000000092 /* WidgetGallery.swift in Sources */,
-				C10000000000000000000093 /* PageStyle.swift in Sources */,
-				C10000000000000000000094 /* StatsView.swift in Sources */,
-				C10000000000000000000095 /* SettingsView.swift in Sources */,
-				C10000000000000000000096 /* FullSetView.swift in Sources */,
-				C10000000000000000000097 /* PrivacyView.swift in Sources */,
-				C10000000000000000000098 /* SourcesView.swift in Sources */,
-				C10000000000000000000099 /* ReadingsView.swift in Sources */,
-				C1000000000000000000009A /* OddityPickerView.swift in Sources */,
-				C1000000000000000000009B /* Catalog.swift in Sources */,
-				C1000000000000000000009C /* Lighters.swift in Sources */,
-				C1000000000000000000009D /* Kit.swift in Sources */,
-				C1000000000000000000009E /* CloseMath.swift in Sources */,
-				C1000000000000000000009F /* Noise.swift in Sources */,
-				C100000000000000000000A0 /* AirGrid.swift in Sources */,
-				C100000000000000000000A1 /* WispSheet.swift in Sources */,
-				C100000000000000000000A2 /* MouthSmoke.swift in Sources */,
-				C100000000000000000000A3 /* WetGlass.swift in Sources */,
-				C100000000000000000000A4 /* Storm.swift in Sources */,
-				C100000000000000000000A5 /* Town.swift in Sources */,
-				C100000000000000000000A6 /* MyWindows.swift in Sources */,
-				C100000000000000000000A7 /* Outside.swift in Sources */,
-				C100000000000000000000A8 /* CloseScene.swift in Sources */,
-				C100000000000000000000A9 /* CloseScene+Picture.swift in Sources */,
-				C100000000000000000000AA /* Lesson.swift in Sources */,
-				C100000000000000000000AB /* Breeze.swift in Sources */,
-				C100000000000000000000AC /* SoundSynth.swift in Sources */,
-				C100000000000000000000AD /* Sighting.swift in Sources */,
-				C100000000000000000000AE /* Oddity.swift in Sources */,
-				C100000000000000000000AF /* Christmas.swift in Sources */,
-				C100000000000000000000B0 /* Journal.swift in Sources */,
-				C100000000000000000000B1 /* Journey.swift in Sources */,
-				C100000000000000000000B2 /* Recovery.swift in Sources */,
-				C100000000000000000000B3 /* Backup.swift in Sources */,
-				C100000000000000000000B4 /* WidgetDigest.swift in Sources */,
-				C100000000000000000000B5 /* FullSet.swift in Sources */,
+				C10000000000000000000073 /* CigrateApp.swift in Sources */,
+				C10000000000000000000074 /* AppInfo.swift in Sources */,
+				C10000000000000000000075 /* Language.swift in Sources */,
+				C10000000000000000000076 /* Names.swift in Sources */,
+				C10000000000000000000077 /* Theme.swift in Sources */,
+				C10000000000000000000078 /* Haptics.swift in Sources */,
+				C10000000000000000000079 /* Sounds.swift in Sources */,
+				C1000000000000000000007A /* Flashlight.swift in Sources */,
+				C1000000000000000000007B /* Motion.swift in Sources */,
+				C1000000000000000000007C /* Store.swift in Sources */,
+				C1000000000000000000007D /* Shop.swift in Sources */,
+				C1000000000000000000007E /* Photos.swift in Sources */,
+				C1000000000000000000007F /* Money.swift in Sources */,
+				C10000000000000000000080 /* RootView.swift in Sources */,
+				C10000000000000000000081 /* WelcomeView.swift in Sources */,
+				C10000000000000000000082 /* RitualView.swift in Sources */,
+				C10000000000000000000083 /* Guide.swift in Sources */,
+				C10000000000000000000084 /* StageStyle.swift in Sources */,
+				C10000000000000000000085 /* StageControls.swift in Sources */,
+				C10000000000000000000086 /* TripSheet.swift in Sources */,
+				C10000000000000000000087 /* LoadoutPanel.swift in Sources */,
+				C10000000000000000000088 /* OwnEditor.swift in Sources */,
+				C10000000000000000000089 /* Thumbs.swift in Sources */,
+				C1000000000000000000008A /* CloseModel.swift in Sources */,
+				C1000000000000000000008B /* CloseView.swift in Sources */,
+				C1000000000000000000008C /* CloseGPU.swift in Sources */,
+				C1000000000000000000008D /* CloseArt.swift in Sources */,
+				C1000000000000000000008E /* CloseRenderer.swift in Sources */,
+				C1000000000000000000008F /* CloseShaders.swift in Sources */,
+				C10000000000000000000090 /* CloseShaders.metal in Sources */,
+				C10000000000000000000091 /* CityPicture.swift in Sources */,
+				C10000000000000000000092 /* SkylineView.swift in Sources */,
+				C10000000000000000000093 /* SmokeNoteView.swift in Sources */,
+				C10000000000000000000094 /* PackTiles.swift in Sources */,
+				C10000000000000000000095 /* LogStyleView.swift in Sources */,
+				C10000000000000000000096 /* WidgetFace.swift in Sources */,
+				C10000000000000000000097 /* WidgetGallery.swift in Sources */,
+				C10000000000000000000098 /* PageStyle.swift in Sources */,
+				C10000000000000000000099 /* StatsView.swift in Sources */,
+				C1000000000000000000009A /* SettingsView.swift in Sources */,
+				C1000000000000000000009B /* FullSetView.swift in Sources */,
+				C1000000000000000000009C /* PrivacyView.swift in Sources */,
+				C1000000000000000000009D /* SourcesView.swift in Sources */,
+				C1000000000000000000009E /* ReadingsView.swift in Sources */,
+				C1000000000000000000009F /* OddityPickerView.swift in Sources */,
+				C100000000000000000000A0 /* Catalog.swift in Sources */,
+				C100000000000000000000A1 /* Lighters.swift in Sources */,
+				C100000000000000000000A2 /* Kit.swift in Sources */,
+				C100000000000000000000A3 /* CloseMath.swift in Sources */,
+				C100000000000000000000A4 /* Noise.swift in Sources */,
+				C100000000000000000000A5 /* AirGrid.swift in Sources */,
+				C100000000000000000000A6 /* WispSheet.swift in Sources */,
+				C100000000000000000000A7 /* MouthSmoke.swift in Sources */,
+				C100000000000000000000A8 /* WetGlass.swift in Sources */,
+				C100000000000000000000A9 /* Storm.swift in Sources */,
+				C100000000000000000000AA /* Town.swift in Sources */,
+				C100000000000000000000AB /* MyWindows.swift in Sources */,
+				C100000000000000000000AC /* Outside.swift in Sources */,
+				C100000000000000000000AD /* CloseScene.swift in Sources */,
+				C100000000000000000000AE /* CloseScene+Picture.swift in Sources */,
+				C100000000000000000000AF /* Lesson.swift in Sources */,
+				C100000000000000000000B0 /* Breeze.swift in Sources */,
+				C100000000000000000000B1 /* SoundSynth.swift in Sources */,
+				C100000000000000000000B2 /* Sighting.swift in Sources */,
+				C100000000000000000000B3 /* Oddity.swift in Sources */,
+				C100000000000000000000B4 /* Christmas.swift in Sources */,
+				C100000000000000000000B5 /* Journal.swift in Sources */,
+				C100000000000000000000B6 /* PackLedger.swift in Sources */,
+				C100000000000000000000B7 /* Journey.swift in Sources */,
+				C100000000000000000000B8 /* Recovery.swift in Sources */,
+				C100000000000000000000B9 /* Backup.swift in Sources */,
+				C100000000000000000000BA /* WidgetDigest.swift in Sources */,
+				C100000000000000000000BB /* FullSet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -554,38 +567,39 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C100000000000000000000B6 /* CigrateWidget.swift in Sources */,
-				C100000000000000000000B7 /* WidgetFace.swift in Sources */,
-				C100000000000000000000B8 /* CityPicture.swift in Sources */,
-				C100000000000000000000B9 /* Theme.swift in Sources */,
-				C100000000000000000000BA /* Money.swift in Sources */,
-				C100000000000000000000BB /* Catalog.swift in Sources */,
-				C100000000000000000000BC /* Lighters.swift in Sources */,
-				C100000000000000000000BD /* Kit.swift in Sources */,
-				C100000000000000000000BE /* CloseMath.swift in Sources */,
-				C100000000000000000000BF /* Noise.swift in Sources */,
-				C100000000000000000000C0 /* AirGrid.swift in Sources */,
-				C100000000000000000000C1 /* WispSheet.swift in Sources */,
-				C100000000000000000000C2 /* MouthSmoke.swift in Sources */,
-				C100000000000000000000C3 /* WetGlass.swift in Sources */,
-				C100000000000000000000C4 /* Storm.swift in Sources */,
-				C100000000000000000000C5 /* Town.swift in Sources */,
-				C100000000000000000000C6 /* MyWindows.swift in Sources */,
-				C100000000000000000000C7 /* Outside.swift in Sources */,
-				C100000000000000000000C8 /* CloseScene.swift in Sources */,
-				C100000000000000000000C9 /* CloseScene+Picture.swift in Sources */,
-				C100000000000000000000CA /* Lesson.swift in Sources */,
-				C100000000000000000000CB /* Breeze.swift in Sources */,
-				C100000000000000000000CC /* SoundSynth.swift in Sources */,
-				C100000000000000000000CD /* Sighting.swift in Sources */,
-				C100000000000000000000CE /* Oddity.swift in Sources */,
-				C100000000000000000000CF /* Christmas.swift in Sources */,
-				C100000000000000000000D0 /* Journal.swift in Sources */,
-				C100000000000000000000D1 /* Journey.swift in Sources */,
-				C100000000000000000000D2 /* Recovery.swift in Sources */,
-				C100000000000000000000D3 /* Backup.swift in Sources */,
-				C100000000000000000000D4 /* WidgetDigest.swift in Sources */,
-				C100000000000000000000D5 /* FullSet.swift in Sources */,
+				C100000000000000000000BC /* CigrateWidget.swift in Sources */,
+				C100000000000000000000BD /* WidgetFace.swift in Sources */,
+				C100000000000000000000BE /* CityPicture.swift in Sources */,
+				C100000000000000000000BF /* Theme.swift in Sources */,
+				C100000000000000000000C0 /* Money.swift in Sources */,
+				C100000000000000000000C1 /* Catalog.swift in Sources */,
+				C100000000000000000000C2 /* Lighters.swift in Sources */,
+				C100000000000000000000C3 /* Kit.swift in Sources */,
+				C100000000000000000000C4 /* CloseMath.swift in Sources */,
+				C100000000000000000000C5 /* Noise.swift in Sources */,
+				C100000000000000000000C6 /* AirGrid.swift in Sources */,
+				C100000000000000000000C7 /* WispSheet.swift in Sources */,
+				C100000000000000000000C8 /* MouthSmoke.swift in Sources */,
+				C100000000000000000000C9 /* WetGlass.swift in Sources */,
+				C100000000000000000000CA /* Storm.swift in Sources */,
+				C100000000000000000000CB /* Town.swift in Sources */,
+				C100000000000000000000CC /* MyWindows.swift in Sources */,
+				C100000000000000000000CD /* Outside.swift in Sources */,
+				C100000000000000000000CE /* CloseScene.swift in Sources */,
+				C100000000000000000000CF /* CloseScene+Picture.swift in Sources */,
+				C100000000000000000000D0 /* Lesson.swift in Sources */,
+				C100000000000000000000D1 /* Breeze.swift in Sources */,
+				C100000000000000000000D2 /* SoundSynth.swift in Sources */,
+				C100000000000000000000D3 /* Sighting.swift in Sources */,
+				C100000000000000000000D4 /* Oddity.swift in Sources */,
+				C100000000000000000000D5 /* Christmas.swift in Sources */,
+				C100000000000000000000D6 /* Journal.swift in Sources */,
+				C100000000000000000000D7 /* PackLedger.swift in Sources */,
+				C100000000000000000000D8 /* Journey.swift in Sources */,
+				C100000000000000000000D9 /* Recovery.swift in Sources */,
+				C100000000000000000000DA /* Backup.swift in Sources */,
+				C100000000000000000000DB /* WidgetDigest.swift in Sources */,
+				C100000000000000000000DC /* FullSet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

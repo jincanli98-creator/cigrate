@@ -54,20 +54,18 @@ enum WidgetShare {
         read(currencyKey).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 
-    /// 添加小组件时的预览里用的示例：用了 12 天，点了三十几根空的；真烟一天比一天少，今天三根。
+    /// 添加小组件时的预览里用的示例：买烟的时候记，用了九十天，以前一天一包，现在两天半一包；点了三十几根空的。
     static func sample(now: Date) -> Journal {
         let day: TimeInterval = 86_400
-        var journal = Journal(startDate: now - 12 * day)
+        var journal = Journal(startDate: now - 90 * day)
+        journal.logging = [LogChoice(.packs, since: journal.startDate)]
+        journal.profile.packPrice = Money.usualPackPrice(currency)
         for index in 0..<36 {
             let ago: TimeInterval = index < 3 ? Double(index) * 1800 : Double(index) / 36 * 12 * day
             journal.virtualSmokes.append(VirtualSmoke(date: now - ago, craving: nil))
         }
-        for ago in 0...11 {
-            let count: Int = ago == 0 ? 3 : 5 + ago * 2 / 3
-            for index in 0..<count {
-                journal.realSmokes.append(RealSmoke(date: now - Double(ago) * day - Double(index) * 1200))
-            }
-        }
+        let price = journal.profile.packPrice
+        journal.packs = (0..<36).map { PackPurchase(date: now - (90 - Double($0) * 2.5) * day, price: price) }
         return journal
     }
 
@@ -116,9 +114,10 @@ enum WidgetShape: Sendable {
     }
 }
 
-/// 小组件上的内容：今天抽了几根真烟、比以前少了百分之几；中号多两个数（今天点的空烟、少花的钱）。
-/// 早先是没抽真烟的日子有多少天、离天亮还有几天（2026-12-30 跟着记录页一起改的）。
-/// 桌面上的拿窗外那座城做底（CityPicture.swift，跟记录页顶上是同一幅，天色跟着比以前少抽了多少走）。
+/// 小组件上的内容，跟记录页顶上写的一样，看真烟是怎么记的（2026-12-31）：
+/// - 买烟的时候记的：一共省下多少钱、比以前少了百分之几；中号多两个数（手上这一包是第几天、今天点的空烟）；
+/// - 抽一根记一根的：今天抽了几根真烟、比以前少了百分之几；中号多两个数（今天点的空烟、省下的钱）。
+/// 桌面上的拿窗外那座城做底（CityPicture.swift，跟记录页顶上是同一幅，天色跟着比以前少了多少走）。
 /// backdrop 和 content 分开：在小组件里底要交给系统去铺满（containerBackground），在 App 里就叠在一起。
 struct WidgetFace: View {
     let journal: Journal
@@ -128,12 +127,21 @@ struct WidgetFace: View {
     /// 钱算哪一种（见 Money）。
     var currency = ""
 
-    /// 今天抽了几根真烟。过了零点的那几格（小组件提前排好的）是 0。
-    private var real: Int {
-        journal.realCount(on: now)
+    /// 是不是买烟的时候记的。
+    private var isPacks: Bool {
+        journal.logStyle == .packs
     }
 
-    /// 比以前少抽了几成，0...1（看今天以前的七天）。
+    /// 最大的那个数：一共省下多少钱（没省下来的写 0，不写负的），或者今天抽了几根真烟（过了零点的那几格是 0）。
+    private var main: String {
+        isPacks ? money : String(journal.realCount(on: now))
+    }
+
+    private var mainTitle: String {
+        isPacks ? tr("省下的钱") : tr("今天抽的真烟")
+    }
+
+    /// 比以前少了几成，0...1（看今天以前的那几天，Journal.lately）。
     private var gone: Double {
         journal.reduction(now: now)
     }
@@ -177,17 +185,17 @@ struct WidgetFace: View {
 
     // MARK: - 四种样子
 
-    /// 小号：左上角是比以前少了百分之几，左下角是大大的数：今天抽了几根真烟。
+    /// 小号：左上角是比以前少了百分之几，左下角是最大的那个数。
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
             skyBadge
             Spacer(minLength: 0)
-            Text(String(real))
-                .font(Theme.serif(46))
+            Text(main)
+                .font(Theme.serif(isPacks ? 40 : 46))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(tr("今天抽的真烟"))
+                .minimumScaleFactor(0.5)
+            Text(mainTitle)
                 .font(.caption)
                 .lineLimit(2)
                 .opacity(0.9)
@@ -203,36 +211,52 @@ struct WidgetFace: View {
         HStack(alignment: .bottom, spacing: 12) {
             small
             VStack(alignment: .trailing, spacing: 8) {
-                stat(String(journal.resistedCount(on: now)), tr("今天点的空烟"))
-                stat(money, tr("少花的钱"))
+                if !isPacks {
+                    stat(String(journal.resistedCount(on: now)), tr("今天点的空烟"))
+                    stat(money, tr("省下的钱"))
+                } else {
+                    if let span = journal.packSpan() {
+                        stat(tr("第 %@ 天", String(day(since: span.since))),
+                             span.count == 1 ? tr("这一包") : tr("这 %@ 包", String(span.count)))
+                    }
+                    stat(String(journal.resistedCount(on: now)), tr("今天点的空烟"))
+                }
             }
         }
     }
 
-    /// 锁屏上的圆形：一圈是比以前少了几成（一根不抽走满），中间是今天抽了几根真烟。
+    /// 手上这一包是第几天：买的那天是第 1 天。写第几天，不写过了几个钟头：小组件一天只换一格，钟点会过时。
+    private func day(since date: Date) -> Int {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        return max(0, days) + 1
+    }
+
+    /// 锁屏上的圆形：一圈是比以前少了几成（一根不抽走满），中间写着百分之几（省下的钱太长，放不下），或者今天抽了几根真烟。
     private var circular: some View {
         Gauge(value: min(max(gone, 0), 1), in: 0...1) {
             Image(systemName: "sunrise.fill")
         } currentValueLabel: {
-            Text(String(real))
+            Text(isPacks ? percent : main)
                 .monospacedDigit()
         }
         .gaugeStyle(.accessoryCircular)
-        .accessibilityLabel(tr("今天抽的真烟"))
-        .accessibilityValue(String(real))
+        .accessibilityLabel(isPacks ? tr("少了 %@", percent) : mainTitle)
+        .accessibilityValue(isPacks ? "" : main)
     }
 
     /// 锁屏上的长方形：一行说明，一个大数字，底下是比以前少了百分之几。
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("今天抽的真烟"))
+            Text(mainTitle)
                 .font(.caption)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(String(real))
+            Text(main)
                 .font(Theme.serif(26))
                 .monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
             skyBadge
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -297,8 +321,8 @@ struct WidgetFace: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 少花的钱：不带小数（地方小）。
+    /// 从开始用到现在一共省下的钱：不带小数（地方小）。
     private var money: String {
-        Money.text(journal.moneySaved(now: now), currency, isWhole: true)
+        Money.text(max(0, journal.bill(.all, now: now).savedCost), currency, isWhole: true)
     }
 }

@@ -53,10 +53,19 @@ enum Recovery: String, CaseIterable, Sendable {
 }
 
 extension Journal {
-    /// 离上一根真烟过了多久（秒）；没记过真烟就从开始戒的时候算。身体恢复的时间线看这个。
-    /// 身体是照实算的，抽了真烟就从那一根重新算起。
+    /// 离上一根真烟过了多久（秒）。身体恢复的时间线看这个：身体是照实算的，抽了真烟就从那一根重新算起。
     func sinceLastSmoke(now: Date) -> TimeInterval {
-        let last = realSmokes.map(\.date).max() ?? startDate
-        return max(0, now.timeIntervalSince(last))
+        max(0, now.timeIntervalSince(lastSmoke.date))
+    }
+
+    /// 「离上一根真烟」从哪一刻数起；isReal 是那一刻真的记过一根。
+    /// 一根都没记过的，从开始记的时候算（loggedSince）。买烟的时候记过一阵、又换成一根一根记的，从换过来的那一刻算：
+    /// 买着烟的那一阵什么时候抽的不知道，不能当成没抽（不然一换过来，身体已经「恢复」了几个月）。
+    var lastSmoke: (date: Date, isReal: Bool) {
+        let changed = (logging ?? []).dropFirst().last?.date
+        if let last = lastRealSmoke, last >= changed ?? .distantPast {
+            return (last, true)
+        }
+        return (changed ?? loggedSince, false)
     }
 }

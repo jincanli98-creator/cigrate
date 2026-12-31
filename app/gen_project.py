@@ -22,7 +22,8 @@ APP_FILES = ["CigrateApp.swift", "AppInfo.swift", "Language.swift", "Names.swift
              "TripSheet.swift", "LoadoutPanel.swift", "OwnEditor.swift", "Thumbs.swift",
              "CloseModel.swift", "CloseView.swift", "CloseGPU.swift", "CloseArt.swift", "CloseRenderer.swift",
              "CloseShaders.swift", "CloseShaders.metal",
-             "CityPicture.swift", "SkylineView.swift", "SmokeNoteView.swift", "WidgetFace.swift", "WidgetGallery.swift",
+             "CityPicture.swift", "SkylineView.swift", "SmokeNoteView.swift", "PackTiles.swift", "LogStyleView.swift",
+             "WidgetFace.swift", "WidgetGallery.swift",
              "PageStyle.swift", "StatsView.swift", "SettingsView.swift", "FullSetView.swift", "PrivacyView.swift", "SourcesView.swift", "ReadingsView.swift", "OddityPickerView.swift"]
 # 桌面和锁屏的小组件（CigrateWidget/，一个扩展）。它自己的文件只有这一个，
 # 另外把 SHARED_FILES 里那几个 App 的文件、core/ 的全部、两份文字也编进去。
@@ -34,7 +35,7 @@ assert set(SHARED_FILES) <= set(APP_FILES)
 CORE_FILES = ["Catalog.swift", "Lighters.swift", "Kit.swift", "CloseMath.swift", "Noise.swift", "AirGrid.swift", "WispSheet.swift",
               "MouthSmoke.swift", "WetGlass.swift", "Storm.swift", "Town.swift", "MyWindows.swift", "Outside.swift",
               "CloseScene.swift", "CloseScene+Picture.swift", "Lesson.swift", "Breeze.swift", "SoundSynth.swift",
-              "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "Journey.swift", "Recovery.swift",
+              "Sighting.swift", "Oddity.swift", "Christmas.swift", "Journal.swift", "PackLedger.swift", "Journey.swift", "Recovery.swift",
               "Backup.swift", "WidgetDigest.swift", "FullSet.swift"]
 # 窗外那座城的几张底图（怎么来的见 prototype/close/city.html）：记录页和小组件上都有它。App 里一份大的（app/），
 # 小组件自己一份小的（app/CigrateWidget/，gen_widget_city.py 缩出来的）：小组件只给 30 MB 内存。

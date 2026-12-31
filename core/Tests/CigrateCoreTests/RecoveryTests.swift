@@ -51,4 +51,22 @@ struct RecoveryTests {
         // 手机的钟被往回调了：不会是负的
         #expect(journal.sinceLastSmoke(now: start) == 0)
     }
+
+    @Test func buyingPacksIsNotBeingSmokeFree() {
+        // 买烟的时候记了三个月，再换成一根一根记：那三个月什么时候抽的不知道，从换过来的那一刻数起
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var journal = Journal(startDate: start)
+        journal.chooseLogStyle(.packs, now: start)
+        journal.packs = (0..<40).map { PackPurchase(date: start + Double($0) * 2 * day, price: 25) }
+        journal.chooseLogStyle(.sticks, now: start + 90 * day)
+        #expect(journal.sinceLastSmoke(now: start + 91 * day) == day && !journal.lastSmoke.isReal)
+        // 换过来以后记下的，照常从那一根数起
+        journal.realSmokes = [RealSmoke(date: start + 90.5 * day)]
+        #expect(journal.sinceLastSmoke(now: start + 91 * day) == day / 2 && journal.lastSmoke.isReal)
+        // 换过去买了一个月、又换回来：当中那一个月也不算没抽
+        journal.chooseLogStyle(.packs, now: start + 100 * day)
+        journal.packs?.append(PackPurchase(date: start + 101 * day, price: 25))
+        journal.chooseLogStyle(.sticks, now: start + 130 * day)
+        #expect(journal.sinceLastSmoke(now: start + 131 * day) == day && !journal.lastSmoke.isReal)
+    }
 }

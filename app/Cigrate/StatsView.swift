@@ -1,18 +1,23 @@
 import SwiftUI
 
-/// 「记录」：把每一根真烟记下来，看着它变少（2026-12-30 改的；用户给的参考是「今日抽烟」）。
-/// 一打开，大半屏是那座城：天色跟着「比以前少抽了多少」走（Journal.reduction：少一半月亮出来，少八成天边变白，
-/// 一根不抽日出），亮着的窗是点过的空烟（你点亮的那些窗点开能看是哪一晚）。写在城上的最大的字是今天抽了几根真烟，
-/// 右边是今天点了几根空的；底下露着一块「离上一根真烟」多久了，记一根真烟就在这一块里，点一下就记上。
-/// 往上划，城虚成后面的一片光，上面是一块块玻璃：这七天（一天一栋小楼）、少抽的烟和少花的钱、这个月（一天一格的月历）、
-/// 一天里什么时候抽、点完一根空的还想不想抽、见闻和不对劲的事（各半块，点开看全部）、身体在恢复。
-/// 早先最大的字是「没抽真烟的日子」，真烟只是底下一个要确认的小按钮：只是少抽、没有全停的人，那个数永远是 0。
-/// 样子还是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/next.html。
+/// 「记录」：把真烟记下来，看着它变少、看省下多少钱。真烟有两种记法（Journal.logStyle，自己挑，设置里能换；2026-12-31 改的）：
+/// - 买烟的时候记：买一包点一下。写在城上最大的字是一共省下多少钱，底下露着一块「这一包」撑了多久（PackTile）；
+/// - 抽一根记一根：最大的字是今天抽了几根真烟，底下露着「离上一根真烟」多久了（SinceTile），多「这七天」和「身体在恢复」两块。
+/// 两种都是一打开大半屏那座城：天色跟着「比以前少了多少」走（Journal.reduction：少一半月亮出来，少八成天边变白，
+/// 一根不抽日出），亮着的窗是点过的空烟（你点亮的那些窗点开能看是哪一晚），右边是今天点了几根空的。
+/// 往上划，城虚成后面的一片光，上面是一块块玻璃：省下的钱（SavingsTile）、这个月（一天一格的月历）、一天里什么时候抽、
+/// 点完一根空的还想不想抽、见闻和不对劲的事（各半块，点开看全部）。
+/// 早先拿「以前一天抽几根」来比，用户说没意思，「应该设计成买了多少烟」，两种都给；再早先最大的字是「没抽真烟的日子」。
+/// 样子还是 2026-12-30 的第二版（见 PageStyle）。版式在 prototype/pages/packs.html（买烟的时候记）、next.html（抽一根记一根）。
 struct StatsView: View {
     @Environment(Store.self) private var store
     @AppStorage(AppSettings.currency) private var currency = ""
     /// 往上滚了没有：滚了，状态栏那一截盖上。
     @State private var isScrolled = false
+    /// 正在补记、正在改的那一笔买烟；开着面板的时候才有。
+    @State private var draft: PurchaseDraft?
+    /// 还没挑过真烟怎么记（更新上来的人）：先问一次。
+    @State private var asksStyle = false
     /// 见闻、不对劲的事点开了哪一样（云端截最底下那一张的时候开着见闻）。
     @State private var shelf: Shelf? = PreviewScreen.requested == .statsMore ? .sightings : nil
 
@@ -22,7 +27,7 @@ struct StatsView: View {
         PageFrame(scenery: journal.skyline(now: now), isScrolled: isScrolled) { space in
             ScrollView {
                 VStack(spacing: 0) {
-                    NightHero(journal: journal, now: now, height: space.heroHeight)
+                    NightHero(journal: journal, now: now, currency: currency, height: space.heroHeight)
                     VStack(spacing: PageLook.gap) {
                         tiles(journal, now: now)
                     }
@@ -39,47 +44,88 @@ struct StatsView: View {
             // 云端截中间、截下半截的时候，一打开就停在那里
             .defaultScrollAnchor(StatsView.previewAnchor)
         }
+        .sheet(item: $draft) { draft in
+            PurchaseSheet(draft, currency: currency)
+        }
+        .fullScreenCover(isPresented: $asksStyle) {
+            LogStyleView(style: .packs) {
+                asksStyle = false
+            }
+            .environment(\.locale, AppLanguage.locale)
+        }
+        .onAppear {
+            if PreviewScreen.requested == nil {
+                asksStyle = !store.journal.hasChosenLogStyle && !UserDefaults.standard.bool(forKey: "tour")
+            } else {
+                draft = StatsView.previewDraft(journal)
+            }
+        }
     }
 
     /// 城底下那一块块玻璃。
     @ViewBuilder
     private func tiles(_ journal: Journal, now: Date) -> some View {
-        SinceTile(journal: journal) {
-            store.addRealSmoke()
-        } undo: {
-            store.undoRealSmoke()
+        let isPacks = journal.logStyle == .packs
+        if isPacks {
+            PackTile(journal: journal, currency: currency) { count in
+                store.buy(count)
+            } undo: {
+                store.undoPurchase()
+            } fix: { one in
+                draft = one
+            }
+        } else {
+            SinceTile(journal: journal) {
+                store.addRealSmoke()
+            } undo: {
+                store.undoRealSmoke()
+            }
+            WeekTile(journal: journal, now: now, currency: currency) { one in
+                draft = one
+            }
         }
-        WeekTile(days: journal.recentDays(7, now: now), usual: journal.profile.perDay,
-                 change: journal.weekChange(now: now))
-        // 少抽的烟和少花的钱：本来会抽的减去记下的真烟，跟点了多少根空的没关系
-        HStack(alignment: .top, spacing: PageLook.gap) {
-            SumTile(title: tr("少抽的烟"), value: String(Int(journal.cigarettesAvoided(now: now))),
-                    note: tr("照以前一天 %@ 根算", String(journal.profile.perDay)))
-            SumTile(title: tr("少花的钱"), value: StatsView.money(journal.moneySaved(now: now), currency),
-                    note: tr("照一包的价钱算"))
+        // 本来会花的减去真的花了的，跟点了多少根空的没关系
+        SavingsTile(journal: journal, now: now, currency: currency)
+        MonthTile(journal: journal, now: now, currency: currency) { one in
+            draft = one
         }
-        .fixedSize(horizontal: false, vertical: true)
-        MonthTile(journal: journal, now: now, currency: currency)
-        if journal.resistedCount + journal.realSmokes.count > 0 {
-            ClockTile(real: journal.realByHour(), empty: journal.resistedByHour(), realPeak: journal.realPeakHour(),
-                      emptyPeak: journal.peakHour())
+        // 买烟的时候记的看不出几点抽的：钟面上只有空烟
+        let real = isPacks ? [] : journal.realByHour()
+        if journal.resistedCount + real.reduce(0, +) > 0 {
+            ClockTile(real: real.isEmpty ? [Int](repeating: 0, count: 24) : real, empty: journal.resistedByHour(),
+                      realPeak: isPacks ? nil : journal.realPeakHour(), emptyPeak: journal.peakHour())
         }
         if let rate = journal.reliefRate {
             // 「现在还想抽吗」攒下来的回答：点一根空的到底有没有用，看这个
             CravingTile(counts: journal.cravingCounts, rate: rate)
         }
         Shelves(journal: journal, open: $shelf)
-        RecoveryTile(elapsed: journal.sinceLastSmoke(now: now))
+        if !isPacks {
+            // 身体恢复从上一根真烟数起：只记买烟的，不知道上一根是什么时候
+            RecoveryTile(elapsed: journal.sinceLastSmoke(now: now))
+        }
     }
 
-    /// 半块里的钱数：过了一百就不带小数（地方小，零头也不要紧）。
+    /// 小地方的钱数：整的、过了一百的不带小数（零头不要紧）。
     fileprivate nonisolated static func money(_ amount: Double, _ currency: String) -> String {
-        Money.text(amount, currency, isWhole: amount >= 100)
+        Money.text(amount, currency, isWhole: amount >= 100 || Money.isWhole([amount]))
     }
 
-    /// 云端截图时「这七天」和月历里先点好一天（四天前），看底下那一行：「-previewScreen stats -statsPick YES」。
-    fileprivate nonisolated static var previewPick: Bool {
-        PreviewScreen.requested == .stats && UserDefaults.standard.bool(forKey: "statsPick")
+    /// 云端截图时一打开就开着面板：「-fixing new」是补记一笔，「-fixing edit」是改最近的那一笔。
+    private static func previewDraft(_ journal: Journal) -> PurchaseDraft? {
+        guard PreviewScreen.requested == .stats else { return nil }
+        switch UserDefaults.standard.string(forKey: "fixing") {
+        case "new": return PurchaseDraft(date: .now, price: journal.profile.nextPrice, isNew: true)
+        case "edit": return (journal.packs ?? []).last.map { PurchaseDraft($0) }
+        default: return nil
+        }
+    }
+
+    /// 云端截图时「这七天」和月历里先点好一天，看底下那一行：「-previewScreen stats -statsPick 4」是四天前（写 YES 也是四天前）。
+    fileprivate nonisolated static var previewPick: Int? {
+        guard PreviewScreen.requested == .stats, UserDefaults.standard.object(forKey: "statsPick") != nil else { return nil }
+        let ago = UserDefaults.standard.integer(forKey: "statsPick")
+        return ago > 0 ? ago : 4
     }
 
     /// 云端截图时月历一打开是什么样：「-calendar year」看一整年，「-calendar next」翻到了下个月。
@@ -107,7 +153,7 @@ private enum Shelf {
 }
 
 /// 一段时间怎么写。
-private enum Lapse {
+enum Lapse {
     /// 大字用的：最多两截，数字和单位分开。不到一小时是「13 分」，不到一天是「2 小时 13 分」，再往上是「3 天 4 小时」。
     static func parts(_ seconds: TimeInterval) -> [(number: String, unit: String)] {
         let minutes = Int(max(0, seconds) / 60)
@@ -141,20 +187,74 @@ private enum Lapse {
         }
         return tr("%@ 分钟", String(minutes))
     }
+
+    /// 一包撑了多久，说到小时为止：「50 分钟」「15 小时」「2 天 13 小时」，十天往上只说几天。
+    static func span(_ seconds: TimeInterval) -> String {
+        let minutes = Int((max(0, seconds) / 60).rounded())
+        if minutes < 60 {
+            return tr("%@ 分钟", String(minutes))
+        }
+        let hours = Int((max(0, seconds) / 3600).rounded())
+        if hours <= 24 {
+            return tr("%@ 小时", String(hours))
+        }
+        let days = hours / 24, rest = hours % 24
+        return rest == 0 || days >= 10 ? tr("%@ 天", String(days)) : tr("%@ 天 %@ 小时", String(days), String(rest))
+    }
+
+    /// 记了多久：「12 天」「7 个月」「1 年 3 个月」「2 年」。
+    static func since(days: Double) -> String {
+        guard days >= 60 else {
+            return days < 2 ? tr("1 天") : tr("%@ 天", String(Int(days)))
+        }
+        // 一个月平均三十天半
+        let months = Int((days / 30.44).rounded())
+        if months <= 12 {
+            return tr("%@ 个月", String(months))
+        }
+        return months % 12 == 0 ? tr("%@ 年", String(months / 12))
+            : tr("%@ 年 %@ 个月", String(months / 12), String(months % 12))
+    }
+}
+
+/// 过了多久的那个大钟：数字大、单位小。
+struct LapseClock: View {
+    let seconds: TimeInterval
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            ForEach(Array(Lapse.parts(seconds).enumerated()), id: \.offset) { _, part in
+                Text(part.number)
+                    .font(Theme.serif(50, .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(PageLook.glow)
+                    .shadow(color: PageLook.gold.opacity(0.35), radius: 13)
+                Text(part.unit)
+                    .font(.subheadline)
+                    .foregroundStyle(PageLook.dim)
+                    .padding(.trailing, 6)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 // MARK: - 顶上那座城
 
 /// 顶上的全景：窗边看出去的那座城（跟「窗边」是同一座，横着看得宽一点），铺满屏幕的宽，从屏幕最顶上画起，
 /// 底下一点点化进后面那片虚的光里。
-/// 天色跟着比以前少抽了多少走（Journal.reduction）；亮着的窗是点过的空烟。
-/// 写在城上的：左下是今天抽了几根真烟（这一页最大的字），右下是今天点了几根空的（点它看最近的一根），
-/// 底下一条线是天色走到哪了（SkyTrack），再底下一行小字说前七天平均一天几根。
+/// 天色跟着比以前少了多少走（Journal.reduction）；亮着的窗是点过的空烟。
+/// 写在城上的：左下是这一页最大的字（买烟的时候记的是一共省下多少钱，抽一根记一根的是今天抽了几根真烟），
+/// 右下是今天点了几根空的（点它看最近的一根），底下一条线是天色走到哪了（SkyTrack），再底下一行小字说天色是照什么算的。
 /// 你点亮的那些窗（每点一根空的一扇）点一下，城底下出来那一根留下的几行（WindowNote）：哪一晚、在哪、什么风、
 /// 几口、碰上了什么；还能一根一根往前翻。
 private struct NightHero: View {
     let journal: Journal
     let now: Date
+    /// 钱算哪一种（见 Money）。
+    let currency: String
     /// 那座城占多高。
     let height: CGFloat
     /// 点开的是第几扇你的窗。
@@ -223,41 +323,102 @@ private struct NightHero: View {
         }
     }
 
-    /// 写在城上面的：今天抽了几根真的、点了几根空的，底下那条线，最底下一行小字。
+    /// 写在城上面的：左边最大的那个数、右边点了几根空的，底下那条线，最底下一行小字。
     /// 两个角上也有你的窗：除了右下那个数能点，别的都让手指穿过去，点得到底下的窗。
     private func foot(lit: Int) -> some View {
-        VStack(spacing: 0) {
+        let lately = journal.lately(now: now)
+        return VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(String(journal.realCount(on: now)))
-                        .font(Theme.serif(numeral, .regular))
-                        .monospacedDigit()
-                        .foregroundStyle(PageLook.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        // 这么大的字上下自带一截空，收掉一点，说明才挨得上
-                        .padding(.top, -numeral * 0.18)
-                        .padding(.bottom, -numeral * 0.14)
-                    Text(tr("今天抽的真烟"))
-                        .font(.subheadline)
-                        .foregroundStyle(PageLook.ink.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if journal.logStyle == .packs {
+                        savings
+                    } else {
+                        smoked
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .allowsHitTesting(false)
                 Spacer(minLength: 0)
                 blanks(journal.resistedCount(on: now), lit: lit)
+                    .fixedSize()
             }
-            SkyTrack(gone: journal.reduction(now: now))
+            SkyTrack(gone: lately.gone)
                 .padding(.top, 16)
                 .allowsHitTesting(false)
-            caption
+            caption(lately)
         }
         // 点开一扇的时候数字淡下去，圈出来的那扇才看得见
         .opacity(picked == nil ? 1 : 0.3)
         .shadow(color: .black.opacity(0.55), radius: 10, y: 1)
         .padding(.horizontal, 24)
         .padding(.bottom, 10)
+    }
+
+    /// 今天抽了几根真烟（抽一根记一根的）。
+    private var smoked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(journal.realCount(on: now)))
+                .font(Theme.serif(numeral, .regular))
+                .monospacedDigit()
+                .foregroundStyle(PageLook.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                // 这么大的字上下自带一截空，收掉一点，说明才挨得上
+                .padding(.top, -numeral * 0.18)
+                .padding(.bottom, -numeral * 0.14)
+            Text(tr("今天抽的真烟"))
+                .font(.subheadline)
+                .foregroundStyle(PageLook.ink.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// 一共省下多少钱（买烟的时候记的）：钱的符号小一号，靠着数字的上沿。不写负的：没省下来的时候是 0，底下那句说明白。
+    private var savings: some View {
+        let bill = journal.bill(.all, now: now)
+        let money = Money.parts(max(0, bill.savedCost), currency)
+        let size = numeral * 0.7
+        // 「CHF」这样三个字母的再小一点
+        let small = size * (money.head.count > 2 || money.tail.count > 2 ? 0.3 : 0.42)
+        let head = Text(verbatim: money.head.isEmpty ? "" : money.head + "\u{2009}")
+            .font(Theme.serif(small, .regular))
+            .baselineOffset((size - small) * 0.66)
+            .foregroundStyle(PageLook.glow)
+        let number = Text(verbatim: money.number)
+            .font(Theme.serif(size, .regular))
+            .tracking(-size * 0.02)
+            .foregroundStyle(PageLook.ink)
+        let tail = Text(verbatim: money.tail.isEmpty ? "" : "\u{2009}" + money.tail)
+            .font(Theme.serif(small, .regular))
+            .foregroundStyle(PageLook.glow)
+        return VStack(alignment: .leading, spacing: 0) {
+            (head + number + tail)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .padding(.top, -size * 0.18)
+                // 逗号的小尾巴伸在底下，说明离远一点，不碰着它
+                .padding(.bottom, -size * 0.02)
+            Text(NightHero.words(bill))
+                .font(.subheadline)
+                .foregroundStyle(PageLook.ink.opacity(0.92))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// 省下的钱底下那一句：多久省下的、少买了几包。
+    private static func words(_ bill: SavingsBill) -> String {
+        guard bill.days >= 1 else { return tr("省下多少，从现在数起") }
+        let since = Lapse.since(days: bill.days)
+        if bill.savedCost >= 0.5 {
+            // 包数没少、钱省下来了：换了便宜的
+            return bill.saved > 0 ? tr("%@省下的，少买了 %@", since, PackCount.text(bill.saved, isExact: true))
+                : tr("%@省下的", since)
+        }
+        if bill.saved > 0 {
+            return tr("少买了 %@，可买的更贵了", PackCount.text(bill.saved, isExact: true))
+        }
+        return bill.saved < 0 ? tr("比以前多买了 %@", PackCount.text(-bill.saved, isExact: true)) : tr("跟以前买得一样多")
     }
 
     /// 右下角：今天点了几根空的。有窗可看的时候点它，从最近的一根看起（窗很小，不想找的话走这里）；再点一下收起来。
@@ -297,21 +458,27 @@ private struct NightHero: View {
         }
     }
 
-    /// 最底下那一行：天色是照什么算的。用满七天以前，没开始用的那几天照以前的量算，说一声。
-    private var caption: some View {
-        let usual = journal.profile.perDay
-        let gone = journal.reduction(now: now)
-        let week = journal.recentDays(Journal.skySpan + 1, now: now).dropLast()
-        let isFull = week.first?.isTracked ?? false
-        let smoked = week.reduce(0) { $0 + $1.realSmokes }
+    /// 最底下那一行：天色是照什么算的（Journal.lately：抽一根记一根的看七天，买烟的时候记的看三十天上下）。
+    /// 开始记还没那么多天，没开始记的那些天照以前的量算，说一声。
+    private func caption(_ lately: Lately) -> some View {
+        let words: String
+        if lately.missing > 0 {
+            words = tr("头 %@ 天还没过完，没记的日子照以前算", String(lately.span))
+        } else if journal.logStyle == .packs {
+            words = tr("最近 %@ 天买了 %@；以前要 %@", String(lately.span), PackCount.text(lately.packs),
+                       PackCount.text(lately.usual))
+        } else {
+            let size = Double(journal.profile.packSize)
+            words = tr("最近七天 %@ 根；以前一个星期 %@ 根", String(Int((lately.packs * size).rounded())),
+                       String(Int((lately.usual * size).rounded())))
+        }
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(isFull ? tr("前七天，平均一天 %@ 根；以前 %@ 根", NightHero.average(smoked, over: Journal.skySpan), String(usual))
-                : tr("头七天还没过完：没开始用的那几天，照以前一天 %@ 根算", String(usual)))
+            Text(words)
                 .foregroundStyle(PageLook.dim)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if gone >= 0.005 {
-                Text(tr("少了 %@", String(Int((gone * 100).rounded())) + "%"))
+            if lately.gone >= 0.005 {
+                Text(tr("少了 %@", String(Int((lately.gone * 100).rounded())) + "%"))
                     .foregroundStyle(PageLook.gold)
                     .fixedSize()
             }
@@ -320,12 +487,6 @@ private struct NightHero: View {
         .padding(.top, 12)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
-    }
-
-    /// 平均一天几根：是整数就写整数，不是就留一位小数。
-    private static func average(_ sum: Int, over days: Int) -> String {
-        let value = Double(sum) / Double(max(days, 1))
-        return abs(value - value.rounded()) < 0.05 ? String(Int(value.rounded())) : String(format: "%.1f", value)
     }
 }
 
@@ -401,11 +562,12 @@ private struct SinceTile: View {
     private func face(now: Date) -> some View {
         let elapsed = journal.sinceLastSmoke(now: now)
         let next = Recovery.next(elapsed: elapsed)
+        // 一根都没记过、刚从买烟的时候记换过来：从开始这样记的时候算
+        let isReal = journal.lastSmoke.isReal
         return VStack(alignment: .leading, spacing: 0) {
-            // 一根真烟都没记过：从开始用的时候算
-            PageLabel(journal.lastRealSmoke == nil ? tr("从开始用到现在") : tr("离上一根真烟"))
+            PageLabel(isReal ? tr("离上一根真烟") : tr("从开始记到现在"))
             HStack(alignment: .center, spacing: 12) {
-                clock(elapsed)
+                LapseClock(seconds: elapsed)
                 Spacer(minLength: 8)
                 if let next {
                     GoldRing(share: next.progress(elapsed: elapsed), width: 5)
@@ -424,27 +586,6 @@ private struct SinceTile: View {
                 .padding(.top, 14)
         }
         .pageCard()
-    }
-
-    /// 过了多久：数字大、单位小。
-    private func clock(_ elapsed: TimeInterval) -> some View {
-        let parts = Lapse.parts(elapsed)
-        return HStack(alignment: .firstTextBaseline, spacing: 4) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                Text(part.number)
-                    .font(Theme.serif(50, .regular))
-                    .monospacedDigit()
-                    .foregroundStyle(PageLook.glow)
-                    .shadow(color: PageLook.gold.opacity(0.35), radius: 13)
-                Text(part.unit)
-                    .font(.subheadline)
-                    .foregroundStyle(PageLook.dim)
-                    .padding(.trailing, 6)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .accessibilityElement(children: .combine)
     }
 
     /// 记一根真烟；刚记的那一根还能撤的时候，旁边多一个「撤销」。
@@ -487,8 +628,8 @@ private struct CigaretteMark: View {
     }
 }
 
-/// 「记一根真烟」那颗按钮：一条亮一点的玻璃。isQuiet 是旁边那个小的（撤销）。
-private struct LogButtonStyle: ButtonStyle {
+/// 「记一根真烟」「买了一包」那颗按钮：一条亮一点的玻璃。isQuiet 是旁边那个小的（撤销）。
+struct LogButtonStyle: ButtonStyle {
     var isQuiet = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -515,7 +656,7 @@ private struct LogButtonStyle: ButtonStyle {
 // MARK: - 抽完以后的回答
 
 /// 一个金色的圆环：走了几成亮几成，带一圈淡淡的光。
-private struct GoldRing: View {
+struct GoldRing: View {
     /// 0...1。
     let share: Double
     var width: CGFloat = 9
@@ -609,26 +750,105 @@ private struct CravingTile: View {
 // MARK: - 这七天
 
 /// 一天的那一行：是哪天，那天抽了几根真的、点了几根空的。
+/// 买烟的时候记的那些天不写几根真的：买过烟的，底下一笔一行，点「改」能改、能删；没买的，后头有个「补记」（忘了记的多半是翻到这里才想起来）。
 private struct DayLine: View {
     let day: DayRecord
+    /// 那天买过的烟。
+    var purchases: [PackPurchase] = []
+    /// 钱算哪一种（见 Money）、补记的时候一包先填多少钱。
+    var currency = ""
+    var price = 0.0
+    /// 真烟还没记起来的那些天，能不能补一笔买烟（买烟的时候记的才能）。
+    var canAdd = false
+    /// 打开面板，改一笔、补一笔。
+    var fix: (PurchaseDraft) -> Void = { _ in }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text(day.date.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
-                                        .locale(AppLanguage.locale)))
-                .font(Theme.serif(17, .regular))
-                .foregroundStyle(PageLook.ink)
-            Spacer(minLength: 8)
-            if day.isTracked {
-                count(tr("真的"), day.realSmokes, PageLook.ink)
-                count(tr("空的"), day.resisted, PageLook.gold)
-            } else {
-                Text(tr("还没开始"))
-                    .font(.caption)
-                    .foregroundStyle(PageLook.dim)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(day.date.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated)
+                                            .locale(AppLanguage.locale)))
+                    .font(Theme.serif(17, .regular))
+                    .foregroundStyle(PageLook.ink)
+                Spacer(minLength: 8)
+                if !day.isTracked {
+                    Text(tr("还没开始"))
+                        .font(.caption)
+                        .foregroundStyle(PageLook.dim)
+                } else if !day.isLogged {
+                    // 开始用了、真烟还没记起来：只有点的空烟是准的
+                    Text(tr("那时候还没开始记"))
+                        .font(.caption)
+                        .foregroundStyle(PageLook.dim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    count(tr("空的"), day.resisted, PageLook.gold)
+                    if canAdd {
+                        add
+                    }
+                } else if day.light == nil {
+                    count(tr("真的"), day.realSmokes, PageLook.ink)
+                    count(tr("空的"), day.resisted, PageLook.gold)
+                } else {
+                    if day.realSmokes > 0 {
+                        // 换记法的那天：换以前一根一根记过的
+                        count(tr("真的"), day.realSmokes, PageLook.ink)
+                    } else if purchases.isEmpty {
+                        Text(tr("没买烟"))
+                            .font(.caption)
+                            .foregroundStyle(PageLook.dim)
+                    }
+                    count(tr("空的"), day.resisted, PageLook.gold)
+                    if purchases.isEmpty {
+                        add
+                    }
+                }
+            }
+            ForEach(purchases) { purchase in
+                bought(purchase)
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// 「补记」：给这一天补一笔买烟。
+    private var add: some View {
+        small(tr("补记")) {
+            fix(PurchaseDraft(date: day.date, price: price, isNew: true))
+        }
+    }
+
+    /// 买过的一笔。
+    private func bought(_ purchase: PackPurchase) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            PackMark(width: 11, color: PageLook.ink.opacity(0.7))
+            Text(tr("买了 %@", PackCount.text(purchase.count)))
+                .foregroundStyle(PageLook.ink)
+            Text(StatsView.money(purchase.cost, currency))
+                .foregroundStyle(PageLook.dim)
+            Spacer(minLength: 8)
+            small(tr("改")) {
+                fix(PurchaseDraft(purchase))
+            }
+        }
+        .font(.subheadline)
+        .frame(minHeight: 40)
+        .padding(.bottom, -8)
+    }
+
+    /// 一行里的小金字按钮。
+    private func small(_ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(PageLook.gold)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 8)
+                .contentShape(Rectangle())
+                .padding(.vertical, -12)
+                .padding(.horizontal, -8)
+        }
+        .buttonStyle(.plain)
     }
 
     private func count(_ title: String, _ value: Int, _ color: Color) -> some View {
@@ -644,30 +864,33 @@ private struct DayLine: View {
     }
 }
 
-/// 这七天：一天一栋小楼，最右边是今天。两扇窗一层，从下往上先是那天抽的真烟（暗的窗），再是点的空烟（亮的窗）；
-/// 上面一条虚线是以前一天的量，楼比它矮多少就是少抽了多少。楼底下写着星期几、那天几根真的。
+/// 这七天（抽一根记一根的才有）：一天一栋小楼，最右边是今天。两扇窗一层，从下往上先是那天抽的真烟（暗的窗），
+/// 再是点的空烟（亮的窗）。楼底下写着星期几、那天几根真的。
 /// 右上角是比再往前的七天少了几根（开始用不到十四天没得比，不写）。点一栋，底下写那一天。
-/// 早先是「最近五周」五栋楼（一层一天、亮几扇是忍住几次），真烟只是楼边一道红。
+/// 早先上面还有一条虚线「以前一天几根」：不是每天都抽得一样多，用户说没意思，2026-12-31 拿掉了。
 private struct WeekTile: View {
-    /// 最近七天，从早到晚，最后一个是今天。
-    let days: [DayRecord]
-    /// 以前一天抽几根：那条虚线。
-    let usual: Int
-    /// 比再往前的七天少了几根（多了是负的）；没得比是 nil。
-    let change: Int?
-    /// 点了哪一天（days 的下标）。
-    @State private var picked: Int? = StatsView.previewPick ? 2 : nil
+    let journal: Journal
+    let now: Date
+    /// 钱算哪一种（见 Money）。
+    let currency: String
+    /// 换记法以前、还是买烟的时候记的那几天：打开面板，改一笔、补一笔。
+    let fix: (PurchaseDraft) -> Void
+    /// 点了哪一天（从早到晚第几个）。
+    @State private var picked: Int? = StatsView.previewPick.flatMap { $0 < 7 ? 6 - $0 : nil }
 
     private static let real = Color(hex: 0xD6684A).opacity(0.62)
     private static let blank = Color(hex: 0xFFD58E)
     private static let wall = Color(hex: 0x0A0A14).opacity(0.55)
 
     var body: some View {
+        // 最近七天，从早到晚，最后一个是今天
+        let days = journal.recentDays(7, now: now)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 PageLabel(tr("这七天"))
                 Spacer(minLength: 8)
-                if let change {
+                // 比再往前的七天少了几根（多了是负的）；没得比的不写
+                if let change = journal.weekChange(now: now) {
                     Text(WeekTile.words(change))
                         .font(.footnote)
                         .foregroundStyle(change > 0 ? PageLook.gold : PageLook.dim)
@@ -677,7 +900,7 @@ private struct WeekTile: View {
             }
             GeometryReader { proxy in
                 Canvas { context, size in
-                    draw(context, size: size)
+                    draw(days, context, size: size)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { location in
@@ -697,7 +920,8 @@ private struct WeekTile: View {
                 }
             }
             if let picked, days.indices.contains(picked) {
-                DayLine(day: days[picked])
+                DayLine(day: days[picked], purchases: journal.purchases(on: days[picked].date), currency: currency,
+                        price: journal.profile.nextPrice, fix: fix)
             } else {
                 legend
             }
@@ -713,13 +937,14 @@ private struct WeekTile: View {
         return change < 0 ? tr("比前七天多了 %@ 根", String(-change)) : tr("跟前七天一样多")
     }
 
-    /// 楼底下：星期几、那天几根真的。
+    /// 楼底下：星期几、那天几根真的。还没记起来的、买烟的时候记的那些天不知道抽了几根，写一道杠，不写 0。
     private func column(_ day: DayRecord, isToday: Bool) -> some View {
-        VStack(spacing: 3) {
+        let isKnown = day.isTracked && day.isLogged && (day.light == nil || day.realSmokes > 0)
+        return VStack(spacing: 3) {
             Text(isToday ? tr("今天") : day.date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)))
                 .font(.caption2)
                 .foregroundStyle(isToday ? PageLook.gold : PageLook.faint)
-            Text(day.isTracked ? String(day.realSmokes) : "–")
+            Text(isKnown ? String(day.realSmokes) : "–")
                 .font(Theme.serif(16, .regular))
                 .monospacedDigit()
                 .foregroundStyle(isToday ? PageLook.glow : PageLook.ink)
@@ -751,10 +976,10 @@ private struct WeekTile: View {
         }
     }
 
-    private func draw(_ context: GraphicsContext, size: CGSize) {
+    private func draw(_ days: [DayRecord], _ context: GraphicsContext, size: CGSize) {
         let ground: CGFloat = size.height - 3
-        // 最高的那栋有几层：以前的量、这七天里最多的那天，哪个高照哪个
-        let most = max(usual, days.map { $0.realSmokes + $0.resisted }.max() ?? 0, 2)
+        // 最高的那栋有几层：这七天里最多的那天
+        let most = max(days.map { $0.realSmokes + $0.resisted }.max() ?? 0, 2)
         let rows = CGFloat((most + 1) / 2)
         // 一层多高：平常 11，抽得多的人楼太高，就压矮
         let floor: CGFloat = min(11, (ground - 14) / rows)
@@ -765,15 +990,6 @@ private struct WeekTile: View {
         var lights = context
         lights.addFilter(.shadow(color: Color(hex: 0xFFC470).opacity(0.8), radius: 2.5))
 
-        // 以前一天的量：一条虚线，右头写着是多少
-        let line: CGFloat = ground - CGFloat(usual) / 2 * floor
-        let label = context.resolve(Text(tr("以前 %@", String(usual))).font(.caption2).foregroundStyle(PageLook.faint))
-        let labelWide: CGFloat = label.measure(in: size).width
-        var dash = Path()
-        dash.move(to: CGPoint(x: 0, y: line))
-        dash.addLine(to: CGPoint(x: size.width - labelWide - 8, y: line))
-        context.stroke(dash, with: .color(Color.white.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-        context.draw(label, at: CGPoint(x: size.width, y: line), anchor: .trailing)
         context.fill(Path(CGRect(x: 0, y: ground + 2, width: size.width, height: 1)), with: .color(Color.white.opacity(0.14)))
 
         for (index, day) in days.enumerated() {
@@ -811,40 +1027,13 @@ private struct WeekTile: View {
     }
 }
 
-// MARK: - 少抽的烟、少花的钱
-
-/// 半块：一个说明、一个大数字、底下一行小字说是怎么算的。
-private struct SumTile: View {
-    let title: String
-    let value: String
-    let note: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PageLabel(title)
-            Text(value)
-                .font(Theme.serif(40, .regular))
-                .monospacedDigit()
-                .foregroundStyle(PageLook.glow)
-                .shadow(color: PageLook.gold.opacity(0.3), radius: 12)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.top, 6)
-            PageNote(note)
-                .padding(.top, 6)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .pageCard()
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - 这个月
 
-/// 一个月的月历：一天一格，格子里的大字是那天抽了几根真烟，左上角的小字是几号。一格像一扇窗：
-/// 抽得越少，灯从底下亮得越高（DayPane）。今天套一圈白；开始用以前的、还没到的日子只有一个淡淡的日期。
-/// 点一格，底下写那一天抽了几根真的、点了几根空的。最底下三个数是这个月的：抽的真烟、花在烟上的钱
-/// （照记下的真烟实算，不是估的）、点的空烟。
+/// 一个月的月历：一天一格，一格像一扇窗，灯从底下亮起来（DayPane）。今天套一圈白；开始用以前的、还没到的日子只有一个淡淡的日期。
+/// 抽一根记一根的那些天：格子里的大字是那天抽了几根真烟，左上角的小字是几号；抽得越少，灯亮得越高。
+/// 买烟的时候记的那些天：买了烟的那天暗着、画一个小烟盒（不发红：不罚老实记的人）；没买的日子亮着，隔得越久越亮（PackBalance.light）。
+/// 点一格，底下写那一天（买烟的在这里改、补）。最底下三个数是这个月的：买了几包（抽的真烟）、花在烟上的钱
+/// （照记下的实算，不是估的）、点的空烟。
 /// 换月份：顶上两个箭头、在格子上左右划；点标题看一整年，十二栋小楼，点哪栋进哪个月；翻远了有一句「回到今天」。
 /// 2026-12-30 改的：早先最早只能翻到开始用的那个月，刚装上的人两个箭头都是灰的，用户说「日历上面只有12月」。
 private struct MonthTile: View {
@@ -852,14 +1041,17 @@ private struct MonthTile: View {
     let now: Date
     /// 钱算哪一种（见 Money）。
     let currency: String
+    /// 打开面板，改一笔买烟、补一笔。
+    let fix: (PurchaseDraft) -> Void
     /// 翻到了哪个月（那个月的 1 号）。没翻过是 nil，看的就是这个月。
     @State private var turned: Date? = StatsView.previewCalendar == "next"
         ? Calendar.current.date(byAdding: .month, value: 1, to: .now) : nil
     /// 点开了标题，看一整年。
     @State private var showsYear = StatsView.previewCalendar == "year"
     /// 点了哪一天（那天的零点）。
-    @State private var picked: Date? = StatsView.previewPick
-        ? Calendar.current.date(byAdding: .day, value: -4, to: Calendar.current.startOfDay(for: .now)) : nil
+    @State private var picked: Date? = StatsView.previewPick.flatMap {
+        Calendar.current.date(byAdding: .day, value: -$0, to: Calendar.current.startOfDay(for: .now))
+    }
 
     var body: some View {
         let calendar = Calendar.current
@@ -979,7 +1171,8 @@ private struct MonthTile: View {
             grid(days, calendar: calendar)
                 .padding(.top, 8)
             if let picked, let day = days.first(where: { $0.date == picked }) {
-                DayLine(day: day)
+                DayLine(day: day, purchases: journal.purchases(on: picked, calendar: calendar), currency: currency,
+                        price: journal.profile.nextPrice, canAdd: journal.logStyle == .packs, fix: fix)
                     .padding(.top, 14)
             }
             PageRule()
@@ -1010,7 +1203,6 @@ private struct MonthTile: View {
     private func year(_ shown: Date, in span: ClosedRange<Date>, this: Date, _ calendar: Calendar) -> some View {
         let months = journal.year(containing: shown, now: now, calendar: calendar)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-        let usual = max(1, journal.profile.perDay)
         let all = months.flatMap { $0 }
         return VStack(alignment: .leading, spacing: 0) {
             LazyVGrid(columns: columns, spacing: 10) {
@@ -1023,13 +1215,13 @@ private struct MonthTile: View {
                         }
                         turn(to: first)
                     } label: {
-                        MonthBlock(title: title, days: months[index], lead: MonthTile.lead(first, calendar), usual: usual,
-                                   isNow: first == this)
+                        MonthBlock(title: title, days: months[index], lead: MonthTile.lead(first, calendar),
+                                   usual: usual, isNow: first == this)
                     }
                     .buttonStyle(.plain)
                     .disabled(!span.contains(first))
                     .accessibilityLabel(title)
-                    .accessibilityValue(tr("真的") + " " + String(months[index].reduce(0) { $0 + $1.realSmokes }))
+                    .accessibilityValue(MonthTile.sum(months[index]))
                 }
             }
             .padding(.top, 16)
@@ -1038,6 +1230,18 @@ private struct MonthTile: View {
             totals(all)
                 .padding(.top, 14)
         }
+    }
+
+    /// 以前平均一天几根（以前一个星期买几包折过来的）：抽一根记一根的那些天，灯亮多高对着它。
+    private var usual: Double {
+        max(1, journal.profile.rate * Double(journal.profile.packSize))
+    }
+
+    /// 念给旁白听的：这个月买了几包，或者抽了几根。
+    private static func sum(_ days: [DayRecord]) -> String {
+        let bought = days.reduce(0) { $0 + $1.bought }
+        return bought > 0 ? tr("买了 %@", PackCount.text(bought))
+            : tr("真的") + " " + String(days.reduce(0) { $0 + $1.realSmokes })
     }
 
     /// 1 号前面空几格。
@@ -1065,50 +1269,35 @@ private struct MonthTile: View {
     private func grid(_ days: [DayRecord], calendar: Calendar) -> some View {
         let lead = days.first.map { MonthTile.lead($0.date, calendar) } ?? 0
         let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
-        let usual = max(1, journal.profile.perDay)
         return LazyVGrid(columns: columns, spacing: 7) {
             ForEach(0..<lead, id: \.self) { _ in
                 Color.clear
                     .frame(height: 40)
             }
             ForEach(days, id: \.date) { day in
-                cell(day, usual: usual, calendar: calendar)
+                cell(day, calendar: calendar)
             }
         }
     }
 
     @ViewBuilder
-    private func cell(_ day: DayRecord, usual: Int, calendar: Calendar) -> some View {
+    private func cell(_ day: DayRecord, calendar: Calendar) -> some View {
         let number = calendar.component(.day, from: day.date)
         if day.isTracked {
-            // 比以前少了几成：灯亮多高看它。亮到一定程度，字换成深色才看得清
-            let less: Double = 1 - min(1, Double(day.realSmokes) / Double(usual))
-            let isLit = less > 0.75
             let isToday = calendar.isDate(day.date, inSameDayAs: now)
             Button {
                 picked = picked == day.date ? nil : day.date
                 Haptics.select()
             } label: {
-                ZStack {
-                    Text(String(day.realSmokes))
-                        .font(Theme.serif(17, .regular))
-                        .monospacedDigit()
-                        .foregroundStyle(isLit ? Color(hex: 0x2A1C0C) : PageLook.ink.opacity(less > 0.4 ? 1 : 0.78))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .padding(.top, 8)
-                    Text(String(number))
-                        .font(.system(size: 9))
-                        .foregroundStyle(isLit ? Color(hex: 0x2A1C0C).opacity(0.62) : PageLook.ink.opacity(0.42))
-                        .padding(.leading, 6)
-                        .padding(.top, 3)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Group {
+                    if let light = day.light {
+                        shopped(day, number: number, light: light)
+                    } else {
+                        smoked(day, number: number)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .background {
-                    DayPane(less: less)
-                }
                 .overlay {
                     if isToday || picked == day.date {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1119,7 +1308,8 @@ private struct MonthTile: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(day.date.formatted(.dateTime.month().day().locale(AppLanguage.locale)))
-            .accessibilityValue(tr("真的") + " " + String(day.realSmokes))
+            .accessibilityValue(!day.isLogged ? tr("那时候还没开始记")
+                : day.light != nil && day.bought == 0 ? tr("没买烟") : MonthTile.sum([day]))
         } else {
             Text(String(number))
                 .font(.caption)
@@ -1130,13 +1320,81 @@ private struct MonthTile: View {
         }
     }
 
-    /// 最底下三个数：这个月（这一年）抽的真烟、花在烟上的钱、点的空烟。
+    /// 抽一根记一根的那天：抽了几根真烟，左上角是几号。
+    private func smoked(_ day: DayRecord, number: Int) -> some View {
+        // 比以前少了几成：灯亮多高看它。亮到一定程度，字换成深色才看得清
+        let less: Double = 1 - min(1, Double(day.realSmokes) / usual)
+        let isLit = less > 0.75
+        return ZStack {
+            Text(String(day.realSmokes))
+                .font(Theme.serif(17, .regular))
+                .monospacedDigit()
+                .foregroundStyle(isLit ? Color(hex: 0x2A1C0C) : PageLook.ink.opacity(less > 0.4 ? 1 : 0.78))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.top, 8)
+            corner(number, isLit ? Color(hex: 0x2A1C0C).opacity(0.62) : PageLook.ink.opacity(0.42))
+        }
+        .background {
+            DayPane(less: less)
+        }
+    }
+
+    /// 买烟的时候记的那天。买了烟：暗着，一个小烟盒（几包的写个数）；没买：亮着，当中是几号。
+    private func shopped(_ day: DayRecord, number: Int, light: Double) -> some View {
+        ZStack {
+            if day.bought > 0 {
+                HStack(alignment: .center, spacing: 2) {
+                    PackMark(width: day.bought > 1 ? 12 : 13.5, color: PageLook.ink.opacity(0.74))
+                    if day.bought > 1 {
+                        Text(String(day.bought))
+                            .font(Theme.serif(13, .regular))
+                            .foregroundStyle(PageLook.ink.opacity(0.8))
+                    }
+                }
+                .padding(.top, 8)
+                corner(number, PageLook.ink.opacity(0.7))
+            } else {
+                Text(String(number))
+                    .font(.system(size: 12))
+                    .foregroundStyle(light > 0.6 ? Color(hex: 0x3A260E) : Color(hex: 0xFFF0D6).opacity(0.9))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background {
+            if day.bought > 0 {
+                let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+                shape
+                    .fill(Color(hex: 0x0A0A14).opacity(0.34))
+                    .overlay {
+                        shape.strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    }
+            } else {
+                DayPane(less: light)
+            }
+        }
+    }
+
+    /// 一格左上角的小字：几号。
+    private func corner(_ number: Int, _ color: Color) -> some View {
+        Text(String(number))
+            .font(.system(size: 9))
+            .foregroundStyle(color)
+            .padding(.leading, 6)
+            .padding(.top, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// 最底下三个数：这个月（这一年）买了几包（或者抽的真烟）、花在烟上的钱、点的空烟。
+    /// 两种记法都用过的那一段，跟「省下的钱」那张单子写同一个数（Journal.outlay）。
     private func totals(_ days: [DayRecord]) -> some View {
-        let real = days.reduce(0) { $0 + $1.realSmokes }
         let blank = days.reduce(0) { $0 + $1.resisted }
+        let from = days.first?.date ?? now, last = days.last?.date ?? now
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: last) ?? last
+        let outlay = journal.outlay(from: from, to: end, now: now)
         let items: [(String, String)] = [
-            (tr("抽的真烟"), String(real)),
-            (tr("花在烟上的钱"), StatsView.money(Double(real) * journal.profile.pricePerCigarette, currency)),
+            (outlay.style == .packs ? tr("买了几包") : tr("抽的真烟"), PackCount.exact(outlay.count)),
+            (tr("花在烟上的钱"), StatsView.money(outlay.cost, currency)),
             (tr("点的空烟"), String(blank)),
         ]
         return HStack(alignment: .top, spacing: 10) {
@@ -1160,14 +1418,14 @@ private struct MonthTile: View {
     }
 }
 
-/// 一年里的一个月：一栋小楼，一天一扇窗，抽得越少越亮；没记的日子是暗的。这个月套一圈白。
+/// 一年里的一个月：一栋小楼，一天一扇窗，抽得越少（隔得越久没买）越亮；没记的日子是暗的。这个月套一圈白。
 private struct MonthBlock: View {
     let title: String
     let days: [DayRecord]
     /// 1 号前面空几格。
     let lead: Int
-    /// 以前一天几根。
-    let usual: Int
+    /// 以前平均一天几根。
+    let usual: Double
     let isNow: Bool
 
     var body: some View {
@@ -1189,7 +1447,11 @@ private struct MonthBlock: View {
                         context.fill(Path(roundedRect: pane, cornerRadius: 1.8), with: .color(.white.opacity(0.055)))
                         continue
                     }
-                    let less: Double = 1 - min(1, Double(day.realSmokes) / Double(usual))
+                    let less: Double = if let light = day.light {
+                        day.bought > 0 ? 0 : light
+                    } else {
+                        1 - min(1, Double(day.realSmokes) / usual)
+                    }
                     if less > 0.5 {
                         // 亮着的，外面一圈光
                         let halo: Double = 0.22 * (less - 0.4)
@@ -1215,8 +1477,8 @@ private struct MonthBlock: View {
     }
 }
 
-/// 月历上的一格：一扇窗。抽得越少，灯从底下亮得越高、越亮；跟以前抽得一样多的那天只是暗着，不发红
-/// （不罚老实记的人）。less 是那天比以前少了几成，0...1。
+/// 月历上的一格：一扇窗。抽得越少（隔得越久没去买烟），灯从底下亮得越高、越亮；跟以前抽得一样多的那天只是暗着，不发红
+/// （不罚老实记的人）。less 是那天比以前少了几成（买烟的时候记的是 PackBalance.light），0...1。
 private struct DayPane: View {
     let less: Double
 
@@ -1336,33 +1598,42 @@ private struct ShelfTile: View {
         let shown = Array(icons.prefix(isSecret ? room : room - 1))
         let left = max(0, total - shown.count)
         let blanks = isSecret ? min(left, room - shown.count) : 0
-        return HStack(spacing: -7) {
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, icon in
-                medal(isLit: true) {
-                    Image(systemName: icon)
-                        .font(.system(size: 14))
+        let hasMore = !isSecret && left > 0
+        let count = CGFloat(shown.count + blanks + (hasMore ? 1 : 0)), size = ShelfTile.medalSize
+        return GeometryReader { proxy in
+            // 一排放不下就叠得紧一点。不能照自己的宽把这半块撑开：两个半块一撑，整页都往两边顶出去，左右就没有边了
+            HStack(spacing: min(-7, (proxy.size.width - size * count) / max(1, count - 1))) {
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, icon in
+                    medal(isLit: true) {
+                        Image(systemName: icon)
+                            .font(.system(size: 14))
+                    }
                 }
-            }
-            ForEach(0..<blanks, id: \.self) { _ in
-                medal(isLit: false) {
-                    Image(systemName: "questionmark")
-                        .font(.system(size: 11, weight: .semibold))
+                ForEach(0..<blanks, id: \.self) { _ in
+                    medal(isLit: false) {
+                        Image(systemName: "questionmark")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
                 }
-            }
-            if !isSecret, left > 0 {
-                medal(isLit: false) {
-                    Text(verbatim: "+" + String(left))
-                        .font(.system(size: 12))
-                        .monospacedDigit()
+                if hasMore {
+                    medal(isLit: false) {
+                        Text(verbatim: "+" + String(left))
+                            .font(.system(size: 12))
+                            .monospacedDigit()
+                    }
                 }
             }
         }
+        .frame(height: size)
     }
+
+    /// 一个小牌子多大。
+    private static let medalSize: CGFloat = 34
 
     private func medal<Mark: View>(isLit: Bool, @ViewBuilder _ mark: () -> Mark) -> some View {
         mark()
             .foregroundStyle(isLit ? PageLook.gold : PageLook.faint)
-            .frame(width: 34, height: 34)
+            .frame(width: ShelfTile.medalSize, height: ShelfTile.medalSize)
             .background(Color(hex: isLit ? 0x2B2A3C : 0x20202E), in: Circle())
             .overlay {
                 Circle().strokeBorder(Color(hex: 0x15151F), lineWidth: 1.5)

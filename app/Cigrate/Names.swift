@@ -252,6 +252,16 @@ extension Motif {
     }
 }
 
+extension LogStyle {
+    /// 真烟的两种记法叫什么。
+    var title: String {
+        switch self {
+        case .packs: tr("买烟的时候记")
+        case .sticks: tr("抽一根记一根")
+        }
+    }
+}
+
 extension Money {
     /// 选货币的时候那一行，比如「人民币 ¥」。
     static func title(_ code: String) -> String {

@@ -15,31 +15,36 @@ struct JournalTests {
     }
 
     @Test func moneySavedFollowsTheOldHabit() {
-        // 以前一天 10 根，一根 1.5 块；戒了整两天
+        // 以前一天 10 根，一根 1.5 块；戒了整两天（一根一根记的）
         var journal = Journal(startDate: date(12, 1))
         journal.profile = Profile(packPrice: 30, packSize: 20, cigarettesPerDay: 10)
         let now = date(12, 3)
-        #expect(abs(journal.cigarettesAvoided(now: now) - 20) < 1e-9)
-        #expect(abs(journal.moneySaved(now: now) - 30) < 1e-9)
+        #expect(journal.bill(.all, now: now, calendar: calendar).saved == 20)
+        #expect(abs(journal.bill(.all, now: now, calendar: calendar).savedCost - 30) < 1e-9)
 
         // 点了多少根虚拟烟不影响
         journal.virtualSmokes = (0..<50).map { _ in VirtualSmoke(date: date(12, 2)) }
         #expect(journal.resistedCount == 50)
-        #expect(abs(journal.moneySaved(now: now) - 30) < 1e-9)
+        #expect(abs(journal.bill(.all, now: now, calendar: calendar).savedCost - 30) < 1e-9)
 
         // 抽了真烟要扣掉
         journal.realSmokes = (0..<4).map { _ in RealSmoke(date: date(12, 2)) }
-        #expect(abs(journal.cigarettesAvoided(now: now) - 16) < 1e-9)
-        #expect(abs(journal.moneySaved(now: now) - 24) < 1e-9)
+        #expect(journal.bill(.all, now: now, calendar: calendar).saved == 16)
+        #expect(abs(journal.bill(.all, now: now, calendar: calendar).savedCost - 24) < 1e-9)
     }
 
-    @Test func moneySavedIsNeverNegative() {
+    @Test func aClockSetBackSavesNothing() {
         var journal = Journal(startDate: date(12, 1))
         journal.profile = Profile(packPrice: 30, packSize: 20, cigarettesPerDay: 2)
-        journal.realSmokes = (0..<9).map { _ in RealSmoke(date: date(12, 1)) }
-        #expect(journal.moneySaved(now: date(12, 2)) == 0)
-        // 手机的时间被调到开始戒之前
-        #expect(journal.cigarettesAvoided(now: date(11, 20)) == 0)
+        // 手机的时间被调到开始用之前
+        for style in LogStyle.allCases {
+            journal.logging = [LogChoice(style, since: journal.startDate)]
+            for span in SavingsSpan.allCases {
+                let bill = journal.bill(span, now: date(11, 20), calendar: calendar)
+                #expect(bill.usual == 0 && bill.real == 0 && bill.saved == 0 && bill.savedCost == 0)
+            }
+            #expect(journal.reduction(now: date(11, 20), calendar: calendar) == 0)
+        }
     }
 
     @Test func aSaveWithoutTheDailyCountStillLoads() throws {
@@ -47,7 +52,7 @@ struct JournalTests {
         let json = #"{"profile": {"packPrice": 30, "packSize": 20}, "startDate": 0, "virtualSmokes": [], "realSmokes": []}"#
         let journal = try JSONDecoder().decode(Journal.self, from: Data(json.utf8))
         #expect(journal.profile.cigarettesPerDay == nil)
-        #expect(journal.profile.perDay == Profile.usualPerDay)
+        #expect(journal.profile.weekly == 7)
         #expect(journal.profile.packPrice == 30)
     }
 

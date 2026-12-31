@@ -6,7 +6,7 @@
 版权和许可那几行要跟着字体走（写在字体文件自己的名称表里，这里留着没动），抠出来的不能再叫原来的名字（所以改了名）。
 
 要哪些字从 Names.swift 里数：加了新的款式、新的地方，再跑一遍。漏了也不会坏，那个名字整个用回系统的字（LoadoutPanel 的 TitleFont）。
-「全套」那个标题（FullSetView）也用它。
+「全套」那个标题（FullSetView）、「真烟怎么记」那一页的标题和两张卡上的名字（LogStyleView）也用它。
 要装 fontTools；Windows 11 自带这个字体，别的电脑要自己准备一份。
 """
 import json
@@ -22,9 +22,9 @@ APP = pathlib.Path(__file__).resolve().parent
 OUT = APP / "Cigrate" / "Assets.xcassets" / "Loadout" / "TitleFont.dataset"
 SOURCE = pathlib.Path("C:/Windows/Fonts/NotoSerifSC-VF.ttf")
 # 名字写在这几个类型的 title 里
-TYPES = ["CigaretteKind", "LighterSkin", "LighterStuff", "Backdrop", "Seat"]
-# LoadoutPanel.swift 里另外有的几个，再加购买那一层的标题（FullSetView）
-EXTRA = "高铁飞机自己做的全套"
+TYPES = ["CigaretteKind", "LighterSkin", "LighterStuff", "Backdrop", "Seat", "LogStyle"]
+# LoadoutPanel.swift 里另外有的几个，再加购买那一层的标题（FullSetView）、「真烟怎么记」那一页的标题（LogStyleView）
+EXTRA = "高铁飞机自己做的全套真烟怎么记"
 WEIGHT = 600
 # 一行多高（几分之一个字高）：照效果图的 1.1 倍排，原来的字体上下留得太宽
 ASCENT, DESCENT = 982, -118

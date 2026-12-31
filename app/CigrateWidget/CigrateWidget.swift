@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// 桌面和锁屏上的小组件：今天抽了几根真烟、比以前少了百分之几，底是窗外那座城。
+// 桌面和锁屏上的小组件：省下的钱（或者今天抽了几根真烟）、比以前少了百分之几，底是窗外那座城。
 // 长什么样写在 App 那边的 WidgetFace.swift（两边都编进去），这里只管什么时候刷新、从哪读数据。
 // 数据是 App 交过来的那份摘要（WidgetShare，放在两边共用的钥匙串里）；点小组件就是打开 App。
 
@@ -64,7 +64,7 @@ struct NightWidget: Widget {
                                provider: NightProvider()) { entry in
             NightWidgetView(entry: entry)
         }
-        .configurationDisplayName(tr("今天抽的真烟"))
+        .configurationDisplayName(tr("记录"))
         .description(tr("窗外的那座城：天亮到哪了，一眼看得见。"))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
