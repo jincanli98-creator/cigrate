@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>商店截图 · 效果图</title>
+<!--
+  App Store 上那几张截图的版式（静止的网页，浏览器直接打开）。
+    index.html            五张并排，缩小了看（中文）
+    index.html?lang=en    英文那一套
+    index.html?one=2      只画第二张，原大 1179 × 2556：拿无界面的浏览器截下来就是能交的那一张
+  规矩：截图要老少都能看（审核 2.3.8），所以**里面不放烟**，点着的、没点着的都不放；每一张都是 App 里真有的画面（2.3.3）。
+  图在 img/zh、img/en 里，是云端截的真截图（app-shots）。上面两行字在下面的 SHOTS 里改。
+-->
+<style>
+  html, body { margin: 0; background: #101116; }
+  body { font-family: "Noto Serif SC", "Songti SC", "New York", Georgia, serif; }
+  #row { display: flex; gap: 48px; padding: 48px; width: max-content; transform-origin: 0 0; }
+  body.one #row { padding: 0; gap: 0; }
+
+  .panel { position: relative; flex: none; width: 1179px; height: 2556px; overflow: hidden; background: #05060C; }
+  /* 后面那片光：就是这一张截图自己，放大了糊掉 */
+  .glow { position: absolute; left: -15%; top: -10%; width: 130%; height: 120%; background-size: cover; background-position: center;
+          filter: blur(80px) saturate(1.25) brightness(0.62); }
+  .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+           background: linear-gradient(to bottom, rgba(5,6,12,0.80) 0%, rgba(5,6,12,0.46) 26%, rgba(5,6,12,0.10) 60%, rgba(5,6,12,0.50) 100%); }
+  .cap { position: absolute; left: 70px; right: 70px; top: 148px; text-align: center; }
+  .cap h1 { margin: 0; color: #F6F0E5; font-weight: 600; font-size: 100px; line-height: 1.24; letter-spacing: 0.01em; }
+  /* 英文的大字用拉丁的衬线字打头：中文字体里的弯引号是全角的，you’ve 中间会空出一块 */
+  .en .cap h1 { font-family: "New York", Georgia, "Noto Serif SC", serif; font-size: 94px; line-height: 1.16; letter-spacing: -0.01em; }
+  .cap p { margin: 30px 0 0; color: #F3BC6B; font: 500 42px/1.4 "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; letter-spacing: 0.02em; }
+  .phone { position: absolute; left: 50%; top: 610px; width: 880px; margin-left: -440px; border-radius: 122px; overflow: hidden;
+           box-shadow: 0 0 0 14px #0A0B10, 0 0 0 16px rgba(255,255,255,0.17), 0 70px 150px rgba(0,0,0,0.62); }
+  .phone img { display: block; width: 100%; }
+  /* 顶上那颗「灵动岛」：截图里有的时候正好盖住，没有的补上 */
+  .phone::after { content: ""; position: absolute; left: 34.4%; top: 1.65%; width: 31.2%; height: 4.1%; border-radius: 999px; background: #000; }
+</style>
+</head>
+<body>
+<div id="row"></div>
+<script>
+// 一张：用哪张截图，上面两行大字、底下一行小字（中文、英文）
+var SHOTS = [
+  { img: 'calm',    zh: ['想抽的时候', '来窗边待几分钟'],     zhSub: '这一阵过去了，城里为你亮一扇窗',
+                    en: ['Ride out', 'the craving'],          enSub: 'A few quiet minutes by the window' },
+  { img: 'top',     zh: ['省下的钱', '一眼看得见'],           zhSub: '少买的每一包，都算给你看',
+                    en: ['See what', 'you’ve saved'],    enSub: 'Every pack you didn’t buy, counted' },
+  { img: 'ledger',  zh: ['每个月一栋楼', '亮着的窗是省下的'], zhSub: '账一行一行，减给你看',
+                    en: ['The math,', 'line by line'],        enSub: 'Each lit window is a pack you didn’t buy' },
+  { img: 'trip',    zh: ['高铁上、飞机上', '撑到到站'],       zhSub: '不方便抽的那几个小时，有它陪着',
+                    en: ['Hold on until', 'you arrive'],      enSub: 'For the hours on a train or a plane' },
+  { img: 'widgets', zh: ['不用打开', '看一眼就知道'],         zhSub: '不用注册 · 没有广告 · 记录只在手机上',
+                    en: ['A glance', 'is enough'],            enSub: 'No sign-up · No ads · Stays on your iPhone' }
+];
+
+var q = new URLSearchParams(location.search);
+var lang = q.get('lang') === 'en' ? 'en' : 'zh';
+var one = parseInt(q.get('one') || '0', 10);
+var row = document.getElementById('row');
+SHOTS.forEach(function (s, i) {
+  if (one && one !== i + 1) return;
+  var src = 'img/' + lang + '/' + s.img + '.webp';
+  var p = document.createElement('div');
+  p.className = 'panel ' + lang;
+  p.innerHTML =
+    '<div class="glow" style="background-image:url(' + src + ')"></div><div class="shade"></div>' +
+    '<div class="cap"><h1>' + s[lang].join('<br>') + '</h1><p>' + s[lang + 'Sub'] + '</p></div>' +
+    '<div class="phone"><img src="' + src + '" alt=""></div>';
+  row.appendChild(p);
+});
+if (one) {
+  document.body.className = 'one';
+} else {
+  // 并排着看：缩到一屏放得下（?scale=0.3 自己定）
+  var k = parseFloat(q.get('scale') || '0') || Math.min(1, (window.innerWidth - 8) / row.offsetWidth);
+  row.style.transform = 'scale(' + k + ')';
+  document.body.style.height = Math.ceil(row.offsetHeight * k) + 'px';
+  document.body.style.overflowX = 'hidden';
+}
+</script>
+</body>
+</html>
