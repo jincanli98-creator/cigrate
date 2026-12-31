@@ -28,6 +28,11 @@ on:
         required: false
         default: ""
         type: string
+      store:
+        description: "照交审核的正式包来（多一个编译条件 STORE，见 app-testflight.yml）：看设置里「测试版」那一组是不是真没了"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   shots:
@@ -39,8 +44,15 @@ jobs:
 
       # 照优化过的编（还是调试版，认得截图用的启动参数）：窗外那座城、烟雾都是一帧一帧现算的，不优化要慢几十倍
       - name: Build for the simulator
+        env:
+          STORE: ${{ inputs.store }}
         run: |
           set -o pipefail
+          conditions="DEBUG"
+          if [ "$STORE" = "true" ]; then
+            conditions="DEBUG STORE"
+            echo "照正式包来：不带「测试版」那一组"
+          fi
           xcodebuild build \
             -project app/Cigrate.xcodeproj \
             -scheme Cigrate \
@@ -48,6 +60,7 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$conditions" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
           # 没签名的 App 在模拟器里跑不起来，补一个本机签名（里面的小组件扩展先签，再签外面的 App）
           codesign --force --sign - "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Cigrate.app/PlugIns/CigrateWidget.appex"
